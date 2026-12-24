@@ -76,13 +76,6 @@ export const HELP = {
     ],
     tips: ['Account type decides what they see (teacher = exams; bursar/accountant = accounts).'],
   },
-  users: {
-    title: 'Users & Roles', module: 'both',
-    what: 'Manage who can access the system and what they can do.',
-    why: 'Keeps sensitive areas (payroll, audit) limited to the right people.',
-    steps: ['Review staff logins and their roles.', 'Adjust an account type to change access.'],
-    tips: [],
-  },
 
   // ─── Exams module ───
   subjects: {

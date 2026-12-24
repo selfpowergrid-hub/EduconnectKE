@@ -65,9 +65,9 @@ function App() {
   // Focus mode is page-local — reset it whenever the user switches pages
   useEffect(() => { setFocusMode(false); }, [activeTab]);
 
-  // State for metrics
-  const [studentCount, setStudentCount] = useState(0);
-  const [staffCount, setStaffCount] = useState(0);
+  // State for metrics. null = not counted yet, so no page shows a false 0.
+  const [studentCount, setStudentCount] = useState(null);
+  const [staffCount, setStaffCount] = useState(null);
 
   useEffect(() => {
     if (schoolConfig?.id) {
@@ -77,6 +77,7 @@ function App() {
   }, [schoolConfig?.id]);
 
   const fetchExams = async () => {
+    setExamsStatus('loading');
     try {
       const { data, error } = await supabase
         .from('exams')
@@ -87,8 +88,10 @@ function App() {
       
       if (error) throw error;
       setExamsList(data || []);
+      setExamsStatus('ready');
     } catch (err) {
       console.error('Error fetching exams:', err);
+      setExamsStatus('failed');
     }
   };
 
@@ -118,6 +121,7 @@ function App() {
   
   // Elevated Exam State
   const [examsList, setExamsList] = useState([]);
+  const [examsStatus, setExamsStatus] = useState('loading'); // 'loading' | 'ready' | 'failed'
   const [marksData, setMarksData] = useState({});
 
   // --- Module shells ---
@@ -228,6 +232,9 @@ function App() {
 
   // Check if the active page is allowed by the plan
   const isPageAllowed = canAccessNav(plan, activeTab);
+
+  // Whether this person can open a page: it is in their menu and in the plan.
+  const canOpen = (navId) => flatItems.some(n => n.id === navId) && canAccessNav(plan, navId);
 
   const ActivePage = activeNavLink?.component || Dashboard;
 
@@ -360,7 +367,7 @@ function App() {
             schoolName={schoolConfig?.schoolName}
             currentPlan={plan}
             onSignOut={signOut}
-            studentCount={studentCount}
+            studentCount={studentCount ?? 0}
             pageId={activeTab}
             module={moduleKey}
             role={role}
@@ -395,6 +402,8 @@ function App() {
                 initialTab={activeNavLink?.tab}
                 examsList={examsList}
                 setExamsList={setExamsList}
+                examsStatus={examsStatus}
+                onReloadExams={fetchExams}
                 marksData={marksData}
                 setMarksData={setMarksData}
                 currentPlan={plan}
@@ -407,6 +416,7 @@ function App() {
                 activeModule={moduleKey}
                 availableModules={availableModules}
                 onNavigateTo={goToPage}
+                canOpen={canOpen}
                 focusMode={focusMode}
                 setFocusMode={setFocusMode}
               />

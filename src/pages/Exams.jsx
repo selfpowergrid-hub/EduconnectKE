@@ -1,5 +1,5 @@
 import React, { useState, useEffect, useMemo } from 'react';
-import { STUDENTS, getClassesByType, SUBJECTS_BY_LEVEL, COMPETENCY_GRADES, defaultGradesFor } from '../data/mockData';
+import { getClassesByType, SUBJECTS_BY_LEVEL, COMPETENCY_GRADES, defaultGradesFor } from '../data/mockData';
 import { supabase } from '../lib/supabase';
 import { LEVELS, gradesByLevelForSchool } from '../lib/schoolLevels';
 
@@ -137,7 +137,6 @@ const Exams = ({ schoolConfig, examsList, setExamsList }) => {
   });
 
   const [selectedClass, setSelectedClass] = useState(currentTypeClasses[0]?.id || "");
-  const [selectedStream, setSelectedStream] = useState("A");
   const [selectedSubject, setSelectedSubject] = useState("");
   const [selectedTerm, setSelectedTerm] = useState("Term 1");
   // const [marksData, setMarksData] = useState({}); // Moved to ExamEntries.jsx
@@ -151,10 +150,6 @@ const Exams = ({ schoolConfig, examsList, setExamsList }) => {
       setSelectedSubject(availableSubjects[0]);
     }
   }, [availableSubjects, selectedSubject]); // eslint-disable-line react-hooks/exhaustive-deps
-
-  const students = useMemo(() => {
-    return STUDENTS.filter(s => s.gradeId === selectedClass && s.stream === selectedStream);
-  }, [selectedClass, selectedStream]);
 
   // --- Edit Exam Modal State ---
   const [showEditModal, setShowEditModal] = useState(false);

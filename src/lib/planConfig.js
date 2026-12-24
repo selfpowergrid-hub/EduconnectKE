@@ -20,7 +20,6 @@ export const PLANS = {
       'dashboard', 'getting-started', 'registration-form', 'school-info', 'streams-dorms',
       'students', 'teachers', 'teacher-allocations', 'exams', 'exam-entries', 'reports',
       'merit-list', 'analysis', 'school-reports', 'attendance', 'subjects', 'grading', 'report-comments', 'fees-structure', 'fees', 'fee-audit', 'fee-reports', 'fee-settings', 'pocket-money', 'banking', 'suppliers', 'payroll', 'final-accounts',
-      'users', 'library',
     ],
     features: [
       'Up to 300 Students',
@@ -43,7 +42,6 @@ export const PLANS = {
       'dashboard', 'getting-started', 'registration-form', 'school-info', 'streams-dorms',
       'students', 'teachers', 'teacher-allocations', 'exams', 'exam-entries', 'reports',
       'merit-list', 'analysis', 'school-reports', 'attendance', 'subjects', 'grading', 'report-comments', 'fees-structure', 'fees', 'fee-audit', 'fee-reports', 'fee-settings', 'pocket-money', 'banking', 'suppliers', 'payroll', 'final-accounts',
-      'users', 'library',
     ],
     features: [
       '301 to 600 Students',
@@ -66,7 +64,6 @@ export const PLANS = {
       'dashboard', 'getting-started', 'registration-form', 'school-info', 'streams-dorms',
       'students', 'teachers', 'teacher-allocations', 'exams', 'exam-entries', 'reports',
       'merit-list', 'analysis', 'school-reports', 'attendance', 'subjects', 'grading', 'report-comments', 'fees-structure', 'fees', 'fee-audit', 'fee-reports', 'fee-settings', 'pocket-money', 'banking', 'suppliers', 'payroll', 'final-accounts',
-      'users', 'library',
     ],
     features: [
       '601+ Students',

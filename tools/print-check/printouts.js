@@ -1,0 +1,312 @@
+// Every document the app can print, and the clicks that produce it.
+//
+// When a page is redesigned, only the clicks here should need changing. The
+// documents themselves must come out the same.
+
+const sleep = (ms) => new Promise(done => setTimeout(done, ms));
+const words = (el) => (el?.textContent || '').replace(/\s+/g, ' ').trim();
+
+export function createDriver({ log, captured }) {
+  const results = [];
+
+  async function until(test, what, ms = 12000) {
+    const start = performance.now();
+    for (;;) {
+      const found = test();
+      if (found) return found;
+      if (performance.now() - start > ms) throw new Error(`Waited too long for ${what}`);
+      await sleep(20);
+    }
+  }
+
+  // Wait until the page has stopped loading data and stopped redrawing: six
+  // looks in a row that find nothing going on. Looks are counted, not time,
+  // because on a busy computer time passes without the page getting any further.
+  async function settle(looks = 6) {
+    let still = 0;
+    let seen = log.requests;
+    const watch = new MutationObserver(() => { still = 0; });
+    watch.observe(document.body, { subtree: true, childList: true, characterData: true, attributes: true });
+    const start = performance.now();
+    while (still < looks && performance.now() - start < 12000) {
+      await sleep(20);
+      still++;
+      if (log.busy || log.requests !== seen) { seen = log.requests; still = 0; }
+    }
+    watch.disconnect();
+  }
+
+  // Find something on the page. If it was not there at the first look, the page
+  // was still arriving, so let it finish before anything is clicked.
+  async function ready(test, what) {
+    if (!test()) { await until(test, what); await settle(); }
+    return until(test, what);
+  }
+
+  const page = () => document.querySelector('main') || document.body;
+  const visible = (el) => el.getClientRects().length > 0;
+
+  function button(label, root = document) {
+    const all = [...root.querySelectorAll('button, [role="button"], [role="tab"]')].filter(visible);
+    return all.find(b => words(b) === label) || all.find(b => words(b).includes(label));
+  }
+  async function click(label, root) {
+    const el = await ready(() => button(label, root || document), `the "${label}" button`);
+    el.click();
+    await settle();
+  }
+  async function clickText(label, root = page()) {
+    const el = await ready(() => [...root.querySelectorAll('div, span, td, a')].find(e => e.children.length === 0 && words(e) === label && visible(e)), `"${label}"`);
+    el.click();
+    await settle();
+  }
+
+  // The box next to a label, such as "Class" or "From".
+  function field(label, root = page()) {
+    const want = label.toLowerCase();
+    const tags = [...root.querySelectorAll('label, div, span')].filter(e => e.children.length === 0 && words(e).toLowerCase() === want);
+    for (const tag of tags) {
+      const box = tag.parentElement.querySelector('select, input');
+      if (box) return box;
+    }
+    return null;
+  }
+  async function set(el, value) {
+    const kind = el instanceof HTMLSelectElement ? HTMLSelectElement : HTMLInputElement;
+    Object.getOwnPropertyDescriptor(kind.prototype, 'value').set.call(el, value);
+    el.dispatchEvent(new Event(kind === HTMLSelectElement ? 'change' : 'input', { bubbles: true }));
+    await settle();
+  }
+  async function pick(where, optionText) {
+    const el = await ready(() => (typeof where === 'string' ? field(where) : where()), `the "${where}" list`);
+    const option = [...el.options].find(o => o.text.trim() === optionText) || [...el.options].find(o => o.text.includes(optionText));
+    if (!option) throw new Error(`"${optionText}" is not in the list: ${[...el.options].map(o => o.text).join(' | ')}`);
+    await set(el, option.value);
+  }
+
+  async function open(department, item) {
+    const menu = () => document.querySelector('.sidebar-overlay');
+    await ready(menu, 'the menu');
+    const tab = button(department, menu());
+    if (tab) { tab.click(); await settle(); }
+    const link = await ready(() => [...menu().querySelectorAll('span')].find(s => words(s) === item), `"${item}" in the menu`);
+    link.click();
+    await settle();
+  }
+
+  // Run the clicks that print something and keep the document they produce.
+  async function print(name, trigger) {
+    captured.length = 0;
+    try {
+      await trigger();
+      const doc = await until(() => captured.find(c => c.done), `${name} to print`);
+      if (captured.filter(c => c.done).length > 1) throw new Error('More than one document was printed');
+      results.push({ name, kind: doc.kind, data: doc.data });
+    } catch (err) {
+      results.push({ name, error: err.message });
+    }
+  }
+
+  return { results, until: ready, settle, page, button, click, clickText, field, set, pick, open, print };
+}
+
+const FORM_3 = async (ui) => { await ui.pick('Level', 'Senior Secondary'); await ui.pick('Class', 'Form 3'); };
+
+export const SCENES = {
+  admin: [
+    // ------------------------------------------------------------- Academics
+    async (ui) => {
+      await ui.open('Exams', 'Analysis Reports');
+      await FORM_3(ui);
+      await ui.pick('Term', 'Term 2');
+      const list = () => [...ui.page().querySelectorAll('select')].find(s => [...s.options].some(o => o.value === 'topbottom'));
+      const reports = [...(await ui.until(list, 'the report list')).options].map(o => o.value);
+      for (const id of reports) {
+        await ui.set(list(), id);
+        await ui.print(`exams-analysis-${id}`, () => ui.click('🖨️ Print'));
+      }
+      await ui.set(list(), 'merit');
+      await ui.click('B&W');
+      await ui.print('exams-analysis-merit-black-and-white', () => ui.click('🖨️ Print'));
+    },
+    async (ui) => {
+      await ui.open('Exams', 'Exam Marksheets');
+      await ui.pick('Level', 'All Levels');
+      await ui.pick('Class', 'Form 3');
+      await ui.pick('Term', 'Term 2');
+      for (const mode of ['Broadsheet', 'Marks', 'Grades']) {
+        await ui.click(mode, ui.page());
+        await ui.print(`exams-marksheet-${mode.toLowerCase()}`, () => ui.click('Print Marksheet'));
+      }
+      await ui.pick('Class', 'Grade 8');
+      await ui.click('Broadsheet', ui.page());
+      await ui.print('exams-marksheet-broadsheet-grade-8', () => ui.click('Print Marksheet'));
+    },
+    async (ui) => {
+      await ui.open('Exams', 'Report Cards');
+      await FORM_3(ui);
+      await ui.pick('Term', 'Term 2');
+      await ui.print('exams-report-cards-class', () => ui.click('Generate Bulk PDF'));
+      const fees = [...ui.page().querySelectorAll('input[type="checkbox"]')].find(b => b.parentElement.textContent.includes('fees box'));
+      fees.click();
+      await ui.settle();
+      await ui.clickText('1002', ui.page());
+      await ui.print('exams-report-card-one-learner', () => ui.click('Print Report'));
+      await document.fonts.ready;
+      await ui.print('exams-report-card-download', () => ui.click('Download PDF'));
+      await ui.pick('Level', 'Junior Secondary');
+      await ui.pick('Class', 'Grade 8');
+      await ui.print('exams-report-cards-grade-8', () => ui.click('Generate Bulk PDF'));
+    },
+    async (ui) => {
+      await ui.open('Exams', 'Attendance');
+      await ui.pick('Level', 'Senior Secondary');
+      await ui.pick(() => ui.field('Class') || ui.field('Grade / Form'), 'Form 3');
+      await ui.print('exams-attendance-register', () => ui.click('🖨️ Print'));
+      await ui.click('Attendance Summary');
+      await ui.print('exams-attendance-summary', () => ui.click('🖨️ Print'));
+    },
+    async (ui) => {
+      await ui.open('Exams', 'School General Reports');
+      for (const id of ['students', 'guardians', 'emergency', 'kemis', 'enrolment']) {
+        await ui.set(await ui.until(() => ui.field('Report'), 'the report list'), id);
+        await ui.print(`school-${id}`, () => ui.click('🖨️ Print'));
+      }
+    },
+
+    // ---------------------------------------------------------------- People
+    async (ui) => {
+      await ui.open('Exams', 'Students & Admission');
+      await ui.print('people-student-list', () => ui.click('Print'));
+    },
+    async (ui) => {
+      await ui.open('Exams', 'Staff & Teachers');
+      await ui.click('View Report');
+      await ui.print('people-staff-list', () => ui.click('Staff Report (PDF)'));
+      await ui.click('View Report');
+      await ui.print('people-staff-by-department', () => ui.click('Per Department Report'));
+    },
+
+    // --------------------------------------------------------------- Finance
+    async (ui) => {
+      await ui.open('Accounts', 'Fee Structure');
+      await ui.click('Level Pricing');
+      await ui.pick('Level', 'Senior');
+      await ui.print('finance-fee-structure', () => ui.click('🖨 Print / PDF'));
+    },
+    async (ui) => {
+      await ui.open('Accounts', 'Fees Management');
+      const listWith = (text) => () => [...ui.page().querySelectorAll('select')].find(s => [...s.options].some(o => o.text.includes(text)));
+      await ui.pick(listWith('Senior Secondary'), 'Senior Secondary');
+      await ui.pick(listWith('Form 3'), 'Form 3');
+      for (const [adm, name] of [['1002', 'paid-by-instalments'], ['1005', 'overpaid'], ['1007', 'with-bursary']]) {
+        await ui.clickText(adm);
+        await ui.print(`finance-fee-statement-${name}`, () => ui.click('Statement (PDF)'));
+        await ui.click('Close');
+      }
+      await ui.clickText('Payments', ui.page());
+      const receipts = () => [...ui.page().querySelectorAll('button')].filter(b => b.textContent.includes('Receipt') && b.closest('tr'));
+      await ui.until(() => receipts().length, 'the payments list');
+      const row = (test) => receipts().find(b => test(b.closest('tr').textContent));
+      for (const [name, test] of [['finance-receipt', t => t.includes('SMP') && !t.includes('VOID')], ['finance-receipt-void', t => t.includes('VOID')]]) {
+        row(test).click();
+        await ui.settle();
+        await ui.print(name, () => ui.click('🖨 Print'));
+        await ui.click('Close');
+      }
+    },
+    async (ui) => {
+      await ui.open('Accounts', 'Reports');
+      for (const [label, name] of [['Collection Summary', 'collection-summary'], ['Aged Balances', 'aged-balances'], ['Arrears', 'arrears'], ['Defaulters & Reminders', 'defaulters'],
+        ['Overpayments', 'overpayments'], ['Fee Clearance', 'fee-clearance'], ['Daily Collections', 'daily-collections'], ['Receipts Register', 'receipts-register'],
+        ['Cashier Summary', 'cashier-summary'], ['Votehead Collections', 'votehead-collections'], ['Concessions Register', 'concessions']]) {
+        await ui.click(label);
+        await ui.print(`finance-${name}`, () => ui.click('🖨 Print'));
+      }
+    },
+    async (ui) => {
+      await ui.open('Accounts', 'Pocket Money');
+      const list = await ui.until(() => [...ui.page().querySelectorAll('select')].find(s => [...s.options].some(o => o.text === 'Senior Secondary')), 'the level list');
+      await ui.set(list, 'Senior Secondary');
+      const row = await ui.until(() => [...ui.page().querySelectorAll('tr')].find(r => r.textContent.includes('1001')), 'learner 1001');
+      await ui.print('finance-pocket-money-statement', () => ui.click('🧾 Statement', row));
+    },
+    async (ui) => {
+      await ui.open('Accounts', 'Banking & Cash');
+      await ui.pick(() => [...ui.page().querySelectorAll('select')].find(s => [...s.options].some(o => o.text === 'Main Bank Account') && s.closest('div').parentElement.textContent.includes('CSV')), 'Main Bank Account');
+      await ui.set(ui.field('From'), '2026-01-01');
+      await ui.print('finance-cashbook', () => ui.click('🖨 Print'));
+    },
+    async (ui) => {
+      await ui.open('Accounts', 'Suppliers & Expenses');
+      const inRow = (label) => ui.until(() => [...ui.page().querySelectorAll('tr')].find(r => r.textContent.includes(label)), label);
+      await ui.click('Payments', ui.page());
+      for (const [no, name] of [['PV-2026-000001', 'payment-voucher'], ['PV-2026-000003', 'payment-voucher-void']]) {
+        const row = await inRow(no);
+        await ui.print(`finance-${name}`, () => ui.click('🖨', row));
+      }
+      await ui.click('LPOs', ui.page());
+      for (const [no, name] of [['LPO-2026-000001', 'purchase-order'], ['LPO-2026-000003', 'purchase-order-cancelled']]) {
+        const row = await inRow(no);
+        await ui.print(`finance-${name}`, () => ui.click('🖨', row));
+      }
+      await ui.click('Petty Cash', ui.page());
+      const voucher = await inRow('PCV-2026-000003');
+      await ui.print('finance-petty-cash-voucher', () => ui.click('🖨', voucher));
+
+      await ui.click('Reports', ui.page());
+      const card = (title) => ui.until(() => [...ui.page().querySelectorAll('div')].filter(d => d.style.border && words(d).startsWith(title)).pop(), title);
+      const statement = await card('Supplier statement');
+      await ui.pick(() => statement.querySelector('select'), 'Mwangaza Stationers');
+      await ui.click('Run', statement);
+      await ui.print('finance-supplier-statement', () => ui.click('🖨 Print', statement));
+      const aging = await card('AP aging');
+      await ui.click('Run', aging);
+      await ui.print('finance-supplier-aging', () => ui.click('🖨 Print', aging));
+      const expenses = await card('Expense summary by account');
+      await ui.set(ui.field('From', expenses), '2026-01-01');
+      await ui.click('Run', expenses);
+      await ui.print('finance-expense-summary', () => ui.click('🖨 Print', expenses));
+    },
+    async (ui) => {
+      await ui.open('Accounts', 'Payroll');
+      await ui.click('Run Payroll', ui.page());
+      await ui.pick('Open a run', 'June 2026');
+      await ui.print('finance-payroll-register', () => ui.click('Muster roll'));
+      const row = await ui.until(() => [...ui.page().querySelectorAll('tr')].find(r => r.textContent.includes('Samuel Otieno') && r.querySelector('button')), 'Samuel Otieno');
+      await ui.print('finance-payslip', () => ui.click('🖨', row));
+      await ui.click('P9', ui.page());
+      await ui.pick('Employee', 'Samuel Otieno');
+      await ui.click('View', ui.page());
+      await ui.print('finance-p9-tax-card', () => ui.click('Print P9'));
+    },
+    async (ui) => {
+      await ui.open('Accounts', 'Final Accounts');
+      const print = (name) => ui.print(`finance-${name}`, () => ui.click('🖨 Print', ui.page()));
+      await ui.click('Trial Balance', ui.page());
+      await ui.click('Run', ui.page());
+      await print('trial-balance');
+      await ui.click('Income & Expenditure', ui.page());
+      await ui.click('Run', ui.page());
+      await print('income-and-expenditure');
+      await ui.click('Balance Sheet', ui.page());
+      await ui.click('Run', ui.page());
+      await print('balance-sheet');
+      await ui.click('Account Detail', ui.page());
+      await ui.pick('Account', 'Fees Receivable');
+      await ui.click('Run', ui.page());
+      await print('account-detail');
+    },
+  ],
+
+  parent: [
+    async (ui) => {
+      await ui.until(() => ui.button('Fees'), 'the parent portal');
+      await ui.click('Fees');
+      const receipt = () => [...document.querySelectorAll('button')].find(b => /receipt|print|⬇|🖨/i.test(b.textContent) && !/statement/i.test(b.textContent));
+      await ui.until(receipt, 'a receipt button');
+      await ui.print('parent-receipt', async () => { receipt().click(); });
+      await ui.print('parent-statement', () => ui.click('Statement'));
+    },
+  ],
+};

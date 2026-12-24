@@ -1,0 +1,44 @@
+# Saved printouts
+
+These are 68 documents printed by the app before the redesign: report cards, marksheets, receipts, statements, vouchers, final accounts and the rest. They are here to prove that a new look on screen does not change what comes out on paper.
+
+Everything in them is made up. The school, learners, staff and money come from `tools/print-check/school.js`.
+
+## Check that nothing changed
+
+```
+npm run check:prints
+```
+
+This opens the app on the sample school in a hidden browser window, presses every print button and compares each document with the copy here. It takes less than a minute and needs Google Chrome or Microsoft Edge. It never reads `.env`, and it refuses to contact a real database.
+
+If a document is different, the new version goes into `tools/print-check/out`. Open it beside the copy here to compare.
+
+One document, `exams-report-card-download.png`, is a picture and must match dot for dot. Another computer, a newer version of Chrome or a missing internet connection (the fonts come from Google) can draw it slightly differently. If it is the only one listed and you did not change report cards, look at it and save it again.
+
+## When a printout is meant to change
+
+1. Run the check and look at every document it lists.
+2. If they are all right, run `npm run check:prints -- --save` to replace the copies here.
+3. Commit the new copies together with the change that caused them.
+
+## When a page is redesigned
+
+The clicks are in `tools/print-check/printouts.js`. If a button moves or gets a new name, change the click there. The saved document should stay the same.
+
+## Look around the sample school
+
+```
+npx vite --config tools/print-check/vite.config.js
+```
+
+Then open http://localhost:5199/?as=admin, or `teacher`, `bursar`, `auditor`, `newschool` or `parent`. Anything you save is gone after a refresh.
+
+## What this does not check
+
+- Page breaks and margins on a real printer.
+- Excel downloads.
+- Pressing Print before the figures have arrived. The check waits for them; the app does not (mistake 2 in the plan).
+- Figures worked out by the real database, such as the trial balance. The sample school works out its own.
+
+A few of these documents show mistakes that were already in the app, such as "School" in place of the school's name. They are listed in `docs/app-redesign-plan.md`.

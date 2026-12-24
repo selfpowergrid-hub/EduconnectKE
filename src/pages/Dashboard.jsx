@@ -1,200 +1,101 @@
-import React, { useMemo } from 'react';
-import { STUDENTS, STAFF, getClassesByType, RECENT_ACTIVITY } from '../data/mockData';
-import { StatCard } from '../components/common/StatCard';
-import ProgressBar from '../components/common/ProgressBar';
-import { PLANS } from '../lib/planConfig';
+import { useMemo, useState } from 'react';
+import { CalendarCheck, ChartColumn, ClipboardList, FileText, GraduationCap, PenLine, School, Sheet, Users } from 'lucide-react';
+import { getClassesByType } from '../data/mockData';
+import { Badge, Button, EmptyState, LinkTile, Notice, PageHeader, Section, Skeleton, StatTile, Table, Tabs } from '../ui';
 
-const Dashboard = ({ schoolConfig, currentPlan, studentCount, staffCount }) => {
-  const planData = PLANS[currentPlan] || PLANS.starter;
+const TERMS = ['Term 1', 'Term 2', 'Term 3'];
+const TERM_TABS = TERMS.map((term) => ({ id: term, label: term }));
 
-  const currentTypeClasses = useMemo(() => {
-    return getClassesByType(schoolConfig?.schoolType);
-  }, [schoolConfig]);
+// Exams are saved per term, and the current term is not saved for them, so start
+// from the calendar as the Fees page does: Jan to Apr, May to Aug, Sep to Dec.
+const termNow = () => TERMS[Math.floor(new Date().getMonth() / 4)];
 
-  const totalStudents = studentCount;
-  const totalStaff = staffCount;
-  
-  // Keep mock data for financial and academic stats for now as requested "don't change anything else"
-  const collectionRate = 65; // Mock
-  const debtorsCount = 12; // Mock
+const LINKS = [
+  { page: 'exam-entries', icon: PenLine, label: 'Enter marks', note: 'For a class and subject' },
+  { page: 'attendance', icon: CalendarCheck, label: 'Attendance', note: 'Mark the register' },
+  { page: 'reports', icon: FileText, label: 'Report cards', note: 'Check, print or download' },
+  { page: 'merit-list', icon: Sheet, label: 'Marksheets', note: 'A class and all its subjects' },
+  { page: 'analysis', icon: ChartColumn, label: 'Analysis', note: 'Means, ranks and trends' },
+];
 
-  const classMeanScores = useMemo(() => {
-    return currentTypeClasses.slice(0, 5).map(c => ({
-      label: c.name,
-      mean: 65 + Math.floor(Math.random() * 15),
-      color: c.color === "#1B6B3A" ? "#D4AF37" : c.color
-    }));
-  }, [currentTypeClasses]);
+const weightOf = (exam) => parseInt(exam.weight) || 0;
 
-  const activeColor = "#D4AF37";
-  const ink = "#2a2421";
-  const hairline = "#e6dfd8";
+const COLUMNS = [
+  { key: 'name', label: 'Class', width: '20%', render: (row) => <span style={{ whiteSpace: 'nowrap' }}>{row.name}</span> },
+  { key: 'exams', label: 'Exams and weights', render: (row) => row.exams.map((exam) => `${exam.name} ${weightOf(exam)}%`).join(', ') },
+  {
+    key: 'total', label: 'Total', width: '26%',
+    // Results are only right when a class's exams add up to 100%.
+    render: ({ total }) => <Badge tone={total === 100 ? 'good' : 'warn'}>{total === 100 ? '100%' : `${total}%, should be 100%`}</Badge>,
+  },
+];
+
+const Dashboard = ({ schoolConfig, studentCount, staffCount, examsList, examsStatus, onReloadExams, role, teacherInfo, onNavigateTo, canOpen }) => {
+  const [term, setTerm] = useState(termNow);
+  const isAdmin = role === 'admin';
+
+  // An admin sees every class the school teaches, a teacher only their own.
+  const classes = useMemo(() => {
+    const all = getClassesByType(schoolConfig?.schoolType);
+    if (isAdmin) return all;
+    const own = new Set((teacherInfo?.assignments || []).map((a) => a.level_id));
+    return all.filter((c) => own.has(c.id));
+  }, [schoolConfig?.schoolType, isAdmin, teacherInfo]);
+
+  const rows = classes
+    .map(({ id, name }) => ({ id, name, exams: examsList.filter((e) => e.level_id === id && e.term === term) }))
+    .filter((row) => row.exams.length > 0)
+    .map((row) => ({ ...row, total: row.exams.reduce((sum, exam) => sum + weightOf(exam), 0) }));
+
+  // Opens a page this person has in their menu; otherwise there is nothing to press.
+  const opens = (page) => (canOpen(page) ? () => onNavigateTo(page) : undefined);
+  const examSettings = isAdmin && <Button small onClick={opens('exams')}>Exam settings</Button>;
+
+  let exams;
+  if (examsStatus === 'loading') {
+    exams = <Skeleton label="Loading the exams" />;
+  } else if (examsStatus === 'failed') {
+    exams = (
+      <Notice tone="bad" action={<Button small onClick={onReloadExams}>Try again</Button>}>
+        The exams could not be loaded. Check your internet connection.
+      </Notice>
+    );
+  } else if (!classes.length) {
+    exams = (
+      <EmptyState icon={School} title="No classes are allocated to you yet">
+        Ask the school office to add your classes and subjects.
+      </EmptyState>
+    );
+  } else if (!rows.length) {
+    exams = (
+      <EmptyState icon={ClipboardList} title={`No exams set up for ${term}`}>
+        {isAdmin ? 'Add them in Exam settings. Teachers can enter marks once an exam is there.' : 'The school office adds them. You can enter marks once an exam is there.'}
+      </EmptyState>
+    );
+  } else {
+    exams = <Table label={`Exams set up for ${term}`} columns={COLUMNS} rows={rows} />;
+  }
 
   return (
-    <div style={{ paddingBottom: 40 }}>
-      {/* Page Header */}
-      <div style={{ marginBottom: 32 }}>
-        <h2 style={{ fontSize: 32, fontWeight: 700, color: ink, margin: 0, fontFamily: "'EB Garamond', serif" }}>School Dashboard</h2>
-        <p style={{ color: "#8a8fa8", marginTop: 4, fontSize: 16 }}>Operational overview and academic performance indicators.</p>
+    <div className="ui ui-page" data-department="academics">
+      <PageHeader level={2} title="Exams and marks" description={schoolConfig?.schoolName} />
+
+      <div className="ui-tiles">
+        <StatTile icon={GraduationCap} label="Learners" value={studentCount} note={isAdmin ? 'On the register' : 'In your classes'} onClick={opens('students')} />
+        {isAdmin
+          ? <StatTile icon={Users} label="Staff" value={staffCount} note="Teaching and non-teaching" onClick={opens('teachers')} />
+          : <StatTile icon={School} label="Your classes" value={classes.length} note={classes.map((c) => c.name).join(', ')} />}
       </div>
 
-      {/* CBC Path Header */}
-      <div
-        style={{
-          background: "#fff",
-          borderRadius: 12,
-          border: `1px solid ${hairline}`,
-          padding: "16px 20px",
-          marginBottom: 24,
-          display: "flex",
-          alignItems: "center",
-          gap: 12,
-          boxShadow: "0 1px 2px rgba(0,0,0,0.02)",
-          overflowX: "auto"
-        }}
-        className="sidebar-scroll"
-      >
-        <span style={{ fontSize: 11, color: ink, fontWeight: 800, marginRight: 8, textTransform: "uppercase", letterSpacing: "0.05em" }}>
-          CBC PATH:
-        </span>
-        {[
-          { label: "Playgroup", color: "#D4AF37", bg: "#f5f2eb" },
-          { label: "PP1 · PP2", color: "#D4AF37", bg: "#f5f2eb" },
-          { label: "Grade 1–6", color: "#D4AF37", bg: "#f5f2eb" },
-          { label: "Grade 7–9 JSS", color: "#D4AF37", bg: "#f5f2eb" },
-          { label: "Grade 10–12 SS", color: "#D4AF37", bg: "#f5f2eb" },
-        ].map((path, idx) => (
-          <span key={idx} style={{ display: "flex", alignItems: "center", gap: 10 }}>
-            {idx > 0 && <span style={{ color: hairline, fontSize: 14 }}>›</span>}
-            <span
-              style={{
-                padding: "6px 14px",
-                borderRadius: 20,
-                fontSize: 12,
-                fontWeight: 600,
-                color: ink,
-                background: "#fff",
-                border: `1px solid ${hairline}`,
-                whiteSpace: "nowrap",
-              }}
-            >
-              {path.label}
-            </span>
-          </span>
-        ))}
-      </div>
-
-      {/* Stat Cards */}
-      <div
-        className="stat-grid"
-        style={{
-          display: "grid",
-          gridTemplateColumns: "repeat(2, 1fr)",
-          gap: 16,
-          marginBottom: 24,
-        }}
-      >
-        <StatCard
-          label="Total Learners"
-          value={(totalStudents || 0).toLocaleString()}
-          sub={`${totalStaff} staff members`}
-          color={activeColor}
-          bg="#f5f2eb"
-          icon="🎓"
-        />
-
-        <StatCard
-          label="Active Staff"
-          value={totalStaff}
-          sub="Institutional workforce"
-          color="#2a2421"
-          bg="#f5f2eb"
-          icon="👥"
-        />
-      </div>
-
-      {/* Charts & Activity */}
-      <div 
-        className="grid-2 grid-1"
-        style={{ display: "grid", gridTemplateColumns: "2fr 1fr", gap: 24, marginBottom: 24 }}
-      >
-        <div style={{ background: "#fff", border: `1px solid ${hairline}`, borderRadius: 12, padding: "24px", boxShadow: "0 1px 2px rgba(0,0,0,0.02)" }}>
-          <h3 style={{ fontSize: 20, fontWeight: 600, color: ink, marginBottom: 20, fontFamily: "'EB Garamond', serif" }}>Class Mean Scores — CAT 1</h3>
-          <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: 32 }}>
-            {classMeanScores.map(cls => (
-              <ProgressBar key={cls.label} label={cls.label} value={cls.mean} max={100} color={cls.color} />
-            ))}
-          </div>
+      <Section level={3} title="Go to">
+        <div className="ui-tiles ui-tiles-small">
+          {LINKS.filter((link) => canOpen(link.page)).map(({ page, ...link }) => <LinkTile key={page} {...link} onClick={opens(page)} />)}
         </div>
+      </Section>
 
-        <div style={{ background: "#fff", border: `1px solid ${hairline}`, borderRadius: 12, padding: "24px", boxShadow: "0 1px 2px rgba(0,0,0,0.02)" }}>
-          <h3 style={{ fontSize: 20, fontWeight: 600, color: ink, marginBottom: 20, fontFamily: "'EB Garamond', serif" }}>Recent Activity</h3>
-          <div style={{ display: "flex", flexDirection: "column", gap: 16 }}>
-            {RECENT_ACTIVITY.map(act => (
-              <div
-                key={act.id}
-                style={{
-                  display: "flex",
-                  gap: 12,
-                  paddingBottom: 16,
-                  borderBottom: `1px solid ${hairline}`,
-                  alignItems: "flex-start",
-                }}
-              >
-                <div style={{ width: 8, height: 8, borderRadius: "50%", background: act.color === "#1B6B3A" ? activeColor : act.color, marginTop: 6, flexShrink: 0 }} />
-                <div>
-                  <div style={{ fontSize: 13, color: ink, lineHeight: 1.4, fontWeight: 500 }}>{act.text}</div>
-                  <div style={{ fontSize: 11, color: "#8a8fa8", marginTop: 4 }}>{act.time}</div>
-                </div>
-              </div>
-            ))}
-          </div>
-        </div>
-      </div>
-
-      {/* Quick Actions */}
-      <div style={{ background: "#fff", border: `1px solid ${hairline}`, borderRadius: 12, padding: "24px", boxShadow: "0 1px 2px rgba(0,0,0,0.02)" }}>
-        <h3 style={{ fontSize: 20, fontWeight: 600, color: ink, marginBottom: 20, fontFamily: "'EB Garamond', serif" }}>Quick Administrative Actions</h3>
-        <div style={{ display: "grid", gridTemplateColumns: "repeat(6, 1fr)", gap: 12 }}>
-          {[
-            { icon: "📝", label: "Enter Marks" },
-            { icon: "🗒️", label: "Reports" },
-            { icon: "📊", label: "Analysis" },
-            { icon: "📱", label: "SMS Alert" },
-            { icon: "🎓", label: "Admission" },
-            { icon: "🚀", label: "New Term" },
-          ].map(action => (
-            <button
-              key={action.label}
-              style={{
-                padding: "20px 10px",
-                border: `1px solid ${hairline}`,
-                borderRadius: 12,
-                cursor: "pointer",
-                transition: "all 0.2s ease",
-                background: "#fafafa",
-                display: "flex",
-                flexDirection: "column",
-                alignItems: "center",
-                gap: 8
-              }}
-              onMouseEnter={e => {
-                e.currentTarget.style.borderColor = activeColor;
-                e.currentTarget.style.background = "#fff";
-                e.currentTarget.style.transform = "translateY(-2px)";
-              }}
-              onMouseLeave={e => {
-                e.currentTarget.style.borderColor = hairline;
-                e.currentTarget.style.background = "#fafafa";
-                e.currentTarget.style.transform = "translateY(0)";
-              }}
-            >
-              <div style={{ fontSize: 24 }}>{action.icon}</div>
-              <div style={{ fontSize: 12, fontWeight: 700, color: ink }}>{action.label}</div>
-            </button>
-          ))}
-        </div>
-      </div>
+      <Section level={3} title="Exams by class" actions={examSettings}>
+        <Tabs label="Term" tabs={TERM_TABS} value={term} onChange={setTerm}>{exams}</Tabs>
+      </Section>
     </div>
   );
 };

@@ -53,13 +53,6 @@ export const CORE_SECTIONS = [
       { id: 'teachers', label: 'Staff & Teachers', icon: '👥', component: Staff },
     ],
   },
-  {
-    title: 'System',
-    icon: '⚙️',
-    items: [
-      { id: 'users', label: 'Users & Roles', icon: '👤', component: Settings, tab: 'users' },
-    ],
-  },
 ];
 
 export const MODULES = {

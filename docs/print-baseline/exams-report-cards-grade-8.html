@@ -1,0 +1,1547 @@
+<html><head><title>Bulk Report Cards</title>
+    <style>
+      body { font-family: Arial, sans-serif; font-size: 12px; zoom: 1;  }
+      table { width: 100%; border-collapse: collapse; margin-bottom: 16px; }
+      th, td { border: 1px solid #000; padding: 6px 8px; font-size: 12px; }
+      .page { max-width: 750px; margin: 0 auto; padding: calc(20px + 10mm); page-break-after: always; }
+      .page:last-child { page-break-after: auto; }
+      .header-grid { display: grid; grid-template-columns: 110px 1fr 110px; gap: 16px; align-items: center; border-bottom: 2px solid #000; padding-bottom: 16px; margin-bottom: 16px; }
+      .header-school { text-align: center; }
+      .header-photo, .header-logo { display: flex; }
+      .header-photo { justify-content: flex-start; }
+      .header-logo { justify-content: flex-end; }
+      .photo-box, .logo-box { width: 100px; height: 100px; }
+      .photo-box img { width: 100px; height: 100px; object-fit: cover; border: 1px solid #000; }
+      .logo-box img { width: 100px; height: 100px; object-fit: contain; }
+      .placeholder { width: 100px; height: 100px; border: 1px dashed #888; display: flex; align-items: center; justify-content: center; color: #888; font-size: 10px; text-align: center; padding: 4px; box-sizing: border-box; }
+      .info-panel { border: 1px solid #000; margin-bottom: 16px; font-size: 13.5px; }
+      .info-band { padding: 10px 14px; display: grid; gap: 8px 20px; }
+      .info-name { grid-template-columns: 2fr 1fr; border-bottom: 1px solid #bbb; }
+      .info-mid { grid-template-columns: repeat(3, 1fr); border-bottom: 1px solid #bbb; }
+      .info-mid-last { border-bottom: none; }
+      .info-pos { grid-template-columns: repeat(2, 1fr); background: #f2f5f2; }
+      .info-band b { font-weight: 800; }
+      .tfoot-row { background: #e8f5ee; color: #1A1A2E; }
+      .remarks { border: 1px solid #000; padding: 10px; margin-bottom: 12px; }
+      .rem-sign { margin-top: 10px; display: flex; justify-content: space-between; font-size: 11px; }
+      .rem-sign u { display: inline-block; }
+      .pts-strip { border: 1px solid #000; margin-bottom: 12px; display: flex; flex-wrap: wrap; font-size: 12px; }
+      .pts-strip > div { padding: 7px 12px; border-right: 1px solid #bbb; }
+      .pts-strip > div:last-child { border-right: none; }
+      .trend { border: 1px solid #000; padding: 8px 10px; margin-bottom: 12px; }
+      .trend table td, .trend table th { border: 1px solid #999; padding: 2px 7px; }
+      * { -webkit-print-color-adjust: exact; print-color-adjust: exact; }
+      @media print { @page { margin: 0; } }
+    </style></head><body><div class="page">
+        <div class="header-grid">
+          <div class="header-photo">
+            <div class="placeholder">STUDENT PHOTO</div>
+          </div>
+          <div class="header-school">
+            <div style="font-size:20px;font-weight:900">MWANGA ACADEMY</div>
+            <div style="font-size:10px;margin-top:4px">P.O. Box 100, Naivasha · Nakuru</div>
+            <div style="font-size:11px;font-weight:700;margin-top:4px">MOTTO: LIGHT FOR EVERY LEARNER</div>
+            <div style="font-size:10px;margin-top:4px">EMAIL: office@mwanga-academy.example · TEL: 0700 555 000</div>
+            <div style="display:inline-block;margin-top:10px;padding:4px 20px;border:2px solid #000;font-size:13px;font-weight:900">STUDENT PROGRESS REPORT</div>
+          </div>
+          <div class="header-logo">
+            <div class="logo-box"><img src="data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%22%20width%3D%22100%22%20height%3D%22100%22%20viewBox%3D%220%200%20100%20100%22%3E%3Cpath%20d%3D%22M50%204%2090%2018v34c0%2024-18%2038-40%2044C28%2090%2010%2076%2010%2052V18z%22%20fill%3D%22%23123F6B%22%2F%3E%3Cpath%20d%3D%22M50%2024%2060%2046h22L64%2060l7%2023-21-14-21%2014%207-23-18-14h22z%22%20fill%3D%22%23fff%22%2F%3E%3C%2Fsvg%3E" alt="School Logo" /></div>
+          </div>
+        </div>
+        <div class="info-panel">
+          <div class="info-band info-name">
+            <div><b>NAME:</b>&nbsp; FAITH MORAA MWIKALI </div>
+            <div><b>ADM NO:</b>&nbsp; 1021</div>
+          </div>
+          <div class="info-band info-mid info-mid-last">
+            <div><b>CLASS:</b>&nbsp; Grade 8</div>
+            <div><b>STREAM:</b>&nbsp; East</div>
+            <div><b>TERM:</b>&nbsp; TERM 2</div>
+            <div><b>YEAR:</b>&nbsp; 2026</div>
+            
+          </div>
+          
+        </div>
+        <table>
+          <thead><tr style="background:#F0F2F5">
+            <th style="text-align:left">SUBJECT</th>
+            <th style="text-align:center">MID TERM<div style="font-size:9px;font-weight:400;color:#555">/ 100</div></th><th style="text-align:center">END TERM<div style="font-size:9px;font-weight:400;color:#555">/ 100</div></th>
+            <th style="text-align:center;background:#e8f5ee">TOTAL</th>
+            <th style="text-align:center">GRADE</th>
+            <th style="text-align:center;background:#fff4e5">CLASS BEST</th>
+            <th style="text-align:center">POS</th>
+            <th style="text-align:left">REMARKS</th>
+            <th style="text-align:center">TR</th>
+          </tr></thead>
+          <tbody>
+            
+              <tr>
+                <td style="color:#1A1A2E">English</td>
+                <td style="text-align:center;color:#1A1A2E;font-weight:600">23</td><td style="text-align:center;color:#1A1A2E;font-weight:600">30</td>
+                <td style="text-align:center;font-weight:700;background:#e8f5ee">27</td>
+                <td style="text-align:center;font-weight:700">BE</td>
+                <td style="text-align:center;background:#fff4e5;font-weight:700">73</td>
+                <td style="text-align:center;font-weight:700">8/8</td>
+                <td style="font-size:11px;color:#1A1A2E;font-weight:500">BELOW EXPECTATION</td>
+                <td style="text-align:center;font-size:10px;color:#1A1A2E;font-weight:600">MA</td>
+              </tr>
+              <tr>
+                <td style="color:#1A1A2E">Kiswahili</td>
+                <td style="text-align:center;color:#1A1A2E;font-weight:600">26</td><td style="text-align:center;color:#1A1A2E;font-weight:600">32</td>
+                <td style="text-align:center;font-weight:700;background:#e8f5ee">30</td>
+                <td style="text-align:center;font-weight:700">BE</td>
+                <td style="text-align:center;background:#fff4e5;font-weight:700">80</td>
+                <td style="text-align:center;font-weight:700">8/8</td>
+                <td style="font-size:11px;color:#1A1A2E;font-weight:500">BELOW EXPECTATION</td>
+                <td style="text-align:center;font-size:10px;color:#1A1A2E;font-weight:600">PK</td>
+              </tr>
+              <tr>
+                <td style="color:#1A1A2E">Mathematics</td>
+                <td style="text-align:center;color:#1A1A2E;font-weight:600">34</td><td style="text-align:center;color:#1A1A2E;font-weight:600">37</td>
+                <td style="text-align:center;font-weight:700;background:#e8f5ee">36</td>
+                <td style="text-align:center;font-weight:700">BE</td>
+                <td style="text-align:center;background:#fff4e5;font-weight:700">91</td>
+                <td style="text-align:center;font-weight:700">8/8</td>
+                <td style="font-size:11px;color:#1A1A2E;font-weight:500">BELOW EXPECTATION</td>
+                <td style="text-align:center;font-size:10px;color:#1A1A2E;font-weight:600">EC</td>
+              </tr>
+              <tr>
+                <td style="color:#1A1A2E">Integrated Science</td>
+                <td style="text-align:center;color:#1A1A2E;font-weight:600">27</td><td style="text-align:center;color:#1A1A2E;font-weight:600">31</td>
+                <td style="text-align:center;font-weight:700;background:#e8f5ee">29</td>
+                <td style="text-align:center;font-weight:700">BE</td>
+                <td style="text-align:center;background:#fff4e5;font-weight:700">81</td>
+                <td style="text-align:center;font-weight:700">8/8</td>
+                <td style="font-size:11px;color:#1A1A2E;font-weight:500">BELOW EXPECTATION</td>
+                <td style="text-align:center;font-size:10px;color:#1A1A2E;font-weight:600">SO</td>
+              </tr>
+              <tr>
+                <td style="color:#1A1A2E">Pre-Technical Studies</td>
+                <td style="text-align:center;color:#1A1A2E;font-weight:600">40</td><td style="text-align:center;color:#1A1A2E;font-weight:600">44</td>
+                <td style="text-align:center;font-weight:700;background:#e8f5ee">42</td>
+                <td style="text-align:center;font-weight:700">AE</td>
+                <td style="text-align:center;background:#fff4e5;font-weight:700">88</td>
+                <td style="text-align:center;font-weight:700">7/8</td>
+                <td style="font-size:11px;color:#1A1A2E;font-weight:500">APPROACHING EXPECTATION</td>
+                <td style="text-align:center;font-size:10px;color:#1A1A2E;font-weight:600">AM</td>
+              </tr>
+              <tr>
+                <td style="color:#1A1A2E">Social Studies</td>
+                <td style="text-align:center;color:#1A1A2E;font-weight:600">23</td><td style="text-align:center;color:#1A1A2E;font-weight:600">22</td>
+                <td style="text-align:center;font-weight:700;background:#e8f5ee">22</td>
+                <td style="text-align:center;font-weight:700">BE</td>
+                <td style="text-align:center;background:#fff4e5;font-weight:700">80</td>
+                <td style="text-align:center;font-weight:700">8/8</td>
+                <td style="font-size:11px;color:#1A1A2E;font-weight:500">BELOW EXPECTATION</td>
+                <td style="text-align:center;font-size:10px;color:#1A1A2E;font-weight:600">MA</td>
+              </tr>
+              <tr>
+                <td style="color:#1A1A2E">CRE</td>
+                <td style="text-align:center;color:#1A1A2E;font-weight:600">41</td><td style="text-align:center;color:#1A1A2E;font-weight:600">31</td>
+                <td style="text-align:center;font-weight:700;background:#e8f5ee">35</td>
+                <td style="text-align:center;font-weight:700">BE</td>
+                <td style="text-align:center;background:#fff4e5;font-weight:700">91</td>
+                <td style="text-align:center;font-weight:700">8/8</td>
+                <td style="font-size:11px;color:#1A1A2E;font-weight:500">BELOW EXPECTATION</td>
+                <td style="text-align:center;font-size:10px;color:#1A1A2E;font-weight:600">PK</td>
+              </tr>
+              <tr>
+                <td style="color:#1A1A2E">Agriculture</td>
+                <td style="text-align:center;color:#1A1A2E;font-weight:600">34</td><td style="text-align:center;color:#1A1A2E;font-weight:600">27</td>
+                <td style="text-align:center;font-weight:700;background:#e8f5ee">30</td>
+                <td style="text-align:center;font-weight:700">BE</td>
+                <td style="text-align:center;background:#fff4e5;font-weight:700">79</td>
+                <td style="text-align:center;font-weight:700">8/8</td>
+                <td style="font-size:11px;color:#1A1A2E;font-weight:500">BELOW EXPECTATION</td>
+                <td style="text-align:center;font-size:10px;color:#1A1A2E;font-weight:600">EC</td>
+              </tr>
+          </tbody>
+          <tfoot>
+            <tr class="tfoot-row">
+              <td><b>SUMMARY</b></td>
+              <td></td><td></td>
+              <td style="text-align:center;font-weight:900">252</td>
+              <td style="text-align:center;font-weight:900">BE</td>
+              <td style="text-align:center">AVG: 31%</td>
+              <td></td>
+              <td colspan="2" style="color:#1A1A2E;font-weight:500">BELOW EXPECTATION</td>
+            </tr>
+          </tfoot>
+        </table>
+        <div class="pts-strip">
+          <div><b>TOTAL POINTS:</b>&nbsp; <span style="font-weight:900">57 BE</span> <span style="color:#555">out of 96 points</span></div>
+          
+          
+        </div>
+        
+        <div class="trend">
+          <b style="font-size:11px">TREND ANALYSIS — GRADE 7 – GRADE 9</b>
+          <table style="width:100%;table-layout:fixed;font-size:9px;margin-top:5px">
+            <thead>
+              <tr><th rowspan="2" style="width:60px"></th><th colspan="3" style="text-align:center">Gr 7</th><th colspan="3" style="text-align:center">Gr 8</th><th colspan="3" style="text-align:center">Gr 9</th></tr>
+              <tr><th style="text-align:center">T1</th><th style="text-align:center">T2</th><th style="text-align:center">T3</th><th style="text-align:center">T1</th><th style="text-align:center">T2</th><th style="text-align:center">T3</th><th style="text-align:center">T1</th><th style="text-align:center">T2</th><th style="text-align:center">T3</th></tr>
+            </thead>
+            <tbody>
+              <tr><td style="font-weight:700;white-space:nowrap">Points</td><td style="text-align:center;color:#bbb">—</td><td style="text-align:center;color:#bbb">—</td><td style="text-align:center;color:#bbb">—</td><td style="text-align:center;">58</td><td style="text-align:center;">57</td><td style="text-align:center;color:#bbb">—</td><td style="text-align:center;color:#bbb">—</td><td style="text-align:center;color:#bbb">—</td><td style="text-align:center;color:#bbb">—</td></tr>
+              <tr><td style="font-weight:700;white-space:nowrap">Position</td><td style="text-align:center;color:#bbb">—</td><td style="text-align:center;color:#bbb">—</td><td style="text-align:center;color:#bbb">—</td><td style="text-align:center;">8/8</td><td style="text-align:center;">8/8</td><td style="text-align:center;color:#bbb">—</td><td style="text-align:center;color:#bbb">—</td><td style="text-align:center;color:#bbb">—</td><td style="text-align:center;color:#bbb">—</td></tr>
+              <tr><td style="font-weight:700;white-space:nowrap">Mean Grade</td><td style="text-align:center;color:#bbb">—</td><td style="text-align:center;color:#bbb">—</td><td style="text-align:center;color:#bbb">—</td><td style="text-align:center;">BE</td><td style="text-align:center;">BE</td><td style="text-align:center;color:#bbb">—</td><td style="text-align:center;color:#bbb">—</td><td style="text-align:center;color:#bbb">—</td><td style="text-align:center;color:#bbb">—</td></tr>
+            </tbody>
+          </table>
+          <div style="display:flex;justify-content:center;overflow-x:auto;padding-top:14px"><div style="display:inline-flex;align-items:flex-end">
+    <div style="position:relative;width:36px;height:150px;flex-shrink:0"><div style="position:absolute;right:7px;bottom:calc(100% - 4px);font-size:9px;font-weight:700;color:#333;line-height:1;letter-spacing:0.3px">EE 1</div><div style="position:absolute;right:7px;bottom:calc(80% - 4px);font-size:9px;font-weight:700;color:#333;line-height:1;letter-spacing:0.3px">EE2</div><div style="position:absolute;right:7px;bottom:calc(60% - 4px);font-size:9px;font-weight:700;color:#333;line-height:1;letter-spacing:0.3px">ME 1</div><div style="position:absolute;right:7px;bottom:calc(40% - 4px);font-size:9px;font-weight:700;color:#333;line-height:1;letter-spacing:0.3px">ME 2</div><div style="position:absolute;right:7px;bottom:calc(20% - 4px);font-size:9px;font-weight:700;color:#333;line-height:1;letter-spacing:0.3px">AE</div><div style="position:absolute;right:7px;bottom:calc(0% - 4px);font-size:9px;font-weight:700;color:#333;line-height:1;letter-spacing:0.3px">BE</div></div>
+    <div style="display:flex;align-items:flex-end;border-left:1px solid #333"><div style="border-right:1px solid #ccc">
+      <div style="position:relative;display:flex;align-items:flex-end;height:150px;border-bottom:1px solid #333"><div style="position:absolute;left:0;right:0;bottom:100%;border-top:1px solid #E5E7EB;-webkit-print-color-adjust:exact;print-color-adjust:exact"></div><div style="position:absolute;left:0;right:0;bottom:80%;border-top:1px solid #E5E7EB;-webkit-print-color-adjust:exact;print-color-adjust:exact"></div><div style="position:absolute;left:0;right:0;bottom:60%;border-top:1px solid #E5E7EB;-webkit-print-color-adjust:exact;print-color-adjust:exact"></div><div style="position:absolute;left:0;right:0;bottom:40%;border-top:1px solid #E5E7EB;-webkit-print-color-adjust:exact;print-color-adjust:exact"></div><div style="position:absolute;left:0;right:0;bottom:20%;border-top:1px solid #E5E7EB;-webkit-print-color-adjust:exact;print-color-adjust:exact"></div><div style="position:absolute;left:0;right:0;bottom:0%;border-top:1px solid #E5E7EB;-webkit-print-color-adjust:exact;print-color-adjust:exact"></div><div style="position:relative;width:34px;height:150px;display:flex;justify-content:center;align-items:flex-end"></div><div style="position:relative;width:34px;height:150px;display:flex;justify-content:center;align-items:flex-end"></div><div style="position:relative;width:34px;height:150px;display:flex;justify-content:center;align-items:flex-end"></div></div>
+      <div style="display:flex;padding-top:2px"><div style="width:34px;text-align:center;font-size:7.5px;font-weight:600;color:#444">T1</div><div style="width:34px;text-align:center;font-size:7.5px;font-weight:600;color:#444">T2</div><div style="width:34px;text-align:center;font-size:7.5px;font-weight:600;color:#444">T3</div></div>
+      <div style="font-size:8.5px;font-weight:800;text-align:center;border-top:1px solid #999;padding-top:2px;letter-spacing:0.3px">Gr 7</div></div><div style="border-right:1px solid #ccc">
+      <div style="position:relative;display:flex;align-items:flex-end;height:150px;border-bottom:1px solid #333"><div style="position:absolute;left:0;right:0;bottom:100%;border-top:1px solid #E5E7EB;-webkit-print-color-adjust:exact;print-color-adjust:exact"></div><div style="position:absolute;left:0;right:0;bottom:80%;border-top:1px solid #E5E7EB;-webkit-print-color-adjust:exact;print-color-adjust:exact"></div><div style="position:absolute;left:0;right:0;bottom:60%;border-top:1px solid #E5E7EB;-webkit-print-color-adjust:exact;print-color-adjust:exact"></div><div style="position:absolute;left:0;right:0;bottom:40%;border-top:1px solid #E5E7EB;-webkit-print-color-adjust:exact;print-color-adjust:exact"></div><div style="position:absolute;left:0;right:0;bottom:20%;border-top:1px solid #E5E7EB;-webkit-print-color-adjust:exact;print-color-adjust:exact"></div><div style="position:absolute;left:0;right:0;bottom:0%;border-top:1px solid #E5E7EB;-webkit-print-color-adjust:exact;print-color-adjust:exact"></div><div style="position:relative;width:34px;height:150px;display:flex;justify-content:center;align-items:flex-end"><div style="position:relative;width:20px;height:8px;background:#6B7280;-webkit-print-color-adjust:exact;print-color-adjust:exact"></div></div><div style="position:relative;width:34px;height:150px;display:flex;justify-content:center;align-items:flex-end"><div style="position:relative;width:20px;height:6px;background:#6B7280;-webkit-print-color-adjust:exact;print-color-adjust:exact"></div></div><div style="position:relative;width:34px;height:150px;display:flex;justify-content:center;align-items:flex-end"></div></div>
+      <div style="display:flex;padding-top:2px"><div style="width:34px;text-align:center;font-size:7.5px;font-weight:600;color:#444">T1</div><div style="width:34px;text-align:center;font-size:7.5px;font-weight:600;color:#444">T2</div><div style="width:34px;text-align:center;font-size:7.5px;font-weight:600;color:#444">T3</div></div>
+      <div style="font-size:8.5px;font-weight:800;text-align:center;border-top:1px solid #999;padding-top:2px;letter-spacing:0.3px">Gr 8</div></div><div style="border-right:none">
+      <div style="position:relative;display:flex;align-items:flex-end;height:150px;border-bottom:1px solid #333"><div style="position:absolute;left:0;right:0;bottom:100%;border-top:1px solid #E5E7EB;-webkit-print-color-adjust:exact;print-color-adjust:exact"></div><div style="position:absolute;left:0;right:0;bottom:80%;border-top:1px solid #E5E7EB;-webkit-print-color-adjust:exact;print-color-adjust:exact"></div><div style="position:absolute;left:0;right:0;bottom:60%;border-top:1px solid #E5E7EB;-webkit-print-color-adjust:exact;print-color-adjust:exact"></div><div style="position:absolute;left:0;right:0;bottom:40%;border-top:1px solid #E5E7EB;-webkit-print-color-adjust:exact;print-color-adjust:exact"></div><div style="position:absolute;left:0;right:0;bottom:20%;border-top:1px solid #E5E7EB;-webkit-print-color-adjust:exact;print-color-adjust:exact"></div><div style="position:absolute;left:0;right:0;bottom:0%;border-top:1px solid #E5E7EB;-webkit-print-color-adjust:exact;print-color-adjust:exact"></div><div style="position:relative;width:34px;height:150px;display:flex;justify-content:center;align-items:flex-end"></div><div style="position:relative;width:34px;height:150px;display:flex;justify-content:center;align-items:flex-end"></div><div style="position:relative;width:34px;height:150px;display:flex;justify-content:center;align-items:flex-end"></div></div>
+      <div style="display:flex;padding-top:2px"><div style="width:34px;text-align:center;font-size:7.5px;font-weight:600;color:#444">T1</div><div style="width:34px;text-align:center;font-size:7.5px;font-weight:600;color:#444">T2</div><div style="width:34px;text-align:center;font-size:7.5px;font-weight:600;color:#444">T3</div></div>
+      <div style="font-size:8.5px;font-weight:800;text-align:center;border-top:1px solid #999;padding-top:2px;letter-spacing:0.3px">Gr 9</div></div></div></div></div>
+        </div>
+        
+        <div style="display:flex;gap:12px;margin-bottom:12px;flex-wrap:wrap">
+          <div style="flex:1;min-width:200px;border:1px solid #000;padding:10px;display:flex;align-items:center;justify-content:center"><b>NEXT TERM BEGINS:&nbsp;</b><span style="font-weight:900;text-decoration:underline">31/08/2026</span></div>
+          <div style="flex:1.4;min-width:240px;border:2px solid #000;padding:8px 12px">
+            <div style="font-weight:900;font-size:12px;border-bottom:1px solid #999;padding-bottom:4px;margin-bottom:4px">SCHOOL FEES (KSHS)</div>
+            <div style="display:flex;justify-content:space-between;padding:2px 0"><span>Outstanding arrears</span><b style="font-family:monospace">KES 20,500</b></div>
+            <div style="display:flex;justify-content:space-between;padding:2px 0"><span>Next term fees</span><b style="font-family:monospace">KES 17,300</b></div>
+            <div style="display:flex;justify-content:space-between;padding:3px 0;border-top:1px solid #999;font-weight:900"><span>Total amount</span><span style="font-family:monospace">KES 37,800</span></div>
+          </div>
+        </div>
+        <div class="remarks">
+          <b>CLASS TEACHER'S REMARKS:</b>
+          <div style="min-height:34px;background:#F9F9F9;color:#1A1A2E;font-weight:500;padding:2px 4px">BELOW EXPECTATION</div>
+          <div class="rem-sign"><span>Name: <u>&nbsp;&nbsp;Agnes Moraa&nbsp;&nbsp;</u> &nbsp; Sign: <u>&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;</u></span><span>Date: <u>&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;</u></span></div>
+        </div>
+        <div class="remarks">
+          <b>PRINCIPAL'S REMARKS:</b>
+          <div style="min-height:34px;background:#F9F9F9;color:#1A1A2E;font-weight:500;padding:2px 4px">&nbsp;</div>
+          <div class="rem-sign"><span>Name: <u>&nbsp;&nbsp;Joseph Kariuki&nbsp;&nbsp;</u> &nbsp; Sign: <u>&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;</u></span><span>Date: <u>&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;</u></span></div>
+        </div>
+        <div class="rem-sign" style="padding:4px 2px 0"><span><b>Parent / Guardian:</b> Name: <u>&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;</u> &nbsp; Sign: <u>&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;</u></span><span>Date: <u>&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;</u></span></div>
+      </div><div class="page">
+        <div class="header-grid">
+          <div class="header-photo">
+            <div class="placeholder">STUDENT PHOTO</div>
+          </div>
+          <div class="header-school">
+            <div style="font-size:20px;font-weight:900">MWANGA ACADEMY</div>
+            <div style="font-size:10px;margin-top:4px">P.O. Box 100, Naivasha · Nakuru</div>
+            <div style="font-size:11px;font-weight:700;margin-top:4px">MOTTO: LIGHT FOR EVERY LEARNER</div>
+            <div style="font-size:10px;margin-top:4px">EMAIL: office@mwanga-academy.example · TEL: 0700 555 000</div>
+            <div style="display:inline-block;margin-top:10px;padding:4px 20px;border:2px solid #000;font-size:13px;font-weight:900">STUDENT PROGRESS REPORT</div>
+          </div>
+          <div class="header-logo">
+            <div class="logo-box"><img src="data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%22%20width%3D%22100%22%20height%3D%22100%22%20viewBox%3D%220%200%20100%20100%22%3E%3Cpath%20d%3D%22M50%204%2090%2018v34c0%2024-18%2038-40%2044C28%2090%2010%2076%2010%2052V18z%22%20fill%3D%22%23123F6B%22%2F%3E%3Cpath%20d%3D%22M50%2024%2060%2046h22L64%2060l7%2023-21-14-21%2014%207-23-18-14h22z%22%20fill%3D%22%23fff%22%2F%3E%3C%2Fsvg%3E" alt="School Logo" /></div>
+          </div>
+        </div>
+        <div class="info-panel">
+          <div class="info-band info-name">
+            <div><b>NAME:</b>&nbsp; BRIAN JEPTOO KAMAU </div>
+            <div><b>ADM NO:</b>&nbsp; 1022</div>
+          </div>
+          <div class="info-band info-mid info-mid-last">
+            <div><b>CLASS:</b>&nbsp; Grade 8</div>
+            <div><b>STREAM:</b>&nbsp; West</div>
+            <div><b>TERM:</b>&nbsp; TERM 2</div>
+            <div><b>YEAR:</b>&nbsp; 2026</div>
+            
+          </div>
+          
+        </div>
+        <table>
+          <thead><tr style="background:#F0F2F5">
+            <th style="text-align:left">SUBJECT</th>
+            <th style="text-align:center">MID TERM<div style="font-size:9px;font-weight:400;color:#555">/ 100</div></th><th style="text-align:center">END TERM<div style="font-size:9px;font-weight:400;color:#555">/ 100</div></th>
+            <th style="text-align:center;background:#e8f5ee">TOTAL</th>
+            <th style="text-align:center">GRADE</th>
+            <th style="text-align:center;background:#fff4e5">CLASS BEST</th>
+            <th style="text-align:center">POS</th>
+            <th style="text-align:left">REMARKS</th>
+            <th style="text-align:center">TR</th>
+          </tr></thead>
+          <tbody>
+            
+              <tr>
+                <td style="color:#1A1A2E">English</td>
+                <td style="text-align:center;color:#1A1A2E;font-weight:600">70</td><td style="text-align:center;color:#1A1A2E;font-weight:600">73</td>
+                <td style="text-align:center;font-weight:700;background:#e8f5ee">72</td>
+                <td style="text-align:center;font-weight:700">EE2</td>
+                <td style="text-align:center;background:#fff4e5;font-weight:700">73</td>
+                <td style="text-align:center;font-weight:700">2/8</td>
+                <td style="font-size:11px;color:#1A1A2E;font-weight:500">EXCEEDING EXPECTATION II</td>
+                <td style="text-align:center;font-size:10px;color:#1A1A2E;font-weight:600">MA</td>
+              </tr>
+              <tr>
+                <td style="color:#1A1A2E">Kiswahili</td>
+                <td style="text-align:center;color:#1A1A2E;font-weight:600">73</td><td style="text-align:center;color:#1A1A2E;font-weight:600">71</td>
+                <td style="text-align:center;font-weight:700;background:#e8f5ee">72</td>
+                <td style="text-align:center;font-weight:700">EE2</td>
+                <td style="text-align:center;background:#fff4e5;font-weight:700">80</td>
+                <td style="text-align:center;font-weight:700">3/8</td>
+                <td style="font-size:11px;color:#1A1A2E;font-weight:500">EXCEEDING EXPECTATION II</td>
+                <td style="text-align:center;font-size:10px;color:#1A1A2E;font-weight:600">PK</td>
+              </tr>
+              <tr>
+                <td style="color:#1A1A2E">Mathematics</td>
+                <td style="text-align:center;color:#1A1A2E;font-weight:600">85</td><td style="text-align:center;color:#1A1A2E;font-weight:600">84</td>
+                <td style="text-align:center;font-weight:700;background:#e8f5ee">84</td>
+                <td style="text-align:center;font-weight:700">EE 1</td>
+                <td style="text-align:center;background:#fff4e5;font-weight:700">91</td>
+                <td style="text-align:center;font-weight:700">2/8</td>
+                <td style="font-size:11px;color:#1A1A2E;font-weight:500">EXCEEDING EXPECTATIONS 1</td>
+                <td style="text-align:center;font-size:10px;color:#1A1A2E;font-weight:600">EC</td>
+              </tr>
+              <tr>
+                <td style="color:#1A1A2E">Integrated Science</td>
+                <td style="text-align:center;color:#1A1A2E;font-weight:600">78</td><td style="text-align:center;color:#1A1A2E;font-weight:600">78</td>
+                <td style="text-align:center;font-weight:700;background:#e8f5ee">78</td>
+                <td style="text-align:center;font-weight:700">EE2</td>
+                <td style="text-align:center;background:#fff4e5;font-weight:700">81</td>
+                <td style="text-align:center;font-weight:700">2/8</td>
+                <td style="font-size:11px;color:#1A1A2E;font-weight:500">EXCEEDING EXPECTATION II</td>
+                <td style="text-align:center;font-size:10px;color:#1A1A2E;font-weight:600">SO</td>
+              </tr>
+              <tr>
+                <td style="color:#1A1A2E">Pre-Technical Studies</td>
+                <td style="text-align:center;color:#1A1A2E;font-weight:600">88</td><td style="text-align:center;color:#1A1A2E;font-weight:600">87</td>
+                <td style="text-align:center;font-weight:700;background:#e8f5ee">87</td>
+                <td style="text-align:center;font-weight:700">EE 1</td>
+                <td style="text-align:center;background:#fff4e5;font-weight:700">88</td>
+                <td style="text-align:center;font-weight:700">2/8</td>
+                <td style="font-size:11px;color:#1A1A2E;font-weight:500">EXCEEDING EXPECTATIONS 1</td>
+                <td style="text-align:center;font-size:10px;color:#1A1A2E;font-weight:600">AM</td>
+              </tr>
+              <tr>
+                <td style="color:#1A1A2E">Social Studies</td>
+                <td style="text-align:center;color:#1A1A2E;font-weight:600">69</td><td style="text-align:center;color:#1A1A2E;font-weight:600">70</td>
+                <td style="text-align:center;font-weight:700;background:#e8f5ee">70</td>
+                <td style="text-align:center;font-weight:700">ME 1</td>
+                <td style="text-align:center;background:#fff4e5;font-weight:700">80</td>
+                <td style="text-align:center;font-weight:700">2/8</td>
+                <td style="font-size:11px;color:#1A1A2E;font-weight:500">MEETING EXPECTATION I</td>
+                <td style="text-align:center;font-size:10px;color:#1A1A2E;font-weight:600">MA</td>
+              </tr>
+              <tr>
+                <td style="color:#1A1A2E">CRE</td>
+                <td style="text-align:center;color:#1A1A2E;font-weight:600">76</td><td style="text-align:center;color:#1A1A2E;font-weight:600">80</td>
+                <td style="text-align:center;font-weight:700;background:#e8f5ee">78</td>
+                <td style="text-align:center;font-weight:700">EE2</td>
+                <td style="text-align:center;background:#fff4e5;font-weight:700">91</td>
+                <td style="text-align:center;font-weight:700">3/8</td>
+                <td style="font-size:11px;color:#1A1A2E;font-weight:500">EXCEEDING EXPECTATION II</td>
+                <td style="text-align:center;font-size:10px;color:#1A1A2E;font-weight:600">PK</td>
+              </tr>
+              <tr>
+                <td style="color:#1A1A2E">Agriculture</td>
+                <td style="text-align:center;color:#1A1A2E;font-weight:600">78</td><td style="text-align:center;color:#1A1A2E;font-weight:600">70</td>
+                <td style="text-align:center;font-weight:700;background:#e8f5ee">73</td>
+                <td style="text-align:center;font-weight:700">EE2</td>
+                <td style="text-align:center;background:#fff4e5;font-weight:700">79</td>
+                <td style="text-align:center;font-weight:700">2/8</td>
+                <td style="font-size:11px;color:#1A1A2E;font-weight:500">EXCEEDING EXPECTATION II</td>
+                <td style="text-align:center;font-size:10px;color:#1A1A2E;font-weight:600">EC</td>
+              </tr>
+          </tbody>
+          <tfoot>
+            <tr class="tfoot-row">
+              <td><b>SUMMARY</b></td>
+              <td></td><td></td>
+              <td style="text-align:center;font-weight:900">615</td>
+              <td style="text-align:center;font-weight:900">EE2</td>
+              <td style="text-align:center">AVG: 77%</td>
+              <td></td>
+              <td colspan="2" style="color:#1A1A2E;font-weight:500">EXCEEDING EXPECTATION II</td>
+            </tr>
+          </tfoot>
+        </table>
+        <div class="pts-strip">
+          <div><b>TOTAL POINTS:</b>&nbsp; <span style="font-weight:900">89 EE2</span> <span style="color:#555">out of 96 points</span></div>
+          
+          
+        </div>
+        
+        <div class="trend">
+          <b style="font-size:11px">TREND ANALYSIS — GRADE 7 – GRADE 9</b>
+          <table style="width:100%;table-layout:fixed;font-size:9px;margin-top:5px">
+            <thead>
+              <tr><th rowspan="2" style="width:60px"></th><th colspan="3" style="text-align:center">Gr 7</th><th colspan="3" style="text-align:center">Gr 8</th><th colspan="3" style="text-align:center">Gr 9</th></tr>
+              <tr><th style="text-align:center">T1</th><th style="text-align:center">T2</th><th style="text-align:center">T3</th><th style="text-align:center">T1</th><th style="text-align:center">T2</th><th style="text-align:center">T3</th><th style="text-align:center">T1</th><th style="text-align:center">T2</th><th style="text-align:center">T3</th></tr>
+            </thead>
+            <tbody>
+              <tr><td style="font-weight:700;white-space:nowrap">Points</td><td style="text-align:center;color:#bbb">—</td><td style="text-align:center;color:#bbb">—</td><td style="text-align:center;color:#bbb">—</td><td style="text-align:center;">90</td><td style="text-align:center;">89</td><td style="text-align:center;color:#bbb">—</td><td style="text-align:center;color:#bbb">—</td><td style="text-align:center;color:#bbb">—</td><td style="text-align:center;color:#bbb">—</td></tr>
+              <tr><td style="font-weight:700;white-space:nowrap">Position</td><td style="text-align:center;color:#bbb">—</td><td style="text-align:center;color:#bbb">—</td><td style="text-align:center;color:#bbb">—</td><td style="text-align:center;">2/8</td><td style="text-align:center;">2/8</td><td style="text-align:center;color:#bbb">—</td><td style="text-align:center;color:#bbb">—</td><td style="text-align:center;color:#bbb">—</td><td style="text-align:center;color:#bbb">—</td></tr>
+              <tr><td style="font-weight:700;white-space:nowrap">Mean Grade</td><td style="text-align:center;color:#bbb">—</td><td style="text-align:center;color:#bbb">—</td><td style="text-align:center;color:#bbb">—</td><td style="text-align:center;">EE2</td><td style="text-align:center;">EE2</td><td style="text-align:center;color:#bbb">—</td><td style="text-align:center;color:#bbb">—</td><td style="text-align:center;color:#bbb">—</td><td style="text-align:center;color:#bbb">—</td></tr>
+            </tbody>
+          </table>
+          <div style="display:flex;justify-content:center;overflow-x:auto;padding-top:14px"><div style="display:inline-flex;align-items:flex-end">
+    <div style="position:relative;width:36px;height:150px;flex-shrink:0"><div style="position:absolute;right:7px;bottom:calc(100% - 4px);font-size:9px;font-weight:700;color:#333;line-height:1;letter-spacing:0.3px">EE 1</div><div style="position:absolute;right:7px;bottom:calc(80% - 4px);font-size:9px;font-weight:700;color:#333;line-height:1;letter-spacing:0.3px">EE2</div><div style="position:absolute;right:7px;bottom:calc(60% - 4px);font-size:9px;font-weight:700;color:#333;line-height:1;letter-spacing:0.3px">ME 1</div><div style="position:absolute;right:7px;bottom:calc(40% - 4px);font-size:9px;font-weight:700;color:#333;line-height:1;letter-spacing:0.3px">ME 2</div><div style="position:absolute;right:7px;bottom:calc(20% - 4px);font-size:9px;font-weight:700;color:#333;line-height:1;letter-spacing:0.3px">AE</div><div style="position:absolute;right:7px;bottom:calc(0% - 4px);font-size:9px;font-weight:700;color:#333;line-height:1;letter-spacing:0.3px">BE</div></div>
+    <div style="display:flex;align-items:flex-end;border-left:1px solid #333"><div style="border-right:1px solid #ccc">
+      <div style="position:relative;display:flex;align-items:flex-end;height:150px;border-bottom:1px solid #333"><div style="position:absolute;left:0;right:0;bottom:100%;border-top:1px solid #E5E7EB;-webkit-print-color-adjust:exact;print-color-adjust:exact"></div><div style="position:absolute;left:0;right:0;bottom:80%;border-top:1px solid #E5E7EB;-webkit-print-color-adjust:exact;print-color-adjust:exact"></div><div style="position:absolute;left:0;right:0;bottom:60%;border-top:1px solid #E5E7EB;-webkit-print-color-adjust:exact;print-color-adjust:exact"></div><div style="position:absolute;left:0;right:0;bottom:40%;border-top:1px solid #E5E7EB;-webkit-print-color-adjust:exact;print-color-adjust:exact"></div><div style="position:absolute;left:0;right:0;bottom:20%;border-top:1px solid #E5E7EB;-webkit-print-color-adjust:exact;print-color-adjust:exact"></div><div style="position:absolute;left:0;right:0;bottom:0%;border-top:1px solid #E5E7EB;-webkit-print-color-adjust:exact;print-color-adjust:exact"></div><div style="position:relative;width:34px;height:150px;display:flex;justify-content:center;align-items:flex-end"></div><div style="position:relative;width:34px;height:150px;display:flex;justify-content:center;align-items:flex-end"></div><div style="position:relative;width:34px;height:150px;display:flex;justify-content:center;align-items:flex-end"></div></div>
+      <div style="display:flex;padding-top:2px"><div style="width:34px;text-align:center;font-size:7.5px;font-weight:600;color:#444">T1</div><div style="width:34px;text-align:center;font-size:7.5px;font-weight:600;color:#444">T2</div><div style="width:34px;text-align:center;font-size:7.5px;font-weight:600;color:#444">T3</div></div>
+      <div style="font-size:8.5px;font-weight:800;text-align:center;border-top:1px solid #999;padding-top:2px;letter-spacing:0.3px">Gr 7</div></div><div style="border-right:1px solid #ccc">
+      <div style="position:relative;display:flex;align-items:flex-end;height:150px;border-bottom:1px solid #333"><div style="position:absolute;left:0;right:0;bottom:100%;border-top:1px solid #E5E7EB;-webkit-print-color-adjust:exact;print-color-adjust:exact"></div><div style="position:absolute;left:0;right:0;bottom:80%;border-top:1px solid #E5E7EB;-webkit-print-color-adjust:exact;print-color-adjust:exact"></div><div style="position:absolute;left:0;right:0;bottom:60%;border-top:1px solid #E5E7EB;-webkit-print-color-adjust:exact;print-color-adjust:exact"></div><div style="position:absolute;left:0;right:0;bottom:40%;border-top:1px solid #E5E7EB;-webkit-print-color-adjust:exact;print-color-adjust:exact"></div><div style="position:absolute;left:0;right:0;bottom:20%;border-top:1px solid #E5E7EB;-webkit-print-color-adjust:exact;print-color-adjust:exact"></div><div style="position:absolute;left:0;right:0;bottom:0%;border-top:1px solid #E5E7EB;-webkit-print-color-adjust:exact;print-color-adjust:exact"></div><div style="position:relative;width:34px;height:150px;display:flex;justify-content:center;align-items:flex-end"><div style="position:relative;width:20px;height:128px;background:#6B7280;-webkit-print-color-adjust:exact;print-color-adjust:exact"></div></div><div style="position:relative;width:34px;height:150px;display:flex;justify-content:center;align-items:flex-end"><div style="position:relative;width:20px;height:124px;background:#6B7280;-webkit-print-color-adjust:exact;print-color-adjust:exact"></div></div><div style="position:relative;width:34px;height:150px;display:flex;justify-content:center;align-items:flex-end"></div></div>
+      <div style="display:flex;padding-top:2px"><div style="width:34px;text-align:center;font-size:7.5px;font-weight:600;color:#444">T1</div><div style="width:34px;text-align:center;font-size:7.5px;font-weight:600;color:#444">T2</div><div style="width:34px;text-align:center;font-size:7.5px;font-weight:600;color:#444">T3</div></div>
+      <div style="font-size:8.5px;font-weight:800;text-align:center;border-top:1px solid #999;padding-top:2px;letter-spacing:0.3px">Gr 8</div></div><div style="border-right:none">
+      <div style="position:relative;display:flex;align-items:flex-end;height:150px;border-bottom:1px solid #333"><div style="position:absolute;left:0;right:0;bottom:100%;border-top:1px solid #E5E7EB;-webkit-print-color-adjust:exact;print-color-adjust:exact"></div><div style="position:absolute;left:0;right:0;bottom:80%;border-top:1px solid #E5E7EB;-webkit-print-color-adjust:exact;print-color-adjust:exact"></div><div style="position:absolute;left:0;right:0;bottom:60%;border-top:1px solid #E5E7EB;-webkit-print-color-adjust:exact;print-color-adjust:exact"></div><div style="position:absolute;left:0;right:0;bottom:40%;border-top:1px solid #E5E7EB;-webkit-print-color-adjust:exact;print-color-adjust:exact"></div><div style="position:absolute;left:0;right:0;bottom:20%;border-top:1px solid #E5E7EB;-webkit-print-color-adjust:exact;print-color-adjust:exact"></div><div style="position:absolute;left:0;right:0;bottom:0%;border-top:1px solid #E5E7EB;-webkit-print-color-adjust:exact;print-color-adjust:exact"></div><div style="position:relative;width:34px;height:150px;display:flex;justify-content:center;align-items:flex-end"></div><div style="position:relative;width:34px;height:150px;display:flex;justify-content:center;align-items:flex-end"></div><div style="position:relative;width:34px;height:150px;display:flex;justify-content:center;align-items:flex-end"></div></div>
+      <div style="display:flex;padding-top:2px"><div style="width:34px;text-align:center;font-size:7.5px;font-weight:600;color:#444">T1</div><div style="width:34px;text-align:center;font-size:7.5px;font-weight:600;color:#444">T2</div><div style="width:34px;text-align:center;font-size:7.5px;font-weight:600;color:#444">T3</div></div>
+      <div style="font-size:8.5px;font-weight:800;text-align:center;border-top:1px solid #999;padding-top:2px;letter-spacing:0.3px">Gr 9</div></div></div></div></div>
+        </div>
+        
+        <div style="display:flex;gap:12px;margin-bottom:12px;flex-wrap:wrap">
+          <div style="flex:1;min-width:200px;border:1px solid #000;padding:10px;display:flex;align-items:center;justify-content:center"><b>NEXT TERM BEGINS:&nbsp;</b><span style="font-weight:900;text-decoration:underline">31/08/2026</span></div>
+          <div style="flex:1.4;min-width:240px;border:2px solid #000;padding:8px 12px">
+            <div style="font-weight:900;font-size:12px;border-bottom:1px solid #999;padding-bottom:4px;margin-bottom:4px">SCHOOL FEES (KSHS)</div>
+            <div style="display:flex;justify-content:space-between;padding:2px 0"><span>Outstanding arrears</span><b style="font-family:monospace">KES 0</b></div>
+            <div style="display:flex;justify-content:space-between;padding:2px 0"><span>Next term fees</span><b style="font-family:monospace">KES 7,300</b></div>
+            <div style="display:flex;justify-content:space-between;padding:3px 0;border-top:1px solid #999;font-weight:900"><span>Total amount</span><span style="font-family:monospace">KES 7,300</span></div>
+          </div>
+        </div>
+        <div class="remarks">
+          <b>CLASS TEACHER'S REMARKS:</b>
+          <div style="min-height:34px;background:#F9F9F9;color:#1A1A2E;font-weight:500;padding:2px 4px">EXCEEDING EXPECTATION II</div>
+          <div class="rem-sign"><span>Name: <u>&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;</u> &nbsp; Sign: <u>&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;</u></span><span>Date: <u>&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;</u></span></div>
+        </div>
+        <div class="remarks">
+          <b>PRINCIPAL'S REMARKS:</b>
+          <div style="min-height:34px;background:#F9F9F9;color:#1A1A2E;font-weight:500;padding:2px 4px">&nbsp;</div>
+          <div class="rem-sign"><span>Name: <u>&nbsp;&nbsp;Joseph Kariuki&nbsp;&nbsp;</u> &nbsp; Sign: <u>&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;</u></span><span>Date: <u>&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;</u></span></div>
+        </div>
+        <div class="rem-sign" style="padding:4px 2px 0"><span><b>Parent / Guardian:</b> Name: <u>&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;</u> &nbsp; Sign: <u>&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;</u></span><span>Date: <u>&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;</u></span></div>
+      </div><div class="page">
+        <div class="header-grid">
+          <div class="header-photo">
+            <div class="placeholder">STUDENT PHOTO</div>
+          </div>
+          <div class="header-school">
+            <div style="font-size:20px;font-weight:900">MWANGA ACADEMY</div>
+            <div style="font-size:10px;margin-top:4px">P.O. Box 100, Naivasha · Nakuru</div>
+            <div style="font-size:11px;font-weight:700;margin-top:4px">MOTTO: LIGHT FOR EVERY LEARNER</div>
+            <div style="font-size:10px;margin-top:4px">EMAIL: office@mwanga-academy.example · TEL: 0700 555 000</div>
+            <div style="display:inline-block;margin-top:10px;padding:4px 20px;border:2px solid #000;font-size:13px;font-weight:900">STUDENT PROGRESS REPORT</div>
+          </div>
+          <div class="header-logo">
+            <div class="logo-box"><img src="data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%22%20width%3D%22100%22%20height%3D%22100%22%20viewBox%3D%220%200%20100%20100%22%3E%3Cpath%20d%3D%22M50%204%2090%2018v34c0%2024-18%2038-40%2044C28%2090%2010%2076%2010%2052V18z%22%20fill%3D%22%23123F6B%22%2F%3E%3Cpath%20d%3D%22M50%2024%2060%2046h22L64%2060l7%2023-21-14-21%2014%207-23-18-14h22z%22%20fill%3D%22%23fff%22%2F%3E%3C%2Fsvg%3E" alt="School Logo" /></div>
+          </div>
+        </div>
+        <div class="info-panel">
+          <div class="info-band info-name">
+            <div><b>NAME:</b>&nbsp; MERCY WANJIKU NG'ANG'A</div>
+            <div><b>ADM NO:</b>&nbsp; 1023</div>
+          </div>
+          <div class="info-band info-mid info-mid-last">
+            <div><b>CLASS:</b>&nbsp; Grade 8</div>
+            <div><b>STREAM:</b>&nbsp; East</div>
+            <div><b>TERM:</b>&nbsp; TERM 2</div>
+            <div><b>YEAR:</b>&nbsp; 2026</div>
+            
+          </div>
+          
+        </div>
+        <table>
+          <thead><tr style="background:#F0F2F5">
+            <th style="text-align:left">SUBJECT</th>
+            <th style="text-align:center">MID TERM<div style="font-size:9px;font-weight:400;color:#555">/ 100</div></th><th style="text-align:center">END TERM<div style="font-size:9px;font-weight:400;color:#555">/ 100</div></th>
+            <th style="text-align:center;background:#e8f5ee">TOTAL</th>
+            <th style="text-align:center">GRADE</th>
+            <th style="text-align:center;background:#fff4e5">CLASS BEST</th>
+            <th style="text-align:center">POS</th>
+            <th style="text-align:left">REMARKS</th>
+            <th style="text-align:center">TR</th>
+          </tr></thead>
+          <tbody>
+            
+              <tr>
+                <td style="color:#1A1A2E">English</td>
+                <td style="text-align:center;color:#1A1A2E;font-weight:600">62</td><td style="text-align:center;color:#1A1A2E;font-weight:600">57</td>
+                <td style="text-align:center;font-weight:700;background:#e8f5ee">59</td>
+                <td style="text-align:center;font-weight:700">ME 2</td>
+                <td style="text-align:center;background:#fff4e5;font-weight:700">73</td>
+                <td style="text-align:center;font-weight:700">5/8</td>
+                <td style="font-size:11px;color:#1A1A2E;font-weight:500">MEETING EXPECTATION II</td>
+                <td style="text-align:center;font-size:10px;color:#1A1A2E;font-weight:600">MA</td>
+              </tr>
+              <tr>
+                <td style="color:#1A1A2E">Kiswahili</td>
+                <td style="text-align:center;color:#1A1A2E;font-weight:600">63</td><td style="text-align:center;color:#1A1A2E;font-weight:600">73</td>
+                <td style="text-align:center;font-weight:700;background:#e8f5ee">69</td>
+                <td style="text-align:center;font-weight:700">ME 1</td>
+                <td style="text-align:center;background:#fff4e5;font-weight:700">80</td>
+                <td style="text-align:center;font-weight:700">5/8</td>
+                <td style="font-size:11px;color:#1A1A2E;font-weight:500">MEETING EXPECTATION I</td>
+                <td style="text-align:center;font-size:10px;color:#1A1A2E;font-weight:600">PK</td>
+              </tr>
+              <tr>
+                <td style="color:#1A1A2E">Mathematics</td>
+                <td style="text-align:center;color:#1A1A2E;font-weight:600">72</td><td style="text-align:center;color:#1A1A2E;font-weight:600">77</td>
+                <td style="text-align:center;font-weight:700;background:#e8f5ee">75</td>
+                <td style="text-align:center;font-weight:700">EE2</td>
+                <td style="text-align:center;background:#fff4e5;font-weight:700">91</td>
+                <td style="text-align:center;font-weight:700">4/8</td>
+                <td style="font-size:11px;color:#1A1A2E;font-weight:500">EXCEEDING EXPECTATION II</td>
+                <td style="text-align:center;font-size:10px;color:#1A1A2E;font-weight:600">EC</td>
+              </tr>
+              <tr>
+                <td style="color:#1A1A2E">Integrated Science</td>
+                <td style="text-align:center;color:#1A1A2E;font-weight:600">65</td><td style="text-align:center;color:#1A1A2E;font-weight:600">63</td>
+                <td style="text-align:center;font-weight:700;background:#e8f5ee">64</td>
+                <td style="text-align:center;font-weight:700">ME 1</td>
+                <td style="text-align:center;background:#fff4e5;font-weight:700">81</td>
+                <td style="text-align:center;font-weight:700">5/8</td>
+                <td style="font-size:11px;color:#1A1A2E;font-weight:500">MEETING EXPECTATION I</td>
+                <td style="text-align:center;font-size:10px;color:#1A1A2E;font-weight:600">SO</td>
+              </tr>
+              <tr>
+                <td style="color:#1A1A2E">Pre-Technical Studies</td>
+                <td style="text-align:center;color:#1A1A2E;font-weight:600">69</td><td style="text-align:center;color:#1A1A2E;font-weight:600">79</td>
+                <td style="text-align:center;font-weight:700;background:#e8f5ee">75</td>
+                <td style="text-align:center;font-weight:700">EE2</td>
+                <td style="text-align:center;background:#fff4e5;font-weight:700">88</td>
+                <td style="text-align:center;font-weight:700">4/8</td>
+                <td style="font-size:11px;color:#1A1A2E;font-weight:500">EXCEEDING EXPECTATION II</td>
+                <td style="text-align:center;font-size:10px;color:#1A1A2E;font-weight:600">AM</td>
+              </tr>
+              <tr>
+                <td style="color:#1A1A2E">Social Studies</td>
+                <td style="text-align:center;color:#1A1A2E;font-weight:600">66</td><td style="text-align:center;color:#1A1A2E;font-weight:600">70</td>
+                <td style="text-align:center;font-weight:700;background:#e8f5ee">68</td>
+                <td style="text-align:center;font-weight:700">ME 1</td>
+                <td style="text-align:center;background:#fff4e5;font-weight:700">80</td>
+                <td style="text-align:center;font-weight:700">4/8</td>
+                <td style="font-size:11px;color:#1A1A2E;font-weight:500">MEETING EXPECTATION I</td>
+                <td style="text-align:center;font-size:10px;color:#1A1A2E;font-weight:600">MA</td>
+              </tr>
+              <tr>
+                <td style="color:#1A1A2E">CRE</td>
+                <td style="text-align:center;color:#1A1A2E;font-weight:600">75</td><td style="text-align:center;color:#1A1A2E;font-weight:600">68</td>
+                <td style="text-align:center;font-weight:700;background:#e8f5ee">71</td>
+                <td style="text-align:center;font-weight:700">EE2</td>
+                <td style="text-align:center;background:#fff4e5;font-weight:700">91</td>
+                <td style="text-align:center;font-weight:700">5/8</td>
+                <td style="font-size:11px;color:#1A1A2E;font-weight:500">EXCEEDING EXPECTATION II</td>
+                <td style="text-align:center;font-size:10px;color:#1A1A2E;font-weight:600">PK</td>
+              </tr>
+              <tr>
+                <td style="color:#1A1A2E">Agriculture</td>
+                <td style="text-align:center;color:#1A1A2E;font-weight:600">61</td><td style="text-align:center;color:#1A1A2E;font-weight:600">67</td>
+                <td style="text-align:center;font-weight:700;background:#e8f5ee">65</td>
+                <td style="text-align:center;font-weight:700">ME 1</td>
+                <td style="text-align:center;background:#fff4e5;font-weight:700">79</td>
+                <td style="text-align:center;font-weight:700">4/8</td>
+                <td style="font-size:11px;color:#1A1A2E;font-weight:500">MEETING EXPECTATION I</td>
+                <td style="text-align:center;font-size:10px;color:#1A1A2E;font-weight:600">EC</td>
+              </tr>
+          </tbody>
+          <tfoot>
+            <tr class="tfoot-row">
+              <td><b>SUMMARY</b></td>
+              <td></td><td></td>
+              <td style="text-align:center;font-weight:900">546</td>
+              <td style="text-align:center;font-weight:900">ME 1</td>
+              <td style="text-align:center">AVG: 68%</td>
+              <td></td>
+              <td colspan="2" style="color:#1A1A2E;font-weight:500">MEETING EXPECTATION I</td>
+            </tr>
+          </tfoot>
+        </table>
+        <div class="pts-strip">
+          <div><b>TOTAL POINTS:</b>&nbsp; <span style="font-weight:900">82 ME 1</span> <span style="color:#555">out of 96 points</span></div>
+          
+          
+        </div>
+        
+        <div class="trend">
+          <b style="font-size:11px">TREND ANALYSIS — GRADE 7 – GRADE 9</b>
+          <table style="width:100%;table-layout:fixed;font-size:9px;margin-top:5px">
+            <thead>
+              <tr><th rowspan="2" style="width:60px"></th><th colspan="3" style="text-align:center">Gr 7</th><th colspan="3" style="text-align:center">Gr 8</th><th colspan="3" style="text-align:center">Gr 9</th></tr>
+              <tr><th style="text-align:center">T1</th><th style="text-align:center">T2</th><th style="text-align:center">T3</th><th style="text-align:center">T1</th><th style="text-align:center">T2</th><th style="text-align:center">T3</th><th style="text-align:center">T1</th><th style="text-align:center">T2</th><th style="text-align:center">T3</th></tr>
+            </thead>
+            <tbody>
+              <tr><td style="font-weight:700;white-space:nowrap">Points</td><td style="text-align:center;color:#bbb">—</td><td style="text-align:center;color:#bbb">—</td><td style="text-align:center;color:#bbb">—</td><td style="text-align:center;">80</td><td style="text-align:center;">82</td><td style="text-align:center;color:#bbb">—</td><td style="text-align:center;color:#bbb">—</td><td style="text-align:center;color:#bbb">—</td><td style="text-align:center;color:#bbb">—</td></tr>
+              <tr><td style="font-weight:700;white-space:nowrap">Position</td><td style="text-align:center;color:#bbb">—</td><td style="text-align:center;color:#bbb">—</td><td style="text-align:center;color:#bbb">—</td><td style="text-align:center;">4/8</td><td style="text-align:center;">5/8</td><td style="text-align:center;color:#bbb">—</td><td style="text-align:center;color:#bbb">—</td><td style="text-align:center;color:#bbb">—</td><td style="text-align:center;color:#bbb">—</td></tr>
+              <tr><td style="font-weight:700;white-space:nowrap">Mean Grade</td><td style="text-align:center;color:#bbb">—</td><td style="text-align:center;color:#bbb">—</td><td style="text-align:center;color:#bbb">—</td><td style="text-align:center;">ME 1</td><td style="text-align:center;">ME 1</td><td style="text-align:center;color:#bbb">—</td><td style="text-align:center;color:#bbb">—</td><td style="text-align:center;color:#bbb">—</td><td style="text-align:center;color:#bbb">—</td></tr>
+            </tbody>
+          </table>
+          <div style="display:flex;justify-content:center;overflow-x:auto;padding-top:14px"><div style="display:inline-flex;align-items:flex-end">
+    <div style="position:relative;width:36px;height:150px;flex-shrink:0"><div style="position:absolute;right:7px;bottom:calc(100% - 4px);font-size:9px;font-weight:700;color:#333;line-height:1;letter-spacing:0.3px">EE 1</div><div style="position:absolute;right:7px;bottom:calc(80% - 4px);font-size:9px;font-weight:700;color:#333;line-height:1;letter-spacing:0.3px">EE2</div><div style="position:absolute;right:7px;bottom:calc(60% - 4px);font-size:9px;font-weight:700;color:#333;line-height:1;letter-spacing:0.3px">ME 1</div><div style="position:absolute;right:7px;bottom:calc(40% - 4px);font-size:9px;font-weight:700;color:#333;line-height:1;letter-spacing:0.3px">ME 2</div><div style="position:absolute;right:7px;bottom:calc(20% - 4px);font-size:9px;font-weight:700;color:#333;line-height:1;letter-spacing:0.3px">AE</div><div style="position:absolute;right:7px;bottom:calc(0% - 4px);font-size:9px;font-weight:700;color:#333;line-height:1;letter-spacing:0.3px">BE</div></div>
+    <div style="display:flex;align-items:flex-end;border-left:1px solid #333"><div style="border-right:1px solid #ccc">
+      <div style="position:relative;display:flex;align-items:flex-end;height:150px;border-bottom:1px solid #333"><div style="position:absolute;left:0;right:0;bottom:100%;border-top:1px solid #E5E7EB;-webkit-print-color-adjust:exact;print-color-adjust:exact"></div><div style="position:absolute;left:0;right:0;bottom:80%;border-top:1px solid #E5E7EB;-webkit-print-color-adjust:exact;print-color-adjust:exact"></div><div style="position:absolute;left:0;right:0;bottom:60%;border-top:1px solid #E5E7EB;-webkit-print-color-adjust:exact;print-color-adjust:exact"></div><div style="position:absolute;left:0;right:0;bottom:40%;border-top:1px solid #E5E7EB;-webkit-print-color-adjust:exact;print-color-adjust:exact"></div><div style="position:absolute;left:0;right:0;bottom:20%;border-top:1px solid #E5E7EB;-webkit-print-color-adjust:exact;print-color-adjust:exact"></div><div style="position:absolute;left:0;right:0;bottom:0%;border-top:1px solid #E5E7EB;-webkit-print-color-adjust:exact;print-color-adjust:exact"></div><div style="position:relative;width:34px;height:150px;display:flex;justify-content:center;align-items:flex-end"></div><div style="position:relative;width:34px;height:150px;display:flex;justify-content:center;align-items:flex-end"></div><div style="position:relative;width:34px;height:150px;display:flex;justify-content:center;align-items:flex-end"></div></div>
+      <div style="display:flex;padding-top:2px"><div style="width:34px;text-align:center;font-size:7.5px;font-weight:600;color:#444">T1</div><div style="width:34px;text-align:center;font-size:7.5px;font-weight:600;color:#444">T2</div><div style="width:34px;text-align:center;font-size:7.5px;font-weight:600;color:#444">T3</div></div>
+      <div style="font-size:8.5px;font-weight:800;text-align:center;border-top:1px solid #999;padding-top:2px;letter-spacing:0.3px">Gr 7</div></div><div style="border-right:1px solid #ccc">
+      <div style="position:relative;display:flex;align-items:flex-end;height:150px;border-bottom:1px solid #333"><div style="position:absolute;left:0;right:0;bottom:100%;border-top:1px solid #E5E7EB;-webkit-print-color-adjust:exact;print-color-adjust:exact"></div><div style="position:absolute;left:0;right:0;bottom:80%;border-top:1px solid #E5E7EB;-webkit-print-color-adjust:exact;print-color-adjust:exact"></div><div style="position:absolute;left:0;right:0;bottom:60%;border-top:1px solid #E5E7EB;-webkit-print-color-adjust:exact;print-color-adjust:exact"></div><div style="position:absolute;left:0;right:0;bottom:40%;border-top:1px solid #E5E7EB;-webkit-print-color-adjust:exact;print-color-adjust:exact"></div><div style="position:absolute;left:0;right:0;bottom:20%;border-top:1px solid #E5E7EB;-webkit-print-color-adjust:exact;print-color-adjust:exact"></div><div style="position:absolute;left:0;right:0;bottom:0%;border-top:1px solid #E5E7EB;-webkit-print-color-adjust:exact;print-color-adjust:exact"></div><div style="position:relative;width:34px;height:150px;display:flex;justify-content:center;align-items:flex-end"><div style="position:relative;width:20px;height:90px;background:#6B7280;-webkit-print-color-adjust:exact;print-color-adjust:exact"></div></div><div style="position:relative;width:34px;height:150px;display:flex;justify-content:center;align-items:flex-end"><div style="position:relative;width:20px;height:98px;background:#6B7280;-webkit-print-color-adjust:exact;print-color-adjust:exact"></div></div><div style="position:relative;width:34px;height:150px;display:flex;justify-content:center;align-items:flex-end"></div></div>
+      <div style="display:flex;padding-top:2px"><div style="width:34px;text-align:center;font-size:7.5px;font-weight:600;color:#444">T1</div><div style="width:34px;text-align:center;font-size:7.5px;font-weight:600;color:#444">T2</div><div style="width:34px;text-align:center;font-size:7.5px;font-weight:600;color:#444">T3</div></div>
+      <div style="font-size:8.5px;font-weight:800;text-align:center;border-top:1px solid #999;padding-top:2px;letter-spacing:0.3px">Gr 8</div></div><div style="border-right:none">
+      <div style="position:relative;display:flex;align-items:flex-end;height:150px;border-bottom:1px solid #333"><div style="position:absolute;left:0;right:0;bottom:100%;border-top:1px solid #E5E7EB;-webkit-print-color-adjust:exact;print-color-adjust:exact"></div><div style="position:absolute;left:0;right:0;bottom:80%;border-top:1px solid #E5E7EB;-webkit-print-color-adjust:exact;print-color-adjust:exact"></div><div style="position:absolute;left:0;right:0;bottom:60%;border-top:1px solid #E5E7EB;-webkit-print-color-adjust:exact;print-color-adjust:exact"></div><div style="position:absolute;left:0;right:0;bottom:40%;border-top:1px solid #E5E7EB;-webkit-print-color-adjust:exact;print-color-adjust:exact"></div><div style="position:absolute;left:0;right:0;bottom:20%;border-top:1px solid #E5E7EB;-webkit-print-color-adjust:exact;print-color-adjust:exact"></div><div style="position:absolute;left:0;right:0;bottom:0%;border-top:1px solid #E5E7EB;-webkit-print-color-adjust:exact;print-color-adjust:exact"></div><div style="position:relative;width:34px;height:150px;display:flex;justify-content:center;align-items:flex-end"></div><div style="position:relative;width:34px;height:150px;display:flex;justify-content:center;align-items:flex-end"></div><div style="position:relative;width:34px;height:150px;display:flex;justify-content:center;align-items:flex-end"></div></div>
+      <div style="display:flex;padding-top:2px"><div style="width:34px;text-align:center;font-size:7.5px;font-weight:600;color:#444">T1</div><div style="width:34px;text-align:center;font-size:7.5px;font-weight:600;color:#444">T2</div><div style="width:34px;text-align:center;font-size:7.5px;font-weight:600;color:#444">T3</div></div>
+      <div style="font-size:8.5px;font-weight:800;text-align:center;border-top:1px solid #999;padding-top:2px;letter-spacing:0.3px">Gr 9</div></div></div></div></div>
+        </div>
+        
+        <div style="display:flex;gap:12px;margin-bottom:12px;flex-wrap:wrap">
+          <div style="flex:1;min-width:200px;border:1px solid #000;padding:10px;display:flex;align-items:center;justify-content:center"><b>NEXT TERM BEGINS:&nbsp;</b><span style="font-weight:900;text-decoration:underline">31/08/2026</span></div>
+          <div style="flex:1.4;min-width:240px;border:2px solid #000;padding:8px 12px">
+            <div style="font-weight:900;font-size:12px;border-bottom:1px solid #999;padding-bottom:4px;margin-bottom:4px">SCHOOL FEES (KSHS)</div>
+            <div style="display:flex;justify-content:space-between;padding:2px 0"><span>Outstanding arrears</span><b style="font-family:monospace">KES 10,500</b></div>
+            <div style="display:flex;justify-content:space-between;padding:2px 0"><span>Next term fees</span><b style="font-family:monospace">KES 17,300</b></div>
+            <div style="display:flex;justify-content:space-between;padding:3px 0;border-top:1px solid #999;font-weight:900"><span>Total amount</span><span style="font-family:monospace">KES 27,800</span></div>
+          </div>
+        </div>
+        <div class="remarks">
+          <b>CLASS TEACHER'S REMARKS:</b>
+          <div style="min-height:34px;background:#F9F9F9;color:#1A1A2E;font-weight:500;padding:2px 4px">MEETING EXPECTATION I</div>
+          <div class="rem-sign"><span>Name: <u>&nbsp;&nbsp;Agnes Moraa&nbsp;&nbsp;</u> &nbsp; Sign: <u>&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;</u></span><span>Date: <u>&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;</u></span></div>
+        </div>
+        <div class="remarks">
+          <b>PRINCIPAL'S REMARKS:</b>
+          <div style="min-height:34px;background:#F9F9F9;color:#1A1A2E;font-weight:500;padding:2px 4px">&nbsp;</div>
+          <div class="rem-sign"><span>Name: <u>&nbsp;&nbsp;Joseph Kariuki&nbsp;&nbsp;</u> &nbsp; Sign: <u>&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;</u></span><span>Date: <u>&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;</u></span></div>
+        </div>
+        <div class="rem-sign" style="padding:4px 2px 0"><span><b>Parent / Guardian:</b> Name: <u>&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;</u> &nbsp; Sign: <u>&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;</u></span><span>Date: <u>&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;</u></span></div>
+      </div><div class="page">
+        <div class="header-grid">
+          <div class="header-photo">
+            <div class="placeholder">STUDENT PHOTO</div>
+          </div>
+          <div class="header-school">
+            <div style="font-size:20px;font-weight:900">MWANGA ACADEMY</div>
+            <div style="font-size:10px;margin-top:4px">P.O. Box 100, Naivasha · Nakuru</div>
+            <div style="font-size:11px;font-weight:700;margin-top:4px">MOTTO: LIGHT FOR EVERY LEARNER</div>
+            <div style="font-size:10px;margin-top:4px">EMAIL: office@mwanga-academy.example · TEL: 0700 555 000</div>
+            <div style="display:inline-block;margin-top:10px;padding:4px 20px;border:2px solid #000;font-size:13px;font-weight:900">STUDENT PROGRESS REPORT</div>
+          </div>
+          <div class="header-logo">
+            <div class="logo-box"><img src="data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%22%20width%3D%22100%22%20height%3D%22100%22%20viewBox%3D%220%200%20100%20100%22%3E%3Cpath%20d%3D%22M50%204%2090%2018v34c0%2024-18%2038-40%2044C28%2090%2010%2076%2010%2052V18z%22%20fill%3D%22%23123F6B%22%2F%3E%3Cpath%20d%3D%22M50%2024%2060%2046h22L64%2060l7%2023-21-14-21%2014%207-23-18-14h22z%22%20fill%3D%22%23fff%22%2F%3E%3C%2Fsvg%3E" alt="School Logo" /></div>
+          </div>
+        </div>
+        <div class="info-panel">
+          <div class="info-band info-name">
+            <div><b>NAME:</b>&nbsp; KEVIN OTIENO ODHIAMBO </div>
+            <div><b>ADM NO:</b>&nbsp; 1024</div>
+          </div>
+          <div class="info-band info-mid info-mid-last">
+            <div><b>CLASS:</b>&nbsp; Grade 8</div>
+            <div><b>STREAM:</b>&nbsp; West</div>
+            <div><b>TERM:</b>&nbsp; TERM 2</div>
+            <div><b>YEAR:</b>&nbsp; 2026</div>
+            
+          </div>
+          
+        </div>
+        <table>
+          <thead><tr style="background:#F0F2F5">
+            <th style="text-align:left">SUBJECT</th>
+            <th style="text-align:center">MID TERM<div style="font-size:9px;font-weight:400;color:#555">/ 100</div></th><th style="text-align:center">END TERM<div style="font-size:9px;font-weight:400;color:#555">/ 100</div></th>
+            <th style="text-align:center;background:#e8f5ee">TOTAL</th>
+            <th style="text-align:center">GRADE</th>
+            <th style="text-align:center;background:#fff4e5">CLASS BEST</th>
+            <th style="text-align:center">POS</th>
+            <th style="text-align:left">REMARKS</th>
+            <th style="text-align:center">TR</th>
+          </tr></thead>
+          <tbody>
+            
+              <tr>
+                <td style="color:#1A1A2E">English</td>
+                <td style="text-align:center;color:#1A1A2E;font-weight:600">49</td><td style="text-align:center;color:#1A1A2E;font-weight:600">47</td>
+                <td style="text-align:center;font-weight:700;background:#e8f5ee">48</td>
+                <td style="text-align:center;font-weight:700">AE</td>
+                <td style="text-align:center;background:#fff4e5;font-weight:700">73</td>
+                <td style="text-align:center;font-weight:700">6/8</td>
+                <td style="font-size:11px;color:#1A1A2E;font-weight:500">APPROACHING EXPECTATION</td>
+                <td style="text-align:center;font-size:10px;color:#1A1A2E;font-weight:600">MA</td>
+              </tr>
+              <tr>
+                <td style="color:#1A1A2E">Kiswahili</td>
+                <td style="text-align:center;color:#1A1A2E;font-weight:600">61</td><td style="text-align:center;color:#1A1A2E;font-weight:600">58</td>
+                <td style="text-align:center;font-weight:700;background:#e8f5ee">59</td>
+                <td style="text-align:center;font-weight:700">ME 2</td>
+                <td style="text-align:center;background:#fff4e5;font-weight:700">80</td>
+                <td style="text-align:center;font-weight:700">6/8</td>
+                <td style="font-size:11px;color:#1A1A2E;font-weight:500">MEETING EXPECTATION II</td>
+                <td style="text-align:center;font-size:10px;color:#1A1A2E;font-weight:600">PK</td>
+              </tr>
+              <tr>
+                <td style="color:#1A1A2E">Mathematics</td>
+                <td style="text-align:center;color:#1A1A2E;font-weight:600">60</td><td style="text-align:center;color:#1A1A2E;font-weight:600">70</td>
+                <td style="text-align:center;font-weight:700;background:#e8f5ee">66</td>
+                <td style="text-align:center;font-weight:700">ME 1</td>
+                <td style="text-align:center;background:#fff4e5;font-weight:700">91</td>
+                <td style="text-align:center;font-weight:700">6/8</td>
+                <td style="font-size:11px;color:#1A1A2E;font-weight:500">MEETING EXPECTATION I</td>
+                <td style="text-align:center;font-size:10px;color:#1A1A2E;font-weight:600">EC</td>
+              </tr>
+              <tr>
+                <td style="color:#1A1A2E">Integrated Science</td>
+                <td style="text-align:center;color:#1A1A2E;font-weight:600">64</td><td style="text-align:center;color:#1A1A2E;font-weight:600">55</td>
+                <td style="text-align:center;font-weight:700;background:#e8f5ee">59</td>
+                <td style="text-align:center;font-weight:700">ME 2</td>
+                <td style="text-align:center;background:#fff4e5;font-weight:700">81</td>
+                <td style="text-align:center;font-weight:700">6/8</td>
+                <td style="font-size:11px;color:#1A1A2E;font-weight:500">MEETING EXPECTATION II</td>
+                <td style="text-align:center;font-size:10px;color:#1A1A2E;font-weight:600">SO</td>
+              </tr>
+              <tr>
+                <td style="color:#1A1A2E">Pre-Technical Studies</td>
+                <td style="text-align:center;color:#1A1A2E;font-weight:600">68</td><td style="text-align:center;color:#1A1A2E;font-weight:600">71</td>
+                <td style="text-align:center;font-weight:700;background:#e8f5ee">70</td>
+                <td style="text-align:center;font-weight:700">ME 1</td>
+                <td style="text-align:center;background:#fff4e5;font-weight:700">88</td>
+                <td style="text-align:center;font-weight:700">6/8</td>
+                <td style="font-size:11px;color:#1A1A2E;font-weight:500">MEETING EXPECTATION I</td>
+                <td style="text-align:center;font-size:10px;color:#1A1A2E;font-weight:600">AM</td>
+              </tr>
+              <tr>
+                <td style="color:#1A1A2E">Social Studies</td>
+                <td style="text-align:center;color:#1A1A2E;font-weight:600">54</td><td style="text-align:center;color:#1A1A2E;font-weight:600">51</td>
+                <td style="text-align:center;font-weight:700;background:#e8f5ee">52</td>
+                <td style="text-align:center;font-weight:700">ME 2</td>
+                <td style="text-align:center;background:#fff4e5;font-weight:700">80</td>
+                <td style="text-align:center;font-weight:700">6/8</td>
+                <td style="font-size:11px;color:#1A1A2E;font-weight:500">MEETING EXPECTATION II</td>
+                <td style="text-align:center;font-size:10px;color:#1A1A2E;font-weight:600">MA</td>
+              </tr>
+              <tr>
+                <td style="color:#1A1A2E">CRE</td>
+                <td style="text-align:center;color:#1A1A2E;font-weight:600">60</td><td style="text-align:center;color:#1A1A2E;font-weight:600">62</td>
+                <td style="text-align:center;font-weight:700;background:#e8f5ee">61</td>
+                <td style="text-align:center;font-weight:700">ME 1</td>
+                <td style="text-align:center;background:#fff4e5;font-weight:700">91</td>
+                <td style="text-align:center;font-weight:700">6/8</td>
+                <td style="font-size:11px;color:#1A1A2E;font-weight:500">MEETING EXPECTATION I</td>
+                <td style="text-align:center;font-size:10px;color:#1A1A2E;font-weight:600">PK</td>
+              </tr>
+              <tr>
+                <td style="color:#1A1A2E">Agriculture</td>
+                <td style="text-align:center;color:#1A1A2E;font-weight:600">52</td><td style="text-align:center;color:#1A1A2E;font-weight:600">61</td>
+                <td style="text-align:center;font-weight:700;background:#e8f5ee">57</td>
+                <td style="text-align:center;font-weight:700">ME 2</td>
+                <td style="text-align:center;background:#fff4e5;font-weight:700">79</td>
+                <td style="text-align:center;font-weight:700">6/8</td>
+                <td style="font-size:11px;color:#1A1A2E;font-weight:500">MEETING EXPECTATION II</td>
+                <td style="text-align:center;font-size:10px;color:#1A1A2E;font-weight:600">EC</td>
+              </tr>
+          </tbody>
+          <tfoot>
+            <tr class="tfoot-row">
+              <td><b>SUMMARY</b></td>
+              <td></td><td></td>
+              <td style="text-align:center;font-weight:900">472</td>
+              <td style="text-align:center;font-weight:900">ME 2</td>
+              <td style="text-align:center">AVG: 59%</td>
+              <td></td>
+              <td colspan="2" style="color:#1A1A2E;font-weight:500">MEETING EXPECTATION II</td>
+            </tr>
+          </tfoot>
+        </table>
+        <div class="pts-strip">
+          <div><b>TOTAL POINTS:</b>&nbsp; <span style="font-weight:900">74 ME 2</span> <span style="color:#555">out of 96 points</span></div>
+          
+          
+        </div>
+        
+        <div class="trend">
+          <b style="font-size:11px">TREND ANALYSIS — GRADE 7 – GRADE 9</b>
+          <table style="width:100%;table-layout:fixed;font-size:9px;margin-top:5px">
+            <thead>
+              <tr><th rowspan="2" style="width:60px"></th><th colspan="3" style="text-align:center">Gr 7</th><th colspan="3" style="text-align:center">Gr 8</th><th colspan="3" style="text-align:center">Gr 9</th></tr>
+              <tr><th style="text-align:center">T1</th><th style="text-align:center">T2</th><th style="text-align:center">T3</th><th style="text-align:center">T1</th><th style="text-align:center">T2</th><th style="text-align:center">T3</th><th style="text-align:center">T1</th><th style="text-align:center">T2</th><th style="text-align:center">T3</th></tr>
+            </thead>
+            <tbody>
+              <tr><td style="font-weight:700;white-space:nowrap">Points</td><td style="text-align:center;color:#bbb">—</td><td style="text-align:center;color:#bbb">—</td><td style="text-align:center;color:#bbb">—</td><td style="text-align:center;">72</td><td style="text-align:center;">74</td><td style="text-align:center;color:#bbb">—</td><td style="text-align:center;color:#bbb">—</td><td style="text-align:center;color:#bbb">—</td><td style="text-align:center;color:#bbb">—</td></tr>
+              <tr><td style="font-weight:700;white-space:nowrap">Position</td><td style="text-align:center;color:#bbb">—</td><td style="text-align:center;color:#bbb">—</td><td style="text-align:center;color:#bbb">—</td><td style="text-align:center;">6/8</td><td style="text-align:center;">6/8</td><td style="text-align:center;color:#bbb">—</td><td style="text-align:center;color:#bbb">—</td><td style="text-align:center;color:#bbb">—</td><td style="text-align:center;color:#bbb">—</td></tr>
+              <tr><td style="font-weight:700;white-space:nowrap">Mean Grade</td><td style="text-align:center;color:#bbb">—</td><td style="text-align:center;color:#bbb">—</td><td style="text-align:center;color:#bbb">—</td><td style="text-align:center;">ME 2</td><td style="text-align:center;">ME 2</td><td style="text-align:center;color:#bbb">—</td><td style="text-align:center;color:#bbb">—</td><td style="text-align:center;color:#bbb">—</td><td style="text-align:center;color:#bbb">—</td></tr>
+            </tbody>
+          </table>
+          <div style="display:flex;justify-content:center;overflow-x:auto;padding-top:14px"><div style="display:inline-flex;align-items:flex-end">
+    <div style="position:relative;width:36px;height:150px;flex-shrink:0"><div style="position:absolute;right:7px;bottom:calc(100% - 4px);font-size:9px;font-weight:700;color:#333;line-height:1;letter-spacing:0.3px">EE 1</div><div style="position:absolute;right:7px;bottom:calc(80% - 4px);font-size:9px;font-weight:700;color:#333;line-height:1;letter-spacing:0.3px">EE2</div><div style="position:absolute;right:7px;bottom:calc(60% - 4px);font-size:9px;font-weight:700;color:#333;line-height:1;letter-spacing:0.3px">ME 1</div><div style="position:absolute;right:7px;bottom:calc(40% - 4px);font-size:9px;font-weight:700;color:#333;line-height:1;letter-spacing:0.3px">ME 2</div><div style="position:absolute;right:7px;bottom:calc(20% - 4px);font-size:9px;font-weight:700;color:#333;line-height:1;letter-spacing:0.3px">AE</div><div style="position:absolute;right:7px;bottom:calc(0% - 4px);font-size:9px;font-weight:700;color:#333;line-height:1;letter-spacing:0.3px">BE</div></div>
+    <div style="display:flex;align-items:flex-end;border-left:1px solid #333"><div style="border-right:1px solid #ccc">
+      <div style="position:relative;display:flex;align-items:flex-end;height:150px;border-bottom:1px solid #333"><div style="position:absolute;left:0;right:0;bottom:100%;border-top:1px solid #E5E7EB;-webkit-print-color-adjust:exact;print-color-adjust:exact"></div><div style="position:absolute;left:0;right:0;bottom:80%;border-top:1px solid #E5E7EB;-webkit-print-color-adjust:exact;print-color-adjust:exact"></div><div style="position:absolute;left:0;right:0;bottom:60%;border-top:1px solid #E5E7EB;-webkit-print-color-adjust:exact;print-color-adjust:exact"></div><div style="position:absolute;left:0;right:0;bottom:40%;border-top:1px solid #E5E7EB;-webkit-print-color-adjust:exact;print-color-adjust:exact"></div><div style="position:absolute;left:0;right:0;bottom:20%;border-top:1px solid #E5E7EB;-webkit-print-color-adjust:exact;print-color-adjust:exact"></div><div style="position:absolute;left:0;right:0;bottom:0%;border-top:1px solid #E5E7EB;-webkit-print-color-adjust:exact;print-color-adjust:exact"></div><div style="position:relative;width:34px;height:150px;display:flex;justify-content:center;align-items:flex-end"></div><div style="position:relative;width:34px;height:150px;display:flex;justify-content:center;align-items:flex-end"></div><div style="position:relative;width:34px;height:150px;display:flex;justify-content:center;align-items:flex-end"></div></div>
+      <div style="display:flex;padding-top:2px"><div style="width:34px;text-align:center;font-size:7.5px;font-weight:600;color:#444">T1</div><div style="width:34px;text-align:center;font-size:7.5px;font-weight:600;color:#444">T2</div><div style="width:34px;text-align:center;font-size:7.5px;font-weight:600;color:#444">T3</div></div>
+      <div style="font-size:8.5px;font-weight:800;text-align:center;border-top:1px solid #999;padding-top:2px;letter-spacing:0.3px">Gr 7</div></div><div style="border-right:1px solid #ccc">
+      <div style="position:relative;display:flex;align-items:flex-end;height:150px;border-bottom:1px solid #333"><div style="position:absolute;left:0;right:0;bottom:100%;border-top:1px solid #E5E7EB;-webkit-print-color-adjust:exact;print-color-adjust:exact"></div><div style="position:absolute;left:0;right:0;bottom:80%;border-top:1px solid #E5E7EB;-webkit-print-color-adjust:exact;print-color-adjust:exact"></div><div style="position:absolute;left:0;right:0;bottom:60%;border-top:1px solid #E5E7EB;-webkit-print-color-adjust:exact;print-color-adjust:exact"></div><div style="position:absolute;left:0;right:0;bottom:40%;border-top:1px solid #E5E7EB;-webkit-print-color-adjust:exact;print-color-adjust:exact"></div><div style="position:absolute;left:0;right:0;bottom:20%;border-top:1px solid #E5E7EB;-webkit-print-color-adjust:exact;print-color-adjust:exact"></div><div style="position:absolute;left:0;right:0;bottom:0%;border-top:1px solid #E5E7EB;-webkit-print-color-adjust:exact;print-color-adjust:exact"></div><div style="position:relative;width:34px;height:150px;display:flex;justify-content:center;align-items:flex-end"><div style="position:relative;width:20px;height:60px;background:#6B7280;-webkit-print-color-adjust:exact;print-color-adjust:exact"></div></div><div style="position:relative;width:34px;height:150px;display:flex;justify-content:center;align-items:flex-end"><div style="position:relative;width:20px;height:68px;background:#6B7280;-webkit-print-color-adjust:exact;print-color-adjust:exact"></div></div><div style="position:relative;width:34px;height:150px;display:flex;justify-content:center;align-items:flex-end"></div></div>
+      <div style="display:flex;padding-top:2px"><div style="width:34px;text-align:center;font-size:7.5px;font-weight:600;color:#444">T1</div><div style="width:34px;text-align:center;font-size:7.5px;font-weight:600;color:#444">T2</div><div style="width:34px;text-align:center;font-size:7.5px;font-weight:600;color:#444">T3</div></div>
+      <div style="font-size:8.5px;font-weight:800;text-align:center;border-top:1px solid #999;padding-top:2px;letter-spacing:0.3px">Gr 8</div></div><div style="border-right:none">
+      <div style="position:relative;display:flex;align-items:flex-end;height:150px;border-bottom:1px solid #333"><div style="position:absolute;left:0;right:0;bottom:100%;border-top:1px solid #E5E7EB;-webkit-print-color-adjust:exact;print-color-adjust:exact"></div><div style="position:absolute;left:0;right:0;bottom:80%;border-top:1px solid #E5E7EB;-webkit-print-color-adjust:exact;print-color-adjust:exact"></div><div style="position:absolute;left:0;right:0;bottom:60%;border-top:1px solid #E5E7EB;-webkit-print-color-adjust:exact;print-color-adjust:exact"></div><div style="position:absolute;left:0;right:0;bottom:40%;border-top:1px solid #E5E7EB;-webkit-print-color-adjust:exact;print-color-adjust:exact"></div><div style="position:absolute;left:0;right:0;bottom:20%;border-top:1px solid #E5E7EB;-webkit-print-color-adjust:exact;print-color-adjust:exact"></div><div style="position:absolute;left:0;right:0;bottom:0%;border-top:1px solid #E5E7EB;-webkit-print-color-adjust:exact;print-color-adjust:exact"></div><div style="position:relative;width:34px;height:150px;display:flex;justify-content:center;align-items:flex-end"></div><div style="position:relative;width:34px;height:150px;display:flex;justify-content:center;align-items:flex-end"></div><div style="position:relative;width:34px;height:150px;display:flex;justify-content:center;align-items:flex-end"></div></div>
+      <div style="display:flex;padding-top:2px"><div style="width:34px;text-align:center;font-size:7.5px;font-weight:600;color:#444">T1</div><div style="width:34px;text-align:center;font-size:7.5px;font-weight:600;color:#444">T2</div><div style="width:34px;text-align:center;font-size:7.5px;font-weight:600;color:#444">T3</div></div>
+      <div style="font-size:8.5px;font-weight:800;text-align:center;border-top:1px solid #999;padding-top:2px;letter-spacing:0.3px">Gr 9</div></div></div></div></div>
+        </div>
+        
+        <div style="display:flex;gap:12px;margin-bottom:12px;flex-wrap:wrap">
+          <div style="flex:1;min-width:200px;border:1px solid #000;padding:10px;display:flex;align-items:center;justify-content:center"><b>NEXT TERM BEGINS:&nbsp;</b><span style="font-weight:900;text-decoration:underline">31/08/2026</span></div>
+          <div style="flex:1.4;min-width:240px;border:2px solid #000;padding:8px 12px">
+            <div style="font-weight:900;font-size:12px;border-bottom:1px solid #999;padding-bottom:4px;margin-bottom:4px">SCHOOL FEES (KSHS)</div>
+            <div style="display:flex;justify-content:space-between;padding:2px 0"><span>Outstanding arrears</span><b style="font-family:monospace">KES 18,300</b></div>
+            <div style="display:flex;justify-content:space-between;padding:2px 0"><span>Next term fees</span><b style="font-family:monospace">KES 9,800</b></div>
+            <div style="display:flex;justify-content:space-between;padding:3px 0;border-top:1px solid #999;font-weight:900"><span>Total amount</span><span style="font-family:monospace">KES 28,100</span></div>
+          </div>
+        </div>
+        <div class="remarks">
+          <b>CLASS TEACHER'S REMARKS:</b>
+          <div style="min-height:34px;background:#F9F9F9;color:#1A1A2E;font-weight:500;padding:2px 4px">MEETING EXPECTATION II</div>
+          <div class="rem-sign"><span>Name: <u>&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;</u> &nbsp; Sign: <u>&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;</u></span><span>Date: <u>&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;</u></span></div>
+        </div>
+        <div class="remarks">
+          <b>PRINCIPAL'S REMARKS:</b>
+          <div style="min-height:34px;background:#F9F9F9;color:#1A1A2E;font-weight:500;padding:2px 4px">&nbsp;</div>
+          <div class="rem-sign"><span>Name: <u>&nbsp;&nbsp;Joseph Kariuki&nbsp;&nbsp;</u> &nbsp; Sign: <u>&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;</u></span><span>Date: <u>&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;</u></span></div>
+        </div>
+        <div class="rem-sign" style="padding:4px 2px 0"><span><b>Parent / Guardian:</b> Name: <u>&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;</u> &nbsp; Sign: <u>&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;</u></span><span>Date: <u>&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;</u></span></div>
+      </div><div class="page">
+        <div class="header-grid">
+          <div class="header-photo">
+            <div class="placeholder">STUDENT PHOTO</div>
+          </div>
+          <div class="header-school">
+            <div style="font-size:20px;font-weight:900">MWANGA ACADEMY</div>
+            <div style="font-size:10px;margin-top:4px">P.O. Box 100, Naivasha · Nakuru</div>
+            <div style="font-size:11px;font-weight:700;margin-top:4px">MOTTO: LIGHT FOR EVERY LEARNER</div>
+            <div style="font-size:10px;margin-top:4px">EMAIL: office@mwanga-academy.example · TEL: 0700 555 000</div>
+            <div style="display:inline-block;margin-top:10px;padding:4px 20px;border:2px solid #000;font-size:13px;font-weight:900">STUDENT PROGRESS REPORT</div>
+          </div>
+          <div class="header-logo">
+            <div class="logo-box"><img src="data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%22%20width%3D%22100%22%20height%3D%22100%22%20viewBox%3D%220%200%20100%20100%22%3E%3Cpath%20d%3D%22M50%204%2090%2018v34c0%2024-18%2038-40%2044C28%2090%2010%2076%2010%2052V18z%22%20fill%3D%22%23123F6B%22%2F%3E%3Cpath%20d%3D%22M50%2024%2060%2046h22L64%2060l7%2023-21-14-21%2014%207-23-18-14h22z%22%20fill%3D%22%23fff%22%2F%3E%3C%2Fsvg%3E" alt="School Logo" /></div>
+          </div>
+        </div>
+        <div class="info-panel">
+          <div class="info-band info-name">
+            <div><b>NAME:</b>&nbsp; GRACE CHEBET KIPTOO </div>
+            <div><b>ADM NO:</b>&nbsp; 1025</div>
+          </div>
+          <div class="info-band info-mid info-mid-last">
+            <div><b>CLASS:</b>&nbsp; Grade 8</div>
+            <div><b>STREAM:</b>&nbsp; East</div>
+            <div><b>TERM:</b>&nbsp; TERM 2</div>
+            <div><b>YEAR:</b>&nbsp; 2026</div>
+            
+          </div>
+          
+        </div>
+        <table>
+          <thead><tr style="background:#F0F2F5">
+            <th style="text-align:left">SUBJECT</th>
+            <th style="text-align:center">MID TERM<div style="font-size:9px;font-weight:400;color:#555">/ 100</div></th><th style="text-align:center">END TERM<div style="font-size:9px;font-weight:400;color:#555">/ 100</div></th>
+            <th style="text-align:center;background:#e8f5ee">TOTAL</th>
+            <th style="text-align:center">GRADE</th>
+            <th style="text-align:center;background:#fff4e5">CLASS BEST</th>
+            <th style="text-align:center">POS</th>
+            <th style="text-align:left">REMARKS</th>
+            <th style="text-align:center">TR</th>
+          </tr></thead>
+          <tbody>
+            
+              <tr>
+                <td style="color:#1A1A2E">English</td>
+                <td style="text-align:center;color:#1A1A2E;font-weight:600">30</td><td style="text-align:center;color:#1A1A2E;font-weight:600">27</td>
+                <td style="text-align:center;font-weight:700;background:#e8f5ee">28</td>
+                <td style="text-align:center;font-weight:700">BE</td>
+                <td style="text-align:center;background:#fff4e5;font-weight:700">73</td>
+                <td style="text-align:center;font-weight:700">7/8</td>
+                <td style="font-size:11px;color:#1A1A2E;font-weight:500">BELOW EXPECTATION</td>
+                <td style="text-align:center;font-size:10px;color:#1A1A2E;font-weight:600">MA</td>
+              </tr>
+              <tr>
+                <td style="color:#1A1A2E">Kiswahili</td>
+                <td style="text-align:center;color:#1A1A2E;font-weight:600">41</td><td style="text-align:center;color:#1A1A2E;font-weight:600">43</td>
+                <td style="text-align:center;font-weight:700;background:#e8f5ee">42</td>
+                <td style="text-align:center;font-weight:700">AE</td>
+                <td style="text-align:center;background:#fff4e5;font-weight:700">80</td>
+                <td style="text-align:center;font-weight:700">7/8</td>
+                <td style="font-size:11px;color:#1A1A2E;font-weight:500">APPROACHING EXPECTATION</td>
+                <td style="text-align:center;font-size:10px;color:#1A1A2E;font-weight:600">PK</td>
+              </tr>
+              <tr>
+                <td style="color:#1A1A2E">Mathematics</td>
+                <td style="text-align:center;color:#1A1A2E;font-weight:600">42</td><td style="text-align:center;color:#1A1A2E;font-weight:600">42</td>
+                <td style="text-align:center;font-weight:700;background:#e8f5ee">42</td>
+                <td style="text-align:center;font-weight:700">AE</td>
+                <td style="text-align:center;background:#fff4e5;font-weight:700">91</td>
+                <td style="text-align:center;font-weight:700">7/8</td>
+                <td style="font-size:11px;color:#1A1A2E;font-weight:500">APPROACHING EXPECTATION</td>
+                <td style="text-align:center;font-size:10px;color:#1A1A2E;font-weight:600">EC</td>
+              </tr>
+              <tr>
+                <td style="color:#1A1A2E">Integrated Science</td>
+                <td style="text-align:center;color:#1A1A2E;font-weight:600">32</td><td style="text-align:center;color:#1A1A2E;font-weight:600">31</td>
+                <td style="text-align:center;font-weight:700;background:#e8f5ee">31</td>
+                <td style="text-align:center;font-weight:700">BE</td>
+                <td style="text-align:center;background:#fff4e5;font-weight:700">81</td>
+                <td style="text-align:center;font-weight:700">7/8</td>
+                <td style="font-size:11px;color:#1A1A2E;font-weight:500">BELOW EXPECTATION</td>
+                <td style="text-align:center;font-size:10px;color:#1A1A2E;font-weight:600">SO</td>
+              </tr>
+              <tr>
+                <td style="color:#1A1A2E">Pre-Technical Studies</td>
+                <td style="text-align:center;color:#1A1A2E;font-weight:600">40</td><td style="text-align:center;color:#1A1A2E;font-weight:600">38</td>
+                <td style="text-align:center;font-weight:700;background:#e8f5ee">39</td>
+                <td style="text-align:center;font-weight:700">BE</td>
+                <td style="text-align:center;background:#fff4e5;font-weight:700">88</td>
+                <td style="text-align:center;font-weight:700">8/8</td>
+                <td style="font-size:11px;color:#1A1A2E;font-weight:500">BELOW EXPECTATION</td>
+                <td style="text-align:center;font-size:10px;color:#1A1A2E;font-weight:600">AM</td>
+              </tr>
+              <tr>
+                <td style="color:#1A1A2E">Social Studies</td>
+                <td style="text-align:center;color:#1A1A2E;font-weight:600">43</td><td style="text-align:center;color:#1A1A2E;font-weight:600">33</td>
+                <td style="text-align:center;font-weight:700;background:#e8f5ee">37</td>
+                <td style="text-align:center;font-weight:700">BE</td>
+                <td style="text-align:center;background:#fff4e5;font-weight:700">80</td>
+                <td style="text-align:center;font-weight:700">7/8</td>
+                <td style="font-size:11px;color:#1A1A2E;font-weight:500">BELOW EXPECTATION</td>
+                <td style="text-align:center;font-size:10px;color:#1A1A2E;font-weight:600">MA</td>
+              </tr>
+              <tr>
+                <td style="color:#1A1A2E">CRE</td>
+                <td style="text-align:center;color:#1A1A2E;font-weight:600">39</td><td style="text-align:center;color:#1A1A2E;font-weight:600">45</td>
+                <td style="text-align:center;font-weight:700;background:#e8f5ee">43</td>
+                <td style="text-align:center;font-weight:700">AE</td>
+                <td style="text-align:center;background:#fff4e5;font-weight:700">91</td>
+                <td style="text-align:center;font-weight:700">7/8</td>
+                <td style="font-size:11px;color:#1A1A2E;font-weight:500">APPROACHING EXPECTATION</td>
+                <td style="text-align:center;font-size:10px;color:#1A1A2E;font-weight:600">PK</td>
+              </tr>
+              <tr>
+                <td style="color:#1A1A2E">Agriculture</td>
+                <td style="text-align:center;color:#1A1A2E;font-weight:600">30</td><td style="text-align:center;color:#1A1A2E;font-weight:600">36</td>
+                <td style="text-align:center;font-weight:700;background:#e8f5ee">34</td>
+                <td style="text-align:center;font-weight:700">BE</td>
+                <td style="text-align:center;background:#fff4e5;font-weight:700">79</td>
+                <td style="text-align:center;font-weight:700">7/8</td>
+                <td style="font-size:11px;color:#1A1A2E;font-weight:500">BELOW EXPECTATION</td>
+                <td style="text-align:center;font-size:10px;color:#1A1A2E;font-weight:600">EC</td>
+              </tr>
+          </tbody>
+          <tfoot>
+            <tr class="tfoot-row">
+              <td><b>SUMMARY</b></td>
+              <td></td><td></td>
+              <td style="text-align:center;font-weight:900">296</td>
+              <td style="text-align:center;font-weight:900">BE</td>
+              <td style="text-align:center">AVG: 37%</td>
+              <td></td>
+              <td colspan="2" style="color:#1A1A2E;font-weight:500">BELOW EXPECTATION</td>
+            </tr>
+          </tfoot>
+        </table>
+        <div class="pts-strip">
+          <div><b>TOTAL POINTS:</b>&nbsp; <span style="font-weight:900">59 BE</span> <span style="color:#555">out of 96 points</span></div>
+          
+          
+        </div>
+        
+        <div class="trend">
+          <b style="font-size:11px">TREND ANALYSIS — GRADE 7 – GRADE 9</b>
+          <table style="width:100%;table-layout:fixed;font-size:9px;margin-top:5px">
+            <thead>
+              <tr><th rowspan="2" style="width:60px"></th><th colspan="3" style="text-align:center">Gr 7</th><th colspan="3" style="text-align:center">Gr 8</th><th colspan="3" style="text-align:center">Gr 9</th></tr>
+              <tr><th style="text-align:center">T1</th><th style="text-align:center">T2</th><th style="text-align:center">T3</th><th style="text-align:center">T1</th><th style="text-align:center">T2</th><th style="text-align:center">T3</th><th style="text-align:center">T1</th><th style="text-align:center">T2</th><th style="text-align:center">T3</th></tr>
+            </thead>
+            <tbody>
+              <tr><td style="font-weight:700;white-space:nowrap">Points</td><td style="text-align:center;color:#bbb">—</td><td style="text-align:center;color:#bbb">—</td><td style="text-align:center;color:#bbb">—</td><td style="text-align:center;">61</td><td style="text-align:center;">59</td><td style="text-align:center;color:#bbb">—</td><td style="text-align:center;color:#bbb">—</td><td style="text-align:center;color:#bbb">—</td><td style="text-align:center;color:#bbb">—</td></tr>
+              <tr><td style="font-weight:700;white-space:nowrap">Position</td><td style="text-align:center;color:#bbb">—</td><td style="text-align:center;color:#bbb">—</td><td style="text-align:center;color:#bbb">—</td><td style="text-align:center;">7/8</td><td style="text-align:center;">7/8</td><td style="text-align:center;color:#bbb">—</td><td style="text-align:center;color:#bbb">—</td><td style="text-align:center;color:#bbb">—</td><td style="text-align:center;color:#bbb">—</td></tr>
+              <tr><td style="font-weight:700;white-space:nowrap">Mean Grade</td><td style="text-align:center;color:#bbb">—</td><td style="text-align:center;color:#bbb">—</td><td style="text-align:center;color:#bbb">—</td><td style="text-align:center;">AE</td><td style="text-align:center;">BE</td><td style="text-align:center;color:#bbb">—</td><td style="text-align:center;color:#bbb">—</td><td style="text-align:center;color:#bbb">—</td><td style="text-align:center;color:#bbb">—</td></tr>
+            </tbody>
+          </table>
+          <div style="display:flex;justify-content:center;overflow-x:auto;padding-top:14px"><div style="display:inline-flex;align-items:flex-end">
+    <div style="position:relative;width:36px;height:150px;flex-shrink:0"><div style="position:absolute;right:7px;bottom:calc(100% - 4px);font-size:9px;font-weight:700;color:#333;line-height:1;letter-spacing:0.3px">EE 1</div><div style="position:absolute;right:7px;bottom:calc(80% - 4px);font-size:9px;font-weight:700;color:#333;line-height:1;letter-spacing:0.3px">EE2</div><div style="position:absolute;right:7px;bottom:calc(60% - 4px);font-size:9px;font-weight:700;color:#333;line-height:1;letter-spacing:0.3px">ME 1</div><div style="position:absolute;right:7px;bottom:calc(40% - 4px);font-size:9px;font-weight:700;color:#333;line-height:1;letter-spacing:0.3px">ME 2</div><div style="position:absolute;right:7px;bottom:calc(20% - 4px);font-size:9px;font-weight:700;color:#333;line-height:1;letter-spacing:0.3px">AE</div><div style="position:absolute;right:7px;bottom:calc(0% - 4px);font-size:9px;font-weight:700;color:#333;line-height:1;letter-spacing:0.3px">BE</div></div>
+    <div style="display:flex;align-items:flex-end;border-left:1px solid #333"><div style="border-right:1px solid #ccc">
+      <div style="position:relative;display:flex;align-items:flex-end;height:150px;border-bottom:1px solid #333"><div style="position:absolute;left:0;right:0;bottom:100%;border-top:1px solid #E5E7EB;-webkit-print-color-adjust:exact;print-color-adjust:exact"></div><div style="position:absolute;left:0;right:0;bottom:80%;border-top:1px solid #E5E7EB;-webkit-print-color-adjust:exact;print-color-adjust:exact"></div><div style="position:absolute;left:0;right:0;bottom:60%;border-top:1px solid #E5E7EB;-webkit-print-color-adjust:exact;print-color-adjust:exact"></div><div style="position:absolute;left:0;right:0;bottom:40%;border-top:1px solid #E5E7EB;-webkit-print-color-adjust:exact;print-color-adjust:exact"></div><div style="position:absolute;left:0;right:0;bottom:20%;border-top:1px solid #E5E7EB;-webkit-print-color-adjust:exact;print-color-adjust:exact"></div><div style="position:absolute;left:0;right:0;bottom:0%;border-top:1px solid #E5E7EB;-webkit-print-color-adjust:exact;print-color-adjust:exact"></div><div style="position:relative;width:34px;height:150px;display:flex;justify-content:center;align-items:flex-end"></div><div style="position:relative;width:34px;height:150px;display:flex;justify-content:center;align-items:flex-end"></div><div style="position:relative;width:34px;height:150px;display:flex;justify-content:center;align-items:flex-end"></div></div>
+      <div style="display:flex;padding-top:2px"><div style="width:34px;text-align:center;font-size:7.5px;font-weight:600;color:#444">T1</div><div style="width:34px;text-align:center;font-size:7.5px;font-weight:600;color:#444">T2</div><div style="width:34px;text-align:center;font-size:7.5px;font-weight:600;color:#444">T3</div></div>
+      <div style="font-size:8.5px;font-weight:800;text-align:center;border-top:1px solid #999;padding-top:2px;letter-spacing:0.3px">Gr 7</div></div><div style="border-right:1px solid #ccc">
+      <div style="position:relative;display:flex;align-items:flex-end;height:150px;border-bottom:1px solid #333"><div style="position:absolute;left:0;right:0;bottom:100%;border-top:1px solid #E5E7EB;-webkit-print-color-adjust:exact;print-color-adjust:exact"></div><div style="position:absolute;left:0;right:0;bottom:80%;border-top:1px solid #E5E7EB;-webkit-print-color-adjust:exact;print-color-adjust:exact"></div><div style="position:absolute;left:0;right:0;bottom:60%;border-top:1px solid #E5E7EB;-webkit-print-color-adjust:exact;print-color-adjust:exact"></div><div style="position:absolute;left:0;right:0;bottom:40%;border-top:1px solid #E5E7EB;-webkit-print-color-adjust:exact;print-color-adjust:exact"></div><div style="position:absolute;left:0;right:0;bottom:20%;border-top:1px solid #E5E7EB;-webkit-print-color-adjust:exact;print-color-adjust:exact"></div><div style="position:absolute;left:0;right:0;bottom:0%;border-top:1px solid #E5E7EB;-webkit-print-color-adjust:exact;print-color-adjust:exact"></div><div style="position:relative;width:34px;height:150px;display:flex;justify-content:center;align-items:flex-end"><div style="position:relative;width:20px;height:19px;background:#6B7280;-webkit-print-color-adjust:exact;print-color-adjust:exact"></div></div><div style="position:relative;width:34px;height:150px;display:flex;justify-content:center;align-items:flex-end"><div style="position:relative;width:20px;height:11px;background:#6B7280;-webkit-print-color-adjust:exact;print-color-adjust:exact"></div></div><div style="position:relative;width:34px;height:150px;display:flex;justify-content:center;align-items:flex-end"></div></div>
+      <div style="display:flex;padding-top:2px"><div style="width:34px;text-align:center;font-size:7.5px;font-weight:600;color:#444">T1</div><div style="width:34px;text-align:center;font-size:7.5px;font-weight:600;color:#444">T2</div><div style="width:34px;text-align:center;font-size:7.5px;font-weight:600;color:#444">T3</div></div>
+      <div style="font-size:8.5px;font-weight:800;text-align:center;border-top:1px solid #999;padding-top:2px;letter-spacing:0.3px">Gr 8</div></div><div style="border-right:none">
+      <div style="position:relative;display:flex;align-items:flex-end;height:150px;border-bottom:1px solid #333"><div style="position:absolute;left:0;right:0;bottom:100%;border-top:1px solid #E5E7EB;-webkit-print-color-adjust:exact;print-color-adjust:exact"></div><div style="position:absolute;left:0;right:0;bottom:80%;border-top:1px solid #E5E7EB;-webkit-print-color-adjust:exact;print-color-adjust:exact"></div><div style="position:absolute;left:0;right:0;bottom:60%;border-top:1px solid #E5E7EB;-webkit-print-color-adjust:exact;print-color-adjust:exact"></div><div style="position:absolute;left:0;right:0;bottom:40%;border-top:1px solid #E5E7EB;-webkit-print-color-adjust:exact;print-color-adjust:exact"></div><div style="position:absolute;left:0;right:0;bottom:20%;border-top:1px solid #E5E7EB;-webkit-print-color-adjust:exact;print-color-adjust:exact"></div><div style="position:absolute;left:0;right:0;bottom:0%;border-top:1px solid #E5E7EB;-webkit-print-color-adjust:exact;print-color-adjust:exact"></div><div style="position:relative;width:34px;height:150px;display:flex;justify-content:center;align-items:flex-end"></div><div style="position:relative;width:34px;height:150px;display:flex;justify-content:center;align-items:flex-end"></div><div style="position:relative;width:34px;height:150px;display:flex;justify-content:center;align-items:flex-end"></div></div>
+      <div style="display:flex;padding-top:2px"><div style="width:34px;text-align:center;font-size:7.5px;font-weight:600;color:#444">T1</div><div style="width:34px;text-align:center;font-size:7.5px;font-weight:600;color:#444">T2</div><div style="width:34px;text-align:center;font-size:7.5px;font-weight:600;color:#444">T3</div></div>
+      <div style="font-size:8.5px;font-weight:800;text-align:center;border-top:1px solid #999;padding-top:2px;letter-spacing:0.3px">Gr 9</div></div></div></div></div>
+        </div>
+        
+        <div style="display:flex;gap:12px;margin-bottom:12px;flex-wrap:wrap">
+          <div style="flex:1;min-width:200px;border:1px solid #000;padding:10px;display:flex;align-items:center;justify-content:center"><b>NEXT TERM BEGINS:&nbsp;</b><span style="font-weight:900;text-decoration:underline">31/08/2026</span></div>
+          <div style="flex:1.4;min-width:240px;border:2px solid #000;padding:8px 12px">
+            <div style="font-weight:900;font-size:12px;border-bottom:1px solid #999;padding-bottom:4px;margin-bottom:4px">SCHOOL FEES (KSHS)</div>
+            <div style="display:flex;justify-content:space-between;padding:2px 0"><span>Outstanding arrears</span><b style="font-family:monospace">KES 47,800</b></div>
+            <div style="display:flex;justify-content:space-between;padding:2px 0"><span>Next term fees</span><b style="font-family:monospace">KES 17,300</b></div>
+            <div style="display:flex;justify-content:space-between;padding:3px 0;border-top:1px solid #999;font-weight:900"><span>Total amount</span><span style="font-family:monospace">KES 65,100</span></div>
+          </div>
+        </div>
+        <div class="remarks">
+          <b>CLASS TEACHER'S REMARKS:</b>
+          <div style="min-height:34px;background:#F9F9F9;color:#1A1A2E;font-weight:500;padding:2px 4px">BELOW EXPECTATION</div>
+          <div class="rem-sign"><span>Name: <u>&nbsp;&nbsp;Agnes Moraa&nbsp;&nbsp;</u> &nbsp; Sign: <u>&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;</u></span><span>Date: <u>&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;</u></span></div>
+        </div>
+        <div class="remarks">
+          <b>PRINCIPAL'S REMARKS:</b>
+          <div style="min-height:34px;background:#F9F9F9;color:#1A1A2E;font-weight:500;padding:2px 4px">&nbsp;</div>
+          <div class="rem-sign"><span>Name: <u>&nbsp;&nbsp;Joseph Kariuki&nbsp;&nbsp;</u> &nbsp; Sign: <u>&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;</u></span><span>Date: <u>&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;</u></span></div>
+        </div>
+        <div class="rem-sign" style="padding:4px 2px 0"><span><b>Parent / Guardian:</b> Name: <u>&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;</u> &nbsp; Sign: <u>&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;</u></span><span>Date: <u>&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;</u></span></div>
+      </div><div class="page">
+        <div class="header-grid">
+          <div class="header-photo">
+            <div class="placeholder">STUDENT PHOTO</div>
+          </div>
+          <div class="header-school">
+            <div style="font-size:20px;font-weight:900">MWANGA ACADEMY</div>
+            <div style="font-size:10px;margin-top:4px">P.O. Box 100, Naivasha · Nakuru</div>
+            <div style="font-size:11px;font-weight:700;margin-top:4px">MOTTO: LIGHT FOR EVERY LEARNER</div>
+            <div style="font-size:10px;margin-top:4px">EMAIL: office@mwanga-academy.example · TEL: 0700 555 000</div>
+            <div style="display:inline-block;margin-top:10px;padding:4px 20px;border:2px solid #000;font-size:13px;font-weight:900">STUDENT PROGRESS REPORT</div>
+          </div>
+          <div class="header-logo">
+            <div class="logo-box"><img src="data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%22%20width%3D%22100%22%20height%3D%22100%22%20viewBox%3D%220%200%20100%20100%22%3E%3Cpath%20d%3D%22M50%204%2090%2018v34c0%2024-18%2038-40%2044C28%2090%2010%2076%2010%2052V18z%22%20fill%3D%22%23123F6B%22%2F%3E%3Cpath%20d%3D%22M50%2024%2060%2046h22L64%2060l7%2023-21-14-21%2014%207-23-18-14h22z%22%20fill%3D%22%23fff%22%2F%3E%3C%2Fsvg%3E" alt="School Logo" /></div>
+          </div>
+        </div>
+        <div class="info-panel">
+          <div class="info-band info-name">
+            <div><b>NAME:</b>&nbsp; DENNIS MWANGI WEKESA</div>
+            <div><b>ADM NO:</b>&nbsp; 1026</div>
+          </div>
+          <div class="info-band info-mid info-mid-last">
+            <div><b>CLASS:</b>&nbsp; Grade 8</div>
+            <div><b>STREAM:</b>&nbsp; West</div>
+            <div><b>TERM:</b>&nbsp; TERM 2</div>
+            <div><b>YEAR:</b>&nbsp; 2026</div>
+            
+          </div>
+          
+        </div>
+        <table>
+          <thead><tr style="background:#F0F2F5">
+            <th style="text-align:left">SUBJECT</th>
+            <th style="text-align:center">MID TERM<div style="font-size:9px;font-weight:400;color:#555">/ 100</div></th><th style="text-align:center">END TERM<div style="font-size:9px;font-weight:400;color:#555">/ 100</div></th>
+            <th style="text-align:center;background:#e8f5ee">TOTAL</th>
+            <th style="text-align:center">GRADE</th>
+            <th style="text-align:center;background:#fff4e5">CLASS BEST</th>
+            <th style="text-align:center">POS</th>
+            <th style="text-align:left">REMARKS</th>
+            <th style="text-align:center">TR</th>
+          </tr></thead>
+          <tbody>
+            
+              <tr>
+                <td style="color:#1A1A2E">English</td>
+                <td style="text-align:center;color:#1A1A2E;font-weight:600">78</td><td style="text-align:center;color:#1A1A2E;font-weight:600">70</td>
+                <td style="text-align:center;font-weight:700;background:#e8f5ee">73</td>
+                <td style="text-align:center;font-weight:700">EE2</td>
+                <td style="text-align:center;background:#fff4e5;font-weight:700">73</td>
+                <td style="text-align:center;font-weight:700">1/8</td>
+                <td style="font-size:11px;color:#1A1A2E;font-weight:500">EXCEEDING EXPECTATION II</td>
+                <td style="text-align:center;font-size:10px;color:#1A1A2E;font-weight:600">MA</td>
+              </tr>
+              <tr>
+                <td style="color:#1A1A2E">Kiswahili</td>
+                <td style="text-align:center;color:#1A1A2E;font-weight:600">77</td><td style="text-align:center;color:#1A1A2E;font-weight:600">82</td>
+                <td style="text-align:center;font-weight:700;background:#e8f5ee">80</td>
+                <td style="text-align:center;font-weight:700">EE 1</td>
+                <td style="text-align:center;background:#fff4e5;font-weight:700">80</td>
+                <td style="text-align:center;font-weight:700">1/8</td>
+                <td style="font-size:11px;color:#1A1A2E;font-weight:500">EXCEEDING EXPECTATIONS 1</td>
+                <td style="text-align:center;font-size:10px;color:#1A1A2E;font-weight:600">PK</td>
+              </tr>
+              <tr>
+                <td style="color:#1A1A2E">Mathematics</td>
+                <td style="text-align:center;color:#1A1A2E;font-weight:600">97</td><td style="text-align:center;color:#1A1A2E;font-weight:600">87</td>
+                <td style="text-align:center;font-weight:700;background:#e8f5ee">91</td>
+                <td style="text-align:center;font-weight:700">EE 1</td>
+                <td style="text-align:center;background:#fff4e5;font-weight:700">91</td>
+                <td style="text-align:center;font-weight:700">1/8</td>
+                <td style="font-size:11px;color:#1A1A2E;font-weight:500">EXCEEDING EXPECTATIONS 1</td>
+                <td style="text-align:center;font-size:10px;color:#1A1A2E;font-weight:600">EC</td>
+              </tr>
+              <tr>
+                <td style="color:#1A1A2E">Integrated Science</td>
+                <td style="text-align:center;color:#1A1A2E;font-weight:600">82</td><td style="text-align:center;color:#1A1A2E;font-weight:600">80</td>
+                <td style="text-align:center;font-weight:700;background:#e8f5ee">81</td>
+                <td style="text-align:center;font-weight:700">EE 1</td>
+                <td style="text-align:center;background:#fff4e5;font-weight:700">81</td>
+                <td style="text-align:center;font-weight:700">1/8</td>
+                <td style="font-size:11px;color:#1A1A2E;font-weight:500">EXCEEDING EXPECTATIONS 1</td>
+                <td style="text-align:center;font-size:10px;color:#1A1A2E;font-weight:600">SO</td>
+              </tr>
+              <tr>
+                <td style="color:#1A1A2E">Pre-Technical Studies</td>
+                <td style="text-align:center;color:#1A1A2E;font-weight:600">93</td><td style="text-align:center;color:#1A1A2E;font-weight:600">84</td>
+                <td style="text-align:center;font-weight:700;background:#e8f5ee">88</td>
+                <td style="text-align:center;font-weight:700">EE 1</td>
+                <td style="text-align:center;background:#fff4e5;font-weight:700">88</td>
+                <td style="text-align:center;font-weight:700">1/8</td>
+                <td style="font-size:11px;color:#1A1A2E;font-weight:500">EXCEEDING EXPECTATIONS 1</td>
+                <td style="text-align:center;font-size:10px;color:#1A1A2E;font-weight:600">AM</td>
+              </tr>
+              <tr>
+                <td style="color:#1A1A2E">Social Studies</td>
+                <td style="text-align:center;color:#1A1A2E;font-weight:600">80</td><td style="text-align:center;color:#1A1A2E;font-weight:600">80</td>
+                <td style="text-align:center;font-weight:700;background:#e8f5ee">80</td>
+                <td style="text-align:center;font-weight:700">EE 1</td>
+                <td style="text-align:center;background:#fff4e5;font-weight:700">80</td>
+                <td style="text-align:center;font-weight:700">1/8</td>
+                <td style="font-size:11px;color:#1A1A2E;font-weight:500">EXCEEDING EXPECTATIONS 1</td>
+                <td style="text-align:center;font-size:10px;color:#1A1A2E;font-weight:600">MA</td>
+              </tr>
+              <tr>
+                <td style="color:#1A1A2E">CRE</td>
+                <td style="text-align:center;color:#1A1A2E;font-weight:600">93</td><td style="text-align:center;color:#1A1A2E;font-weight:600">89</td>
+                <td style="text-align:center;font-weight:700;background:#e8f5ee">91</td>
+                <td style="text-align:center;font-weight:700">EE 1</td>
+                <td style="text-align:center;background:#fff4e5;font-weight:700">91</td>
+                <td style="text-align:center;font-weight:700">1/8</td>
+                <td style="font-size:11px;color:#1A1A2E;font-weight:500">EXCEEDING EXPECTATIONS 1</td>
+                <td style="text-align:center;font-size:10px;color:#1A1A2E;font-weight:600">PK</td>
+              </tr>
+              <tr>
+                <td style="color:#1A1A2E">Agriculture</td>
+                <td style="text-align:center;color:#1A1A2E;font-weight:600">86</td><td style="text-align:center;color:#1A1A2E;font-weight:600">75</td>
+                <td style="text-align:center;font-weight:700;background:#e8f5ee">79</td>
+                <td style="text-align:center;font-weight:700">EE2</td>
+                <td style="text-align:center;background:#fff4e5;font-weight:700">79</td>
+                <td style="text-align:center;font-weight:700">1/8</td>
+                <td style="font-size:11px;color:#1A1A2E;font-weight:500">EXCEEDING EXPECTATION II</td>
+                <td style="text-align:center;font-size:10px;color:#1A1A2E;font-weight:600">EC</td>
+              </tr>
+          </tbody>
+          <tfoot>
+            <tr class="tfoot-row">
+              <td><b>SUMMARY</b></td>
+              <td></td><td></td>
+              <td style="text-align:center;font-weight:900">663</td>
+              <td style="text-align:center;font-weight:900">EE 1</td>
+              <td style="text-align:center">AVG: 83%</td>
+              <td></td>
+              <td colspan="2" style="color:#1A1A2E;font-weight:500">EXCEEDING EXPECTATIONS 1</td>
+            </tr>
+          </tfoot>
+        </table>
+        <div class="pts-strip">
+          <div><b>TOTAL POINTS:</b>&nbsp; <span style="font-weight:900">94 EE 1</span> <span style="color:#555">out of 96 points</span></div>
+          
+          
+        </div>
+        
+        <div class="trend">
+          <b style="font-size:11px">TREND ANALYSIS — GRADE 7 – GRADE 9</b>
+          <table style="width:100%;table-layout:fixed;font-size:9px;margin-top:5px">
+            <thead>
+              <tr><th rowspan="2" style="width:60px"></th><th colspan="3" style="text-align:center">Gr 7</th><th colspan="3" style="text-align:center">Gr 8</th><th colspan="3" style="text-align:center">Gr 9</th></tr>
+              <tr><th style="text-align:center">T1</th><th style="text-align:center">T2</th><th style="text-align:center">T3</th><th style="text-align:center">T1</th><th style="text-align:center">T2</th><th style="text-align:center">T3</th><th style="text-align:center">T1</th><th style="text-align:center">T2</th><th style="text-align:center">T3</th></tr>
+            </thead>
+            <tbody>
+              <tr><td style="font-weight:700;white-space:nowrap">Points</td><td style="text-align:center;color:#bbb">—</td><td style="text-align:center;color:#bbb">—</td><td style="text-align:center;color:#bbb">—</td><td style="text-align:center;">93</td><td style="text-align:center;">94</td><td style="text-align:center;color:#bbb">—</td><td style="text-align:center;color:#bbb">—</td><td style="text-align:center;color:#bbb">—</td><td style="text-align:center;color:#bbb">—</td></tr>
+              <tr><td style="font-weight:700;white-space:nowrap">Position</td><td style="text-align:center;color:#bbb">—</td><td style="text-align:center;color:#bbb">—</td><td style="text-align:center;color:#bbb">—</td><td style="text-align:center;">1/8</td><td style="text-align:center;">1/8</td><td style="text-align:center;color:#bbb">—</td><td style="text-align:center;color:#bbb">—</td><td style="text-align:center;color:#bbb">—</td><td style="text-align:center;color:#bbb">—</td></tr>
+              <tr><td style="font-weight:700;white-space:nowrap">Mean Grade</td><td style="text-align:center;color:#bbb">—</td><td style="text-align:center;color:#bbb">—</td><td style="text-align:center;color:#bbb">—</td><td style="text-align:center;">EE 1</td><td style="text-align:center;">EE 1</td><td style="text-align:center;color:#bbb">—</td><td style="text-align:center;color:#bbb">—</td><td style="text-align:center;color:#bbb">—</td><td style="text-align:center;color:#bbb">—</td></tr>
+            </tbody>
+          </table>
+          <div style="display:flex;justify-content:center;overflow-x:auto;padding-top:14px"><div style="display:inline-flex;align-items:flex-end">
+    <div style="position:relative;width:36px;height:150px;flex-shrink:0"><div style="position:absolute;right:7px;bottom:calc(100% - 4px);font-size:9px;font-weight:700;color:#333;line-height:1;letter-spacing:0.3px">EE 1</div><div style="position:absolute;right:7px;bottom:calc(80% - 4px);font-size:9px;font-weight:700;color:#333;line-height:1;letter-spacing:0.3px">EE2</div><div style="position:absolute;right:7px;bottom:calc(60% - 4px);font-size:9px;font-weight:700;color:#333;line-height:1;letter-spacing:0.3px">ME 1</div><div style="position:absolute;right:7px;bottom:calc(40% - 4px);font-size:9px;font-weight:700;color:#333;line-height:1;letter-spacing:0.3px">ME 2</div><div style="position:absolute;right:7px;bottom:calc(20% - 4px);font-size:9px;font-weight:700;color:#333;line-height:1;letter-spacing:0.3px">AE</div><div style="position:absolute;right:7px;bottom:calc(0% - 4px);font-size:9px;font-weight:700;color:#333;line-height:1;letter-spacing:0.3px">BE</div></div>
+    <div style="display:flex;align-items:flex-end;border-left:1px solid #333"><div style="border-right:1px solid #ccc">
+      <div style="position:relative;display:flex;align-items:flex-end;height:150px;border-bottom:1px solid #333"><div style="position:absolute;left:0;right:0;bottom:100%;border-top:1px solid #E5E7EB;-webkit-print-color-adjust:exact;print-color-adjust:exact"></div><div style="position:absolute;left:0;right:0;bottom:80%;border-top:1px solid #E5E7EB;-webkit-print-color-adjust:exact;print-color-adjust:exact"></div><div style="position:absolute;left:0;right:0;bottom:60%;border-top:1px solid #E5E7EB;-webkit-print-color-adjust:exact;print-color-adjust:exact"></div><div style="position:absolute;left:0;right:0;bottom:40%;border-top:1px solid #E5E7EB;-webkit-print-color-adjust:exact;print-color-adjust:exact"></div><div style="position:absolute;left:0;right:0;bottom:20%;border-top:1px solid #E5E7EB;-webkit-print-color-adjust:exact;print-color-adjust:exact"></div><div style="position:absolute;left:0;right:0;bottom:0%;border-top:1px solid #E5E7EB;-webkit-print-color-adjust:exact;print-color-adjust:exact"></div><div style="position:relative;width:34px;height:150px;display:flex;justify-content:center;align-items:flex-end"></div><div style="position:relative;width:34px;height:150px;display:flex;justify-content:center;align-items:flex-end"></div><div style="position:relative;width:34px;height:150px;display:flex;justify-content:center;align-items:flex-end"></div></div>
+      <div style="display:flex;padding-top:2px"><div style="width:34px;text-align:center;font-size:7.5px;font-weight:600;color:#444">T1</div><div style="width:34px;text-align:center;font-size:7.5px;font-weight:600;color:#444">T2</div><div style="width:34px;text-align:center;font-size:7.5px;font-weight:600;color:#444">T3</div></div>
+      <div style="font-size:8.5px;font-weight:800;text-align:center;border-top:1px solid #999;padding-top:2px;letter-spacing:0.3px">Gr 7</div></div><div style="border-right:1px solid #ccc">
+      <div style="position:relative;display:flex;align-items:flex-end;height:150px;border-bottom:1px solid #333"><div style="position:absolute;left:0;right:0;bottom:100%;border-top:1px solid #E5E7EB;-webkit-print-color-adjust:exact;print-color-adjust:exact"></div><div style="position:absolute;left:0;right:0;bottom:80%;border-top:1px solid #E5E7EB;-webkit-print-color-adjust:exact;print-color-adjust:exact"></div><div style="position:absolute;left:0;right:0;bottom:60%;border-top:1px solid #E5E7EB;-webkit-print-color-adjust:exact;print-color-adjust:exact"></div><div style="position:absolute;left:0;right:0;bottom:40%;border-top:1px solid #E5E7EB;-webkit-print-color-adjust:exact;print-color-adjust:exact"></div><div style="position:absolute;left:0;right:0;bottom:20%;border-top:1px solid #E5E7EB;-webkit-print-color-adjust:exact;print-color-adjust:exact"></div><div style="position:absolute;left:0;right:0;bottom:0%;border-top:1px solid #E5E7EB;-webkit-print-color-adjust:exact;print-color-adjust:exact"></div><div style="position:relative;width:34px;height:150px;display:flex;justify-content:center;align-items:flex-end"><div style="position:relative;width:20px;height:139px;background:#6B7280;-webkit-print-color-adjust:exact;print-color-adjust:exact"></div></div><div style="position:relative;width:34px;height:150px;display:flex;justify-content:center;align-items:flex-end"><div style="position:relative;width:20px;height:143px;background:#6B7280;-webkit-print-color-adjust:exact;print-color-adjust:exact"></div></div><div style="position:relative;width:34px;height:150px;display:flex;justify-content:center;align-items:flex-end"></div></div>
+      <div style="display:flex;padding-top:2px"><div style="width:34px;text-align:center;font-size:7.5px;font-weight:600;color:#444">T1</div><div style="width:34px;text-align:center;font-size:7.5px;font-weight:600;color:#444">T2</div><div style="width:34px;text-align:center;font-size:7.5px;font-weight:600;color:#444">T3</div></div>
+      <div style="font-size:8.5px;font-weight:800;text-align:center;border-top:1px solid #999;padding-top:2px;letter-spacing:0.3px">Gr 8</div></div><div style="border-right:none">
+      <div style="position:relative;display:flex;align-items:flex-end;height:150px;border-bottom:1px solid #333"><div style="position:absolute;left:0;right:0;bottom:100%;border-top:1px solid #E5E7EB;-webkit-print-color-adjust:exact;print-color-adjust:exact"></div><div style="position:absolute;left:0;right:0;bottom:80%;border-top:1px solid #E5E7EB;-webkit-print-color-adjust:exact;print-color-adjust:exact"></div><div style="position:absolute;left:0;right:0;bottom:60%;border-top:1px solid #E5E7EB;-webkit-print-color-adjust:exact;print-color-adjust:exact"></div><div style="position:absolute;left:0;right:0;bottom:40%;border-top:1px solid #E5E7EB;-webkit-print-color-adjust:exact;print-color-adjust:exact"></div><div style="position:absolute;left:0;right:0;bottom:20%;border-top:1px solid #E5E7EB;-webkit-print-color-adjust:exact;print-color-adjust:exact"></div><div style="position:absolute;left:0;right:0;bottom:0%;border-top:1px solid #E5E7EB;-webkit-print-color-adjust:exact;print-color-adjust:exact"></div><div style="position:relative;width:34px;height:150px;display:flex;justify-content:center;align-items:flex-end"></div><div style="position:relative;width:34px;height:150px;display:flex;justify-content:center;align-items:flex-end"></div><div style="position:relative;width:34px;height:150px;display:flex;justify-content:center;align-items:flex-end"></div></div>
+      <div style="display:flex;padding-top:2px"><div style="width:34px;text-align:center;font-size:7.5px;font-weight:600;color:#444">T1</div><div style="width:34px;text-align:center;font-size:7.5px;font-weight:600;color:#444">T2</div><div style="width:34px;text-align:center;font-size:7.5px;font-weight:600;color:#444">T3</div></div>
+      <div style="font-size:8.5px;font-weight:800;text-align:center;border-top:1px solid #999;padding-top:2px;letter-spacing:0.3px">Gr 9</div></div></div></div></div>
+        </div>
+        
+        <div style="display:flex;gap:12px;margin-bottom:12px;flex-wrap:wrap">
+          <div style="flex:1;min-width:200px;border:1px solid #000;padding:10px;display:flex;align-items:center;justify-content:center"><b>NEXT TERM BEGINS:&nbsp;</b><span style="font-weight:900;text-decoration:underline">31/08/2026</span></div>
+          <div style="flex:1.4;min-width:240px;border:2px solid #000;padding:8px 12px">
+            <div style="font-weight:900;font-size:12px;border-bottom:1px solid #999;padding-bottom:4px;margin-bottom:4px">SCHOOL FEES (KSHS)</div>
+            <div style="display:flex;justify-content:space-between;padding:2px 0"><span>Outstanding arrears</span><b style="font-family:monospace">KES -5,000</b></div>
+            <div style="display:flex;justify-content:space-between;padding:2px 0"><span>Next term fees</span><b style="font-family:monospace">KES 9,800</b></div>
+            <div style="display:flex;justify-content:space-between;padding:3px 0;border-top:1px solid #999;font-weight:900"><span>Total amount</span><span style="font-family:monospace">KES 4,800</span></div>
+          </div>
+        </div>
+        <div class="remarks">
+          <b>CLASS TEACHER'S REMARKS:</b>
+          <div style="min-height:34px;background:#F9F9F9;color:#1A1A2E;font-weight:500;padding:2px 4px">EXCEEDING EXPECTATIONS 1</div>
+          <div class="rem-sign"><span>Name: <u>&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;</u> &nbsp; Sign: <u>&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;</u></span><span>Date: <u>&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;</u></span></div>
+        </div>
+        <div class="remarks">
+          <b>PRINCIPAL'S REMARKS:</b>
+          <div style="min-height:34px;background:#F9F9F9;color:#1A1A2E;font-weight:500;padding:2px 4px">&nbsp;</div>
+          <div class="rem-sign"><span>Name: <u>&nbsp;&nbsp;Joseph Kariuki&nbsp;&nbsp;</u> &nbsp; Sign: <u>&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;</u></span><span>Date: <u>&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;</u></span></div>
+        </div>
+        <div class="rem-sign" style="padding:4px 2px 0"><span><b>Parent / Guardian:</b> Name: <u>&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;</u> &nbsp; Sign: <u>&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;</u></span><span>Date: <u>&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;</u></span></div>
+      </div><div class="page">
+        <div class="header-grid">
+          <div class="header-photo">
+            <div class="placeholder">STUDENT PHOTO</div>
+          </div>
+          <div class="header-school">
+            <div style="font-size:20px;font-weight:900">MWANGA ACADEMY</div>
+            <div style="font-size:10px;margin-top:4px">P.O. Box 100, Naivasha · Nakuru</div>
+            <div style="font-size:11px;font-weight:700;margin-top:4px">MOTTO: LIGHT FOR EVERY LEARNER</div>
+            <div style="font-size:10px;margin-top:4px">EMAIL: office@mwanga-academy.example · TEL: 0700 555 000</div>
+            <div style="display:inline-block;margin-top:10px;padding:4px 20px;border:2px solid #000;font-size:13px;font-weight:900">STUDENT PROGRESS REPORT</div>
+          </div>
+          <div class="header-logo">
+            <div class="logo-box"><img src="data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%22%20width%3D%22100%22%20height%3D%22100%22%20viewBox%3D%220%200%20100%20100%22%3E%3Cpath%20d%3D%22M50%204%2090%2018v34c0%2024-18%2038-40%2044C28%2090%2010%2076%2010%2052V18z%22%20fill%3D%22%23123F6B%22%2F%3E%3Cpath%20d%3D%22M50%2024%2060%2046h22L64%2060l7%2023-21-14-21%2014%207-23-18-14h22z%22%20fill%3D%22%23fff%22%2F%3E%3C%2Fsvg%3E" alt="School Logo" /></div>
+          </div>
+        </div>
+        <div class="info-panel">
+          <div class="info-band info-name">
+            <div><b>NAME:</b>&nbsp; JOY NAFULA NYABOKE </div>
+            <div><b>ADM NO:</b>&nbsp; 1027</div>
+          </div>
+          <div class="info-band info-mid info-mid-last">
+            <div><b>CLASS:</b>&nbsp; Grade 8</div>
+            <div><b>STREAM:</b>&nbsp; East</div>
+            <div><b>TERM:</b>&nbsp; TERM 2</div>
+            <div><b>YEAR:</b>&nbsp; 2026</div>
+            
+          </div>
+          
+        </div>
+        <table>
+          <thead><tr style="background:#F0F2F5">
+            <th style="text-align:left">SUBJECT</th>
+            <th style="text-align:center">MID TERM<div style="font-size:9px;font-weight:400;color:#555">/ 100</div></th><th style="text-align:center">END TERM<div style="font-size:9px;font-weight:400;color:#555">/ 100</div></th>
+            <th style="text-align:center;background:#e8f5ee">TOTAL</th>
+            <th style="text-align:center">GRADE</th>
+            <th style="text-align:center;background:#fff4e5">CLASS BEST</th>
+            <th style="text-align:center">POS</th>
+            <th style="text-align:left">REMARKS</th>
+            <th style="text-align:center">TR</th>
+          </tr></thead>
+          <tbody>
+            
+              <tr>
+                <td style="color:#1A1A2E">English</td>
+                <td style="text-align:center;color:#1A1A2E;font-weight:600">70</td><td style="text-align:center;color:#1A1A2E;font-weight:600">70</td>
+                <td style="text-align:center;font-weight:700;background:#e8f5ee">70</td>
+                <td style="text-align:center;font-weight:700">EE2</td>
+                <td style="text-align:center;background:#fff4e5;font-weight:700">73</td>
+                <td style="text-align:center;font-weight:700">3/8</td>
+                <td style="font-size:11px;color:#1A1A2E;font-weight:500">EXCEEDING EXPECTATION II</td>
+                <td style="text-align:center;font-size:10px;color:#1A1A2E;font-weight:600">MA</td>
+              </tr>
+              <tr>
+                <td style="color:#1A1A2E">Kiswahili</td>
+                <td style="text-align:center;color:#1A1A2E;font-weight:600">73</td><td style="text-align:center;color:#1A1A2E;font-weight:600">79</td>
+                <td style="text-align:center;font-weight:700;background:#e8f5ee">77</td>
+                <td style="text-align:center;font-weight:700">EE2</td>
+                <td style="text-align:center;background:#fff4e5;font-weight:700">80</td>
+                <td style="text-align:center;font-weight:700">2/8</td>
+                <td style="font-size:11px;color:#1A1A2E;font-weight:500">EXCEEDING EXPECTATION II</td>
+                <td style="text-align:center;font-size:10px;color:#1A1A2E;font-weight:600">PK</td>
+              </tr>
+              <tr>
+                <td style="color:#1A1A2E">Mathematics</td>
+                <td style="text-align:center;color:#1A1A2E;font-weight:600">84</td><td style="text-align:center;color:#1A1A2E;font-weight:600">78</td>
+                <td style="text-align:center;font-weight:700;background:#e8f5ee">80</td>
+                <td style="text-align:center;font-weight:700">EE 1</td>
+                <td style="text-align:center;background:#fff4e5;font-weight:700">91</td>
+                <td style="text-align:center;font-weight:700">3/8</td>
+                <td style="font-size:11px;color:#1A1A2E;font-weight:500">EXCEEDING EXPECTATIONS 1</td>
+                <td style="text-align:center;font-size:10px;color:#1A1A2E;font-weight:600">EC</td>
+              </tr>
+              <tr>
+                <td style="color:#1A1A2E">Integrated Science</td>
+                <td style="text-align:center;color:#1A1A2E;font-weight:600">70</td><td style="text-align:center;color:#1A1A2E;font-weight:600">77</td>
+                <td style="text-align:center;font-weight:700;background:#e8f5ee">74</td>
+                <td style="text-align:center;font-weight:700">EE2</td>
+                <td style="text-align:center;background:#fff4e5;font-weight:700">81</td>
+                <td style="text-align:center;font-weight:700">3/8</td>
+                <td style="font-size:11px;color:#1A1A2E;font-weight:500">EXCEEDING EXPECTATION II</td>
+                <td style="text-align:center;font-size:10px;color:#1A1A2E;font-weight:600">SO</td>
+              </tr>
+              <tr>
+                <td style="color:#1A1A2E">Pre-Technical Studies</td>
+                <td style="text-align:center;color:#1A1A2E;font-weight:600">75</td><td style="text-align:center;color:#1A1A2E;font-weight:600">74</td>
+                <td style="text-align:center;font-weight:700;background:#e8f5ee">74</td>
+                <td style="text-align:center;font-weight:700">EE2</td>
+                <td style="text-align:center;background:#fff4e5;font-weight:700">88</td>
+                <td style="text-align:center;font-weight:700">5/8</td>
+                <td style="font-size:11px;color:#1A1A2E;font-weight:500">EXCEEDING EXPECTATION II</td>
+                <td style="text-align:center;font-size:10px;color:#1A1A2E;font-weight:600">AM</td>
+              </tr>
+              <tr>
+                <td style="color:#1A1A2E">Social Studies</td>
+                <td style="text-align:center;color:#1A1A2E;font-weight:600">71</td><td style="text-align:center;color:#1A1A2E;font-weight:600">68</td>
+                <td style="text-align:center;font-weight:700;background:#e8f5ee">69</td>
+                <td style="text-align:center;font-weight:700">ME 1</td>
+                <td style="text-align:center;background:#fff4e5;font-weight:700">80</td>
+                <td style="text-align:center;font-weight:700">3/8</td>
+                <td style="font-size:11px;color:#1A1A2E;font-weight:500">MEETING EXPECTATION I</td>
+                <td style="text-align:center;font-size:10px;color:#1A1A2E;font-weight:600">MA</td>
+              </tr>
+              <tr>
+                <td style="color:#1A1A2E">CRE</td>
+                <td style="text-align:center;color:#1A1A2E;font-weight:600">83</td><td style="text-align:center;color:#1A1A2E;font-weight:600">86</td>
+                <td style="text-align:center;font-weight:700;background:#e8f5ee">85</td>
+                <td style="text-align:center;font-weight:700">EE 1</td>
+                <td style="text-align:center;background:#fff4e5;font-weight:700">91</td>
+                <td style="text-align:center;font-weight:700">2/8</td>
+                <td style="font-size:11px;color:#1A1A2E;font-weight:500">EXCEEDING EXPECTATIONS 1</td>
+                <td style="text-align:center;font-size:10px;color:#1A1A2E;font-weight:600">PK</td>
+              </tr>
+              <tr>
+                <td style="color:#1A1A2E">Agriculture</td>
+                <td style="text-align:center;color:#1A1A2E;font-weight:600">74</td><td style="text-align:center;color:#1A1A2E;font-weight:600">66</td>
+                <td style="text-align:center;font-weight:700;background:#e8f5ee">69</td>
+                <td style="text-align:center;font-weight:700">ME 1</td>
+                <td style="text-align:center;background:#fff4e5;font-weight:700">79</td>
+                <td style="text-align:center;font-weight:700">3/8</td>
+                <td style="font-size:11px;color:#1A1A2E;font-weight:500">MEETING EXPECTATION I</td>
+                <td style="text-align:center;font-size:10px;color:#1A1A2E;font-weight:600">EC</td>
+              </tr>
+          </tbody>
+          <tfoot>
+            <tr class="tfoot-row">
+              <td><b>SUMMARY</b></td>
+              <td></td><td></td>
+              <td style="text-align:center;font-weight:900">599</td>
+              <td style="text-align:center;font-weight:900">EE2</td>
+              <td style="text-align:center">AVG: 75%</td>
+              <td></td>
+              <td colspan="2" style="color:#1A1A2E;font-weight:500">EXCEEDING EXPECTATION II</td>
+            </tr>
+          </tfoot>
+        </table>
+        <div class="pts-strip">
+          <div><b>TOTAL POINTS:</b>&nbsp; <span style="font-weight:900">88 EE2</span> <span style="color:#555">out of 96 points</span></div>
+          
+          
+        </div>
+        
+        <div class="trend">
+          <b style="font-size:11px">TREND ANALYSIS — GRADE 7 – GRADE 9</b>
+          <table style="width:100%;table-layout:fixed;font-size:9px;margin-top:5px">
+            <thead>
+              <tr><th rowspan="2" style="width:60px"></th><th colspan="3" style="text-align:center">Gr 7</th><th colspan="3" style="text-align:center">Gr 8</th><th colspan="3" style="text-align:center">Gr 9</th></tr>
+              <tr><th style="text-align:center">T1</th><th style="text-align:center">T2</th><th style="text-align:center">T3</th><th style="text-align:center">T1</th><th style="text-align:center">T2</th><th style="text-align:center">T3</th><th style="text-align:center">T1</th><th style="text-align:center">T2</th><th style="text-align:center">T3</th></tr>
+            </thead>
+            <tbody>
+              <tr><td style="font-weight:700;white-space:nowrap">Points</td><td style="text-align:center;color:#bbb">—</td><td style="text-align:center;color:#bbb">—</td><td style="text-align:center;color:#bbb">—</td><td style="text-align:center;">87</td><td style="text-align:center;">88</td><td style="text-align:center;color:#bbb">—</td><td style="text-align:center;color:#bbb">—</td><td style="text-align:center;color:#bbb">—</td><td style="text-align:center;color:#bbb">—</td></tr>
+              <tr><td style="font-weight:700;white-space:nowrap">Position</td><td style="text-align:center;color:#bbb">—</td><td style="text-align:center;color:#bbb">—</td><td style="text-align:center;color:#bbb">—</td><td style="text-align:center;">3/8</td><td style="text-align:center;">3/8</td><td style="text-align:center;color:#bbb">—</td><td style="text-align:center;color:#bbb">—</td><td style="text-align:center;color:#bbb">—</td><td style="text-align:center;color:#bbb">—</td></tr>
+              <tr><td style="font-weight:700;white-space:nowrap">Mean Grade</td><td style="text-align:center;color:#bbb">—</td><td style="text-align:center;color:#bbb">—</td><td style="text-align:center;color:#bbb">—</td><td style="text-align:center;">EE2</td><td style="text-align:center;">EE2</td><td style="text-align:center;color:#bbb">—</td><td style="text-align:center;color:#bbb">—</td><td style="text-align:center;color:#bbb">—</td><td style="text-align:center;color:#bbb">—</td></tr>
+            </tbody>
+          </table>
+          <div style="display:flex;justify-content:center;overflow-x:auto;padding-top:14px"><div style="display:inline-flex;align-items:flex-end">
+    <div style="position:relative;width:36px;height:150px;flex-shrink:0"><div style="position:absolute;right:7px;bottom:calc(100% - 4px);font-size:9px;font-weight:700;color:#333;line-height:1;letter-spacing:0.3px">EE 1</div><div style="position:absolute;right:7px;bottom:calc(80% - 4px);font-size:9px;font-weight:700;color:#333;line-height:1;letter-spacing:0.3px">EE2</div><div style="position:absolute;right:7px;bottom:calc(60% - 4px);font-size:9px;font-weight:700;color:#333;line-height:1;letter-spacing:0.3px">ME 1</div><div style="position:absolute;right:7px;bottom:calc(40% - 4px);font-size:9px;font-weight:700;color:#333;line-height:1;letter-spacing:0.3px">ME 2</div><div style="position:absolute;right:7px;bottom:calc(20% - 4px);font-size:9px;font-weight:700;color:#333;line-height:1;letter-spacing:0.3px">AE</div><div style="position:absolute;right:7px;bottom:calc(0% - 4px);font-size:9px;font-weight:700;color:#333;line-height:1;letter-spacing:0.3px">BE</div></div>
+    <div style="display:flex;align-items:flex-end;border-left:1px solid #333"><div style="border-right:1px solid #ccc">
+      <div style="position:relative;display:flex;align-items:flex-end;height:150px;border-bottom:1px solid #333"><div style="position:absolute;left:0;right:0;bottom:100%;border-top:1px solid #E5E7EB;-webkit-print-color-adjust:exact;print-color-adjust:exact"></div><div style="position:absolute;left:0;right:0;bottom:80%;border-top:1px solid #E5E7EB;-webkit-print-color-adjust:exact;print-color-adjust:exact"></div><div style="position:absolute;left:0;right:0;bottom:60%;border-top:1px solid #E5E7EB;-webkit-print-color-adjust:exact;print-color-adjust:exact"></div><div style="position:absolute;left:0;right:0;bottom:40%;border-top:1px solid #E5E7EB;-webkit-print-color-adjust:exact;print-color-adjust:exact"></div><div style="position:absolute;left:0;right:0;bottom:20%;border-top:1px solid #E5E7EB;-webkit-print-color-adjust:exact;print-color-adjust:exact"></div><div style="position:absolute;left:0;right:0;bottom:0%;border-top:1px solid #E5E7EB;-webkit-print-color-adjust:exact;print-color-adjust:exact"></div><div style="position:relative;width:34px;height:150px;display:flex;justify-content:center;align-items:flex-end"></div><div style="position:relative;width:34px;height:150px;display:flex;justify-content:center;align-items:flex-end"></div><div style="position:relative;width:34px;height:150px;display:flex;justify-content:center;align-items:flex-end"></div></div>
+      <div style="display:flex;padding-top:2px"><div style="width:34px;text-align:center;font-size:7.5px;font-weight:600;color:#444">T1</div><div style="width:34px;text-align:center;font-size:7.5px;font-weight:600;color:#444">T2</div><div style="width:34px;text-align:center;font-size:7.5px;font-weight:600;color:#444">T3</div></div>
+      <div style="font-size:8.5px;font-weight:800;text-align:center;border-top:1px solid #999;padding-top:2px;letter-spacing:0.3px">Gr 7</div></div><div style="border-right:1px solid #ccc">
+      <div style="position:relative;display:flex;align-items:flex-end;height:150px;border-bottom:1px solid #333"><div style="position:absolute;left:0;right:0;bottom:100%;border-top:1px solid #E5E7EB;-webkit-print-color-adjust:exact;print-color-adjust:exact"></div><div style="position:absolute;left:0;right:0;bottom:80%;border-top:1px solid #E5E7EB;-webkit-print-color-adjust:exact;print-color-adjust:exact"></div><div style="position:absolute;left:0;right:0;bottom:60%;border-top:1px solid #E5E7EB;-webkit-print-color-adjust:exact;print-color-adjust:exact"></div><div style="position:absolute;left:0;right:0;bottom:40%;border-top:1px solid #E5E7EB;-webkit-print-color-adjust:exact;print-color-adjust:exact"></div><div style="position:absolute;left:0;right:0;bottom:20%;border-top:1px solid #E5E7EB;-webkit-print-color-adjust:exact;print-color-adjust:exact"></div><div style="position:absolute;left:0;right:0;bottom:0%;border-top:1px solid #E5E7EB;-webkit-print-color-adjust:exact;print-color-adjust:exact"></div><div style="position:relative;width:34px;height:150px;display:flex;justify-content:center;align-items:flex-end"><div style="position:relative;width:20px;height:116px;background:#6B7280;-webkit-print-color-adjust:exact;print-color-adjust:exact"></div></div><div style="position:relative;width:34px;height:150px;display:flex;justify-content:center;align-items:flex-end"><div style="position:relative;width:20px;height:120px;background:#6B7280;-webkit-print-color-adjust:exact;print-color-adjust:exact"></div></div><div style="position:relative;width:34px;height:150px;display:flex;justify-content:center;align-items:flex-end"></div></div>
+      <div style="display:flex;padding-top:2px"><div style="width:34px;text-align:center;font-size:7.5px;font-weight:600;color:#444">T1</div><div style="width:34px;text-align:center;font-size:7.5px;font-weight:600;color:#444">T2</div><div style="width:34px;text-align:center;font-size:7.5px;font-weight:600;color:#444">T3</div></div>
+      <div style="font-size:8.5px;font-weight:800;text-align:center;border-top:1px solid #999;padding-top:2px;letter-spacing:0.3px">Gr 8</div></div><div style="border-right:none">
+      <div style="position:relative;display:flex;align-items:flex-end;height:150px;border-bottom:1px solid #333"><div style="position:absolute;left:0;right:0;bottom:100%;border-top:1px solid #E5E7EB;-webkit-print-color-adjust:exact;print-color-adjust:exact"></div><div style="position:absolute;left:0;right:0;bottom:80%;border-top:1px solid #E5E7EB;-webkit-print-color-adjust:exact;print-color-adjust:exact"></div><div style="position:absolute;left:0;right:0;bottom:60%;border-top:1px solid #E5E7EB;-webkit-print-color-adjust:exact;print-color-adjust:exact"></div><div style="position:absolute;left:0;right:0;bottom:40%;border-top:1px solid #E5E7EB;-webkit-print-color-adjust:exact;print-color-adjust:exact"></div><div style="position:absolute;left:0;right:0;bottom:20%;border-top:1px solid #E5E7EB;-webkit-print-color-adjust:exact;print-color-adjust:exact"></div><div style="position:absolute;left:0;right:0;bottom:0%;border-top:1px solid #E5E7EB;-webkit-print-color-adjust:exact;print-color-adjust:exact"></div><div style="position:relative;width:34px;height:150px;display:flex;justify-content:center;align-items:flex-end"></div><div style="position:relative;width:34px;height:150px;display:flex;justify-content:center;align-items:flex-end"></div><div style="position:relative;width:34px;height:150px;display:flex;justify-content:center;align-items:flex-end"></div></div>
+      <div style="display:flex;padding-top:2px"><div style="width:34px;text-align:center;font-size:7.5px;font-weight:600;color:#444">T1</div><div style="width:34px;text-align:center;font-size:7.5px;font-weight:600;color:#444">T2</div><div style="width:34px;text-align:center;font-size:7.5px;font-weight:600;color:#444">T3</div></div>
+      <div style="font-size:8.5px;font-weight:800;text-align:center;border-top:1px solid #999;padding-top:2px;letter-spacing:0.3px">Gr 9</div></div></div></div></div>
+        </div>
+        
+        <div style="display:flex;gap:12px;margin-bottom:12px;flex-wrap:wrap">
+          <div style="flex:1;min-width:200px;border:1px solid #000;padding:10px;display:flex;align-items:center;justify-content:center"><b>NEXT TERM BEGINS:&nbsp;</b><span style="font-weight:900;text-decoration:underline">31/08/2026</span></div>
+          <div style="flex:1.4;min-width:240px;border:2px solid #000;padding:8px 12px">
+            <div style="font-weight:900;font-size:12px;border-bottom:1px solid #999;padding-bottom:4px;margin-bottom:4px">SCHOOL FEES (KSHS)</div>
+            <div style="display:flex;justify-content:space-between;padding:2px 0"><span>Outstanding arrears</span><b style="font-family:monospace">KES 0</b></div>
+            <div style="display:flex;justify-content:space-between;padding:2px 0"><span>Next term fees</span><b style="font-family:monospace">KES 17,300</b></div>
+            <div style="display:flex;justify-content:space-between;padding:3px 0;border-top:1px solid #999;font-weight:900"><span>Total amount</span><span style="font-family:monospace">KES 17,300</span></div>
+          </div>
+        </div>
+        <div class="remarks">
+          <b>CLASS TEACHER'S REMARKS:</b>
+          <div style="min-height:34px;background:#F9F9F9;color:#1A1A2E;font-weight:500;padding:2px 4px">EXCEEDING EXPECTATION II</div>
+          <div class="rem-sign"><span>Name: <u>&nbsp;&nbsp;Agnes Moraa&nbsp;&nbsp;</u> &nbsp; Sign: <u>&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;</u></span><span>Date: <u>&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;</u></span></div>
+        </div>
+        <div class="remarks">
+          <b>PRINCIPAL'S REMARKS:</b>
+          <div style="min-height:34px;background:#F9F9F9;color:#1A1A2E;font-weight:500;padding:2px 4px">&nbsp;</div>
+          <div class="rem-sign"><span>Name: <u>&nbsp;&nbsp;Joseph Kariuki&nbsp;&nbsp;</u> &nbsp; Sign: <u>&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;</u></span><span>Date: <u>&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;</u></span></div>
+        </div>
+        <div class="rem-sign" style="padding:4px 2px 0"><span><b>Parent / Guardian:</b> Name: <u>&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;</u> &nbsp; Sign: <u>&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;</u></span><span>Date: <u>&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;</u></span></div>
+      </div><div class="page">
+        <div class="header-grid">
+          <div class="header-photo">
+            <div class="placeholder">STUDENT PHOTO</div>
+          </div>
+          <div class="header-school">
+            <div style="font-size:20px;font-weight:900">MWANGA ACADEMY</div>
+            <div style="font-size:10px;margin-top:4px">P.O. Box 100, Naivasha · Nakuru</div>
+            <div style="font-size:11px;font-weight:700;margin-top:4px">MOTTO: LIGHT FOR EVERY LEARNER</div>
+            <div style="font-size:10px;margin-top:4px">EMAIL: office@mwanga-academy.example · TEL: 0700 555 000</div>
+            <div style="display:inline-block;margin-top:10px;padding:4px 20px;border:2px solid #000;font-size:13px;font-weight:900">STUDENT PROGRESS REPORT</div>
+          </div>
+          <div class="header-logo">
+            <div class="logo-box"><img src="data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%22%20width%3D%22100%22%20height%3D%22100%22%20viewBox%3D%220%200%20100%20100%22%3E%3Cpath%20d%3D%22M50%204%2090%2018v34c0%2024-18%2038-40%2044C28%2090%2010%2076%2010%2052V18z%22%20fill%3D%22%23123F6B%22%2F%3E%3Cpath%20d%3D%22M50%2024%2060%2046h22L64%2060l7%2023-21-14-21%2014%207-23-18-14h22z%22%20fill%3D%22%23fff%22%2F%3E%3C%2Fsvg%3E" alt="School Logo" /></div>
+          </div>
+        </div>
+        <div class="info-panel">
+          <div class="info-band info-name">
+            <div><b>NAME:</b>&nbsp; COLLINS KIPROP MWIKALI </div>
+            <div><b>ADM NO:</b>&nbsp; 1028</div>
+          </div>
+          <div class="info-band info-mid info-mid-last">
+            <div><b>CLASS:</b>&nbsp; Grade 8</div>
+            <div><b>STREAM:</b>&nbsp; West</div>
+            <div><b>TERM:</b>&nbsp; TERM 2</div>
+            <div><b>YEAR:</b>&nbsp; 2026</div>
+            
+          </div>
+          
+        </div>
+        <table>
+          <thead><tr style="background:#F0F2F5">
+            <th style="text-align:left">SUBJECT</th>
+            <th style="text-align:center">MID TERM<div style="font-size:9px;font-weight:400;color:#555">/ 100</div></th><th style="text-align:center">END TERM<div style="font-size:9px;font-weight:400;color:#555">/ 100</div></th>
+            <th style="text-align:center;background:#e8f5ee">TOTAL</th>
+            <th style="text-align:center">GRADE</th>
+            <th style="text-align:center;background:#fff4e5">CLASS BEST</th>
+            <th style="text-align:center">POS</th>
+            <th style="text-align:left">REMARKS</th>
+            <th style="text-align:center">TR</th>
+          </tr></thead>
+          <tbody>
+            
+              <tr>
+                <td style="color:#1A1A2E">English</td>
+                <td style="text-align:center;color:#1A1A2E;font-weight:600">67</td><td style="text-align:center;color:#1A1A2E;font-weight:600">58</td>
+                <td style="text-align:center;font-weight:700;background:#e8f5ee">62</td>
+                <td style="text-align:center;font-weight:700">ME 1</td>
+                <td style="text-align:center;background:#fff4e5;font-weight:700">73</td>
+                <td style="text-align:center;font-weight:700">4/8</td>
+                <td style="font-size:11px;color:#1A1A2E;font-weight:500">MEETING EXPECTATION I</td>
+                <td style="text-align:center;font-size:10px;color:#1A1A2E;font-weight:600">MA</td>
+              </tr>
+              <tr>
+                <td style="color:#1A1A2E">Kiswahili</td>
+                <td style="text-align:center;color:#1A1A2E;font-weight:600">69</td><td style="text-align:center;color:#1A1A2E;font-weight:600">71</td>
+                <td style="text-align:center;font-weight:700;background:#e8f5ee">70</td>
+                <td style="text-align:center;font-weight:700">EE2</td>
+                <td style="text-align:center;background:#fff4e5;font-weight:700">80</td>
+                <td style="text-align:center;font-weight:700">4/8</td>
+                <td style="font-size:11px;color:#1A1A2E;font-weight:500">EXCEEDING EXPECTATION II</td>
+                <td style="text-align:center;font-size:10px;color:#1A1A2E;font-weight:600">PK</td>
+              </tr>
+              <tr>
+                <td style="color:#1A1A2E">Mathematics</td>
+                <td style="text-align:center;color:#1A1A2E;font-weight:600">75</td><td style="text-align:center;color:#1A1A2E;font-weight:600">72</td>
+                <td style="text-align:center;font-weight:700;background:#e8f5ee">73</td>
+                <td style="text-align:center;font-weight:700">EE2</td>
+                <td style="text-align:center;background:#fff4e5;font-weight:700">91</td>
+                <td style="text-align:center;font-weight:700">5/8</td>
+                <td style="font-size:11px;color:#1A1A2E;font-weight:500">EXCEEDING EXPECTATION II</td>
+                <td style="text-align:center;font-size:10px;color:#1A1A2E;font-weight:600">EC</td>
+              </tr>
+              <tr>
+                <td style="color:#1A1A2E">Integrated Science</td>
+                <td style="text-align:center;color:#1A1A2E;font-weight:600">69</td><td style="text-align:center;color:#1A1A2E;font-weight:600">66</td>
+                <td style="text-align:center;font-weight:700;background:#e8f5ee">67</td>
+                <td style="text-align:center;font-weight:700">ME 1</td>
+                <td style="text-align:center;background:#fff4e5;font-weight:700">81</td>
+                <td style="text-align:center;font-weight:700">4/8</td>
+                <td style="font-size:11px;color:#1A1A2E;font-weight:500">MEETING EXPECTATION I</td>
+                <td style="text-align:center;font-size:10px;color:#1A1A2E;font-weight:600">SO</td>
+              </tr>
+              <tr>
+                <td style="color:#1A1A2E">Pre-Technical Studies</td>
+                <td style="text-align:center;color:#1A1A2E;font-weight:600">73</td><td style="text-align:center;color:#1A1A2E;font-weight:600">78</td>
+                <td style="text-align:center;font-weight:700;background:#e8f5ee">76</td>
+                <td style="text-align:center;font-weight:700">EE2</td>
+                <td style="text-align:center;background:#fff4e5;font-weight:700">88</td>
+                <td style="text-align:center;font-weight:700">3/8</td>
+                <td style="font-size:11px;color:#1A1A2E;font-weight:500">EXCEEDING EXPECTATION II</td>
+                <td style="text-align:center;font-size:10px;color:#1A1A2E;font-weight:600">AM</td>
+              </tr>
+              <tr>
+                <td style="color:#1A1A2E">Social Studies</td>
+                <td style="text-align:center;color:#1A1A2E;font-weight:600">63</td><td style="text-align:center;color:#1A1A2E;font-weight:600">71</td>
+                <td style="text-align:center;font-weight:700;background:#e8f5ee">68</td>
+                <td style="text-align:center;font-weight:700">ME 1</td>
+                <td style="text-align:center;background:#fff4e5;font-weight:700">80</td>
+                <td style="text-align:center;font-weight:700">4/8</td>
+                <td style="font-size:11px;color:#1A1A2E;font-weight:500">MEETING EXPECTATION I</td>
+                <td style="text-align:center;font-size:10px;color:#1A1A2E;font-weight:600">MA</td>
+              </tr>
+              <tr>
+                <td style="color:#1A1A2E">CRE</td>
+                <td style="text-align:center;color:#1A1A2E;font-weight:600">77</td><td style="text-align:center;color:#1A1A2E;font-weight:600">78</td>
+                <td style="text-align:center;font-weight:700;background:#e8f5ee">78</td>
+                <td style="text-align:center;font-weight:700">EE2</td>
+                <td style="text-align:center;background:#fff4e5;font-weight:700">91</td>
+                <td style="text-align:center;font-weight:700">3/8</td>
+                <td style="font-size:11px;color:#1A1A2E;font-weight:500">EXCEEDING EXPECTATION II</td>
+                <td style="text-align:center;font-size:10px;color:#1A1A2E;font-weight:600">PK</td>
+              </tr>
+              <tr>
+                <td style="color:#1A1A2E">Agriculture</td>
+                <td style="text-align:center;color:#1A1A2E;font-weight:600">65</td><td style="text-align:center;color:#1A1A2E;font-weight:600">60</td>
+                <td style="text-align:center;font-weight:700;background:#e8f5ee">62</td>
+                <td style="text-align:center;font-weight:700">ME 1</td>
+                <td style="text-align:center;background:#fff4e5;font-weight:700">79</td>
+                <td style="text-align:center;font-weight:700">5/8</td>
+                <td style="font-size:11px;color:#1A1A2E;font-weight:500">MEETING EXPECTATION I</td>
+                <td style="text-align:center;font-size:10px;color:#1A1A2E;font-weight:600">EC</td>
+              </tr>
+          </tbody>
+          <tfoot>
+            <tr class="tfoot-row">
+              <td><b>SUMMARY</b></td>
+              <td></td><td></td>
+              <td style="text-align:center;font-weight:900">556</td>
+              <td style="text-align:center;font-weight:900">ME 1</td>
+              <td style="text-align:center">AVG: 69%</td>
+              <td></td>
+              <td colspan="2" style="color:#1A1A2E;font-weight:500">MEETING EXPECTATION I</td>
+            </tr>
+          </tfoot>
+        </table>
+        <div class="pts-strip">
+          <div><b>TOTAL POINTS:</b>&nbsp; <span style="font-weight:900">84 EE2</span> <span style="color:#555">out of 96 points</span></div>
+          
+          
+        </div>
+        
+        <div class="trend">
+          <b style="font-size:11px">TREND ANALYSIS — GRADE 7 – GRADE 9</b>
+          <table style="width:100%;table-layout:fixed;font-size:9px;margin-top:5px">
+            <thead>
+              <tr><th rowspan="2" style="width:60px"></th><th colspan="3" style="text-align:center">Gr 7</th><th colspan="3" style="text-align:center">Gr 8</th><th colspan="3" style="text-align:center">Gr 9</th></tr>
+              <tr><th style="text-align:center">T1</th><th style="text-align:center">T2</th><th style="text-align:center">T3</th><th style="text-align:center">T1</th><th style="text-align:center">T2</th><th style="text-align:center">T3</th><th style="text-align:center">T1</th><th style="text-align:center">T2</th><th style="text-align:center">T3</th></tr>
+            </thead>
+            <tbody>
+              <tr><td style="font-weight:700;white-space:nowrap">Points</td><td style="text-align:center;color:#bbb">—</td><td style="text-align:center;color:#bbb">—</td><td style="text-align:center;color:#bbb">—</td><td style="text-align:center;">79</td><td style="text-align:center;">84</td><td style="text-align:center;color:#bbb">—</td><td style="text-align:center;color:#bbb">—</td><td style="text-align:center;color:#bbb">—</td><td style="text-align:center;color:#bbb">—</td></tr>
+              <tr><td style="font-weight:700;white-space:nowrap">Position</td><td style="text-align:center;color:#bbb">—</td><td style="text-align:center;color:#bbb">—</td><td style="text-align:center;color:#bbb">—</td><td style="text-align:center;">5/8</td><td style="text-align:center;">4/8</td><td style="text-align:center;color:#bbb">—</td><td style="text-align:center;color:#bbb">—</td><td style="text-align:center;color:#bbb">—</td><td style="text-align:center;color:#bbb">—</td></tr>
+              <tr><td style="font-weight:700;white-space:nowrap">Mean Grade</td><td style="text-align:center;color:#bbb">—</td><td style="text-align:center;color:#bbb">—</td><td style="text-align:center;color:#bbb">—</td><td style="text-align:center;">ME 1</td><td style="text-align:center;">EE2</td><td style="text-align:center;color:#bbb">—</td><td style="text-align:center;color:#bbb">—</td><td style="text-align:center;color:#bbb">—</td><td style="text-align:center;color:#bbb">—</td></tr>
+            </tbody>
+          </table>
+          <div style="display:flex;justify-content:center;overflow-x:auto;padding-top:14px"><div style="display:inline-flex;align-items:flex-end">
+    <div style="position:relative;width:36px;height:150px;flex-shrink:0"><div style="position:absolute;right:7px;bottom:calc(100% - 4px);font-size:9px;font-weight:700;color:#333;line-height:1;letter-spacing:0.3px">EE 1</div><div style="position:absolute;right:7px;bottom:calc(80% - 4px);font-size:9px;font-weight:700;color:#333;line-height:1;letter-spacing:0.3px">EE2</div><div style="position:absolute;right:7px;bottom:calc(60% - 4px);font-size:9px;font-weight:700;color:#333;line-height:1;letter-spacing:0.3px">ME 1</div><div style="position:absolute;right:7px;bottom:calc(40% - 4px);font-size:9px;font-weight:700;color:#333;line-height:1;letter-spacing:0.3px">ME 2</div><div style="position:absolute;right:7px;bottom:calc(20% - 4px);font-size:9px;font-weight:700;color:#333;line-height:1;letter-spacing:0.3px">AE</div><div style="position:absolute;right:7px;bottom:calc(0% - 4px);font-size:9px;font-weight:700;color:#333;line-height:1;letter-spacing:0.3px">BE</div></div>
+    <div style="display:flex;align-items:flex-end;border-left:1px solid #333"><div style="border-right:1px solid #ccc">
+      <div style="position:relative;display:flex;align-items:flex-end;height:150px;border-bottom:1px solid #333"><div style="position:absolute;left:0;right:0;bottom:100%;border-top:1px solid #E5E7EB;-webkit-print-color-adjust:exact;print-color-adjust:exact"></div><div style="position:absolute;left:0;right:0;bottom:80%;border-top:1px solid #E5E7EB;-webkit-print-color-adjust:exact;print-color-adjust:exact"></div><div style="position:absolute;left:0;right:0;bottom:60%;border-top:1px solid #E5E7EB;-webkit-print-color-adjust:exact;print-color-adjust:exact"></div><div style="position:absolute;left:0;right:0;bottom:40%;border-top:1px solid #E5E7EB;-webkit-print-color-adjust:exact;print-color-adjust:exact"></div><div style="position:absolute;left:0;right:0;bottom:20%;border-top:1px solid #E5E7EB;-webkit-print-color-adjust:exact;print-color-adjust:exact"></div><div style="position:absolute;left:0;right:0;bottom:0%;border-top:1px solid #E5E7EB;-webkit-print-color-adjust:exact;print-color-adjust:exact"></div><div style="position:relative;width:34px;height:150px;display:flex;justify-content:center;align-items:flex-end"></div><div style="position:relative;width:34px;height:150px;display:flex;justify-content:center;align-items:flex-end"></div><div style="position:relative;width:34px;height:150px;display:flex;justify-content:center;align-items:flex-end"></div></div>
+      <div style="display:flex;padding-top:2px"><div style="width:34px;text-align:center;font-size:7.5px;font-weight:600;color:#444">T1</div><div style="width:34px;text-align:center;font-size:7.5px;font-weight:600;color:#444">T2</div><div style="width:34px;text-align:center;font-size:7.5px;font-weight:600;color:#444">T3</div></div>
+      <div style="font-size:8.5px;font-weight:800;text-align:center;border-top:1px solid #999;padding-top:2px;letter-spacing:0.3px">Gr 7</div></div><div style="border-right:1px solid #ccc">
+      <div style="position:relative;display:flex;align-items:flex-end;height:150px;border-bottom:1px solid #333"><div style="position:absolute;left:0;right:0;bottom:100%;border-top:1px solid #E5E7EB;-webkit-print-color-adjust:exact;print-color-adjust:exact"></div><div style="position:absolute;left:0;right:0;bottom:80%;border-top:1px solid #E5E7EB;-webkit-print-color-adjust:exact;print-color-adjust:exact"></div><div style="position:absolute;left:0;right:0;bottom:60%;border-top:1px solid #E5E7EB;-webkit-print-color-adjust:exact;print-color-adjust:exact"></div><div style="position:absolute;left:0;right:0;bottom:40%;border-top:1px solid #E5E7EB;-webkit-print-color-adjust:exact;print-color-adjust:exact"></div><div style="position:absolute;left:0;right:0;bottom:20%;border-top:1px solid #E5E7EB;-webkit-print-color-adjust:exact;print-color-adjust:exact"></div><div style="position:absolute;left:0;right:0;bottom:0%;border-top:1px solid #E5E7EB;-webkit-print-color-adjust:exact;print-color-adjust:exact"></div><div style="position:relative;width:34px;height:150px;display:flex;justify-content:center;align-items:flex-end"><div style="position:relative;width:20px;height:86px;background:#6B7280;-webkit-print-color-adjust:exact;print-color-adjust:exact"></div></div><div style="position:relative;width:34px;height:150px;display:flex;justify-content:center;align-items:flex-end"><div style="position:relative;width:20px;height:105px;background:#6B7280;-webkit-print-color-adjust:exact;print-color-adjust:exact"></div></div><div style="position:relative;width:34px;height:150px;display:flex;justify-content:center;align-items:flex-end"></div></div>
+      <div style="display:flex;padding-top:2px"><div style="width:34px;text-align:center;font-size:7.5px;font-weight:600;color:#444">T1</div><div style="width:34px;text-align:center;font-size:7.5px;font-weight:600;color:#444">T2</div><div style="width:34px;text-align:center;font-size:7.5px;font-weight:600;color:#444">T3</div></div>
+      <div style="font-size:8.5px;font-weight:800;text-align:center;border-top:1px solid #999;padding-top:2px;letter-spacing:0.3px">Gr 8</div></div><div style="border-right:none">
+      <div style="position:relative;display:flex;align-items:flex-end;height:150px;border-bottom:1px solid #333"><div style="position:absolute;left:0;right:0;bottom:100%;border-top:1px solid #E5E7EB;-webkit-print-color-adjust:exact;print-color-adjust:exact"></div><div style="position:absolute;left:0;right:0;bottom:80%;border-top:1px solid #E5E7EB;-webkit-print-color-adjust:exact;print-color-adjust:exact"></div><div style="position:absolute;left:0;right:0;bottom:60%;border-top:1px solid #E5E7EB;-webkit-print-color-adjust:exact;print-color-adjust:exact"></div><div style="position:absolute;left:0;right:0;bottom:40%;border-top:1px solid #E5E7EB;-webkit-print-color-adjust:exact;print-color-adjust:exact"></div><div style="position:absolute;left:0;right:0;bottom:20%;border-top:1px solid #E5E7EB;-webkit-print-color-adjust:exact;print-color-adjust:exact"></div><div style="position:absolute;left:0;right:0;bottom:0%;border-top:1px solid #E5E7EB;-webkit-print-color-adjust:exact;print-color-adjust:exact"></div><div style="position:relative;width:34px;height:150px;display:flex;justify-content:center;align-items:flex-end"></div><div style="position:relative;width:34px;height:150px;display:flex;justify-content:center;align-items:flex-end"></div><div style="position:relative;width:34px;height:150px;display:flex;justify-content:center;align-items:flex-end"></div></div>
+      <div style="display:flex;padding-top:2px"><div style="width:34px;text-align:center;font-size:7.5px;font-weight:600;color:#444">T1</div><div style="width:34px;text-align:center;font-size:7.5px;font-weight:600;color:#444">T2</div><div style="width:34px;text-align:center;font-size:7.5px;font-weight:600;color:#444">T3</div></div>
+      <div style="font-size:8.5px;font-weight:800;text-align:center;border-top:1px solid #999;padding-top:2px;letter-spacing:0.3px">Gr 9</div></div></div></div></div>
+        </div>
+        
+        <div style="display:flex;gap:12px;margin-bottom:12px;flex-wrap:wrap">
+          <div style="flex:1;min-width:200px;border:1px solid #000;padding:10px;display:flex;align-items:center;justify-content:center"><b>NEXT TERM BEGINS:&nbsp;</b><span style="font-weight:900;text-decoration:underline">31/08/2026</span></div>
+          <div style="flex:1.4;min-width:240px;border:2px solid #000;padding:8px 12px">
+            <div style="font-weight:900;font-size:12px;border-bottom:1px solid #999;padding-bottom:4px;margin-bottom:4px">SCHOOL FEES (KSHS)</div>
+            <div style="display:flex;justify-content:space-between;padding:2px 0"><span>Outstanding arrears</span><b style="font-family:monospace">KES 11,500</b></div>
+            <div style="display:flex;justify-content:space-between;padding:2px 0"><span>Next term fees</span><b style="font-family:monospace">KES 9,800</b></div>
+            <div style="display:flex;justify-content:space-between;padding:3px 0;border-top:1px solid #999;font-weight:900"><span>Total amount</span><span style="font-family:monospace">KES 21,300</span></div>
+          </div>
+        </div>
+        <div class="remarks">
+          <b>CLASS TEACHER'S REMARKS:</b>
+          <div style="min-height:34px;background:#F9F9F9;color:#1A1A2E;font-weight:500;padding:2px 4px">MEETING EXPECTATION I</div>
+          <div class="rem-sign"><span>Name: <u>&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;</u> &nbsp; Sign: <u>&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;</u></span><span>Date: <u>&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;</u></span></div>
+        </div>
+        <div class="remarks">
+          <b>PRINCIPAL'S REMARKS:</b>
+          <div style="min-height:34px;background:#F9F9F9;color:#1A1A2E;font-weight:500;padding:2px 4px">&nbsp;</div>
+          <div class="rem-sign"><span>Name: <u>&nbsp;&nbsp;Joseph Kariuki&nbsp;&nbsp;</u> &nbsp; Sign: <u>&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;</u></span><span>Date: <u>&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;</u></span></div>
+        </div>
+        <div class="rem-sign" style="padding:4px 2px 0"><span><b>Parent / Guardian:</b> Name: <u>&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;</u> &nbsp; Sign: <u>&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;</u></span><span>Date: <u>&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;</u></span></div>
+      </div></body></html>
