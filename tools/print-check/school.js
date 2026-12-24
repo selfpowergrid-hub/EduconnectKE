@@ -146,7 +146,7 @@ const EXAMS = [
   ...['Term 1', 'Term 2', 'Term 3'].map(term => ['f2', term, 'End Term', 100, 100]),
 ];
 const exams = EXAMS.map(([level_id, term, name, weight, total_marks], i) => ({
-  id: uuid('exm', i + 1), school_id, name, level_id, term, weight, total_marks, display_order: i + 1, created_at: at('2026-01-08'),
+  id: uuid('exm', i + 1), school_id, name, level_id, term, year: level_id === 'f2' ? YEAR - 1 : YEAR, weight, total_marks, display_order: i + 1, created_at: at('2026-01-08'),
 }));
 
 const marks = [];

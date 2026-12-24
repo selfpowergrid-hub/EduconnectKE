@@ -12,6 +12,8 @@ npm run check:prints
 
 This opens the app on the sample school in a hidden browser window, presses every print button and compares each document with the copy here. In between it makes some requests fail, and then nothing may be printed. It takes less than a minute and needs Google Chrome or Microsoft Edge. It never reads `.env`, and it refuses to contact a real database.
 
+It also signs in as a teacher and types marks in Exam Entries: over a saved mark, an X, a cleared mark, an impossible 999, and some while the database does not answer. Then it compares every mark in the sample school with what it was. Only the typed ones may have changed.
+
 If a document is different, the new version goes into `tools/print-check/out`. Open it beside the copy here to compare.
 
 One document, `exams-report-card-download.png`, is a picture and must match dot for dot. Another computer, a newer version of Chrome or a missing internet connection (the fonts come from Google) can draw it slightly differently. If it is the only one listed and you did not change report cards, look at it and save it again.
@@ -22,9 +24,9 @@ One document, `exams-report-card-download.png`, is a picture and must match dot 
 npm run check:prints -- --early
 ```
 
-The same check on a slow connection. Every answer comes up to 1.5 seconds late and in a mixed order, and every button is pressed the moment it works. The documents must still be the same. If one is not, its button did not wait for all its figures.
+The same check on a slow connection. Every answer comes up to 1.5 seconds late and in a mixed order, and every button is pressed the moment it works. The documents must still be the same. If one is not, its button did not wait for all its figures. The teacher types before the saved marks are on the screen.
 
-Run both after changing a page that prints. This one takes about a minute.
+Run both after changing a page that prints, or Exam Entries. This one takes about a minute.
 
 ## When a printout is meant to change
 

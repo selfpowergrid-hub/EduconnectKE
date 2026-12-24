@@ -1,4 +1,5 @@
-// Every document the app can print, and the clicks that produce it.
+// Every document the app can print, and the clicks that produce it. The teacher's scene
+// prints nothing: it types marks and looks at what the database has afterwards.
 //
 // When a page is redesigned, only the clicks here should need changing. The
 // documents themselves must come out the same.
@@ -8,7 +9,7 @@ const words = (el) => (el?.textContent || '').replace(/\s+/g, ' ').trim();
 
 // early: press every button the moment it works, however much is still loading.
 // fail: the tables that give an error; see failing() below.
-export function createDriver({ log, captured, early = false, fail = [] }) {
+export function createDriver({ tables, log, captured, early = false, fail = [] }) {
   const results = [];
 
   async function until(test, what, ms = 12000) {
@@ -149,7 +150,30 @@ export function createDriver({ log, captured, early = false, fail = [] }) {
     button(label)?.click();
   }, 'This did not load');
 
-  return { results, until: ready, settle, page, button, click, clickText, field, set, pick, open, print, refuse, refuseButton, leaveAndReturn, failing };
+  // Every mark in the sample school as a line of text, such as "1002 Mathematics CAT 1 Term 2 2026: 20".
+  function marks() {
+    const find = (table, id) => tables[table].find(r => r.id === id) || {};
+    return tables.marks.map(m => [
+      find('students', m.student_id).adm_no, find('subjects', m.subject_id).name, find('exams', m.exam_id).name, m.term, `${m.year}:`, m.status || m.score,
+    ].join(' ')).sort();
+  }
+  // Do something that must change exactly these marks, and see that it did.
+  async function change(name, act, wanted) {
+    const before = marks();
+    try {
+      await act();
+      const after = marks();
+      const changed = [...before.filter(m => !after.includes(m)).map(m => `- ${m.split(':')[0]}`), ...after.filter(m => !before.includes(m)).map(m => `+ ${m}`)];
+      const rows = wanted.filter(m => m.startsWith('+')).length - wanted.filter(m => m.startsWith('-')).length;
+      if (after.length - before.length !== rows) changed.push(`${before.length} marks became ${after.length}`);
+      if (changed.sort().join() !== [...wanted].sort().join()) throw new Error(`the marks changed like this: ${changed.join(', ') || 'not at all'}`);
+      results.push({ name, saved: true });
+    } catch (err) {
+      results.push({ name, error: err.message });
+    }
+  }
+
+  return { results, until: ready, settle, page, button, click, clickText, field, set, pick, open, print, refuse, refuseButton, change, leaveAndReturn, failing };
 }
 
 // Run a report for something else first, then as wanted, and then change the box again:
@@ -386,6 +410,40 @@ export const SCENES = {
       const another = [...ui.field('Account').options].find(o => o.text.startsWith('1010')).value;
       await runAmidChanges(ui, ui.page(), 'Account', another);
       await print('account-detail');
+    },
+  ],
+
+  teacher: [
+    async (ui) => {
+      const box = (adm) => [...ui.page().querySelectorAll('tbody tr')].find(r => words(r.cells[0]) === adm)?.querySelector('input');
+      const type = async (adm, text) => ui.set(await ui.until(() => box(adm), `learner ${adm}`), text);
+      await ui.change('marks-typed-by-a-teacher', async () => {
+        await ui.open('Exams', 'Exam Entries');
+        await ui.pick('Level', 'Senior Secondary');
+        await ui.pick('Grade', 'Form 3');
+        await ui.pick('Term', 'Term 2');
+        await ui.pick('Subject', 'Mathematics');
+        const own = [...ui.field('Subject').options].map(o => o.text).join(', ');
+        if (own !== 'Mathematics, Chemistry, Business Studies') throw new Error(`this teacher can choose ${own}`);
+        await type('1002', '11');
+        await type('1002', '999'); // more than the exam is out of: this does not count
+        await type('1003', 'x');
+        await ui.until(() => box('1004').value, 'the saved mark of 1004');
+        await type('1004', '');
+        // The connection drops, and the teacher goes on with another subject.
+        ui.failing('marks');
+        await ui.pick('Subject', 'Chemistry');
+        await ui.until(() => words(ui.page()).includes('unsaved'), 'the message about unsaved marks');
+        await type('1002', '12');
+        ui.failing();
+        window.dispatchEvent(new Event('online'));
+        await ui.until(() => !Object.keys(localStorage).some(key => key.startsWith('marks_draft_')), 'the marks to be saved');
+      }, [
+        '- 1002 Mathematics CAT 1 Term 2 2026', '+ 1002 Mathematics CAT 1 Term 2 2026: 11',
+        '- 1003 Mathematics CAT 1 Term 2 2026', '+ 1003 Mathematics CAT 1 Term 2 2026: missed',
+        '- 1004 Mathematics CAT 1 Term 2 2026',
+        '- 1002 Chemistry CAT 1 Term 2 2026', '+ 1002 Chemistry CAT 1 Term 2 2026: 12',
+      ]);
     },
   ],
 

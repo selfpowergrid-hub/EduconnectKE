@@ -122,7 +122,6 @@ function App() {
   // Elevated Exam State
   const [examsList, setExamsList] = useState([]);
   const [examsStatus, setExamsStatus] = useState('loading'); // 'loading' | 'ready' | 'failed'
-  const [marksData, setMarksData] = useState({});
 
   // --- Module shells ---
   // Which interface the user is in. Admin spans all modules and can switch;
@@ -404,8 +403,6 @@ function App() {
                 setExamsList={setExamsList}
                 examsStatus={examsStatus}
                 onReloadExams={fetchExams}
-                marksData={marksData}
-                setMarksData={setMarksData}
                 currentPlan={plan}
                 userEmail={user?.email}
                 onComplete={handleRegistrationComplete}

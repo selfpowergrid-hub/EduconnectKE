@@ -80,6 +80,14 @@ export function useLoad(key, ask, show) {
     await run();
   }, [run]);
 
+  // What did not load is asked for again by itself when the internet comes back.
+  const failed = state.status === 'failed';
+  useEffect(() => {
+    if (!failed) return undefined;
+    window.addEventListener('online', reload);
+    return () => window.removeEventListener('online', reload);
+  }, [failed, reload]);
+
   return { status: state.key === key ? state.status : 'loading', error: state.error, reload };
 }
 

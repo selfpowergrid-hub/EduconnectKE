@@ -108,11 +108,14 @@ export const HELP = {
     what: 'Where marks are entered per class and subject.',
     why: 'These marks feed report cards and marksheets.',
     steps: [
-      'Choose Level, Grade, Stream, Term and Subject.',
-      'Type each student\'s score — entries save/sync automatically.',
+      'Choose Level, Grade, Stream, Term, Year and Subject.',
+      'Type each student\'s score, or X for a missed exam and Y for a cheating case. Marks save by themselves.',
       'Use Focus Mode for distraction-free entry.',
     ],
-    tips: ['Teachers only see the classes and subjects they are assigned.'],
+    tips: [
+      'Teachers only see the classes and subjects they are assigned.',
+      'Without internet, marks stay on this device and are sent when the connection is back.',
+    ],
   },
   'teacher-allocations': {
     title: 'Teacher Allocations', module: 'examination',

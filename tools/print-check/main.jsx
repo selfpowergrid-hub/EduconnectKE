@@ -56,7 +56,7 @@ if (capture) {
   window.prompt = () => 'Sample reason';
 }
 
-const driver = createDriver({ log: backend.log, captured, early, fail });
+const driver = createDriver({ tables, log: backend.log, captured, early, fail });
 window.sampleSchool = {
   tables, log: backend.log, driver,
   scenes: SCENES[as]?.length || 0,

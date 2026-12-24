@@ -289,6 +289,8 @@ export function createBackend(tables, users, { fail = [], slow = [], late = fals
       if (request.method === 'HEAD') return new Response(null, { status: 200, headers: { 'content-range': range } });
     } else {
       log.saves.push({ method: request.method, table: name, body });
+      const word = name === 'marks' && [].concat(body).find(r => Number.isNaN(Number(r?.score ?? 0)));
+      if (word) return json({ code: '22P02', message: `invalid input syntax for type numeric: "${word.score}"` }, 400);
       if (request.method === 'POST') {
         const conflict = prefer.includes('resolution=merge-duplicates') ? (params.get('on_conflict') || 'id').split(',') : null;
         rows = [].concat(body).map(row => {

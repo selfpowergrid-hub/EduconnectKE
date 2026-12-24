@@ -274,22 +274,9 @@ input:focus, select:focus, textarea:focus {
     flex: 1;
   }
 
-  .ee-filters-class {
-    grid-template-columns: 1fr 1fr !important;
+  .ee-filters {
     padding: 12px !important;
     gap: 8px !important;
-  }
-  .ee-filters-class > :last-child {
-    grid-column: 1 / -1;
-  }
-
-  .ee-filters-student {
-    grid-template-columns: 1fr 1fr !important;
-    padding: 12px !important;
-    gap: 8px !important;
-  }
-  .ee-filters-student > :last-child {
-    grid-column: 1 / -1;
   }
 
   .ee-student-search {

@@ -1,6 +1,6 @@
 # Plan: new look and layout for the whole app (LogiQ-Taaluma)
 
-**Status:** Phase 1 is done on branch `facelift/phase-1-clean-start` (24 December 2026) and not pushed. Phases 2 to 7 have not started.
+**Status:** Phase 1 is done on branch `facelift/phase-1-clean-start` (24 December 2026). The browser-tab freeze, early printing and mark entry were fixed after it. Nothing is pushed. Phases 2 to 7 have not started.
 **Goal:** one clear layout, from sign-in onwards, that Library, Stores, Transport and later modules can join without another redesign.
 **Audience:** whoever builds the next phase, including someone who has not seen the earlier discussion.
 **Preview:** https://claude.ai/artifact/J6RtgMhAeurvu8GRXqLXzd (private, sample data; Library, Stores and Transport are drawings only).
@@ -13,10 +13,14 @@
 4. Library is the first new module.
 5. Two libraries are approved, as an exception to the rule in `help-system-plan.md`: `lucide-react` for icons (added in Phase 1) and `react-router` for web addresses (Phase 2). Ask before adding any other.
 
+## Decision needed before the Term 1 exams of 2027
+
+Are exams made once and used again every year, or made new every year? The app does not say. Using them again works: marks carry their own year. If a school makes new ones, last year's exams stay beside them as empty columns in every list, because no page looks at the year of an exam (`exams.year`).
+
 ## Rules for every phase
 
 - Work on a branch. Test on this computer. Push, deploy and run migrations only when the owner says so.
-- Before finishing: `npx vite build` passes, `npm run check:prints` and `npm run check:prints -- --early` both report 68 the same, and `npx eslint .` is no worse than 57 errors and 25 warnings.
+- Before finishing: `npx vite build` passes, `npm run check:prints` and `npm run check:prints -- --early` both report 68 the same and the typed marks saved, and `npx eslint .` is no worse than 56 errors and 17 warnings.
 - Calculations and printouts do not change unless that is the purpose of the work. When it is, look at the difference first and save new copies (see `print-baseline/README.md`).
 - Nothing prints, downloads or saves before its figures have arrived. A page asks for them with `useLoad`, or `useReport` when there is a Run button (`src/lib/useLoad.js`; use `answerFor` for a long list of ids), and gives the result to `LoadButton`, `RunButton` and `LoadNotice` (`src/components/common/Loading.jsx`). Do not add separate `isLoading` switches.
 - Never wait for a Supabase request inside `onAuthStateChange` (`src/contexts/AuthContext.jsx`). It freezes the whole app.
@@ -98,6 +102,20 @@ A new module is then one folder and one migration. Today, adding one means editi
 - **Banking:** choosing another account no longer reloads the whole page, and balances that fail to load no longer show as zero.
 - **The print check** has a second mode, `--early`, that presses every button too soon (see `print-baseline/README.md`). It also makes requests fail and expects that nothing prints.
 
+### After Phase 1: mark entry
+
+`src/pages/ExamEntries.jsx` is rewritten. What happens to a mark between the key press and the database is in `src/lib/markDrafts.js`.
+
+- **Only what is typed is saved,** under the class, term, subject and year it was typed in. The page used to save everything on the screen. That put one subject's marks under another, and wrote over marks a colleague had just changed.
+- **Typing over a mark works.** Click it and type. Before, 50 typed over a saved mark became 100, because anything above the exam's total turned into full marks, and it saved itself.
+- **Nothing typed is lost.** A mark stays on the device until the database has it. It is sent 4 seconds after the last key press, when another class is opened, when the page is left or hidden, and when the internet comes back.
+- **X, Y and cleared marks** are saved the same way in both views. Before, one X or Y stopped the automatic save of its whole class.
+- **There is a Year box.** Marks are shown and saved for that year, this year to begin with. They used to go under the year in which the exam was made, so from January they would have been missing from the marksheets.
+- **A line above the marks** says when something is loading, waiting or could not be saved, and what to do. If the database refuses one learner's mark, the others are still saved.
+- **Teachers see only the streams where they have the subject.** The database refuses their marks for the others.
+- **Grades use the school's own scale.** The page asked for a column that does not exist, so it always used the built-in scale.
+- **Marks that the earlier version left on a device are not sent,** because they may be out of date or belong to another subject. The page shows them in pink and offers Save and Remove. Drafts from before 16 July 2026 (`sv_draft_`) are ignored.
+
 ### Phase 2: starting points
 
 - `src/App.jsx` keeps the open page in state, so refresh always returns to the dashboard. There is no `vercel.json` yet; one with a rewrite is needed so that addresses work after a refresh.
@@ -117,11 +135,11 @@ A new module is then one folder and one migration. Today, adding one means editi
 - **Report card download:** `html2canvas` cannot read `oklch` or `color-mix` colours. Keep colours as plain hex.
 - **Colours joined with a transparency code** (`${accent}26`) stop working if the colour becomes a CSS variable. They are in the sidebar, sign-in page and plan lock screen.
 - **Bulk import** puts a learner's full name in `first_name` and leaves `last_name` empty on purpose.
-- **Exams have no year.** They are saved per class and term and used again each year; marks carry the year.
+- **The year of an exam is not used.** `exams.year` is the year in which the exam was made. Every page lists exams by class and term only, and loads marks by their own year. See the decision at the top.
 
 ## Mistakes found in the app
 
-These were there before the redesign. 2 and 3 are fixed; the rest are open. "Seen" means it shows in the saved printouts or on screen with the sample school. Start with 17: it damages real marks.
+These were there before the redesign. 2, 3, 17 and 18 are fixed; the rest are open. "Seen" means it shows in the saved printouts or on screen with the sample school.
 
 | | What happens | Where | Checked |
 |---|---|---|---|
@@ -141,6 +159,10 @@ These were there before the redesign. 2 and 3 are fixed; the rest are open. "See
 | 14 | Registration offers a Library module that does not exist yet | `Registration.jsx:31` | In the code |
 | 15 | Prices disagree: per term in the plan list, per learner in the account menu and registration | `planConfig.js`, `Header.jsx`, `App.jsx` | In the code |
 | 16 | Two support addresses | `PlanGate.jsx:91`, `LoginPage.jsx:306` | In the code |
-| 17 | **Exam Entries can save one subject's marks under another.** Someone chooses another subject and types a mark before its marks have arrived: the previous subject's marks for the whole class are saved with it. Changing subject quickly can also leave the wrong subject's marks on the screen | `ExamEntries.jsx`: `handleScoreChange` copies everything on the screen into the new subject's draft, which saves itself after 4 seconds; `fetchMarks` does not clear the screen or drop late answers | Seen: one typed mark replaced 23 English marks with Mathematics marks |
-| 18 | In Exam Entries, a mark that is cleared comes back although the page says "All Synced". X (missed) and Y (cheating) are sent as if they were scores. This happens when the page saves by itself; the Sync to Cloud button does both correctly | `ExamEntries.jsx`, `syncAllDrafts` | Seen. Not checked whether the real database refuses an X |
-| 19 | If the connection drops while someone signs in, the app shows them the School Registration form | `App.jsx:284` shows it whenever no school is loaded; `AuthContext.jsx` does not tell "no school" from "no answer" | Seen, for the admin and a teacher. Phase 3 |
+| 17 | **Fixed after Phase 1.** Exam Entries saved one subject's marks under another when someone chose a subject and typed before its marks had arrived. Changing subject quickly also left the wrong subject's marks on the screen | `ExamEntries.jsx` kept everything on the screen as one draft, and used late answers | Seen: one typed mark replaced 23 English marks with Mathematics marks. Now it changes one mark |
+| 18 | **Fixed after Phase 1.** In Exam Entries, a cleared mark came back although the page said "All Synced". An X (missed) or Y (cheating) was sent as if it were a score, and then none of the class was saved until someone pressed Sync to Cloud | `ExamEntries.jsx`, automatic save | Seen. The score column of the live database takes numbers only, so it refused the whole class |
+| 19 | If the connection drops while someone signs in, the app shows them the School Registration form. In the same way, a teacher whose allocations do not load is told that no classes have been given to them | `App.jsx:284` shows it whenever no school is loaded; `AuthContext.jsx` does not tell "none" from "no answer" | The first is seen, for the admin and a teacher; the second is in the code. Phase 3 |
+| 20 | Changing the class or term of an exam leaves its marks under the old one. Analysis then leaves them out, and a mark typed again is stored twice | `Exams.jsx`, `handleUpdateExam` should change the marks too | In the code |
+| 21 | On a phone, X and Y cannot be typed in Exam Entries: the number pad has no letters | `ExamEntries.jsx`, `inputMode` | In the code |
+| 22 | The parent portal shows results without their year, and counts a missed exam as 0 in the total | `supabase/functions/parent-portal/index.ts:172` | In the code; live version not checked |
+| 23 | The year lists on Marksheets, Report Cards and Analysis stop at 2027 | `Marksheets.jsx:440`, `Reports.jsx:1278`, `Analysis.jsx:969` | In the code |

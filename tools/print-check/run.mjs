@@ -1,4 +1,5 @@
-// Print check: proves that the documents the app prints have not changed.
+// Print check: proves that the documents the app prints have not changed, and that marks
+// typed in Exam Entries are saved.
 //
 //   npm run check:prints            print everything and compare with the saved copies
 //   npm run check:prints -- --early the same, but the answers come late and every button is
@@ -8,7 +9,8 @@
 // It opens the real app on a made-up school (school.js) in a hidden Chrome
 // window, clicks every print button, and compares each document with the copy
 // in docs/print-baseline. In between it makes some requests fail: then nothing may
-// be printed. It never reads .env and never contacts a database.
+// be printed. A teacher types marks, and every mark in the school is compared with what
+// it was. It never reads .env and never contacts a database.
 
 import { spawn } from 'node:child_process';
 import { existsSync, mkdirSync, mkdtempSync, readdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
@@ -140,6 +142,7 @@ try {
   const tabs = await Promise.all([
     ...Array.from({ length: TABS }, () => runTab(browser, port, `${base}admin`, queue)),
     runTab(browser, port, `${base}parent`, { next: 0 }),
+    runTab(browser, port, `${base}teacher`, { next: 0 }),
   ]);
   const results = tabs.flatMap(t => t.results).sort((a, b) => (a.name < b.name ? -1 : 1));
   // A page that could not load says so in the console; the check makes that happen.
@@ -147,7 +150,7 @@ try {
 
   const file = (folder, r) => join(folder, `${r.name}.${r.kind}`);
   const write = (folder, r) => writeFileSync(file(folder, r), r.kind === 'png' ? Buffer.from(r.data.split(',')[1], 'base64') : r.data);
-  const count = { same: 0, changed: 0, new: 0, failed: 0, refused: 0 };
+  const count = { same: 0, changed: 0, new: 0, failed: 0, refused: 0, saved: 0 };
   mkdirSync(saved, { recursive: true });
   rmSync(out, { recursive: true, force: true });
 
@@ -156,8 +159,9 @@ try {
   const compare = async (expression) => (await compareTab.send('Runtime.evaluate', { expression, awaitPromise: true, returnByValue: true })).result.value;
 
   for (const r of results) {
-    if (r.error) { count.failed++; console.log(`  could not print  ${r.name}: ${r.error}`); continue; }
+    if (r.error) { count.failed++; console.log(`  failed           ${r.name}: ${r.error}`); continue; }
     if (r.refused) { count.refused++; continue; }
+    if (r.saved) { count.saved++; continue; }
     const known = existsSync(file(saved, r));
     if (save) { write(saved, r); count[known ? 'same' : 'new']++; continue; }
     if (!known) { count.new++; console.log(`  no saved copy    ${r.name}`); continue; }
@@ -175,10 +179,12 @@ try {
   notes.forEach(n => console.log(`  note             ${n}`));
 
   failed = count.failed > 0 || (!save && (count.changed + count.new + gone.length > 0));
-  if (save) console.log(`\nSaved ${results.length - count.failed - count.refused} documents in docs/print-baseline. ${count.failed} could not be printed.`);
+  const printedNow = count.same + count.changed + count.new;
+  if (save) console.log(`\nSaved ${printedNow} documents in docs/print-baseline. ${count.failed} failed.`);
   else {
-    console.log(`\n${results.length - count.refused} documents printed: ${count.same} the same, ${count.changed} changed, ${count.new} without a saved copy, ${count.failed} failed, ${gone.length} missing.`);
+    console.log(`\n${printedNow} documents printed: ${count.same} the same, ${count.changed} changed, ${count.new} without a saved copy, ${count.failed} failed, ${gone.length} missing.`);
     console.log(`${count.refused} times the figures were made to fail, and nothing was printed.`);
+    if (count.saved) console.log('The marks a teacher typed were saved, and no other mark changed.');
   }
   if (count.changed) console.log('The new versions are in tools/print-check/out so you can compare them.');
   browser.close();
