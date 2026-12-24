@@ -27,6 +27,20 @@ export function AuthProvider({ children }) {
     userRef.current = user;
   }, [user]);
 
+  // Whose school is loaded (their user id). The listener below uses it to tell a
+  // new person from the same person being reported again.
+  const loadedFor = useRef(null);
+
+  const clearSchool = () => {
+    loadedFor.current = null;
+    setSchoolConfig(null);
+    setPlan('starter');
+    setNeedsRegistration(false);
+    setNeedsPlanSelection(false);
+    setRole(null);
+    setTeacherInfo(null);
+  };
+
   // Fetch school data for the authenticated user
   const fetchSchoolForUser = async (authUser) => {
     if (!authUser?.email) return;
@@ -48,15 +62,14 @@ export function AuthProvider({ children }) {
         // Not an admin (no school registered to this email).
         // Try the teacher path: do we have a staff row with auth_user_id = this user?
         const teacher = await loadTeacherContext(authUser);
-        if (teacher) return;
+        if (teacher) {
+          loadedFor.current = authUser.id;
+          return;
+        }
 
         // Neither admin nor teacher — user needs to register a school.
-        setRole(null);
-        setTeacherInfo(null);
+        clearSchool();
         setNeedsRegistration(true);
-        setNeedsPlanSelection(false);
-        setSchoolConfig(null);
-        setPlan('starter');
         return;
       }
 
@@ -79,6 +92,7 @@ export function AuthProvider({ children }) {
           login_code: data.login_code,
           schoolCode: data.school_code,
         };
+        loadedFor.current = authUser.id;
         setSchoolConfig(config);
         setPlan(data.plan || 'starter');
         setRole('admin');
@@ -175,37 +189,38 @@ export function AuthProvider({ children }) {
         clearTimeout(timeout);
       });
 
-    // Subscribe to auth changes
+    // Subscribe to auth changes.
+    // This function must never wait for a Supabase request (no async, no await).
+    // Supabase calls it while holding its sign-in lock and waits for it to finish,
+    // and every request needs that same lock. Waiting here froze the whole app for
+    // 15 seconds each time someone came back to the tab.
     const { data: { subscription } } = supabase.auth.onAuthStateChange(
-      async (event, s) => {
+      (event, s) => {
         console.log('Auth event:', event);
-        
-        // Only show full-screen loader if we are transitioning from unauthenticated to authenticated
-        // This prevents the screen from going blank when the tab is refocused and Supabase refreshes the session
-        const isNewLogin = !userRef.current && s?.user;
-        if (event === 'INITIAL_SESSION' || (event === 'SIGNED_IN' && isNewLogin)) {
-          setIsLoading(true);
+
+        setSession(s);
+        setUser(s?.user ?? null);
+
+        if (!s?.user) {
+          clearSchool();
+          setIsLoading(false);
+          return;
         }
 
-        try {
-          setSession(s);
-          setUser(s?.user ?? null);
-          
-          if (s?.user) {
-            await fetchSchoolForUser(s.user);
-          } else {
-            setSchoolConfig(null);
-            setPlan('starter');
-            setNeedsRegistration(false);
-            setNeedsPlanSelection(false);
-            setRole(null);
-            setTeacherInfo(null);
-          }
-        } catch (err) {
-          console.error('Error in auth state change handler:', err);
-        } finally {
-          setIsLoading(false);
-        }
+        // The same person again: they came back to the tab, or Supabase renewed the
+        // session (about once an hour). Their school is already loaded, so leave the
+        // page, and anything half typed on it, alone.
+        if (loadedFor.current === s.user.id) return;
+
+        // Show the full-screen loader for someone who has just signed in. Turn it on
+        // here, together with the session, or the registration page shows for a moment.
+        // Someone filling in that registration page is already known, so not for them.
+        if (event === 'INITIAL_SESSION' || !userRef.current) setIsLoading(true);
+
+        // Ask for their school once Supabase has let go of the lock.
+        setTimeout(() => {
+          fetchSchoolForUser(s.user).finally(() => setIsLoading(false));
+        }, 0);
       }
     );
 
@@ -213,15 +228,13 @@ export function AuthProvider({ children }) {
   }, []);
 
   const signOut = async () => {
-    await supabase.auth.signOut();
+    const { error } = await supabase.auth.signOut();
+    // Without a connection Supabase keeps the saved sign-in, and the next person to
+    // open this tab would be let straight back in. So remove it from this computer.
+    if (error) localStorage.removeItem(supabase.auth.storageKey);
     setSession(null);
     setUser(null);
-    setSchoolConfig(null);
-    setPlan('starter');
-    setNeedsRegistration(false);
-    setNeedsPlanSelection(false);
-    setRole(null);
-    setTeacherInfo(null);
+    clearSchool();
   };
 
   const updateSchoolConfig = (config) => {

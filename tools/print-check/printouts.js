@@ -6,7 +6,9 @@
 const sleep = (ms) => new Promise(done => setTimeout(done, ms));
 const words = (el) => (el?.textContent || '').replace(/\s+/g, ' ').trim();
 
-export function createDriver({ log, captured }) {
+// early: press every button the moment it works, however much is still loading.
+// fail: the tables that give an error; see failing() below.
+export function createDriver({ log, captured, early = false, fail = [] }) {
   const results = [];
 
   async function until(test, what, ms = 12000) {
@@ -22,7 +24,9 @@ export function createDriver({ log, captured }) {
   // Wait until the page has stopped loading data and stopped redrawing: six
   // looks in a row that find nothing going on. Looks are counted, not time,
   // because on a busy computer time passes without the page getting any further.
-  async function settle(looks = 6) {
+  // An early press waits only until the page has redrawn.
+  async function settle() {
+    const looks = early ? 2 : 6;
     let still = 0;
     let seen = log.requests;
     const watch = new MutationObserver(() => { still = 0; });
@@ -31,7 +35,7 @@ export function createDriver({ log, captured }) {
     while (still < looks && performance.now() - start < 12000) {
       await sleep(20);
       still++;
-      if (log.busy || log.requests !== seen) { seen = log.requests; still = 0; }
+      if (!early && (log.busy || log.requests !== seen)) { seen = log.requests; still = 0; }
     }
     watch.disconnect();
   }
@@ -51,7 +55,8 @@ export function createDriver({ log, captured }) {
     return all.find(b => words(b) === label) || all.find(b => words(b).includes(label));
   }
   async function click(label, root) {
-    const el = await ready(() => button(label, root || document), `the "${label}" button`);
+    const working = () => { const found = button(label, root || document); return found && !found.disabled && found; };
+    const el = await ready(working, `the "${label}" button`);
     el.click();
     await settle();
   }
@@ -78,10 +83,13 @@ export function createDriver({ log, captured }) {
     await settle();
   }
   async function pick(where, optionText) {
-    const el = await ready(() => (typeof where === 'string' ? field(where) : where()), `the "${where}" list`);
-    const option = [...el.options].find(o => o.text.trim() === optionText) || [...el.options].find(o => o.text.includes(optionText));
-    if (!option) throw new Error(`"${optionText}" is not in the list: ${[...el.options].map(o => o.text).join(' | ')}`);
-    await set(el, option.value);
+    const list = () => (typeof where === 'string' ? field(where) : where());
+    const choice = () => {
+      const options = [...(list()?.options || [])];
+      return options.find(o => o.text.trim() === optionText) || options.find(o => o.text.includes(optionText));
+    };
+    const { value } = await ready(choice, `"${optionText}" in the ${typeof where === 'string' ? `"${where}" ` : ''}list`);
+    await set(list(), value);
   }
 
   async function open(department, item) {
@@ -93,6 +101,19 @@ export function createDriver({ log, captured }) {
     link.click();
     await settle();
   }
+
+  // Leave the tab and come back. The sign-in library then checks who is signed in,
+  // and for a while that froze the whole app for 15 seconds.
+  function leaveAndReturn() {
+    for (const state of ['hidden', 'visible']) {
+      Object.defineProperty(document, 'visibilityState', { configurable: true, get: () => state });
+      document.dispatchEvent(new Event('visibilitychange', { bubbles: true }));
+    }
+  }
+
+  // Make these tables, or server functions, give an error from now on; failing()
+  // with nothing stops it.
+  const failing = (...names) => { fail.splice(0, fail.length, ...names); };
 
   // Run the clicks that print something and keep the document they produce.
   async function print(name, trigger) {
@@ -107,7 +128,40 @@ export function createDriver({ log, captured }) {
     }
   }
 
-  return { results, until: ready, settle, page, button, click, clickText, field, set, pick, open, print };
+  // Try to print while the figures cannot be had. Nothing may come out, and the page
+  // or a message has to say why.
+  async function refuse(name, trigger, reason) {
+    captured.length = 0;
+    try {
+      await trigger();
+      await until(() => words(document.body).includes(reason) || log.problems.some(p => p.includes(reason)), `"${reason}"`);
+      await settle();
+      if (captured.length) throw new Error('It was printed although its figures are missing');
+      log.problems = log.problems.filter(p => !p.includes(reason));
+      results.push({ name, refused: true });
+    } catch (err) {
+      results.push({ name, error: err.message });
+    }
+  }
+  // The same for a button that has to be off, on a page that offers to try again.
+  const refuseButton = (name, label) => refuse(name, async () => {
+    await ready(() => button('Try again'), 'the "Try again" button');
+    button(label)?.click();
+  }, 'This did not load');
+
+  return { results, until: ready, settle, page, button, click, clickText, field, set, pick, open, print, refuse, refuseButton, leaveAndReturn, failing };
+}
+
+// Run a report for something else first, then as wanted, and then change the box again:
+// what is printed must be what was run last, under its own name and dates.
+async function runAmidChanges(ui, root, label, other) {
+  const box = () => ui.field(label, root);
+  const wanted = (await ui.until(box, `the "${label}" box`)).value;
+  await ui.set(box(), other);
+  await ui.click('Run', root);
+  await ui.set(box(), wanted);
+  await ui.click('Run', root);
+  await ui.set(box(), other);
 }
 
 const FORM_3 = async (ui) => { await ui.pick('Level', 'Senior Secondary'); await ui.pick('Class', 'Form 3'); };
@@ -144,8 +198,12 @@ export const SCENES = {
     },
     async (ui) => {
       await ui.open('Exams', 'Report Cards');
+      ui.failing('marks');
       await FORM_3(ui);
       await ui.pick('Term', 'Term 2');
+      await ui.refuseButton('exams-report-cards-class', 'Generate Bulk PDF');
+      ui.failing();
+      await ui.click('Try again');
       await ui.print('exams-report-cards-class', () => ui.click('Generate Bulk PDF'));
       const fees = [...ui.page().querySelectorAll('input[type="checkbox"]')].find(b => b.parentElement.textContent.includes('fees box'));
       fees.click();
@@ -162,6 +220,9 @@ export const SCENES = {
       await ui.open('Exams', 'Attendance');
       await ui.pick('Level', 'Senior Secondary');
       await ui.pick(() => ui.field('Class') || ui.field('Grade / Form'), 'Form 3');
+      const today = ui.field('Date').value;
+      await ui.set(ui.field('Date'), '2026-07-14');
+      await ui.set(ui.field('Date'), today);
       await ui.print('exams-attendance-register', () => ui.click('🖨️ Print'));
       await ui.click('Attendance Summary');
       await ui.print('exams-attendance-summary', () => ui.click('🖨️ Print'));
@@ -199,6 +260,8 @@ export const SCENES = {
       const listWith = (text) => () => [...ui.page().querySelectorAll('select')].find(s => [...s.options].some(o => o.text.includes(text)));
       await ui.pick(listWith('Senior Secondary'), 'Senior Secondary');
       await ui.pick(listWith('Form 3'), 'Form 3');
+      await ui.pick(listWith('2025'), '2025');
+      await ui.pick(listWith('2025'), '2026');
       for (const [adm, name] of [['1002', 'paid-by-instalments'], ['1005', 'overpaid'], ['1007', 'with-bursary']]) {
         await ui.clickText(adm);
         await ui.print(`finance-fee-statement-${name}`, () => ui.click('Statement (PDF)'));
@@ -208,6 +271,9 @@ export const SCENES = {
       const receipts = () => [...ui.page().querySelectorAll('button')].filter(b => b.textContent.includes('Receipt') && b.closest('tr'));
       await ui.until(() => receipts().length, 'the payments list');
       const row = (test) => receipts().find(b => test(b.closest('tr').textContent));
+      ui.failing('fee_payment_allocations');
+      await ui.refuse('finance-receipt', () => receipts()[0].click(), 'The receipt did not load');
+      ui.failing();
       for (const [name, test] of [['finance-receipt', t => t.includes('SMP') && !t.includes('VOID')], ['finance-receipt-void', t => t.includes('VOID')]]) {
         row(test).click();
         await ui.settle();
@@ -217,6 +283,9 @@ export const SCENES = {
     },
     async (ui) => {
       await ui.open('Accounts', 'Reports');
+      const years = () => [...ui.page().querySelectorAll('select')].find(s => [...s.options].some(o => o.text === '2025'));
+      await ui.pick(years, '2025');
+      await ui.pick(years, '2026');
       for (const [label, name] of [['Collection Summary', 'collection-summary'], ['Aged Balances', 'aged-balances'], ['Arrears', 'arrears'], ['Defaulters & Reminders', 'defaulters'],
         ['Overpayments', 'overpayments'], ['Fee Clearance', 'fee-clearance'], ['Daily Collections', 'daily-collections'], ['Receipts Register', 'receipts-register'],
         ['Cashier Summary', 'cashier-summary'], ['Votehead Collections', 'votehead-collections'], ['Concessions Register', 'concessions']]) {
@@ -233,8 +302,10 @@ export const SCENES = {
     },
     async (ui) => {
       await ui.open('Accounts', 'Banking & Cash');
-      await ui.pick(() => [...ui.page().querySelectorAll('select')].find(s => [...s.options].some(o => o.text === 'Main Bank Account') && s.closest('div').parentElement.textContent.includes('CSV')), 'Main Bank Account');
+      const accounts = () => [...ui.page().querySelectorAll('select')].find(s => [...s.options].some(o => o.text === 'Main Bank Account') && s.closest('div').parentElement.textContent.includes('CSV'));
+      await ui.pick(accounts, 'M-PESA Paybill');
       await ui.set(ui.field('From'), '2026-01-01');
+      await ui.pick(accounts, 'Main Bank Account');
       await ui.print('finance-cashbook', () => ui.click('🖨 Print'));
     },
     async (ui) => {
@@ -243,11 +314,17 @@ export const SCENES = {
       await ui.click('Payments', ui.page());
       for (const [no, name] of [['PV-2026-000001', 'payment-voucher'], ['PV-2026-000003', 'payment-voucher-void']]) {
         const row = await inRow(no);
+        ui.failing('supplier_payment_allocations');
+        await ui.refuse(`finance-${name}`, () => ui.click('🖨', row), `${no} was not printed`);
+        ui.failing();
         await ui.print(`finance-${name}`, () => ui.click('🖨', row));
       }
       await ui.click('LPOs', ui.page());
       for (const [no, name] of [['LPO-2026-000001', 'purchase-order'], ['LPO-2026-000003', 'purchase-order-cancelled']]) {
         const row = await inRow(no);
+        ui.failing('purchase_order_items');
+        await ui.refuse(`finance-${name}`, () => ui.click('🖨', row), `The items of ${no} did not load`);
+        ui.failing();
         await ui.print(`finance-${name}`, () => ui.click('🖨', row));
       }
       await ui.click('Petty Cash', ui.page());
@@ -258,43 +335,56 @@ export const SCENES = {
       const card = (title) => ui.until(() => [...ui.page().querySelectorAll('div')].filter(d => d.style.border && words(d).startsWith(title)).pop(), title);
       const statement = await card('Supplier statement');
       await ui.pick(() => statement.querySelector('select'), 'Mwangaza Stationers');
-      await ui.click('Run', statement);
+      const another = [...statement.querySelector('select').options].find(o => o.text === 'Tumaini Hardware').value;
+      await runAmidChanges(ui, statement, 'Supplier', another);
       await ui.print('finance-supplier-statement', () => ui.click('🖨 Print', statement));
       const aging = await card('AP aging');
-      await ui.click('Run', aging);
+      await runAmidChanges(ui, aging, 'As of', '2026-03-31');
       await ui.print('finance-supplier-aging', () => ui.click('🖨 Print', aging));
       const expenses = await card('Expense summary by account');
       await ui.set(ui.field('From', expenses), '2026-01-01');
-      await ui.click('Run', expenses);
+      await runAmidChanges(ui, expenses, 'To', '2026-03-31');
       await ui.print('finance-expense-summary', () => ui.click('🖨 Print', expenses));
     },
     async (ui) => {
       await ui.open('Accounts', 'Payroll');
       await ui.click('Run Payroll', ui.page());
+      await ui.pick('Open a run', 'May 2026');
+      ui.failing('payslips');
+      await ui.pick('Open a run', 'April 2026');
+      await ui.refuseButton('finance-payroll-register', 'Muster roll');
+      ui.failing();
       await ui.pick('Open a run', 'June 2026');
       await ui.print('finance-payroll-register', () => ui.click('Muster roll'));
       const row = await ui.until(() => [...ui.page().querySelectorAll('tr')].find(r => r.textContent.includes('Samuel Otieno') && r.querySelector('button')), 'Samuel Otieno');
+      ui.failing('payslip_lines');
+      await ui.refuse('finance-payslip', () => ui.click('🖨', row), 'The payslip for Samuel Otieno was not printed');
+      ui.failing();
       await ui.print('finance-payslip', () => ui.click('🖨', row));
       await ui.click('P9', ui.page());
+      await ui.pick('Employee', 'Mary Achieng');
+      await ui.click('View', ui.page());
       await ui.pick('Employee', 'Samuel Otieno');
       await ui.click('View', ui.page());
+      await ui.pick('Employee', 'Mary Achieng');
       await ui.print('finance-p9-tax-card', () => ui.click('Print P9'));
     },
     async (ui) => {
       await ui.open('Accounts', 'Final Accounts');
       const print = (name) => ui.print(`finance-${name}`, () => ui.click('🖨 Print', ui.page()));
       await ui.click('Trial Balance', ui.page());
-      await ui.click('Run', ui.page());
+      await runAmidChanges(ui, ui.page(), 'As at', '2026-03-31');
       await print('trial-balance');
       await ui.click('Income & Expenditure', ui.page());
-      await ui.click('Run', ui.page());
+      await runAmidChanges(ui, ui.page(), 'To', '2026-03-31');
       await print('income-and-expenditure');
       await ui.click('Balance Sheet', ui.page());
-      await ui.click('Run', ui.page());
+      await runAmidChanges(ui, ui.page(), 'As at', '2026-03-31');
       await print('balance-sheet');
       await ui.click('Account Detail', ui.page());
       await ui.pick('Account', 'Fees Receivable');
-      await ui.click('Run', ui.page());
+      const another = [...ui.field('Account').options].find(o => o.text.startsWith('1010')).value;
+      await runAmidChanges(ui, ui.page(), 'Account', another);
       await print('account-detail');
     },
   ],

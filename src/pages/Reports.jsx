@@ -5,6 +5,8 @@ import { getClassesByType, defaultGradesFor } from '../data/mockData';
 import { LEVELS, GRADE_CODE_TO_NAME, GRADE_NAME_TO_CODE, gradesByLevelForSchool } from '../lib/schoolLevels';
 import { applyAggregationPolicy } from '../lib/aggregation';
 import { resolveComment, renderCommentTokens } from '../lib/reportComments';
+import { answer, answerFor, answers, together, useLoad } from '../lib/useLoad';
+import { LoadButton, LoadNotice } from '../components/common/Loading';
 import PrintSizer, { printCellFont, usePageEstimate, BW_FILTER } from '../components/PrintSizer';
 
 // The academic level ("Senior Secondary") a class id ("f3") belongs to — the
@@ -112,7 +114,7 @@ const trendChartHTML = (chart) => {
     <div style="display:flex;align-items:flex-end;border-left:1px solid #333">${kcpe}${groups}</div></div></div>`;
 };
 
-const Reports = ({ schoolConfig, examsList }) => {
+const Reports = ({ schoolConfig, examsList, examsStatus, onReloadExams }) => {
   const [students, setStudents] = useState([]);
   const [dbSubjects, setDbSubjects] = useState([]);
   const [dbGrades, setDbGrades] = useState([]);
@@ -127,7 +129,6 @@ const Reports = ({ schoolConfig, examsList }) => {
   const [dbStreams, setDbStreams] = useState([]);
   const [allMarks, setAllMarks] = useState([]); // marks for ALL students in grade
   const [schoolInfo, setSchoolInfo] = useState(null);
-  const [isLoading, setIsLoading] = useState(false);
   const [selectedStudentId, setSelectedStudentId] = useState(null);
   // Classes scoped to what this school actually teaches (so a secondary school
   // sees Grade 10-12 and Form 3/4, never primary grades).
@@ -209,133 +210,82 @@ const Reports = ({ schoolConfig, examsList }) => {
     return students.filter(s => s.stream_id === selectedStream);
   }, [students, selectedStream]);
 
-  // Initial data load
-  useEffect(() => {
-    if (schoolConfig?.id) {
-      fetchSubjects();
-      fetchGrades();
-      fetchStreams();
-      fetchSchoolInfo();
-    }
-  }, [schoolConfig?.id]);
+  // ---- Loading. The print buttons wait for every part of the card (cardLoad).
+  const schoolId = schoolConfig?.id || null;
+  const forClass = schoolId && `${schoolId} ${selectedClass}`;
 
-  // Reload students + marks when class/term/year changes
-  useEffect(() => {
-    if (schoolConfig?.id) {
-      fetchStudents();
-      fetchAggPolicy();
-      fetchComments();
-      fetchClassTeachers();
-      fetchAssignments();
-    }
-  }, [schoolConfig?.id, selectedClass]);
+  const schoolLoad = useLoad(schoolId, () => answers({
+    subjects: supabase.from('subjects').select('*').eq('school_id', schoolId),
+    grades: supabase.from('grading_systems').select('*').eq('school_id', schoolId),
+    streams: supabase.from('streams').select('*').eq('school_id', schoolId),
+    info: supabase.from('school_information').select('*').eq('school_id', schoolId).single(),
+  }), ({ subjects, grades, streams, info }) => {
+    setDbSubjects(subjects || []);
+    setDbGrades(grades || []);
+    setDbStreams(streams || []);
+    if (info) setSchoolInfo(info);
+  });
 
-  // Trend marks follow the loaded student list; fees load only when toggled on.
-  useEffect(() => {
-    if (schoolConfig?.id) fetchTrendMarks(students.map(s => s.id));
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [schoolConfig?.id, students]);
-
-  useEffect(() => {
-    if (schoolConfig?.id && showFees && !feeData) fetchFeeData();
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [schoolConfig?.id, showFees, selectedYear]);
-
-  useEffect(() => { setFeeData(null); }, [selectedYear]);
-
-  useEffect(() => {
-    if (schoolConfig?.id && students.length > 0) {
-      fetchAllMarks();
-    }
-  }, [students, selectedTerm, selectedYear]);
-
-  const fetchStudents = async () => {
-    const { data } = await supabase
-      .from('students').select('*')
-      .eq('school_id', schoolConfig.id)
-      .eq('level_id', selectedClass);
-    setStudents(data || []);
+  const studentsLoad = useLoad(forClass, () => answer(
+    supabase.from('students').select('*').eq('school_id', schoolId).eq('level_id', selectedClass)
+  ), (rows) => {
+    setStudents(rows || []);
     setSelectedStudentId(null);
-  };
+  });
+  const loadedClass = studentsLoad.status === 'ready' ? forClass : null;
 
-  const fetchSubjects = async () => {
-    const { data } = await supabase.from('subjects').select('*').eq('school_id', schoolConfig.id);
-    setDbSubjects(data || []);
-  };
+  const classLoad = useLoad(forClass, () => answers({
+    // Totalling policy for this class; null (no row) = count all subjects.
+    policy: supabase.from('aggregation_policies').select('*').eq('school_id', schoolId).eq('level_category', selectedClass).maybeSingle(),
+    // General comments (class teacher / principal).
+    comments: supabase.from('report_comments').select('*').eq('school_id', schoolId),
+    // Class teachers (joined with the staff name) — signs the report card.
+    teachers: supabase.from('class_teachers').select('*, staff(full_name)').eq('school_id', schoolId),
+    // Subject-teacher allocations + staff names, for the initials column.
+    allocations: supabase.from('teacher_assignments').select('*').eq('school_id', schoolId).eq('level_id', selectedClass),
+    staff: supabase.from('staff').select('id, full_name').eq('school_id', schoolId),
+  }), ({ policy, comments, teachers, allocations, staff }) => {
+    setAggPolicy(policy || null);
+    setDbComments(comments || []);
+    setClassTeachers(teachers || []);
+    setAssignments(allocations || []);
+    setStaffList(staff || []);
+  });
 
-  const fetchGrades = async () => {
-    const { data } = await supabase.from('grading_systems').select('*').eq('school_id', schoolConfig.id);
-    setDbGrades(data || []);
-  };
-
-  // Totalling policy for this class; null (no row) = count all subjects.
-  const fetchAggPolicy = async () => {
-    const { data } = await supabase
-      .from('aggregation_policies')
-      .select('*')
-      .eq('school_id', schoolConfig.id)
-      .eq('level_category', selectedClass)
-      .maybeSingle();
-    setAggPolicy(data || null);
-  };
-
-  // General comments (class teacher / principal) for report cards.
-  const fetchComments = async () => {
-    const { data } = await supabase
-      .from('report_comments')
-      .select('*')
-      .eq('school_id', schoolConfig.id);
-    setDbComments(data || []);
-  };
-
-  // Class teachers (joined with the staff name) — signs the report card.
-  const fetchClassTeachers = async () => {
-    const { data } = await supabase
-      .from('class_teachers')
-      .select('*, staff(full_name)')
-      .eq('school_id', schoolConfig.id);
-    setClassTeachers(data || []);
-  };
-
-  // Subject-teacher allocations + staff names, for the initials column.
-  const fetchAssignments = async () => {
-    const [asg, stf] = await Promise.all([
-      supabase.from('teacher_assignments').select('*').eq('school_id', schoolConfig.id).eq('level_id', selectedClass),
-      supabase.from('staff').select('id, full_name').eq('school_id', schoolConfig.id),
-    ]);
-    setAssignments(asg.data || []);
-    setStaffList(stf.data || []);
-  };
+  // This term's marks for the whole class.
+  const studentIds = students.map(s => s.id);
+  const examIds = gradeExams.map(e => e.id);
+  const marksLoad = useLoad(loadedClass && [loadedClass, selectedYear, ...examIds].join(' '), async () => (
+    examIds.length
+      ? answerFor(studentIds, some => supabase.from('marks').select('*').in('student_id', some).in('exam_id', examIds).eq('year', selectedYear))
+      : []
+  ), setAllMarks);
 
   // Every mark this class's students have EVER scored (all years/terms) —
   // powers the Trend Analysis block.
-  const fetchTrendMarks = async (studentIds) => {
-    if (!studentIds.length) { setTrendMarks([]); return; }
-    const { data } = await supabase.from('marks').select('*').in('student_id', studentIds);
-    setTrendMarks(data || []);
-  };
+  const trendLoad = useLoad(loadedClass, () => answerFor(
+    studentIds, some => supabase.from('marks').select('*').in('student_id', some)
+  ), setTrendMarks);
 
   // Fees bundle for the optional fees box (only fetched when toggled on).
-  const fetchFeeData = async () => {
-    const yr = selectedYear;
-    const [structures, vhs, cats, sfc, pays, adjs, burs] = await Promise.all([
-      supabase.from('fee_structures').select('fee_level, votehead_id, category_id, t1, t2, t3, status').eq('school_id', schoolConfig.id).eq('year', yr),
-      supabase.from('voteheads').select('id, applies_to, is_active').eq('school_id', schoolConfig.id),
-      supabase.from('fee_categories').select('id, name, kind').eq('school_id', schoolConfig.id),
-      supabase.from('student_fee_categories').select('*').eq('school_id', schoolConfig.id).eq('year', yr),
-      supabase.from('fee_payments').select('student_id, amount, status').eq('school_id', schoolConfig.id).eq('year', yr),
-      supabase.from('fee_adjustments').select('student_id, amount, status').eq('school_id', schoolConfig.id).eq('year', yr),
-      supabase.from('fee_bursary_awards').select('student_id, amount, status').eq('school_id', schoolConfig.id).eq('year', yr),
-    ]);
-    setFeeData({
-      structures: (structures.data || []).filter(r => r.status === 'published'),
-      voteheads: vhs.data || [],
-      cats: cats.data || [],
-      sfc: sfc.data || [],
-      pays: (pays.data || []).filter(p => p.status === 'active'),
-      concessions: [...(adjs.data || []), ...(burs.data || [])].filter(a => a.status === 'active'),
-    });
-  };
+  const feesLoad = useLoad(showFees && schoolId ? `${schoolId} ${selectedYear}` : null, () => answers({
+    structures: supabase.from('fee_structures').select('fee_level, votehead_id, category_id, t1, t2, t3, status').eq('school_id', schoolId).eq('year', selectedYear),
+    voteheads: supabase.from('voteheads').select('id, applies_to, is_active').eq('school_id', schoolId),
+    cats: supabase.from('fee_categories').select('id, name, kind').eq('school_id', schoolId),
+    sfc: supabase.from('student_fee_categories').select('*').eq('school_id', schoolId).eq('year', selectedYear),
+    pays: supabase.from('fee_payments').select('student_id, amount, status').eq('school_id', schoolId).eq('year', selectedYear),
+    adjustments: supabase.from('fee_adjustments').select('student_id, amount, status').eq('school_id', schoolId).eq('year', selectedYear),
+    bursaries: supabase.from('fee_bursary_awards').select('student_id, amount, status').eq('school_id', schoolId).eq('year', selectedYear),
+  }), ({ structures, voteheads, cats, sfc, pays, adjustments, bursaries }) => setFeeData({
+    structures: (structures || []).filter(r => r.status === 'published'),
+    voteheads: voteheads || [],
+    cats: cats || [],
+    sfc: sfc || [],
+    pays: (pays || []).filter(p => p.status === 'active'),
+    concessions: [...(adjustments || []), ...(bursaries || [])].filter(a => a.status === 'active'),
+  }));
+
+  const cardLoad = together({ status: examsStatus, reload: onReloadExams }, schoolLoad, studentsLoad, classLoad, marksLoad, trendLoad, ...(showFees ? [feesLoad] : []));
 
   // The signing class teacher for a student: stream-specific beats grade-wide.
   const classTeacherName = useCallback((student) => {
@@ -343,34 +293,6 @@ const Reports = ({ schoolConfig, examsList }) => {
     const hit = rows.find(r => r.stream_id && r.stream_id === student.stream_id) || rows.find(r => !r.stream_id);
     return hit?.staff?.full_name || '';
   }, [classTeachers]);
-
-  const fetchStreams = async () => {
-    const { data } = await supabase.from('streams').select('*').eq('school_id', schoolConfig.id);
-    setDbStreams(data || []);
-  };
-
-  const fetchSchoolInfo = async () => {
-    const { data } = await supabase.from('school_information').select('*')
-      .eq('school_id', schoolConfig.id).single();
-    if (data) setSchoolInfo(data);
-  };
-
-  const fetchAllMarks = async () => {
-    if (!students.length || !gradeExams.length) return;
-    const studentIds = students.map(s => s.id);
-    const examIds = examsList.filter(e => e.level_id === selectedClass && e.term === selectedTerm).map(e => e.id);
-    if (!examIds.length) return;
-    const { data } = await supabase.from('marks').select('*')
-      .in('student_id', studentIds)
-      .in('exam_id', examIds)
-      .eq('year', selectedYear);
-    setAllMarks(data || []);
-  };
-
-  // Re-fetch marks when term/year/students change
-  useEffect(() => {
-    if (students.length > 0) fetchAllMarks();
-  }, [selectedTerm, selectedYear, students]);
 
   // Resolve a score to the school's own grading band. grading_systems stores
   // scales against school_level ("Senior Secondary") and school_grade (a class
@@ -759,7 +681,7 @@ const Reports = ({ schoolConfig, examsList }) => {
   const estPages = usePageEstimate({
     containerId: 'report-preview',
     scale: printScale, font: printFont, autoPx: 12,
-    deps: [selectedStudentId, allMarks, showPositions],
+    deps: [selectedStudentId, allMarks, showPositions, cardLoad.status],
   });
 
   // Single report card HTML (used for both preview + bulk PDF)
@@ -1384,20 +1306,22 @@ const Reports = ({ schoolConfig, examsList }) => {
             Show school fees box on report
           </label>
 
-          <button
+          <LoadButton
+            load={cardLoad}
             onClick={handleBulkPDF}
             style={{ width: '100%', padding: 10, background: '#1B6B3A', color: '#fff', border: 'none', borderRadius: 8, fontSize: 12, fontWeight: 700, cursor: 'pointer' }}
           >
             🖨️ Generate Bulk PDF ({filteredStudents.length || students.length} students)
-          </button>
+          </LoadButton>
         </div>
 
         {/* Student List */}
         <div style={{ flex: 1, overflowY: 'auto', padding: 8 }}>
           <div style={{ fontSize: 10, color: '#8A8FA8', fontWeight: 700, padding: '8px 8px 4px', textTransform: 'uppercase' }}>
-            Learners List ({filteredStudents.length})
+            Learners List{loadedClass && ` (${filteredStudents.length})`}
           </div>
-          {filteredStudents.map(s => (
+          {!loadedClass && <LoadNotice load={studentsLoad} />}
+          {loadedClass && filteredStudents.map(s => (
             <div key={s.id} onClick={() => setSelectedStudentId(s.id)}
               style={{
                 padding: '8px 12px', borderRadius: 8, cursor: 'pointer', marginBottom: 2, fontSize: 12,
@@ -1410,7 +1334,7 @@ const Reports = ({ schoolConfig, examsList }) => {
               <div style={{ fontSize: 10, color: '#8A8FA8', fontWeight: 400 }}>{s.adm_no}</div>
             </div>
           ))}
-          {filteredStudents.length === 0 && (
+          {loadedClass && filteredStudents.length === 0 && (
             <div style={{ padding: 16, color: '#8A8FA8', fontSize: 12, textAlign: 'center' }}>No students found.</div>
           )}
         </div>
@@ -1420,7 +1344,8 @@ const Reports = ({ schoolConfig, examsList }) => {
       <div style={{ background: '#fff', border: '1px solid #E8EAF0', borderRadius: 12, padding: 20, overflowY: 'auto', minHeight: 400 }}>
         <div style={{ display: 'flex', justifyContent: 'flex-end', alignItems: 'center', gap: 10, flexWrap: 'wrap', marginBottom: 20 }}>
           <PrintSizer scale={printScale} setScale={setPrintScale} font={printFont} setFont={setPrintFont} pages={estPages} bw={printBW} setBw={setPrintBW} />
-          <button
+          <LoadButton
+            load={cardLoad}
             onClick={() => {
               if (selectedStudent) {
                 const cellFont = printCellFont(printFont, 12);
@@ -1433,22 +1358,26 @@ const Reports = ({ schoolConfig, examsList }) => {
               }
             }}
             style={{ padding: '8px 16px', borderRadius: 8, border: '1px solid #E8EAF0', background: '#fff', fontSize: 12, fontWeight: 600, cursor: 'pointer', display: 'flex', alignItems: 'center', gap: 6 }}
-          >🖨️ Print Report</button>
-          <button
+          >🖨️ Print Report</LoadButton>
+          <LoadButton
+            load={cardLoad}
             onClick={handleDownloadPdf}
             disabled={isDownloading || !selectedStudent}
             title="Save this report card as a PDF file"
             style={{ padding: '8px 16px', borderRadius: 8, border: '1px solid #1A5F9C', background: '#fff', color: '#1A5F9C', fontSize: 12, fontWeight: 700, cursor: isDownloading ? 'wait' : 'pointer', display: 'flex', alignItems: 'center', gap: 6 }}
-          >{isDownloading ? '⌛ Building…' : '⬇️ Download PDF'}</button>
-          <button
+          >{isDownloading ? '⌛ Building…' : '⬇️ Download PDF'}</LoadButton>
+          <LoadButton
+            load={cardLoad}
             onClick={handleEmailCard}
             disabled={isEmailing || !selectedStudent}
             title="Email this report card (PDF attached) to the parent/guardian on file"
             style={{ padding: '8px 16px', borderRadius: 8, border: 'none', background: isEmailing ? '#8a8fa8' : '#1B6B3A', color: '#fff', fontSize: 12, fontWeight: 700, cursor: isEmailing ? 'wait' : 'pointer', display: 'flex', alignItems: 'center', gap: 6 }}
-          >{isEmailing ? '⌛ Sending…' : '✉️ Email Parent'}</button>
+          >{isEmailing ? '⌛ Sending…' : '✉️ Email Parent'}</LoadButton>
         </div>
 
-        {selectedStudent ? (
+        {cardLoad.status === 'failed' || (selectedStudent && cardLoad.status === 'loading') ? (
+          <LoadNotice load={cardLoad} />
+        ) : selectedStudent ? (
           <div id="report-preview" style={{ filter: printBW ? BW_FILTER : 'none' }}>
             <ReportCard student={selectedStudent} />
           </div>

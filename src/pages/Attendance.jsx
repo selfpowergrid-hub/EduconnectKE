@@ -1,6 +1,8 @@
 import React, { useState, useEffect, useMemo } from 'react';
 import { supabase } from '../lib/supabase';
 import { GRADE_NAME_TO_CODE, gradesByLevelForSchool } from '../lib/schoolLevels';
+import { answerFor, answers, together, useLoad } from '../lib/useLoad';
+import { LoadButton, LoadNotice } from '../components/common/Loading';
 import PrintSizer, { printCellFont, usePageEstimate, BW_FILTER } from '../components/PrintSizer';
 
 // Daily class attendance register + termly summary report.
@@ -55,42 +57,36 @@ const Attendance = ({ schoolConfig, userEmail }) => {
     if (codes.length && !codes.includes(selectedClass)) setSelectedClass(codes[0]);
   }, [gradesByLevel, selectedLevel, selectedClass]);
 
-  useEffect(() => {
-    if (!schoolConfig?.id) return;
-    (async () => {
-      const [st, str] = await Promise.all([
-        supabase.from('students').select('*').eq('school_id', schoolConfig.id).eq('level_id', selectedClass),
-        supabase.from('streams').select('*').eq('school_id', schoolConfig.id),
-      ]);
-      setStudents(st.data || []);
-      setDbStreams(str.data || []);
-    })();
-  }, [schoolConfig?.id, selectedClass]);
+  // ---- Loading. Print and Save wait for the class and for the day (or range) chosen;
+  //      saving any sooner would put one day's marks on another day.
+  const id = schoolConfig?.id || null;
+  const forClass = id && `${id} ${selectedClass}`;
+  const classLoad = useLoad(forClass, () => answers({
+    learners: supabase.from('students').select('*').eq('school_id', id).eq('level_id', selectedClass),
+    streams: supabase.from('streams').select('*').eq('school_id', id),
+  }), ({ learners, streams }) => {
+    setStudents(learners || []);
+    setDbStreams(streams || []);
+  });
+  const loadedClass = classLoad.status === 'ready' ? forClass : null;
 
-  // Load the selected day's records.
-  useEffect(() => {
-    if (!schoolConfig?.id || !students.length) { setDayRecords({}); return; }
-    (async () => {
-      const { data } = await supabase.from('attendance_records').select('*')
-        .eq('school_id', schoolConfig.id).eq('att_date', date)
-        .in('student_id', students.map(s => s.id));
-      const map = {};
-      (data || []).forEach(r => { map[r.student_id] = r.status; });
-      setDayRecords(map);
-    })();
-  }, [schoolConfig?.id, students, date]);
+  const studentIds = students.map(s => s.id);
 
-  // Load range records for the summary.
-  useEffect(() => {
-    if (!schoolConfig?.id || viewMode !== 'summary' || !students.length) return;
-    (async () => {
-      const { data } = await supabase.from('attendance_records').select('*')
-        .eq('school_id', schoolConfig.id)
-        .gte('att_date', rangeFrom).lte('att_date', rangeTo)
-        .in('student_id', students.map(s => s.id));
-      setRangeRecords(data || []);
-    })();
-  }, [schoolConfig?.id, viewMode, students, rangeFrom, rangeTo]);
+  // The register of the selected day (nothing to ask for when the date is cleared).
+  const dayLoad = useLoad(loadedClass && `${loadedClass} ${date}`, async () => (
+    date
+      ? answerFor(studentIds, some => supabase.from('attendance_records').select('*').eq('school_id', id).eq('att_date', date).in('student_id', some))
+      : []
+  ), (rows) => setDayRecords(Object.fromEntries(rows.map(r => [r.student_id, r.status]))));
+
+  // Every register in the range, for the summary.
+  const rangeLoad = useLoad(viewMode === 'summary' && loadedClass ? `${loadedClass} ${rangeFrom} ${rangeTo}` : null, async () => (
+    rangeFrom && rangeTo
+      ? answerFor(studentIds, some => supabase.from('attendance_records').select('*').eq('school_id', id).gte('att_date', rangeFrom).lte('att_date', rangeTo).in('student_id', some))
+      : []
+  ), setRangeRecords);
+
+  const load = together(classLoad, viewMode === 'register' ? dayLoad : rangeLoad);
 
   const scoped = useMemo(
     () => (selectedStream === 'all' ? students : students.filter(s => s.stream_id === selectedStream))
@@ -167,7 +163,7 @@ const Attendance = ({ schoolConfig, userEmail }) => {
   const estPages = usePageEstimate({
     containerId: 'attendance-print',
     scale: printScale, font: printFont, autoPx: 11,
-    deps: [viewMode, scoped, dayRecords, rangeRecords],
+    deps: [viewMode, scoped, dayRecords, rangeRecords, load.status],
   });
 
   const handlePrint = () => {
@@ -234,9 +230,9 @@ const Attendance = ({ schoolConfig, userEmail }) => {
               <label style={filterLabel}>Date</label>
               <input type="date" value={date} max={todayStr()} onChange={e => setDate(e.target.value)} style={filterSelect} />
             </div>
-            <button onClick={saveRegister} disabled={saving} style={{ padding: '10px 20px', background: savedFlash ? '#1B6B3A' : '#D35400', color: '#fff', border: 'none', borderRadius: 8, fontSize: 13, fontWeight: 700, cursor: saving ? 'wait' : 'pointer', height: 40, whiteSpace: 'nowrap' }}>
+            <LoadButton load={load} onClick={saveRegister} disabled={saving} style={{ padding: '10px 20px', background: savedFlash ? '#1B6B3A' : '#D35400', color: '#fff', border: 'none', borderRadius: 8, fontSize: 13, fontWeight: 700, cursor: saving ? 'wait' : 'pointer', height: 40, whiteSpace: 'nowrap' }}>
               {saving ? '⌛ Saving…' : savedFlash ? '✓ Saved' : '💾 Save Register'}
-            </button>
+            </LoadButton>
           </>
         ) : (
           <>
@@ -252,12 +248,14 @@ const Attendance = ({ schoolConfig, userEmail }) => {
         )}
         <div style={{ display: 'flex', gap: 8, alignItems: 'center' }}>
           <PrintSizer scale={printScale} setScale={setPrintScale} font={printFont} setFont={setPrintFont} pages={estPages} bw={printBW} setBw={setPrintBW} />
-          <button onClick={handlePrint} style={{ padding: '10px 18px', background: '#1B6B3A', color: '#fff', border: 'none', borderRadius: 8, fontSize: 13, fontWeight: 700, cursor: 'pointer', height: 40, whiteSpace: 'nowrap' }}>🖨️ Print</button>
+          <LoadButton load={load} onClick={handlePrint} style={{ padding: '10px 18px', background: '#1B6B3A', color: '#fff', border: 'none', borderRadius: 8, fontSize: 13, fontWeight: 700, cursor: 'pointer', height: 40, whiteSpace: 'nowrap' }}>🖨️ Print</LoadButton>
         </div>
       </div>
 
       <div id="attendance-print" style={{ filter: printBW ? BW_FILTER : 'none' }}>
-        {viewMode === 'register' ? (
+        {load.status !== 'ready' ? (
+          <div style={card}><LoadNotice load={load} /></div>
+        ) : viewMode === 'register' ? (
           <div style={card}>
             <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', flexWrap: 'wrap', gap: 10, marginBottom: 14 }}>
               <div style={{ fontSize: 15, fontWeight: 800, color: '#2a2421' }}>

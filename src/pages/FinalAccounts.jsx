@@ -1,5 +1,7 @@
 import React, { useState, useEffect, useCallback } from 'react';
 import { supabase } from '../lib/supabase';
+import { useReport } from '../lib/useLoad';
+import { RunButton } from '../components/common/Loading';
 
 // Final Accounts (Phase E) — the statements a school must produce, all read
 // from the one general ledger (gl_journal_lines), plus the accountant's tools:
@@ -74,18 +76,14 @@ const FinalAccounts = ({ schoolConfig }) => {
 
   // Trial balance / statements share the same fetch
   const [tbAsAt, setTbAsAt] = useState(todayISO());
-  const [tbRows, setTbRows] = useState(null);     // trial balance rows (all history → asAt)
   const [ieFrom, setIeFrom] = useState(yearStartISO());
   const [ieTo, setIeTo] = useState(todayISO());
-  const [ieRows, setIeRows] = useState(null);
   const [bsAsAt, setBsAsAt] = useState(todayISO());
-  const [bsRows, setBsRows] = useState(null);
 
   // Account detail
   const [detAccount, setDetAccount] = useState('');
   const [detFrom, setDetFrom] = useState(yearStartISO());
   const [detTo, setDetTo] = useState(todayISO());
-  const [detail, setDetail] = useState(null);
 
   // Manual journal
   const [jDate, setJDate] = useState(todayISO());
@@ -111,34 +109,38 @@ const FinalAccounts = ({ schoolConfig }) => {
 
   useEffect(() => { load(); }, [load]);
 
-  const fetchTB = async (from, to) => {
+  const fetchTB = async ({ from, to }) => {
+    setErr('');
     const { data, error } = await supabase.rpc('get_gl_trial_balance', {
-      p_school_id: schoolConfig.id, p_from: from, p_to: to,
+      p_school_id: schoolConfig.id, p_from: from || null, p_to: to || null,
     });
-    if (error) { setErr(error.message); return null; }
+    if (error) { setErr(error.message); throw error; }
     return Array.isArray(data) ? data.map(r => ({ ...r, net: Number(r.debits) - Number(r.credits) })) : [];
   };
 
-  const runTB = async () => { setErr(''); setTbRows(await fetchTB(null, tbAsAt || null)); };
-  const runIE = async () => { setErr(''); setIeRows(await fetchTB(ieFrom || null, ieTo || null)); };
-  const runBS = async () => { setErr(''); setBsRows(await fetchTB(null, bsAsAt || null)); };
-
-  const runDetail = async (accountId = detAccount, from = detFrom, to = detTo) => {
-    if (!accountId) { setErr('Pick an account.'); return; }
+  const tb = useReport(fetchTB);   // all history → the "as at" date
+  const ie = useReport(fetchTB);
+  const bs = useReport(fetchTB);
+  const det = useReport(async ({ accountId, from, to }) => {
     setErr('');
     const { data, error } = await supabase.rpc('get_gl_account_detail', {
       p_school_id: schoolConfig.id, p_account_id: accountId,
       p_from: from || null, p_to: to || null,
     });
-    if (error) { setErr(error.message); return; }
-    setDetail(data);
+    if (error) { setErr(error.message); throw error; }
+    return data;
+  });
+  const [tbRows, ieRows, bsRows, detail] = [tb.figures, ie.figures, bs.figures, det.figures];
+
+  const runDetail = (accountId = detAccount, from = detFrom, to = detTo) => {
+    if (!accountId) { setErr('Pick an account.'); return; }
+    det.run({ accountId, from, to });
   };
 
   const drillTo = (accountId, from, to) => {
     setDetAccount(accountId);
     setDetFrom(from || '');
     setDetTo(to || '');
-    setDetail(null);
     setTab('detail');
     runDetail(accountId, from, to);
   };
@@ -241,7 +243,7 @@ const FinalAccounts = ({ schoolConfig }) => {
   const bsSurplus = (bsRows || []).filter(r => r.type === 'income' || r.type === 'expense')
     .reduce((s, r) => s - r.net, 0);   // unclosed income − expenses to date
   const bsBalanced = Math.abs(bsAssetsTotal - (bsLiabTotal + bsEquityTotal + bsSurplus)) < 0.01;
-  const detAcc = accounts.find(a => a.id === detAccount);
+  const detAcc = accounts.find(a => a.id === det.asked?.accountId);
   const detEntries = detail?.entries || [];
   const detClosing = detEntries.length ? Number(detEntries[detEntries.length - 1].balance) : Number(detail?.opening_balance || 0);
 
@@ -277,7 +279,7 @@ const FinalAccounts = ({ schoolConfig }) => {
               <div style={{ fontSize: 12, color: '#8A8FA8', marginTop: 2 }}>Every account's net balance — total debits must equal total credits.</div>
             </div>
             <div><label style={lbl}>As at</label><input style={input} type="date" value={tbAsAt} onChange={e => setTbAsAt(e.target.value)} /></div>
-            <button onClick={runTB} style={btn('#1A5F9C', '#fff')}>Run</button>
+            <RunButton report={tb} onClick={() => tb.run({ to: tbAsAt })} style={btn('#1A5F9C', '#fff')} />
             {tbRows && (() => {
               const headers = ['Code', 'Account', 'Type', 'Debit', 'Credit'];
               const rows = [
@@ -286,8 +288,8 @@ const FinalAccounts = ({ schoolConfig }) => {
               ];
               return (
                 <>
-                  <button onClick={() => downloadCsv(`trial-balance-${tbAsAt}.csv`, headers, rows)} style={btn('#F4F9FE', '#1A5F9C')}>⬇ CSV</button>
-                  <button onClick={() => printTable(schoolConfig?.school_name, `Trial Balance as at ${tbAsAt}`, headers, rows)} style={btn('#F4F9FE', '#1A5F9C')}>🖨 Print</button>
+                  <button onClick={() => downloadCsv(`trial-balance-${tb.asked.to}.csv`, headers, rows)} style={btn('#F4F9FE', '#1A5F9C')}>⬇ CSV</button>
+                  <button onClick={() => printTable(schoolConfig?.school_name, `Trial Balance as at ${tb.asked.to}`, headers, rows)} style={btn('#F4F9FE', '#1A5F9C')}>🖨 Print</button>
                 </>
               );
             })()}
@@ -305,7 +307,7 @@ const FinalAccounts = ({ schoolConfig }) => {
                   </tr></thead>
                   <tbody>
                     {tbRows.map(r => (
-                      <tr key={r.account_id} style={{ cursor: 'pointer' }} onClick={() => drillTo(r.account_id, null, tbAsAt)}>
+                      <tr key={r.account_id} style={{ cursor: 'pointer' }} onClick={() => drillTo(r.account_id, null, tb.asked.to)}>
                         <td style={{ ...td, fontFamily: 'monospace' }}>{r.code}</td>
                         <td style={{ ...td, color: '#1A5F9C', fontWeight: 600 }}>{r.name}</td>
                         <td style={td}>{r.type}</td>
@@ -337,7 +339,7 @@ const FinalAccounts = ({ schoolConfig }) => {
             </div>
             <div><label style={lbl}>From</label><input style={input} type="date" value={ieFrom} onChange={e => setIeFrom(e.target.value)} /></div>
             <div><label style={lbl}>To</label><input style={input} type="date" value={ieTo} onChange={e => setIeTo(e.target.value)} /></div>
-            <button onClick={runIE} style={btn('#1A5F9C', '#fff')}>Run</button>
+            <RunButton report={ie} onClick={() => ie.run({ from: ieFrom, to: ieTo })} style={btn('#1A5F9C', '#fff')} />
             {ieRows && (() => {
               const headers = ['Code', 'Line', 'Amount (KES)'];
               const rows = [
@@ -351,8 +353,8 @@ const FinalAccounts = ({ schoolConfig }) => {
               ];
               return (
                 <>
-                  <button onClick={() => downloadCsv(`income-expenditure-${ieFrom}-to-${ieTo}.csv`, headers, rows)} style={btn('#F4F9FE', '#1A5F9C')}>⬇ CSV</button>
-                  <button onClick={() => printTable(schoolConfig?.school_name, `Income & Expenditure Statement (${ieFrom} to ${ieTo})`, headers, rows)} style={btn('#F4F9FE', '#1A5F9C')}>🖨 Print</button>
+                  <button onClick={() => downloadCsv(`income-expenditure-${ie.asked.from}-to-${ie.asked.to}.csv`, headers, rows)} style={btn('#F4F9FE', '#1A5F9C')}>⬇ CSV</button>
+                  <button onClick={() => printTable(schoolConfig?.school_name, `Income & Expenditure Statement (${ie.asked.from} to ${ie.asked.to})`, headers, rows)} style={btn('#F4F9FE', '#1A5F9C')}>🖨 Print</button>
                 </>
               );
             })()}
@@ -362,7 +364,7 @@ const FinalAccounts = ({ schoolConfig }) => {
               <tbody>
                 {sectionRow('Income')}
                 {ieIncome.map(r => (
-                  <tr key={r.account_id} style={{ cursor: 'pointer' }} onClick={() => drillTo(r.account_id, ieFrom, ieTo)}>
+                  <tr key={r.account_id} style={{ cursor: 'pointer' }} onClick={() => drillTo(r.account_id, ie.asked.from, ie.asked.to)}>
                     <td style={{ ...td, fontFamily: 'monospace', width: 70 }}>{r.code}</td>
                     <td style={{ ...td, color: '#1A5F9C', fontWeight: 600 }}>{r.name}</td>
                     <td style={{ ...tdNum, width: 160 }}>{fmt(-r.net)}</td>
@@ -374,7 +376,7 @@ const FinalAccounts = ({ schoolConfig }) => {
                 </tr>
                 {sectionRow('Expenditure')}
                 {ieExpense.map(r => (
-                  <tr key={r.account_id} style={{ cursor: 'pointer' }} onClick={() => drillTo(r.account_id, ieFrom, ieTo)}>
+                  <tr key={r.account_id} style={{ cursor: 'pointer' }} onClick={() => drillTo(r.account_id, ie.asked.from, ie.asked.to)}>
                     <td style={{ ...td, fontFamily: 'monospace' }}>{r.code}</td>
                     <td style={{ ...td, color: '#1A5F9C', fontWeight: 600 }}>{r.name}</td>
                     <td style={tdNum}>{fmt(r.net)}</td>
@@ -409,7 +411,7 @@ const FinalAccounts = ({ schoolConfig }) => {
               <div style={{ fontSize: 12, color: '#8A8FA8', marginTop: 2 }}>What the school owns and owes as at a date.</div>
             </div>
             <div><label style={lbl}>As at</label><input style={input} type="date" value={bsAsAt} onChange={e => setBsAsAt(e.target.value)} /></div>
-            <button onClick={runBS} style={btn('#1A5F9C', '#fff')}>Run</button>
+            <RunButton report={bs} onClick={() => bs.run({ to: bsAsAt })} style={btn('#1A5F9C', '#fff')} />
             {bsRows && (() => {
               const headers = ['Code', 'Line', 'Amount (KES)'];
               const rows = [
@@ -427,8 +429,8 @@ const FinalAccounts = ({ schoolConfig }) => {
               ];
               return (
                 <>
-                  <button onClick={() => downloadCsv(`balance-sheet-${bsAsAt}.csv`, headers, rows)} style={btn('#F4F9FE', '#1A5F9C')}>⬇ CSV</button>
-                  <button onClick={() => printTable(schoolConfig?.school_name, `Balance Sheet as at ${bsAsAt}`, headers, rows)} style={btn('#F4F9FE', '#1A5F9C')}>🖨 Print</button>
+                  <button onClick={() => downloadCsv(`balance-sheet-${bs.asked.to}.csv`, headers, rows)} style={btn('#F4F9FE', '#1A5F9C')}>⬇ CSV</button>
+                  <button onClick={() => printTable(schoolConfig?.school_name, `Balance Sheet as at ${bs.asked.to}`, headers, rows)} style={btn('#F4F9FE', '#1A5F9C')}>🖨 Print</button>
                 </>
               );
             })()}
@@ -444,7 +446,7 @@ const FinalAccounts = ({ schoolConfig }) => {
                 <tbody>
                   {sectionRow('Assets')}
                   {bsAssets.map(r => (
-                    <tr key={r.account_id} style={{ cursor: 'pointer' }} onClick={() => drillTo(r.account_id, null, bsAsAt)}>
+                    <tr key={r.account_id} style={{ cursor: 'pointer' }} onClick={() => drillTo(r.account_id, null, bs.asked.to)}>
                       <td style={{ ...td, fontFamily: 'monospace', width: 70 }}>{r.code}</td>
                       <td style={{ ...td, color: '#1A5F9C', fontWeight: 600 }}>{r.name}</td>
                       <td style={{ ...tdNum, width: 160 }}>{fmt(r.net)}</td>
@@ -453,7 +455,7 @@ const FinalAccounts = ({ schoolConfig }) => {
                   <tr style={{ background: '#FDFBF7' }}><td style={td} /><td style={{ ...td, fontWeight: 800 }}>Total assets</td><td style={{ ...tdNum, fontWeight: 800 }}>{fmt(bsAssetsTotal)}</td></tr>
                   {sectionRow('Liabilities')}
                   {bsLiab.map(r => (
-                    <tr key={r.account_id} style={{ cursor: 'pointer' }} onClick={() => drillTo(r.account_id, null, bsAsAt)}>
+                    <tr key={r.account_id} style={{ cursor: 'pointer' }} onClick={() => drillTo(r.account_id, null, bs.asked.to)}>
                       <td style={{ ...td, fontFamily: 'monospace' }}>{r.code}</td>
                       <td style={{ ...td, color: '#1A5F9C', fontWeight: 600 }}>{r.name}</td>
                       <td style={tdNum}>{fmt(-r.net)}</td>
@@ -462,7 +464,7 @@ const FinalAccounts = ({ schoolConfig }) => {
                   <tr style={{ background: '#FDFBF7' }}><td style={td} /><td style={{ ...td, fontWeight: 800 }}>Total liabilities</td><td style={{ ...tdNum, fontWeight: 800 }}>{fmt(bsLiabTotal)}</td></tr>
                   {sectionRow('Accumulated fund')}
                   {bsEquity.map(r => (
-                    <tr key={r.account_id} style={{ cursor: 'pointer' }} onClick={() => drillTo(r.account_id, null, bsAsAt)}>
+                    <tr key={r.account_id} style={{ cursor: 'pointer' }} onClick={() => drillTo(r.account_id, null, bs.asked.to)}>
                       <td style={{ ...td, fontFamily: 'monospace' }}>{r.code}</td>
                       <td style={{ ...td, color: '#1A5F9C', fontWeight: 600 }}>{r.name}</td>
                       <td style={tdNum}>{fmt(-r.net)}</td>
@@ -500,18 +502,18 @@ const FinalAccounts = ({ schoolConfig }) => {
             </div>
             <div><label style={lbl}>From</label><input style={input} type="date" value={detFrom} onChange={e => setDetFrom(e.target.value)} /></div>
             <div><label style={lbl}>To</label><input style={input} type="date" value={detTo} onChange={e => setDetTo(e.target.value)} /></div>
-            <button onClick={() => runDetail()} style={btn('#1A5F9C', '#fff')}>Run</button>
+            <RunButton report={det} onClick={() => runDetail()} style={btn('#1A5F9C', '#fff')} />
             {detail && detAcc && (() => {
               const headers = ['Date', 'Journal', 'Source', 'Details', 'Debit', 'Credit', 'Balance'];
               const rows = [
-                [detFrom || '—', '', '', 'Opening balance', '', '', fmt(detail.opening_balance)],
+                [det.asked.from || '—', '', '', 'Opening balance', '', '', fmt(detail.opening_balance)],
                 ...detEntries.map(e => [e.entry_date, e.journal_no, SOURCE_LABEL[e.source_type] || e.source_type, e.narration || '', Number(e.debit) ? fmt(e.debit) : '', Number(e.credit) ? fmt(e.credit) : '', fmt(e.balance)]),
-                [detTo || '—', '', '', 'Closing balance', '', '', fmt(detClosing)],
+                [det.asked.to || '—', '', '', 'Closing balance', '', '', fmt(detClosing)],
               ];
               return (
                 <>
                   <button onClick={() => downloadCsv(`ledger-${detAcc.code}.csv`, headers, rows)} style={btn('#F4F9FE', '#1A5F9C')}>⬇ CSV</button>
-                  <button onClick={() => printTable(schoolConfig?.school_name, `General Ledger — ${detAcc.code} ${detAcc.name} (${detFrom || 'start'} to ${detTo || 'today'})`, headers, rows)} style={btn('#F4F9FE', '#1A5F9C')}>🖨 Print</button>
+                  <button onClick={() => printTable(schoolConfig?.school_name, `General Ledger — ${detAcc.code} ${detAcc.name} (${det.asked.from || 'start'} to ${det.asked.to || 'today'})`, headers, rows)} style={btn('#F4F9FE', '#1A5F9C')}>🖨 Print</button>
                 </>
               );
             })()}
@@ -525,7 +527,7 @@ const FinalAccounts = ({ schoolConfig }) => {
                 </tr></thead>
                 <tbody>
                   <tr style={{ background: '#FDFBF7' }}>
-                    <td style={{ ...td, color: '#8A8FA8' }}>{detFrom || '—'}</td>
+                    <td style={{ ...td, color: '#8A8FA8' }}>{det.asked.from || '—'}</td>
                     <td colSpan={3} style={{ ...td, fontWeight: 700, color: '#4A4A6A' }}>Opening balance</td>
                     <td /><td /><td style={{ ...tdNum, fontWeight: 700 }}>{fmt(detail.opening_balance)}</td>
                   </tr>
@@ -541,7 +543,7 @@ const FinalAccounts = ({ schoolConfig }) => {
                     </tr>
                   ))}
                   <tr style={{ background: '#FDFBF7', borderTop: '1px solid #E8EAF0' }}>
-                    <td style={{ ...td, color: '#8A8FA8' }}>{detTo || '—'}</td>
+                    <td style={{ ...td, color: '#8A8FA8' }}>{det.asked.to || '—'}</td>
                     <td colSpan={3} style={{ ...td, fontWeight: 700, color: '#4A4A6A' }}>Closing balance</td>
                     <td /><td /><td style={{ ...tdNum, fontWeight: 800 }}>{fmt(detClosing)}</td>
                   </tr>

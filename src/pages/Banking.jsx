@@ -1,5 +1,7 @@
-import React, { useState, useEffect, useCallback } from 'react';
+import React, { useState } from 'react';
 import { supabase } from '../lib/supabase';
+import { answers, useLoad } from '../lib/useLoad';
+import { LoadButton, LoadNotice } from '../components/common/Loading';
 
 // Banking & Cash (Final Accounts Phase B) — the school's money locations.
 //   · Accounts strip: petty cash / bank / M-PESA with live GL balances
@@ -66,8 +68,6 @@ function printTable(schoolName, title, headers, rows) {
 const Banking = ({ schoolConfig }) => {
   const [accounts, setAccounts] = useState([]);
   const [balances, setBalances] = useState({});   // gl_account_id → Dr − Cr
-  const [loading, setLoading] = useState(true);
-  const [err, setErr] = useState('');
 
   // Transfer form
   const [showTransfer, setShowTransfer] = useState(false);
@@ -84,46 +84,29 @@ const Banking = ({ schoolConfig }) => {
   const [cbFrom, setCbFrom] = useState(monthStartISO());
   const [cbTo, setCbTo] = useState(todayISO());
   const [cashbook, setCashbook] = useState(null);   // { opening_balance, entries }
-  const [cbLoading, setCbLoading] = useState(false);
 
-  const load = useCallback(async () => {
-    if (!schoolConfig?.id) return;
-    setLoading(true);
-    setErr('');
-    const [{ data: accs, error: aErr }, { data: tb }] = await Promise.all([
-      supabase.from('bank_accounts')
-        .select('id, name, kind, bank_name, branch, account_no, gl_account_id, is_default, is_active')
-        .eq('school_id', schoolConfig.id).order('kind').order('created_at'),
-      supabase.rpc('get_gl_trial_balance', { p_school_id: schoolConfig.id }),
-    ]);
-    if (aErr) { setErr(aErr.message); setLoading(false); return; }
-    setAccounts(accs || []);
-    const map = {};
-    (Array.isArray(tb) ? tb : []).forEach(r => {
-      map[r.account_id] = Number(r.debits || 0) - Number(r.credits || 0);
-    });
-    setBalances(map);
-    if (!cbAccount && accs?.length) setCbAccount(accs[0].id);
-    setLoading(false);
-  }, [schoolConfig?.id, cbAccount]);
+  const id = schoolConfig?.id || null;
+  const accountsLoad = useLoad(id, () => answers({
+    accounts: supabase.from('bank_accounts')
+      .select('id, name, kind, bank_name, branch, account_no, gl_account_id, is_default, is_active')
+      .eq('school_id', id).order('kind').order('created_at'),
+    ledger: supabase.rpc('get_gl_trial_balance', { p_school_id: id }),
+  }), (got) => {
+    setAccounts(got.accounts || []);
+    setBalances(Object.fromEntries((got.ledger || []).map(r => [r.account_id, Number(r.debits || 0) - Number(r.credits || 0)])));
+    if (!cbAccount && got.accounts?.length) setCbAccount(got.accounts[0].id);
+  });
 
-  useEffect(() => { load(); }, [load]);
-
-  const loadCashbook = useCallback(async () => {
-    if (!schoolConfig?.id || !cbAccount) return;
-    setCbLoading(true);
+  const cashbookLoad = useLoad(id && cbAccount ? [id, cbAccount, cbFrom, cbTo].join(' ') : null, async () => {
     const { data, error } = await supabase.rpc('get_cashbook', {
-      p_school_id: schoolConfig.id,
+      p_school_id: id,
       p_bank_account_id: cbAccount,
       p_from: cbFrom || null,
       p_to: cbTo || null,
     });
-    setCbLoading(false);
-    if (error) { setErr(error.message); setCashbook(null); return; }
-    setCashbook(data);
-  }, [schoolConfig?.id, cbAccount, cbFrom, cbTo]);
-
-  useEffect(() => { loadCashbook(); }, [loadCashbook]);
+    if (error) throw error;
+    return data;
+  }, setCashbook);
 
   const submitTransfer = async () => {
     const amount = parseFloat(tAmount);
@@ -142,10 +125,11 @@ const Banking = ({ schoolConfig }) => {
     if (error) { setTMsg(error.message); return; }
     setTMsg(`Done — posted ${data.journal_no}.`);
     setTAmount(''); setTMemo('');
-    load();
-    loadCashbook();
+    accountsLoad.reload();
+    cashbookLoad.reload();
   };
 
+  const problem = accountsLoad.error || cashbookLoad.error;
   const activeAccounts = accounts.filter(a => a.is_active);
   const cbAcc = accounts.find(a => a.id === cbAccount);
   const entries = cashbook?.entries || [];
@@ -181,12 +165,12 @@ const Banking = ({ schoolConfig }) => {
         </p>
       </div>
 
-      {err && (
-        <div style={{ ...card, background: '#FCEEEC', border: '1px solid #F3C9C3', color: '#C0392B', fontSize: 12.5, fontWeight: 600 }}>{err}</div>
+      {problem && (
+        <div style={{ ...card, background: '#FCEEEC', border: '1px solid #F3C9C3', color: '#C0392B', fontSize: 12.5, fontWeight: 600 }}>{problem.message}</div>
       )}
 
-      {loading ? (
-        <div style={{ color: '#8A8FA8', fontSize: 13 }}>Loading…</div>
+      {accountsLoad.status !== 'ready' ? (
+        <LoadNotice load={accountsLoad} />
       ) : (
         <>
           {/* Account cards */}
@@ -294,18 +278,18 @@ const Banking = ({ schoolConfig }) => {
                 <label style={lblStyle}>To</label>
                 <input type="date" value={cbTo} onChange={(e) => setCbTo(e.target.value)} style={inputStyle} />
               </div>
-              <button onClick={() => downloadCsv(`cashbook-${(cbAcc?.name || 'account').replace(/\s+/g, '-').toLowerCase()}-${cbFrom}-to-${cbTo}.csv`, cashbookHeaders, cashbookRows())}
+              <LoadButton load={cashbookLoad} onClick={() => downloadCsv(`cashbook-${(cbAcc?.name || 'account').replace(/\s+/g, '-').toLowerCase()}-${cbFrom}-to-${cbTo}.csv`, cashbookHeaders, cashbookRows())}
                 disabled={!cashbook} style={btn('#F4F9FE', '#1A5F9C', !cashbook)}>
                 ⬇ CSV
-              </button>
-              <button onClick={() => printTable(schoolConfig?.school_name, cashbookTitle(), cashbookHeaders, cashbookRows())}
+              </LoadButton>
+              <LoadButton load={cashbookLoad} onClick={() => printTable(schoolConfig?.school_name, cashbookTitle(), cashbookHeaders, cashbookRows())}
                 disabled={!cashbook} style={btn('#F4F9FE', '#1A5F9C', !cashbook)}>
                 🖨 Print
-              </button>
+              </LoadButton>
             </div>
 
-            {cbLoading ? (
-              <div style={{ padding: 20, color: '#8A8FA8', fontSize: 13 }}>Loading…</div>
+            {cbAccount && cashbookLoad.status !== 'ready' ? (
+              <LoadNotice load={cashbookLoad} />
             ) : !cashbook ? (
               <div style={{ padding: 20, color: '#8A8FA8', fontSize: 13 }}>Pick an account to see its cashbook.</div>
             ) : (

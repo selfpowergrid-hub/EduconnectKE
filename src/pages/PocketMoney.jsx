@@ -1,5 +1,7 @@
-import React, { useState, useEffect, useMemo } from 'react';
+import React, { useState, useMemo } from 'react';
 import { supabase } from '../lib/supabase';
+import { answer, answers, useLoad } from '../lib/useLoad';
+import { LoadNotice } from '../components/common/Loading';
 import { GRADE_NAME_TO_CODE, GRADE_CODE_TO_NAME, gradesByLevelForSchool } from '../lib/schoolLevels';
 
 // Pocket Money — student personal (custodial) accounts. Deposits from
@@ -19,7 +21,6 @@ const PocketMoney = ({ schoolConfig }) => {
   const [activeTab, setActiveTab] = useState('balances');
   const [students, setStudents] = useState([]);
   const [txns, setTxns] = useState([]);
-  const [isLoading, setIsLoading] = useState(true);
   const [searchTerm, setSearchTerm] = useState('');
   const [selectedLevel, setSelectedLevel] = useState(() => Object.keys(gradesByLevelForSchool(schoolConfig?.schoolType))[0]);
   const [selectedGrade, setSelectedGrade] = useState('all');
@@ -29,31 +30,18 @@ const PocketMoney = ({ schoolConfig }) => {
   const [txnForm, setTxnForm] = useState({ amount: '', method: 'cash', reference: '', party: '', notes: '' });
   const [isSavingTxn, setIsSavingTxn] = useState(false);
 
-  useEffect(() => {
-    if (schoolConfig?.id) loadAll();
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [schoolConfig?.id]);
-
-  const loadAll = async () => {
-    setIsLoading(true);
-    try {
-      const [studs, tx] = await Promise.all([
-        supabase.from('students').select('id, adm_no, first_name, last_name, level_id, stream_id')
-          .eq('school_id', schoolConfig.id),
-        supabase.from('pocket_money_txns').select('*')
-          .eq('school_id', schoolConfig.id)
-          .order('txn_at', { ascending: false }),
-      ]);
-      if (studs.error) throw studs.error;
-      if (tx.error) throw tx.error;
-      setStudents(studs.data || []);
-      setTxns(tx.data || []);
-    } catch (err) {
-      console.error('Pocket money load failed:', err);
-    } finally {
-      setIsLoading(false);
-    }
-  };
+  const schoolId = schoolConfig?.id || null;
+  const moneyLoad = useLoad(schoolId, () => answers({
+    students: supabase.from('students').select('id, adm_no, first_name, last_name, level_id, stream_id')
+      .eq('school_id', schoolId),
+    txns: supabase.from('pocket_money_txns').select('*')
+      .eq('school_id', schoolId)
+      .order('txn_at', { ascending: false }),
+  }), (got) => {
+    setStudents(got.students || []);
+    setTxns(got.txns || []);
+  });
+  const loadAll = moneyLoad.reload;
 
   const studentById = useMemo(() => Object.fromEntries(students.map(s => [s.id, s])), [students]);
 
@@ -151,13 +139,15 @@ const PocketMoney = ({ schoolConfig }) => {
 
   // Letterheaded statement: chronological with running balance.
   const printStatement = async (s) => {
-    let info = {};
+    let info;
     try {
-      const { data } = await supabase.from('school_information')
+      info = await answer(supabase.from('school_information')
         .select('logo_url, motto, principal_name')
-        .eq('school_id', schoolConfig.id).maybeSingle();
-      info = data || {};
-    } catch { /* optional */ }
+        .eq('school_id', schoolConfig.id).maybeSingle()) || {}; // a school need not have filled these in
+    } catch (err) {
+      alert('The statement did not load. Check your internet connection and try again.\n\n' + err.message);
+      return;
+    }
 
     const list = txns
       .filter(t => t.student_id === s.id && t.status === 'active')
@@ -292,8 +282,8 @@ const PocketMoney = ({ schoolConfig }) => {
       </div>
 
       <div style={{ background: '#fff', border: '1px solid #E8EAF0', borderRadius: 12, overflow: 'hidden' }}>
-        {isLoading ? (
-          <div style={{ padding: 40, textAlign: 'center', color: '#8A8FA8', fontSize: 13 }}>Loading…</div>
+        {moneyLoad.status !== 'ready' ? (
+          <LoadNotice load={moneyLoad} />
         ) : activeTab === 'balances' ? (
           <table style={{ width: '100%', borderCollapse: 'collapse', fontSize: 13 }}>
             <thead style={{ background: '#FAFBFC', borderBottom: '1px solid #E8EAF0' }}>

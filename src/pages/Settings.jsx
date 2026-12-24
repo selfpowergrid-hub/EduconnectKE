@@ -3,6 +3,8 @@ import * as XLSXLib from 'xlsx';
 import { CLASSES, ACADEMIC_GRADES, getClassesByType, defaultSubjectsFor } from '../data/mockData';
 import PrintSizer, { printCellFont } from '../components/PrintSizer';
 import { supabase } from '../lib/supabase';
+import { answer, together, useLoad } from '../lib/useLoad';
+import { LoadButton, LoadNotice } from '../components/common/Loading';
 import { useAuth } from '../contexts/AuthContext';
 import SchoolCodeCard from '../components/school/SchoolCodeCard';
 
@@ -46,12 +48,10 @@ const Settings = ({ schoolConfig, initialTab }) => {
 
   useEffect(() => {
     if (schoolConfig?.id) {
-      fetchSchoolInfo();
       fetchStreams();
       fetchDorms();
       fetchSubjects();
       fetchGradingSystems();
-      fetchVoteheads();
     }
   }, [schoolConfig?.id]);
 
@@ -94,23 +94,14 @@ const Settings = ({ schoolConfig, initialTab }) => {
     }
   };
 
-  const fetchSchoolInfo = async () => {
-    try {
-      const { data, error } = await supabase
-        .from('school_information')
-        .select('*')
-        .eq('school_id', schoolConfig.id)
-        .single();
-
-      if (error && error.code !== 'PGRST116') throw error; // PGRST116 is "no rows found"
-      if (data) {
-        setSchoolInfo(data);
-        if (data.logo_url) setLogoPreview(data.logo_url);
-      }
-    } catch (err) {
-      console.error('Error fetching school info:', err);
-    }
-  };
+  const schoolId = schoolConfig?.id || null;
+  const infoLoad = useLoad(schoolId, () => answer(
+    supabase.from('school_information').select('*').eq('school_id', schoolId).single()
+  ), (info) => {
+    if (!info) return; // nothing saved yet
+    setSchoolInfo(info);
+    if (info.logo_url) setLogoPreview(info.logo_url);
+  });
 
   const [schoolLevels, setSchoolLevels] = useState({
     primary: schoolConfig?.schoolType === "Primary & JSS" || schoolConfig?.schoolType === "Primary" || schoolConfig?.schoolType === "All Levels",
@@ -704,60 +695,24 @@ const Settings = ({ schoolConfig, initialTab }) => {
     return bySheet;
   };
 
-  const fetchVoteheads = async () => {
-    try {
-      const { data, error } = await supabase
-        .from('voteheads')
-        .select('*')
-        .eq('school_id', schoolConfig.id)
-        .order('display_order', { ascending: true })
-        .order('created_at', { ascending: true });
-      if (error) throw error;
-      setVoteheads(data || []);
-    } catch (err) {
-      console.error('Error fetching voteheads:', err);
-    }
-  };
+  const voteheadsLoad = useLoad(schoolId, () => answer(
+    supabase.from('voteheads').select('*').eq('school_id', schoolId)
+      .order('display_order', { ascending: true })
+      .order('created_at', { ascending: true })
+  ), (rows) => setVoteheads(rows || []));
 
-  const fetchFeeCategories = async () => {
-    try {
-      const { data, error } = await supabase
-        .from('fee_categories')
-        .select('*')
-        .eq('school_id', schoolConfig.id)
-        .order('is_system', { ascending: false })
-        .order('created_at', { ascending: true });
-      if (error) throw error;
-      setFeeCategories(data || []);
-    } catch (err) {
-      console.error('Error fetching fee categories:', err);
-    }
-  };
+  const categoriesLoad = useLoad(schoolId, () => answer(
+    supabase.from('fee_categories').select('*').eq('school_id', schoolId)
+      .order('is_system', { ascending: false })
+      .order('created_at', { ascending: true })
+  ), (rows) => setFeeCategories(rows || []));
 
-  useEffect(() => {
-    if (schoolConfig?.id) fetchFeeCategories();
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [schoolConfig?.id]);
+  const pricesLoad = useLoad(schoolId && `${schoolId} ${feeYear}`, () => answer(
+    supabase.from('fee_structures').select('*').eq('school_id', schoolId).eq('year', feeYear)
+  ), (rows) => setFeeStructures(buildFeeSheets(rows)));
 
-  // Re-load fee structures whenever the school or selected year changes.
-  useEffect(() => {
-    if (!schoolConfig?.id) return;
-    const fetchFeeStructures = async () => {
-      try {
-        const { data, error } = await supabase
-          .from('fee_structures')
-          .select('*')
-          .eq('school_id', schoolConfig.id)
-          .eq('year', feeYear);
-        if (error) throw error;
-        setFeeStructures(buildFeeSheets(data));
-      } catch (err) {
-        console.error('Error fetching fee structures:', err);
-      }
-    };
-    fetchFeeStructures();
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [schoolConfig?.id, feeYear]);
+  // Everything the printed fee structure needs, the letterhead included.
+  const feeSheetLoad = together(infoLoad, voteheadsLoad, categoriesLoad, pricesLoad);
   const [newFeeItem, setNewFeeItem] = useState({ voteheadId: "", t1: "", t2: "", t3: "" });
 
   const handleAddVotehead = async () => {
@@ -859,7 +814,7 @@ const Settings = ({ schoolConfig, initialTab }) => {
       ));
     } catch (err) {
       alert('Failed to reorder: ' + err.message);
-      fetchVoteheads();
+      voteheadsLoad.reload();
     }
   };
 
@@ -1465,7 +1420,8 @@ const Settings = ({ schoolConfig, initialTab }) => {
                   Manage your institution's profile, branding, contact details, and academic setup.
                 </p>
               </div>
-              <button 
+              <LoadButton
+                load={infoLoad}
                 onClick={handleSaveSchoolInfo}
                 disabled={isLoading}
                 style={{
@@ -1481,12 +1437,14 @@ const Settings = ({ schoolConfig, initialTab }) => {
                   transition: "all 0.2s ease",
                   letterSpacing: "0.02em",
                 }}
-                onMouseEnter={(e) => { if(!isLoading) { e.target.style.transform = "translateY(-1px)"; e.target.style.boxShadow = "0 4px 12px rgba(27,107,58,0.35)"; } }}
-                onMouseLeave={(e) => { if(!isLoading) { e.target.style.transform = "translateY(0)"; e.target.style.boxShadow = "0 2px 8px rgba(27,107,58,0.25)"; } }}
+                onMouseEnter={(e) => { if(!isLoading) { e.currentTarget.style.transform = "translateY(-1px)"; e.currentTarget.style.boxShadow = "0 4px 12px rgba(27,107,58,0.35)"; } }}
+                onMouseLeave={(e) => { if(!isLoading) { e.currentTarget.style.transform = "translateY(0)"; e.currentTarget.style.boxShadow = "0 2px 8px rgba(27,107,58,0.25)"; } }}
               >
                 {isLoading ? "⌛ Saving..." : "💾 Save Changes"}
-              </button>
+              </LoadButton>
             </div>
+            {/* Saving a form that did not load would replace what is stored with blanks. */}
+            {infoLoad.status === 'failed' && <LoadNotice load={infoLoad} />}
 
             <div style={{ display: "flex", flexDirection: "column", gap: 32 }}>
 
@@ -2621,7 +2579,7 @@ const Settings = ({ schoolConfig, initialTab }) => {
                      <span style={{ color: "#1A5F9C" }}> · {feeCategories.find(c => c.id === activeCategory)?.name || ''}</span>
                    )}
                  </h4>
-                 {Object.keys(feeStructures).some(k => k.startsWith(`${activeGrade}|`)) && (
+                 {feeSheetLoad.status === 'ready' && Object.keys(feeStructures).some(k => k.startsWith(`${activeGrade}|`)) && (
                    <button
                      onClick={() => setLevelStatus(levelIsDraft ? 'published' : 'draft')}
                      title={levelIsDraft
@@ -2638,7 +2596,8 @@ const Settings = ({ schoolConfig, initialTab }) => {
                      {levelIsDraft ? '✎ DRAFT — click to publish' : '✓ PUBLISHED'}
                    </button>
                  )}
-                 <button
+                 <LoadButton
+                   load={feeSheetLoad}
                    onClick={() => { setCopyTargets([]); setShowCopyStructure(true); }}
                    disabled={sourceStructureRows.length === 0}
                    title={sourceStructureRows.length === 0 ? 'This grade has no fee structure yet' : `Copy the ${GRADE_LABELS[activeGrade]} fee structure to other classes`}
@@ -2647,22 +2606,24 @@ const Settings = ({ schoolConfig, initialTab }) => {
                      cursor: sourceStructureRows.length === 0 ? "not-allowed" : "pointer",
                      border: "1.5px solid #F0D9B5", background: "#fff", color: sourceStructureRows.length === 0 ? "#c9c4bd" : "#B45309",
                    }}
-                 >📋 Copy To Other Classes</button>
+                 >📋 Copy To Other Classes</LoadButton>
                </div>
                {/* Level report: every grade in the chosen level, ALL categories
                    (All Students / Boarder / Day Scholar / specials), labelled. */}
                <div style={{ display: "flex", alignItems: "center", gap: 8 }}>
                  <PrintSizer scale={feePrintScale} setScale={setFeePrintScale} font={feePrintFont} setFont={setFeePrintFont} />
-                 <button
+                 <LoadButton
+                   load={feeSheetLoad}
                    onClick={handlePrintFeeStructure}
                    title={`Print / save as PDF: all ${PRICING_BANDS[pricingBand].label} grades, every category`}
                    style={{ padding: "8px 14px", background: "#1A5F9C", border: "none", borderRadius: 8, fontSize: 12, color: "#fff", fontWeight: 700, cursor: "pointer" }}
-                 >🖨 Print / PDF</button>
-                 <button
+                 >🖨 Print / PDF</LoadButton>
+                 <LoadButton
+                   load={feeSheetLoad}
                    onClick={handleExportFeeStructureExcel}
                    title={`Download Excel: all ${PRICING_BANDS[pricingBand].label} grades, every category`}
                    style={{ padding: "8px 14px", background: "#1B6B3A", border: "none", borderRadius: 8, fontSize: 12, color: "#fff", fontWeight: 700, cursor: "pointer" }}
-                 >⬇ Excel</button>
+                 >⬇ Excel</LoadButton>
                </div>
               </div>
 
@@ -2768,18 +2729,20 @@ const Settings = ({ schoolConfig, initialTab }) => {
                   <label style={{ ...labelStyle, color: "#2a2421" }}>Term 3 (KES)</label>
                   <input type="number" placeholder="0" value={newFeeItem.t3} onChange={(e) => setNewFeeItem({ ...newFeeItem, t3: e.target.value })} style={{ ...inputStyle, borderColor: "#C4E1FA" }} />
                 </div>
-                <button
+                <LoadButton
+                  load={feeSheetLoad}
                   onClick={handleAddFeeItem}
                   style={{
                     padding: "11px 20px", background: "#2a2421", color: "#fff", border: "none", borderRadius: 10, fontWeight: 700, cursor: "pointer", fontSize: 13, transition: "background 0.2s"
                   }}
-                  onMouseEnter={(e) => e.target.style.background = "#134a7a"}
-                  onMouseLeave={(e) => e.target.style.background = "#2a2421"}
-                >+ Add</button>
+                  onMouseEnter={(e) => e.currentTarget.style.background = "#134a7a"}
+                  onMouseLeave={(e) => e.currentTarget.style.background = "#2a2421"}
+                >+ Add</LoadButton>
               </div>
 
               {/* Fee Structure Table */}
-              <div style={{ borderRadius: 12, border: "1px solid #e6dfd8", overflow: "hidden" }}>
+              {feeSheetLoad.status !== 'ready' && <LoadNotice load={feeSheetLoad} />}
+              <div hidden={feeSheetLoad.status !== 'ready'} style={{ borderRadius: 12, border: "1px solid #e6dfd8", overflow: "hidden" }}>
                 <table style={{ width: "100%", borderCollapse: "collapse", fontSize: 13.5 }}>
                   <thead style={{ background: "#f5f2eb", borderBottom: "2px solid #e6dfd8" }}>
                     <tr>

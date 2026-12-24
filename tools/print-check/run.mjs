@@ -1,11 +1,14 @@
 // Print check: proves that the documents the app prints have not changed.
 //
 //   npm run check:prints            print everything and compare with the saved copies
+//   npm run check:prints -- --early the same, but the answers come late and every button is
+//                                   pressed the moment it works: nothing may print too soon
 //   npm run check:prints -- --save  replace the saved copies (after looking at what changed)
 //
 // It opens the real app on a made-up school (school.js) in a hidden Chrome
 // window, clicks every print button, and compares each document with the copy
-// in docs/print-baseline. It never reads .env and never contacts a database.
+// in docs/print-baseline. In between it makes some requests fail: then nothing may
+// be printed. It never reads .env and never contacts a database.
 
 import { spawn } from 'node:child_process';
 import { existsSync, mkdirSync, mkdtempSync, readdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
@@ -18,6 +21,7 @@ const here = fileURLToPath(new URL('.', import.meta.url));
 const saved = fileURLToPath(new URL('../../docs/print-baseline/', import.meta.url));
 const out = join(here, 'out');
 const save = process.argv.includes('--save');
+const early = process.argv.includes('--early');
 const TABS = 5; // the admin's pages are shared out between this many hidden windows
 
 const CHROME = [
@@ -112,6 +116,7 @@ function firstDifference(before, after) {
   return `was ${cut(before)}\n             now ${cut(after)}`;
 }
 
+if (save && early) { console.error('Save the copies with --save alone; --early only compares.'); process.exit(2); }
 if (!CHROME) { console.error('Chrome was not found. Set CHROME_PATH to where it is installed.'); process.exit(2); }
 const server = await createServer({ configFile: join(here, 'vite.config.js'), logLevel: 'silent' });
 const profile = mkdtempSync(join(tmpdir(), 'print-check-'));
@@ -130,18 +135,19 @@ try {
   const browser = await connect(`ws://127.0.0.1:${port}${path.trim()}`);
   await browser.send('Browser.setDownloadBehavior', { behavior: 'deny' });
 
-  const base = `${server.resolvedUrls.local[0]}?capture&as=`;
+  const base = `${server.resolvedUrls.local[0]}?capture${early ? '&early' : ''}&as=`;
   const queue = { next: 0 };
   const tabs = await Promise.all([
     ...Array.from({ length: TABS }, () => runTab(browser, port, `${base}admin`, queue)),
     runTab(browser, port, `${base}parent`, { next: 0 }),
   ]);
   const results = tabs.flatMap(t => t.results).sort((a, b) => (a.name < b.name ? -1 : 1));
-  const notes = [...new Set(tabs.flatMap(t => t.notes))];
+  // A page that could not load says so in the console; the check makes that happen.
+  const notes = [...new Set(tabs.flatMap(t => t.notes))].filter(n => !n.startsWith('The figures did not load'));
 
   const file = (folder, r) => join(folder, `${r.name}.${r.kind}`);
   const write = (folder, r) => writeFileSync(file(folder, r), r.kind === 'png' ? Buffer.from(r.data.split(',')[1], 'base64') : r.data);
-  const count = { same: 0, changed: 0, new: 0, failed: 0 };
+  const count = { same: 0, changed: 0, new: 0, failed: 0, refused: 0 };
   mkdirSync(saved, { recursive: true });
   rmSync(out, { recursive: true, force: true });
 
@@ -151,6 +157,7 @@ try {
 
   for (const r of results) {
     if (r.error) { count.failed++; console.log(`  could not print  ${r.name}: ${r.error}`); continue; }
+    if (r.refused) { count.refused++; continue; }
     const known = existsSync(file(saved, r));
     if (save) { write(saved, r); count[known ? 'same' : 'new']++; continue; }
     if (!known) { count.new++; console.log(`  no saved copy    ${r.name}`); continue; }
@@ -168,8 +175,11 @@ try {
   notes.forEach(n => console.log(`  note             ${n}`));
 
   failed = count.failed > 0 || (!save && (count.changed + count.new + gone.length > 0));
-  if (save) console.log(`\nSaved ${results.length - count.failed} documents in docs/print-baseline. ${count.failed} could not be printed.`);
-  else console.log(`\n${results.length} documents printed: ${count.same} the same, ${count.changed} changed, ${count.new} without a saved copy, ${count.failed} failed, ${gone.length} missing.`);
+  if (save) console.log(`\nSaved ${results.length - count.failed - count.refused} documents in docs/print-baseline. ${count.failed} could not be printed.`);
+  else {
+    console.log(`\n${results.length - count.refused} documents printed: ${count.same} the same, ${count.changed} changed, ${count.new} without a saved copy, ${count.failed} failed, ${gone.length} missing.`);
+    console.log(`${count.refused} times the figures were made to fail, and nothing was printed.`);
+  }
   if (count.changed) console.log('The new versions are in tools/print-check/out so you can compare them.');
   browser.close();
 } finally {

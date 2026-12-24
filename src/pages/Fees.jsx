@@ -1,6 +1,8 @@
 import React, { useState, useEffect, useMemo, useRef } from 'react';
 import * as XLSX from 'xlsx';
 import { supabase } from '../lib/supabase';
+import { answer, answerFor, answers, useLoad } from '../lib/useLoad';
+import { LoadButton, LoadNotice } from '../components/common/Loading';
 import { GRADE_NAME_TO_CODE, GRADE_CODE_TO_NAME, gradesByLevelForSchool } from '../lib/schoolLevels';
 
 // Pricing is now keyed per grade (fee_level stores the grade code directly);
@@ -107,7 +109,6 @@ const Fees = ({ schoolConfig }) => {
   const [studentFeeCats, setStudentFeeCats] = useState([]); // per-year, per-term special category assignments
   const [openingBalances, setOpeningBalances] = useState([]); // manual per-student lump balances (mid-year adoption)
   const [openingCredits, setOpeningCredits] = useState([]);   // brought-forward prepayments (credit on account)
-  const [isLoading, setIsLoading] = useState(true);
 
   // Fee Balances term filter + per-student drill-down
   const [termFilter, setTermFilter] = useState("all");      // 'all' | '1' | '2' | '3'
@@ -332,10 +333,6 @@ const Fees = ({ schoolConfig }) => {
   };
 
 
-  useEffect(() => {
-    if (schoolConfig?.id) loadAll();
-  }, [schoolConfig?.id, year]);
-
   // Student Balances tab: auto-pick a votehead, then seed the amount inputs
   // (and the replace/add mode) from what's already saved for that votehead.
   useEffect(() => {
@@ -491,112 +488,98 @@ const Fees = ({ schoolConfig }) => {
 
   const cancelBalanceImport = () => { setImportPanel(false); setImportRows([]); setImportHeaders([]); setImportSheets([]); };
 
-  const loadAll = async () => {
-    setIsLoading(true);
-    try {
-      const [students, structures, vhs, pays, invs, strms, spons, adjs, burs, allocs, settings, cats, scharges, sfcats, obals, ocreds] = await Promise.all([
-        supabase.from('students').select('id, adm_no, first_name, last_name, level_id, stream_id, dorm_id, boarding_status, fee_category_id')
-          .eq('school_id', schoolConfig.id),
-        supabase.from('fee_structures').select('fee_level, votehead_id, category_id, t1, t2, t3, status')
-          .eq('school_id', schoolConfig.id).eq('year', year),
-        supabase.from('voteheads').select('id, applies_to, is_active, priority, display_order, code, description')
-          .eq('school_id', schoolConfig.id),
-        supabase.from('fee_payments')
-          .select('id, student_id, amount, term, method, reference, paid_at, payer_name, status')
-          .eq('school_id', schoolConfig.id).eq('year', year)
-          .order('paid_at', { ascending: false }),
-        supabase.from('fee_invoices').select('*')
-          .eq('school_id', schoolConfig.id).eq('year', year)
-          .order('created_at', { ascending: false }),
-        // Streams are school-wide (no grade column) — selecting a nonexistent
-        // level_id made this query fail silently and left streamsList empty.
-        supabase.from('streams').select('id, name')
-          .eq('school_id', schoolConfig.id).order('name'),
-        supabase.from('fee_sponsors').select('*')
-          .eq('school_id', schoolConfig.id).order('name'),
-        supabase.from('fee_adjustments').select('*')
-          .eq('school_id', schoolConfig.id).eq('year', year)
-          .order('created_at', { ascending: false }),
-        supabase.from('fee_bursary_awards').select('*, fee_sponsors(name)')
-          .eq('school_id', schoolConfig.id).eq('year', year)
-          .order('created_at', { ascending: false }),
-        supabase.from('fee_payment_allocations')
-          .select('amount, invoice_id, invoice_item_id, payment_id, adjustment_id, bursary_id, fee_invoices!inner(student_id, term, year), fee_invoice_items(votehead_id), fee_payments(status), fee_adjustments(status), fee_bursary_awards(status)')
-          .eq('school_id', schoolConfig.id).eq('fee_invoices.year', year),
-        supabase.from('fee_settings').select('allocation_mode, working_year, current_term')
-          .eq('school_id', schoolConfig.id).maybeSingle(),
-        supabase.from('fee_categories').select('id, name, kind')
-          .eq('school_id', schoolConfig.id),
-        supabase.from('student_votehead_charges').select('*')
-          .eq('school_id', schoolConfig.id).eq('year', year),
-        supabase.from('student_fee_categories').select('*')
-          .eq('school_id', schoolConfig.id).eq('year', year),
-        supabase.from('student_opening_balances').select('*')
-          .eq('school_id', schoolConfig.id).eq('year', year),
-        supabase.from('student_opening_credits').select('*')
-          .eq('school_id', schoolConfig.id).eq('year', year),
-      ]);
-
-      if (students.error) throw students.error;
-      if (structures.error) throw structures.error;
-      if (vhs.error) throw vhs.error;
-      if (pays.error) throw pays.error;
-      if (invs.error) throw invs.error;
-      if (scharges.error) throw scharges.error;
-      setInvoices(invs.data || []);
-      setStreamsList(strms.data || []);
-      setSponsors(spons.data || []);
-      setAdjustments(adjs.data || []);
-      setBursaries(burs.data || []);
-      // Keep only allocations whose source (payment/adjustment/bursary) is active.
-      setAllocations((allocs.data || []).filter(a =>
-        a.fee_payments?.status === 'active'
-        || a.fee_adjustments?.status === 'active'
-        || a.fee_bursary_awards?.status === 'active'));
-      setAllocModeDefault(settings.data?.allocation_mode || 'priority');
-      setTermDefaultSetting(settings.data?.current_term ? String(settings.data.current_term) : "");
-      // Honour the school's working year (Finance Settings) on first load;
-      // after that the on-screen year selector is in charge.
-      if (!appliedWorkingYear.current) {
-        appliedWorkingYear.current = true;
-        if (settings.data?.working_year && settings.data.working_year !== year) {
-          setYear(settings.data.working_year);
-        }
+  // Everything on this page for the chosen year. Nothing is shown, printed or exported
+  // until all of it is here. loadAll() asks again after a change is saved.
+  const schoolId = schoolConfig?.id || null;
+  const feesLoad = useLoad(schoolId && `${schoolId} ${year}`, async () => {
+    const got = await answers({
+      students: supabase.from('students').select('id, adm_no, first_name, last_name, level_id, stream_id, dorm_id, boarding_status, fee_category_id')
+        .eq('school_id', schoolId),
+      structures: supabase.from('fee_structures').select('fee_level, votehead_id, category_id, t1, t2, t3, status')
+        .eq('school_id', schoolId).eq('year', year),
+      voteheads: supabase.from('voteheads').select('id, applies_to, is_active, priority, display_order, code, description')
+        .eq('school_id', schoolId),
+      payments: supabase.from('fee_payments')
+        .select('id, student_id, amount, term, method, reference, paid_at, payer_name, status')
+        .eq('school_id', schoolId).eq('year', year)
+        .order('paid_at', { ascending: false }),
+      invoices: supabase.from('fee_invoices').select('*')
+        .eq('school_id', schoolId).eq('year', year)
+        .order('created_at', { ascending: false }),
+      // Streams are school-wide (no grade column) — selecting a nonexistent
+      // level_id made this query fail silently and left streamsList empty.
+      streams: supabase.from('streams').select('id, name')
+        .eq('school_id', schoolId).order('name'),
+      sponsors: supabase.from('fee_sponsors').select('*')
+        .eq('school_id', schoolId).order('name'),
+      adjustments: supabase.from('fee_adjustments').select('*')
+        .eq('school_id', schoolId).eq('year', year)
+        .order('created_at', { ascending: false }),
+      bursaries: supabase.from('fee_bursary_awards').select('*, fee_sponsors(name)')
+        .eq('school_id', schoolId).eq('year', year)
+        .order('created_at', { ascending: false }),
+      allocations: supabase.from('fee_payment_allocations')
+        .select('amount, invoice_id, invoice_item_id, payment_id, adjustment_id, bursary_id, fee_invoices!inner(student_id, term, year), fee_invoice_items(votehead_id), fee_payments(status), fee_adjustments(status), fee_bursary_awards(status)')
+        .eq('school_id', schoolId).eq('fee_invoices.year', year),
+      settings: supabase.from('fee_settings').select('allocation_mode, working_year, current_term')
+        .eq('school_id', schoolId).maybeSingle(),
+      categories: supabase.from('fee_categories').select('id, name, kind')
+        .eq('school_id', schoolId),
+      studentCharges: supabase.from('student_votehead_charges').select('*')
+        .eq('school_id', schoolId).eq('year', year),
+      studentCategories: supabase.from('student_fee_categories').select('*')
+        .eq('school_id', schoolId).eq('year', year),
+      openingBalances: supabase.from('student_opening_balances').select('*')
+        .eq('school_id', schoolId).eq('year', year),
+      openingCredits: supabase.from('student_opening_credits').select('*')
+        .eq('school_id', schoolId).eq('year', year),
+    });
+    // Receipts (separate query: table may hold many years; key by payment)
+    const receipts = await answerFor((got.payments || []).map(p => p.id), some => supabase
+      .from('fee_receipts').select('payment_id, receipt_no, is_void, issued_at')
+      .in('payment_id', some));
+    return { ...got, receipts };
+  }, (got) => {
+    setInvoices(got.invoices || []);
+    setStreamsList(got.streams || []);
+    setSponsors(got.sponsors || []);
+    setAdjustments(got.adjustments || []);
+    setBursaries(got.bursaries || []);
+    // Keep only allocations whose source (payment/adjustment/bursary) is active.
+    setAllocations((got.allocations || []).filter(a =>
+      a.fee_payments?.status === 'active'
+      || a.fee_adjustments?.status === 'active'
+      || a.fee_bursary_awards?.status === 'active'));
+    setAllocModeDefault(got.settings?.allocation_mode || 'priority');
+    setTermDefaultSetting(got.settings?.current_term ? String(got.settings.current_term) : "");
+    // Honour the school's working year (Finance Settings) on first load;
+    // after that the on-screen year selector is in charge.
+    if (!appliedWorkingYear.current) {
+      appliedWorkingYear.current = true;
+      if (got.settings?.working_year && got.settings.working_year !== year) {
+        setYear(got.settings.working_year);
       }
-      setFeeCats(cats.data || []);
-      setStudentCharges(scharges.data || []);
-      setStudentFeeCats(sfcats.data || []);
-      setOpeningBalances(obals.data || []);
-      setOpeningCredits(ocreds.data || []);
-
-      // Receipts (separate query: table may hold many years; key by payment)
-      const paymentIds = (pays.data || []).map(p => p.id);
-      if (paymentIds.length) {
-        const { data: rcts } = await supabase
-          .from('fee_receipts').select('payment_id, receipt_no, is_void, issued_at')
-          .in('payment_id', paymentIds);
-        setReceiptByPayment(Object.fromEntries((rcts || []).map(r => [r.payment_id, r])));
-      } else {
-        setReceiptByPayment({});
-      }
-
-      setStudentsList(students.data || []);
-      setStructureRows((structures.data || []).filter(r => (r.status || 'published') === 'published'));
-      setVoteheadsById(Object.fromEntries((vhs.data || []).map(v => [v.id, v])));
-
-      const paid = {};
-      (pays.data || []).forEach(p => {
-        if (p.status === 'voided') return;
-        paid[p.student_id] = (paid[p.student_id] || 0) + Number(p.amount);
-      });
-      setPaidByStudent(paid);
-      setPayments(pays.data || []);
-    } catch (err) {
-      console.error('Error loading fees:', err);
-    } finally {
-      setIsLoading(false);
     }
-  };
+    setFeeCats(got.categories || []);
+    setStudentCharges(got.studentCharges || []);
+    setStudentFeeCats(got.studentCategories || []);
+    setOpeningBalances(got.openingBalances || []);
+    setOpeningCredits(got.openingCredits || []);
+    setReceiptByPayment(Object.fromEntries(got.receipts.map(r => [r.payment_id, r])));
+
+    setStudentsList(got.students || []);
+    setStructureRows((got.structures || []).filter(r => (r.status || 'published') === 'published'));
+    setVoteheadsById(Object.fromEntries((got.voteheads || []).map(v => [v.id, v])));
+
+    const paid = {};
+    (got.payments || []).forEach(p => {
+      if (p.status === 'voided') return;
+      paid[p.student_id] = (paid[p.student_id] || 0) + Number(p.amount);
+    });
+    setPaidByStudent(paid);
+    setPayments(got.payments || []);
+  });
+  const loadAll = feesLoad.reload;
 
   // Boarder = the explicit boarding_status (falls back to dorm for old rows).
   const isBoarder = (s) => (s.boarding_status || (s.dorm_id ? 'boarder' : 'day')) === 'boarder';
@@ -1214,20 +1197,17 @@ const Fees = ({ schoolConfig }) => {
   // Reprint from the payments list: pull this payment's allocation split.
   const handleViewReceipt = async (p) => {
     const s = studentById[p.student_id];
-    let allocations = [];
-    try {
-      const { data } = await supabase
-        .from('fee_payment_allocations')
-        .select('amount, fee_invoice_items(description), fee_invoices(invoice_no)')
-        .eq('payment_id', p.id);
-      allocations = (data || []).map(a => ({
-        description: a.fee_invoice_items?.description || '—',
-        invoice_no: a.fee_invoices?.invoice_no || '',
-        amount: a.amount,
-      }));
-    } catch (err) {
-      console.error('Failed to load allocations:', err);
-    }
+    const { data, error } = await supabase
+      .from('fee_payment_allocations')
+      .select('amount, fee_invoice_items(description), fee_invoices(invoice_no)')
+      .eq('payment_id', p.id);
+    // Without its lines the receipt would show the whole payment as credit.
+    if (error) { alert('The receipt did not load. Check your internet connection and try again.\n\n' + error.message); return; }
+    const allocations = (data || []).map(a => ({
+      description: a.fee_invoice_items?.description || '—',
+      invoice_no: a.fee_invoices?.invoice_no || '',
+      amount: a.amount,
+    }));
     const allocated = allocations.reduce((sum, a) => sum + Number(a.amount), 0);
     setReceiptView({
       receiptNo: receiptByPayment[p.id]?.receipt_no || '(no receipt — recorded before receipting)',
@@ -1310,15 +1290,17 @@ const Fees = ({ schoolConfig }) => {
   //     letterheaded, with a per-term votehead annexure. ---
   const printStudentStatement = async (s) => {
     // Letterhead extras (logo/motto/principal) live in school_information.
-    let info = {};
+    let info;
     try {
-      const { data } = await supabase
+      info = await answer(supabase
         .from('school_information')
         .select('logo_url, motto, principal_name, website')
         .eq('school_id', schoolConfig.id)
-        .maybeSingle();
-      info = data || {};
-    } catch { /* letterhead extras are optional */ }
+        .maybeSingle()) || {}; // a school need not have filled these in
+    } catch (err) {
+      alert('The statement did not load. Check your internet connection and try again.\n\n' + err.message);
+      return;
+    }
 
     const bd = breakdownFor(s);
     const fmt = (n) => Math.round(Number(n) || 0).toLocaleString();
@@ -1799,8 +1781,8 @@ const Fees = ({ schoolConfig }) => {
       </div>
 
       <div className="table-container" style={{ background: "#fff", border: "1px solid #E8EAF0", borderRadius: 12, overflow: "hidden", flex: 1 }}>
-        {isLoading ? (
-          <div style={{ padding: 40, textAlign: "center", color: "#8A8FA8", fontSize: 13 }}>Loading…</div>
+        {feesLoad.status !== 'ready' ? (
+          <LoadNotice load={feesLoad} />
         ) : activeTab === "balances" ? (
           <table style={{ width: "100%", borderCollapse: "collapse", textAlign: "left", fontSize: 13 }}>
             <thead style={{ background: "#FAFBFC", borderBottom: "1px solid #E8EAF0" }}>
@@ -3030,11 +3012,11 @@ const Fees = ({ schoolConfig }) => {
                   </>
                 ) : (
                   <>
-                    <button onClick={() => printStudentStatement(studentModal)}
+                    <LoadButton load={feesLoad} onClick={() => printStudentStatement(studentModal)}
                       title="Print the full yearly statement — transactions, running balance, votehead annexure"
                       style={{ padding: "10px 18px", borderRadius: 8, border: "1px solid #1A5F9C", background: "#fff", color: "#1A5F9C", fontSize: 13, fontWeight: 700, cursor: "pointer" }}>
                       🧾 Statement (PDF)
-                    </button>
+                    </LoadButton>
                     <div style={{ display: "flex", gap: 10 }}>
                       <button onClick={() => startFeeEdit(studentModal)}
                         title="Adjust this student's per-votehead fees (this student only)"
@@ -3303,7 +3285,8 @@ const Fees = ({ schoolConfig }) => {
               <div style={{ fontSize: 11, fontStyle: "italic", color: "#4A4A6A", marginTop: 8 }}>
                 {amountInWords(receiptView.amount)}
               </div>
-              {receiptView.student && (
+              {/* The balance must include this payment, so it waits for the figures. */}
+              {feesLoad.status !== 'ready' ? <LoadNotice load={feesLoad} /> : receiptView.student && (
                 <div style={{ marginTop: 10, padding: "8px 12px", background: "#F8FAFC", borderRadius: 8, fontSize: 12.5, display: "flex", justifyContent: "space-between" }}>
                   <span style={{ color: "#4A4A6A" }}>Balance ({year})</span>
                   <strong style={{ fontFamily: "monospace" }}>KES {balanceFor(receiptView.student).toLocaleString()}</strong>
@@ -3312,7 +3295,7 @@ const Fees = ({ schoolConfig }) => {
             </div>
             <div style={{ padding: "12px 22px 18px", display: "flex", gap: 10 }}>
               <button onClick={() => setReceiptView(null)} style={{ flex: 1, padding: 11, background: "#fff", border: "1px solid #e6dfd8", borderRadius: 10, fontWeight: 600, color: "#8a8fa8", cursor: "pointer" }}>Close</button>
-              <button onClick={printReceipt} style={{ flex: 1, padding: 11, background: "#1A5F9C", border: "none", borderRadius: 10, fontWeight: 700, color: "#fff", cursor: "pointer" }}>🖨 Print</button>
+              <LoadButton load={feesLoad} onClick={printReceipt} style={{ flex: 1, padding: 11, background: "#1A5F9C", border: "none", borderRadius: 10, fontWeight: 700, color: "#fff", cursor: "pointer" }}>🖨 Print</LoadButton>
             </div>
           </div>
         </div>

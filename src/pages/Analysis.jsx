@@ -4,6 +4,8 @@ import { supabase } from '../lib/supabase';
 import { defaultGradesFor } from '../data/mockData';
 import { LEVELS, GRADE_CODE_TO_NAME, GRADE_NAME_TO_CODE, gradesByLevelForSchool } from '../lib/schoolLevels';
 import { applyAggregationPolicy } from '../lib/aggregation';
+import { answers, together, useLoad } from '../lib/useLoad';
+import { LoadButton, LoadNotice } from '../components/common/Loading';
 import Letterhead from '../components/Letterhead';
 import PrintSizer, { printCellFont, usePageEstimate, BW_FILTER } from '../components/PrintSizer';
 
@@ -66,7 +68,7 @@ const tdC = { ...td, textAlign: 'center' };
 const card = { background: '#fff', border: '1px solid #e6dfd8', borderRadius: 12, padding: 18, marginBottom: 16 };
 const sectionTitle = { fontSize: 15, fontWeight: 800, color: '#2a2421', marginBottom: 12 };
 
-const Analysis = ({ schoolConfig, examsList }) => {
+const Analysis = ({ schoolConfig, examsList, examsStatus, onReloadExams }) => {
   const gradesByLevel = useMemo(() => gradesByLevelForSchool(schoolConfig?.schoolType), [schoolConfig?.schoolType]);
   const [selectedLevel, setSelectedLevel] = useState(() => Object.keys(gradesByLevelForSchool(schoolConfig?.schoolType))[0] || 'Senior Secondary');
   const [selectedClass, setSelectedClass] = useState(() => {
@@ -92,7 +94,6 @@ const Analysis = ({ schoolConfig, examsList }) => {
   const [assignments, setAssignments] = useState([]);
   const [staff, setStaff] = useState([]);
   const [schoolInfo, setSchoolInfo] = useState(null);
-  const [loading, setLoading] = useState(false);
 
   const classesForLevel = useMemo(
     () => (gradesByLevel[selectedLevel] || []).map(name => ({ code: GRADE_NAME_TO_CODE[name], name })),
@@ -113,37 +114,29 @@ const Analysis = ({ schoolConfig, examsList }) => {
     if (codes.length && !codes.includes(selectedClass)) setSelectedClass(codes[0]);
   }, [gradesByLevel, selectedLevel, selectedClass]);
 
-  useEffect(() => {
-    if (!schoolConfig?.id) return;
-    let cancelled = false;
-    (async () => {
-      setLoading(true);
-      const id = schoolConfig.id;
-      const [st, su, gr, ag, str, mk, asg, staffRows, si] = await Promise.all([
-        supabase.from('students').select('*').eq('school_id', id).eq('level_id', selectedClass),
-        supabase.from('subjects').select('*').eq('school_id', id),
-        supabase.from('grading_systems').select('*').eq('school_id', id),
-        supabase.from('aggregation_policies').select('*').eq('school_id', id).eq('level_category', selectedClass).maybeSingle(),
-        supabase.from('streams').select('*').eq('school_id', id),
-        supabase.from('marks').select('*').eq('level_id', selectedClass).eq('year', selectedYear),
-        supabase.from('teacher_assignments').select('*').eq('school_id', id).eq('level_id', selectedClass),
-        supabase.from('staff').select('id, full_name').eq('school_id', id),
-        supabase.from('school_information').select('*').eq('school_id', id).maybeSingle(),
-      ]);
-      if (cancelled) return;
-      setStudents(st.data || []);
-      setDbSubjects(su.data || []);
-      setDbGrades(gr.data || []);
-      setAggPolicy(ag.data || null);
-      setDbStreams(str.data || []);
-      setAllMarks(mk.data || []);
-      setAssignments(asg.data || []);
-      setStaff(staffRows.data || []);
-      setSchoolInfo(si.data || null);
-      setLoading(false);
-    })();
-    return () => { cancelled = true; };
-  }, [schoolConfig?.id, selectedClass, selectedYear]);
+  const id = schoolConfig?.id;
+  const classLoad = useLoad(id ? `${id} ${selectedClass} ${selectedYear}` : null, () => answers({
+    students: supabase.from('students').select('*').eq('school_id', id).eq('level_id', selectedClass),
+    subjects: supabase.from('subjects').select('*').eq('school_id', id),
+    grades: supabase.from('grading_systems').select('*').eq('school_id', id),
+    policy: supabase.from('aggregation_policies').select('*').eq('school_id', id).eq('level_category', selectedClass).maybeSingle(),
+    streams: supabase.from('streams').select('*').eq('school_id', id),
+    marks: supabase.from('marks').select('*').eq('level_id', selectedClass).eq('year', selectedYear),
+    allocations: supabase.from('teacher_assignments').select('*').eq('school_id', id).eq('level_id', selectedClass),
+    staff: supabase.from('staff').select('id, full_name').eq('school_id', id),
+    info: supabase.from('school_information').select('*').eq('school_id', id).maybeSingle(),
+  }), (got) => {
+    setStudents(got.students || []);
+    setDbSubjects(got.subjects || []);
+    setDbGrades(got.grades || []);
+    setAggPolicy(got.policy || null);
+    setDbStreams(got.streams || []);
+    setAllMarks(got.marks || []);
+    setAssignments(got.allocations || []);
+    setStaff(got.staff || []);
+    setSchoolInfo(got.info || null);
+  });
+  const load = together({ status: examsStatus, reload: onReloadExams }, classLoad);
 
   const isForm = selectedClass === 'f3' || selectedClass === 'f4';
   const classSubjects = useMemo(
@@ -309,7 +302,7 @@ const Analysis = ({ schoolConfig, examsList }) => {
     autoPx: reportType === 'merit' ? 8 : reportType === 'comparative' ? 9 : 11,
     landscape: reportType === 'merit' || reportType === 'comparative',
     screenZoom: printScale / 100, // the on-screen container is zoomed too
-    deps: [reportType, students, allMarks, selectedTerm, selectedStream, loading],
+    deps: [reportType, students, allMarks, selectedTerm, selectedStream, load.status],
   });
 
   const reportLabel = REPORTS.flatMap(g => g.items).find(r => r.id === reportType)?.label || 'Analysis Report';
@@ -977,7 +970,7 @@ const Analysis = ({ schoolConfig, examsList }) => {
         </div>
         <PrintSizer scale={printScale} setScale={setPrintScale} font={printFont} setFont={setPrintFont} pages={estPages} bw={printBW} setBw={setPrintBW} />
         <div>
-          <button onClick={handlePrint} style={{ padding: '10px 20px', background: '#1B6B3A', color: '#fff', border: 'none', borderRadius: 8, fontSize: 13, fontWeight: 700, cursor: 'pointer', height: 40, whiteSpace: 'nowrap' }}>🖨️ Print</button>
+          <LoadButton load={load} onClick={handlePrint} style={{ padding: '10px 20px', background: '#1B6B3A', color: '#fff', border: 'none', borderRadius: 8, fontSize: 13, fontWeight: 700, cursor: 'pointer', height: 40, whiteSpace: 'nowrap' }}>🖨️ Print</LoadButton>
         </div>
       </div>
 
@@ -1002,7 +995,7 @@ const Analysis = ({ schoolConfig, examsList }) => {
           title={reportLabel}
           subtitle={scopeSubtitle}
         />
-        {loading ? <div style={{ ...card, textAlign: 'center', color: '#8a8fa8', padding: 40 }}>Loading…</div> : renderReport()}
+        {load.status === 'ready' ? renderReport() : <LoadNotice load={load} />}
         </div>
       </div>
     </div>

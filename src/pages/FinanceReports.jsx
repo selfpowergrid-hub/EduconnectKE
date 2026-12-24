@@ -1,6 +1,8 @@
-import React, { useState, useEffect, useMemo } from 'react';
+import React, { useState, useEffect, useMemo, useCallback } from 'react';
 import { supabase } from '../lib/supabase';
 import { LEVELS, GRADE_NAME_TO_CODE, GRADE_CODE_TO_NAME, gradesByLevelForSchool } from '../lib/schoolLevels';
+import { answers, useLoad } from '../lib/useLoad';
+import { LoadButton, LoadNotice } from '../components/common/Loading';
 
 // Labels/order come from the shared level registry so Form 3/Form 4 (8-4-4)
 // filter and label correctly alongside the CBC grades.
@@ -76,7 +78,6 @@ const FinanceReports = ({ schoolConfig }) => {
       if (data?.working_year) setYear(data.working_year);
     })();
   }, [schoolConfig?.id]);
-  const [isLoading, setIsLoading] = useState(true);
 
   const [students, setStudents] = useState([]);
   const [invoices, setInvoices] = useState([]);
@@ -106,57 +107,46 @@ const FinanceReports = ({ schoolConfig }) => {
     return names.map(n => GRADE_NAME_TO_CODE[n]);
   }, [gradesByLevel, filterLevel]);
 
-  useEffect(() => {
-    if (!schoolConfig?.id) return;
-    const load = async () => {
-      setIsLoading(true);
-      try {
-        const [studs, inv, its, alloc, pays, vhs, stf, adjs, burs, rcts] = await Promise.all([
-          supabase.from('students').select('id, adm_no, first_name, last_name, level_id, stream_id, boarding_status, parent_name, parent_phone, streams(name)')
-            .eq('school_id', schoolConfig.id),
-          supabase.from('fee_invoices').select('id, student_id, term, total, status, invoice_no')
-            .eq('school_id', schoolConfig.id).eq('year', year),
-          supabase.from('fee_invoice_items')
-            .select('id, votehead_id, amount, invoice_id, fee_invoices!inner(year, status, term)')
-            .eq('school_id', schoolConfig.id).eq('fee_invoices.year', year),
-          supabase.from('fee_payment_allocations')
-            .select('amount, invoice_id, invoice_item_id, payment_id, adjustment_id, bursary_id, fee_invoices!inner(year, term), fee_payments(status), fee_adjustments(status), fee_bursary_awards(status)')
-            .eq('school_id', schoolConfig.id).eq('fee_invoices.year', year),
-          supabase.from('fee_payments')
-            .select('id, student_id, amount, method, reference, paid_at, status, recorded_by')
-            .eq('school_id', schoolConfig.id).eq('year', year)
-            .order('paid_at', { ascending: false }),
-          supabase.from('voteheads').select('id, code, description')
-            .eq('school_id', schoolConfig.id),
-          supabase.from('staff').select('auth_user_id, full_name')
-            .eq('school_id', schoolConfig.id).not('auth_user_id', 'is', null),
-          supabase.from('fee_adjustments').select('id, student_id, amount, kind, reason, status')
-            .eq('school_id', schoolConfig.id).eq('year', year),
-          supabase.from('fee_bursary_awards').select('id, student_id, amount, reference, status, term, fee_sponsors(name, type)')
-            .eq('school_id', schoolConfig.id).eq('year', year),
-          // Receipts joined from the payments side come back as an empty array
-          // (one-to-many), so load them separately and key by payment_id.
-          supabase.from('fee_receipts').select('payment_id, receipt_no, is_void')
-            .eq('school_id', schoolConfig.id),
-        ]);
-        setStudents(studs.data || []);
-        setInvoices((inv.data || []).filter(i => i.status !== 'cancelled'));
-        setItems((its.data || []).filter(i => i.fee_invoices?.status !== 'cancelled'));
-        setAllocations(alloc.data || []);
-        setPayments(pays.data || []);
-        setVoteheads(vhs.data || []);
-        setStaffList(stf.data || []);
-        setAdjustments(adjs.data || []);
-        setBursaries(burs.data || []);
-        setReceiptByPayment(Object.fromEntries((rcts.data || []).map(r => [r.payment_id, r])));
-      } catch (err) {
-        console.error('Reports load failed:', err);
-      } finally {
-        setIsLoading(false);
-      }
-    };
-    load();
-  }, [schoolConfig?.id, year]);
+  const id = schoolConfig?.id || null;
+  const load = useLoad(id && `${id} ${year}`, () => answers({
+    learners: supabase.from('students').select('id, adm_no, first_name, last_name, level_id, stream_id, boarding_status, parent_name, parent_phone, streams(name)')
+      .eq('school_id', id),
+    bills: supabase.from('fee_invoices').select('id, student_id, term, total, status, invoice_no')
+      .eq('school_id', id).eq('year', year),
+    lines: supabase.from('fee_invoice_items')
+      .select('id, votehead_id, amount, invoice_id, fee_invoices!inner(year, status, term)')
+      .eq('school_id', id).eq('fee_invoices.year', year),
+    settled: supabase.from('fee_payment_allocations')
+      .select('amount, invoice_id, invoice_item_id, payment_id, adjustment_id, bursary_id, fee_invoices!inner(year, term), fee_payments(status), fee_adjustments(status), fee_bursary_awards(status)')
+      .eq('school_id', id).eq('fee_invoices.year', year),
+    paid: supabase.from('fee_payments')
+      .select('id, student_id, amount, method, reference, paid_at, status, recorded_by')
+      .eq('school_id', id).eq('year', year)
+      .order('paid_at', { ascending: false }),
+    voteheads: supabase.from('voteheads').select('id, code, description')
+      .eq('school_id', id),
+    staff: supabase.from('staff').select('auth_user_id, full_name')
+      .eq('school_id', id).not('auth_user_id', 'is', null),
+    adjustments: supabase.from('fee_adjustments').select('id, student_id, amount, kind, reason, status')
+      .eq('school_id', id).eq('year', year),
+    bursaries: supabase.from('fee_bursary_awards').select('id, student_id, amount, reference, status, term, fee_sponsors(name, type)')
+      .eq('school_id', id).eq('year', year),
+    // Receipts joined from the payments side come back as an empty array
+    // (one-to-many), so load them separately and key by payment_id.
+    receipts: supabase.from('fee_receipts').select('payment_id, receipt_no, is_void')
+      .eq('school_id', id),
+  }), (got) => {
+    setStudents(got.learners || []);
+    setInvoices((got.bills || []).filter(i => i.status !== 'cancelled'));
+    setItems((got.lines || []).filter(i => i.fee_invoices?.status !== 'cancelled'));
+    setAllocations(got.settled || []);
+    setPayments(got.paid || []);
+    setVoteheads(got.voteheads || []);
+    setStaffList(got.staff || []);
+    setAdjustments(got.adjustments || []);
+    setBursaries(got.bursaries || []);
+    setReceiptByPayment(Object.fromEntries((got.receipts || []).map(r => [r.payment_id, r])));
+  });
 
   const studentById = useMemo(() => Object.fromEntries(students.map(s => [s.id, s])), [students]);
   const invById = useMemo(() => Object.fromEntries(invoices.map(i => [i.id, i])), [invoices]);
@@ -280,54 +270,55 @@ const FinanceReports = ({ schoolConfig }) => {
     return m;
   }, [payments]);
 
-  const gradeOk = (r) => {
+  const gradeOk = useCallback((r) => {
     const lid = r.student?.level_id;
     if (filterLevel !== 'all' && !gradeOptions.includes(lid)) return false;
     return arrearsGrade === 'all' || lid === arrearsGrade;
-  };
+  }, [filterLevel, gradeOptions, arrearsGrade]);
   const minAmt = parseFloat(arrearsMin) || 0.005;
 
   // --- 5. Aged fee balances (arrears split by term) ------------------
   const aged = useMemo(() =>
     perStudent.filter(r => r.outstanding >= minAmt).filter(gradeOk)
       .sort((a, b) => b.outstanding - a.outstanding),
-    [perStudent, filterLevel, gradeOptions, arrearsGrade, arrearsMin]);
+    [perStudent, gradeOk, minAmt]);
 
   // --- 2. Arrears (level/grade/term-aware) ----------------------------
   const arrears = useMemo(() =>
     perStudentScoped.filter(r => r.outstanding >= minAmt).filter(gradeOk)
-      .map(r => ({ student: r.student, expected: r.expTotal, settled: r.setTotal, outstanding: r.outstanding }))
+      .map(r => ({ sid: r.sid, student: r.student, expected: r.expTotal, settled: r.setTotal, outstanding: r.outstanding }))
       .sort((a, b) => b.outstanding - a.outstanding),
-    [perStudentScoped, filterLevel, gradeOptions, arrearsGrade, arrearsMin]);
+    [perStudentScoped, gradeOk, minAmt]);
 
   // --- 6. Defaulters & reminder list ---------------------------------
   const defaulters = useMemo(() =>
     perStudentScoped.filter(r => r.outstanding >= minAmt).filter(gradeOk)
       .sort((a, b) => b.outstanding - a.outstanding),
-    [perStudentScoped, filterLevel, gradeOptions, arrearsGrade, arrearsMin]);
+    [perStudentScoped, gradeOk, minAmt]);
 
   // --- 7. Overpayments / credit balances -----------------------------
   const overpayments = useMemo(() =>
     perStudentScoped.filter(r => r.outstanding <= -0.005).filter(gradeOk)
       .map(r => ({ ...r, credit: -r.outstanding }))
       .sort((a, b) => b.credit - a.credit),
-    [perStudentScoped, filterLevel, gradeOptions, arrearsGrade]);
+    [perStudentScoped, gradeOk]);
 
   // --- 8. Fee clearance (fully paid) ---------------------------------
   const cleared = useMemo(() =>
     perStudentScoped.filter(r => r.expTotal > 0 && r.outstanding <= 0.005).filter(gradeOk)
       .sort((a, b) => sName(a.student).localeCompare(sName(b.student))),
-    [perStudentScoped, filterLevel, gradeOptions, arrearsGrade]);
+    [perStudentScoped, gradeOk]);
 
   // --- 9. Receipts register / cash book ------------------------------
   const receiptsRegister = useMemo(() => {
-    const rows = [...payments].sort((a, b) => new Date(a.paid_at) - new Date(b.paid_at));
+    const rows = [];
     let running = 0;
-    return rows.map(p => {
+    for (const p of [...payments].sort((a, b) => new Date(a.paid_at) - new Date(b.paid_at))) {
       const active = p.status === 'active';
       if (active) running += Number(p.amount);
-      return { p, running, active };
-    });
+      rows.push({ p, running, active });
+    }
+    return rows;
   }, [payments]);
 
   // --- 10. Cashier summary (collections by user) ---------------------
@@ -505,8 +496,8 @@ const FinanceReports = ({ schoolConfig }) => {
             {[new Date().getFullYear() - 1, new Date().getFullYear(), new Date().getFullYear() + 1].map(y => <option key={y} value={y}>{y}</option>)}
           </select>
           <button onClick={() => setPrintBW(v => !v)} title="Black & white printing" style={{ ...btnStyle(printBW ? '#2a2421' : '#fff'), color: printBW ? '#fff' : '#4A4A6A', border: '1px solid #d1dee5' }}>◑ B&W{printBW ? ' ON' : ''}</button>
-          <button onClick={() => exportCurrent('csv')} style={btnStyle('#1B6B3A')}>⬇ CSV</button>
-          <button onClick={() => exportCurrent('print')} style={btnStyle('#1A5F9C')}>🖨 Print</button>
+          <LoadButton load={load} onClick={() => exportCurrent('csv')} style={btnStyle('#1B6B3A')}>⬇ CSV</LoadButton>
+          <LoadButton load={load} onClick={() => exportCurrent('print')} style={btnStyle('#1A5F9C')}>🖨 Print</LoadButton>
         </div>
       </div>
 
@@ -522,8 +513,8 @@ const FinanceReports = ({ schoolConfig }) => {
       </div>
 
       <div style={{ background: '#fff', border: '1px solid #E8EAF0', borderRadius: 12, overflow: 'hidden' }}>
-        {isLoading ? (
-          <div style={{ padding: 40, textAlign: 'center', color: '#8A8FA8', fontSize: 13 }}>Loading…</div>
+        {load.status !== 'ready' ? (
+          <LoadNotice load={load} />
         ) : report === 'summary' ? (
           <div style={{ padding: 18 }}>
             <table style={tableStyle}>
@@ -590,7 +581,7 @@ const FinanceReports = ({ schoolConfig }) => {
               </tr></thead>
               <tbody>
                 {arrears.slice(0, 300).map(r => (
-                  <tr key={r.student?.id || Math.random()} style={{ borderBottom: '1px solid #F0F2F5' }}>
+                  <tr key={r.sid} style={{ borderBottom: '1px solid #F0F2F5' }}>
                     <td style={{ ...tdStyle, color: '#1A5F9C', fontWeight: 600 }}>{r.student?.adm_no}</td>
                     <td style={{ ...tdStyle, fontWeight: 700 }}>{sName(r.student)}</td>
                     <td style={tdStyle}>{GRADE_LABEL[r.student?.level_id] || '—'}{r.student?.streams?.name ? ` · ${r.student.streams.name}` : ''}</td>

@@ -2,6 +2,8 @@ import React, { useState, useEffect, useRef } from 'react';
 import { STAFF_ROLES } from '../data/mockData';
 import { supabase } from '../lib/supabase';
 import { getPlanLimits } from '../lib/planConfig';
+import { answer, useLoad } from '../lib/useLoad';
+import { LoadButton, LoadNotice } from '../components/common/Loading';
 
 const Staff = ({ schoolConfig, currentPlan }) => {
   const [staffList, setStaffList] = useState([]);
@@ -9,46 +11,22 @@ const Staff = ({ schoolConfig, currentPlan }) => {
   const [showModal, setShowModal] = useState(false);
   const [editingId, setEditingId] = useState(null);
   const [showReportDropdown, setShowReportDropdown] = useState(false);
-  const [isLoading, setIsLoading] = useState(true);
   const [isSaving, setIsSaving] = useState(false);
   const dropdownRef = useRef(null);
 
-  useEffect(() => {
-    if (schoolConfig?.id) {
-      fetchStaff();
-    }
-  }, [schoolConfig?.id]);
-
-  const fetchStaff = async () => {
-    setIsLoading(true);
-    try {
-      const { data, error } = await supabase
-        .from('staff')
-        .select('*')
-        .eq('school_id', schoolConfig.id)
-        .order('full_name', { ascending: true });
-
-      if (error) throw error;
-      
-      // Map DB names to frontend names if necessary
-      const mappedData = (data || []).map(s => ({
-        id: s.id,
-        name: s.full_name,
-        type: s.type,
-        role: s.role,
-        tsc: s.tsc_no,
-        subject: s.subjects?.[0] || "", // Assuming single subject for now
-        phone: s.phone,
-        email: s.email
-      }));
-      
-      setStaffList(mappedData);
-    } catch (err) {
-      console.error('Error fetching staff:', err);
-    } finally {
-      setIsLoading(false);
-    }
-  };
+  const staffLoad = useLoad(schoolConfig?.id || null, () => answer(
+    supabase.from('staff').select('*').eq('school_id', schoolConfig.id).order('full_name', { ascending: true })
+  ), (rows) => setStaffList((rows || []).map(s => ({
+    // Map DB names to frontend names
+    id: s.id,
+    name: s.full_name,
+    type: s.type,
+    role: s.role,
+    tsc: s.tsc_no,
+    subject: s.subjects?.[0] || "", // Assuming single subject for now
+    phone: s.phone,
+    email: s.email
+  }))));
 
   useEffect(() => {
     const handleClickOutside = (event) => {
@@ -100,7 +78,7 @@ const Staff = ({ schoolConfig, currentPlan }) => {
         if (error) throw error;
       }
 
-      await fetchStaff();
+      await staffLoad.reload();
       setShowModal(false);
     } catch (err) {
       alert('Failed to save staff: ' + err.message);
@@ -306,22 +284,24 @@ const Staff = ({ schoolConfig, currentPlan }) => {
                 zIndex: 1000,
                 padding: "6px 0"
               }}>
-                <button 
+                <LoadButton
+                  load={staffLoad}
                   onClick={() => handleGeneratePDF('all')}
                   style={{ width: "100%", padding: "12px 16px", background: "none", border: "none", textAlign: "left", fontSize: 12, color: "#1A1A2E", cursor: "pointer", fontWeight: 500, display: "flex", alignItems: "center", gap: 8 }}
-                  onMouseEnter={(e) => e.target.style.background = "#F8FAFC"}
-                  onMouseLeave={(e) => e.target.style.background = "none"}
+                  onMouseEnter={(e) => e.currentTarget.style.background = "#F8FAFC"}
+                  onMouseLeave={(e) => e.currentTarget.style.background = "none"}
                 >
                   📄 {filter} Staff Report (PDF)
-                </button>
-                <button 
+                </LoadButton>
+                <LoadButton
+                  load={staffLoad}
                   onClick={() => handleGeneratePDF('dept')}
                   style={{ width: "100%", padding: "12px 16px", background: "none", border: "none", textAlign: "left", fontSize: 12, color: "#1A1A2E", cursor: "pointer", fontWeight: 500, display: "flex", alignItems: "center", gap: 8 }}
-                  onMouseEnter={(e) => e.target.style.background = "#F8FAFC"}
-                  onMouseLeave={(e) => e.target.style.background = "none"}
+                  onMouseEnter={(e) => e.currentTarget.style.background = "#F8FAFC"}
+                  onMouseLeave={(e) => e.currentTarget.style.background = "none"}
                 >
                   📂 Per Department Report (PDF)
-                </button>
+                </LoadButton>
               </div>
             )}
           </div>
@@ -471,7 +451,8 @@ const Staff = ({ schoolConfig, currentPlan }) => {
         </div>
       )}
 
-      <div className="table-container" style={{ overflowX: "auto" }}>
+      {staffLoad.status !== 'ready' && <LoadNotice load={staffLoad} />}
+      <div className="table-container" hidden={staffLoad.status !== 'ready'} style={{ overflowX: "auto" }}>
         <table style={{ width: "100%", borderCollapse: "collapse", textAlign: "left", fontSize: 13 }}>
           <thead style={{ background: "#FAFBFC", borderBottom: "1px solid #E8EAF0" }}>
             <tr>

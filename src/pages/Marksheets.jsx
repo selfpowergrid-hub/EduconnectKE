@@ -3,6 +3,8 @@ import { supabase } from '../lib/supabase';
 import { getClassesByType, defaultGradesFor } from '../data/mockData';
 import { applyAggregationPolicy } from '../lib/aggregation';
 import { LEVELS, GRADE_CODE_TO_NAME } from '../lib/schoolLevels';
+import { answerFor, answers, together, useLoad } from '../lib/useLoad';
+import { LoadButton, LoadNotice } from '../components/common/Loading';
 import PrintSizer, { printCellFont, usePageEstimate, BW_FILTER } from '../components/PrintSizer';
 
 // Class-type → level label, so the Level dropdown only offers types the
@@ -16,7 +18,7 @@ const levelNameForClass = (classId) => {
   return null;
 };
 
-const Marksheets = ({ schoolConfig, examsList }) => {
+const Marksheets = ({ schoolConfig, examsList, examsStatus, onReloadExams }) => {
   const [students, setStudents] = useState([]);
   const [dbSubjects, setDbSubjects] = useState([]);
   const [aggPolicy, setAggPolicy] = useState(null); // totalling policy row; null = count all
@@ -24,7 +26,6 @@ const Marksheets = ({ schoolConfig, examsList }) => {
   const [dbStreams, setDbStreams] = useState([]);
   const [allMarks, setAllMarks] = useState([]);
   const [schoolInfo, setSchoolInfo] = useState(null);
-  const [isLoading, setIsLoading] = useState(false);
 
   // Classes scoped to what this school actually teaches.
   const currentTypeClasses = useMemo(() => getClassesByType(schoolConfig?.schoolType), [schoolConfig]);
@@ -85,27 +86,39 @@ const Marksheets = ({ schoolConfig, examsList }) => {
     return students.filter(s => s.stream_id === selectedStream);
   }, [students, selectedStream]);
 
-  useEffect(() => {
-    if (schoolConfig?.id) {
-      fetchSubjects();
-      fetchGrades();
-      fetchStreams();
-      fetchSchoolInfo();
-    }
-  }, [schoolConfig?.id]);
+  // ---- Loading. Print waits for every part of the sheet (load).
+  const schoolId = schoolConfig?.id || null;
+  const forClass = schoolId && `${schoolId} ${selectedClass}`;
 
-  useEffect(() => {
-    if (schoolConfig?.id) {
-      fetchStudents();
-      fetchAggPolicy();
-    }
-  }, [schoolConfig?.id, selectedClass]);
+  const schoolLoad = useLoad(schoolId, () => answers({
+    subjects: supabase.from('subjects').select('*').eq('school_id', schoolId),
+    grades: supabase.from('grading_systems').select('*').eq('school_id', schoolId),
+    streams: supabase.from('streams').select('*').eq('school_id', schoolId),
+    info: supabase.from('school_information').select('*').eq('school_id', schoolId).single(),
+  }), ({ subjects, grades, streams, info }) => {
+    setDbSubjects(subjects || []);
+    setDbGrades(grades || []);
+    setDbStreams(streams || []);
+    if (info) setSchoolInfo(info);
+  });
 
-  useEffect(() => {
-    if (schoolConfig?.id && students.length > 0) {
-      fetchAllMarks();
-    }
-  }, [students, selectedTerm, selectedYear]);
+  const classLoad = useLoad(forClass, () => answers({
+    learners: supabase.from('students').select('*').eq('school_id', schoolId).eq('level_id', selectedClass),
+    // Totalling policy for this class; null (no row) = count all subjects.
+    policy: supabase.from('aggregation_policies').select('*').eq('school_id', schoolId).eq('level_category', selectedClass).maybeSingle(),
+  }), ({ learners, policy }) => {
+    setStudents(learners || []);
+    setAggPolicy(policy || null);
+  });
+
+  const examIds = gradeExams.map(e => e.id);
+  const marksLoad = useLoad(classLoad.status === 'ready' ? [forClass, selectedYear, ...examIds].join(' ') : null, async () => (
+    examIds.length
+      ? answerFor(students.map(s => s.id), some => supabase.from('marks').select('*').in('student_id', some).in('exam_id', examIds).eq('year', selectedYear))
+      : []
+  ), setAllMarks);
+
+  const load = together({ status: examsStatus, reload: onReloadExams }, schoolLoad, classLoad, marksLoad);
 
   // Make sure selectedExamId is valid when term/exams change
   useEffect(() => {
@@ -113,64 +126,6 @@ const Marksheets = ({ schoolConfig, examsList }) => {
       setSelectedExamId('average');
     }
   }, [gradeExams, selectedExamId]);
-
-  const fetchStudents = async () => {
-    setIsLoading(true);
-    const { data } = await supabase.from('students').select('*')
-      .eq('school_id', schoolConfig.id)
-      .eq('level_id', selectedClass);
-    setStudents(data || []);
-    setIsLoading(false);
-  };
-
-  const fetchSubjects = async () => {
-    const { data } = await supabase.from('subjects').select('*').eq('school_id', schoolConfig.id);
-    setDbSubjects(data || []);
-  };
-
-  const fetchGrades = async () => {
-    const { data } = await supabase.from('grading_systems').select('*').eq('school_id', schoolConfig.id);
-    setDbGrades(data || []);
-  };
-
-  // Totalling policy for this class; null (no row) = count all subjects.
-  const fetchAggPolicy = async () => {
-    const { data } = await supabase
-      .from('aggregation_policies')
-      .select('*')
-      .eq('school_id', schoolConfig.id)
-      .eq('level_category', selectedClass)
-      .maybeSingle();
-    setAggPolicy(data || null);
-  };
-
-  const fetchStreams = async () => {
-    const { data } = await supabase.from('streams').select('*').eq('school_id', schoolConfig.id);
-    setDbStreams(data || []);
-  };
-
-  const fetchSchoolInfo = async () => {
-    const { data } = await supabase.from('school_information').select('*')
-      .eq('school_id', schoolConfig.id).single();
-    if (data) setSchoolInfo(data);
-  };
-
-  const fetchAllMarks = async () => {
-    setIsLoading(true);
-    if (!students.length || !gradeExams.length) {
-      setAllMarks([]);
-      setIsLoading(false);
-      return;
-    }
-    const studentIds = students.map(s => s.id);
-    const examIds = gradeExams.map(e => e.id);
-    const { data } = await supabase.from('marks').select('*')
-      .in('student_id', studentIds)
-      .in('exam_id', examIds)
-      .eq('year', selectedYear);
-    setAllMarks(data || []);
-    setIsLoading(false);
-  };
 
   // The grading scale for THIS class: exact grade match → level-wide rows →
   // any rows for the level → built-in defaults. (Previously filtered on a
@@ -398,7 +353,7 @@ const Marksheets = ({ schoolConfig, examsList }) => {
     autoPx: displayMode === 'broadsheet' ? 8 : 11,
     landscape: true,
     headerPx: 110, // school header + title block added by the print window
-    deps: [displayMode, bsRows, gridData, isLoading],
+    deps: [displayMode, bsRows, gridData, load.status],
   });
 
   const handlePrint = () => {
@@ -523,16 +478,16 @@ const Marksheets = ({ schoolConfig, examsList }) => {
         </div>
         <div>
           <div style={labelStyle}>&nbsp;</div>
-          <button onClick={handlePrint} disabled={displayMode === 'broadsheet' ? !bsRows.length : !gridData.length} style={{ padding: '8px 24px', background: (displayMode === 'broadsheet' ? bsRows.length : gridData.length) ? '#1B6B3A' : '#8A8FA8', color: '#fff', border: 'none', borderRadius: 8, fontSize: 13, fontWeight: 700, cursor: (displayMode === 'broadsheet' ? bsRows.length : gridData.length) ? 'pointer' : 'not-allowed', height: 36, display: 'flex', alignItems: 'center', gap: 8 }}>
+          <LoadButton load={load} onClick={handlePrint} disabled={displayMode === 'broadsheet' ? !bsRows.length : !gridData.length} style={{ padding: '8px 24px', background: (displayMode === 'broadsheet' ? bsRows.length : gridData.length) ? '#1B6B3A' : '#8A8FA8', color: '#fff', border: 'none', borderRadius: 8, fontSize: 13, fontWeight: 700, cursor: (displayMode === 'broadsheet' ? bsRows.length : gridData.length) ? 'pointer' : 'not-allowed', height: 36, display: 'flex', alignItems: 'center', gap: 8 }}>
             <span>🖨️</span> Print Marksheet
-          </button>
+          </LoadButton>
         </div>
       </div>
 
       {/* Marksheet Grid */}
       <div style={{ flex: 1, background: '#fff', border: '1px solid #E8EAF0', borderRadius: 12, overflow: 'hidden', display: 'flex', flexDirection: 'column' }}>
-        {isLoading ? (
-          <div style={{ flex: 1, display: 'flex', alignItems: 'center', justifyContent: 'center', color: '#8A8FA8' }}>Loading marks...</div>
+        {load.status !== 'ready' ? (
+          <div style={{ flex: 1, display: 'flex', alignItems: 'center', justifyContent: 'center' }}><LoadNotice load={load} /></div>
         ) : (displayMode === 'broadsheet' ? !bsRows.length : !gridData.length) ? (
           <div style={{ flex: 1, display: 'flex', alignItems: 'center', justifyContent: 'center', color: '#8A8FA8', flexDirection: 'column', gap: 10 }}>
             <span style={{ fontSize: 40 }}>📄</span>

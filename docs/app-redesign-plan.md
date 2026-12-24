@@ -16,9 +16,10 @@
 ## Rules for every phase
 
 - Work on a branch. Test on this computer. Push, deploy and run migrations only when the owner says so.
-- Before finishing: `npx vite build` passes, `npm run check:prints` reports 68 the same, and `npx eslint .` is no worse than 67 errors and 40 warnings.
+- Before finishing: `npx vite build` passes, `npm run check:prints` and `npm run check:prints -- --early` both report 68 the same, and `npx eslint .` is no worse than 57 errors and 25 warnings.
 - Calculations and printouts do not change unless that is the purpose of the work. When it is, look at the difference first and save new copies (see `print-baseline/README.md`).
-- Print and download buttons stay off until the figures they print have arrived (mistake 2 below).
+- Nothing prints, downloads or saves before its figures have arrived. A page asks for them with `useLoad`, or `useReport` when there is a Run button (`src/lib/useLoad.js`; use `answerFor` for a long list of ids), and gives the result to `LoadButton`, `RunButton` and `LoadNotice` (`src/components/common/Loading.jsx`). Do not add separate `isLoading` switches.
+- Never wait for a Supabase request inside `onAuthStateChange` (`src/contexts/AuthContext.jsx`). It freezes the whole app.
 - Build pages from the shared parts in `src/ui`. To see them all, run `npm run dev` and open http://localhost:5173/tools/ui-gallery/.
 - Test with the made-up school, never with real learners.
 - After any change to tables or access rules, run the database access checks again.
@@ -88,6 +89,15 @@ A new module is then one folder and one migration. Today, adding one means editi
 - **New:** `src/ui` (shared parts), `tools/ui-gallery` (shows them), `tools/print-check` (sample school and print check), `docs/print-baseline` (68 saved printouts).
 - **Now unused, left in place:** `StatCard.jsx` and `ProgressBar.jsx` in `src/components/common`. `src/App.css` and `src/pages/PlanSelection.jsx` were already unused.
 
+### After Phase 1: the freeze and early printing
+
+- **The freeze is gone.** Coming back to the browser tab no longer stops the app, and no longer reloads the school, so a half-typed form stays.
+- **Signing out works without internet.** Before, the account stayed on the computer and opened again when someone came back to the tab.
+- **Printing waits.** The 15 staff pages that print now load through `useLoad`. Their buttons say "Loading…" until everything is there. If a request fails, the page says so, offers "Try again" and prints nothing. A report with a Run button keeps the dates, supplier or account it was run for, even if the boxes are changed afterwards.
+- **Saving waits too, on three of these pages.** Attendance: Save Register, pressed just after choosing another date, used to save one day's register under the other date. School Information: saving after a failed load used to replace the logo, motto and other fields with blanks. Fee Structure: copy, add and publish used to work on the year chosen before.
+- **Banking:** choosing another account no longer reloads the whole page, and balances that fail to load no longer show as zero.
+- **The print check** has a second mode, `--early`, that presses every button too soon (see `print-baseline/README.md`). It also makes requests fail and expects that nothing prints.
+
 ### Phase 2: starting points
 
 - `src/App.jsx` keeps the open page in state, so refresh always returns to the dashboard. There is no `vercel.json` yet; one with a rewrite is needed so that addresses work after a refresh.
@@ -98,8 +108,8 @@ A new module is then one folder and one migration. Today, adding one means editi
 
 ### Phase 3: starting points
 
-- Fix mistake 3 (below) first. Everyone is signed out on refresh today, so the freeze does not happen when the app opens. Once people stay signed in, it can: with a slow browser the menu took 16 seconds to appear.
-- The sample school avoids this freeze on purpose, so that it does not disturb the checks (`tools/print-check/main.jsx`). Remove those lines when the mistake is fixed.
+- The freeze that would have hurt people who stay signed in is fixed (mistake 3 below).
+- Fix mistake 19 here: a dropped connection at sign-in must not lead to the registration form.
 
 ## Traps
 
@@ -111,13 +121,13 @@ A new module is then one folder and one migration. Today, adding one means editi
 
 ## Mistakes found in the app
 
-These were there before the redesign. None is fixed yet, because Phase 1 was not meant to change how the app works or what it prints. "Seen" means it shows in the saved printouts or on screen with the sample school.
+These were there before the redesign. 2 and 3 are fixed; the rest are open. "Seen" means it shows in the saved printouts or on screen with the sample school. Start with 17: it damages real marks.
 
 | | What happens | Where | Checked |
 |---|---|---|---|
 | 1 | Large classes may be missing marks, attendance or fees. Supabase sends at most 1,000 rows per request unless the project setting is higher, and the app never asks for the rest. 45 learners in 11 subjects pass 1,000 marks at the third exam | No page uses `.range()` | Setting not checked: Supabase, Data API settings, "Max rows" |
-| 2 | Nothing stops a print before the figures have arrived. On a slow connection a whole class's report cards can come out as "AVG: 0%, BELOW EXPECTATION", or show the class chosen before. 18 of the 68 printouts can come out empty or incomplete this way: report cards, exam analysis, attendance, student and staff lists, two school reports, collection summary, aged balances, arrears, cashbook and fee structure | The print buttons do not wait for loading, for example `Reports.jsx:1388` and `Students.jsx:579` | Seen, by pressing Print one second after choosing a class |
-| 3 | After a person comes back from another browser tab, nothing loads or saves for about 15 seconds | `AuthContext.jsx:195`: the sign-in listener waits for a database request, and that request waits for the listener. Supabase warns against this. Starting the request without waiting for it cures the freeze | Seen: a page that opens in 0.8 seconds took 14.7. With the wait removed it took 0.3 |
+| 2 | **Fixed after Phase 1.** Nothing stopped a print before the figures had arrived. On a slow connection a whole class's report cards could come out as "AVG: 0%, BELOW EXPECTATION", or show the class chosen before | The print buttons did not wait for loading | Seen: with late answers, 43 of the 68 printouts came out wrong or not at all. Now all 68 are right |
+| 3 | **Fixed after Phase 1.** After a person came back from another browser tab, nothing loaded or saved for about 15 seconds, sometimes longer | `AuthContext.jsx`: the sign-in listener waited for a database request, and that request waited for the listener | Seen: after coming back twice, a page took 26.6 seconds to open. Now it takes 0.1 |
 | 4 | Anyone with a school code can list teachers' names and emails, and codes are easy to guess | `supabase/functions/list-school-teachers/index.ts:75` | In the code; live version not checked. Phase 3 |
 | 5 | Teachers see admin pages in their menu, such as Exam Settings and Teacher Allocations | `navForModule` in `modules.js`: entries without `roles` show to everyone in the module | Seen. The access rules in the migrations let only admins save there; live rules not checked |
 | 6 | 16 printouts are headed "School" instead of the school's name: cashbook, final accounts, payslip, payroll register, P9, vouchers, orders, supplier reports | `schoolConfig.school_name` should be `schoolConfig.schoolName`, 14 places in `Banking`, `FinalAccounts`, `Payroll`, `Suppliers` | Seen |
@@ -131,3 +141,6 @@ These were there before the redesign. None is fixed yet, because Phase 1 was not
 | 14 | Registration offers a Library module that does not exist yet | `Registration.jsx:31` | In the code |
 | 15 | Prices disagree: per term in the plan list, per learner in the account menu and registration | `planConfig.js`, `Header.jsx`, `App.jsx` | In the code |
 | 16 | Two support addresses | `PlanGate.jsx:91`, `LoginPage.jsx:306` | In the code |
+| 17 | **Exam Entries can save one subject's marks under another.** Someone chooses another subject and types a mark before its marks have arrived: the previous subject's marks for the whole class are saved with it. Changing subject quickly can also leave the wrong subject's marks on the screen | `ExamEntries.jsx`: `handleScoreChange` copies everything on the screen into the new subject's draft, which saves itself after 4 seconds; `fetchMarks` does not clear the screen or drop late answers | Seen: one typed mark replaced 23 English marks with Mathematics marks |
+| 18 | In Exam Entries, a mark that is cleared comes back although the page says "All Synced". X (missed) and Y (cheating) are sent as if they were scores. This happens when the page saves by itself; the Sync to Cloud button does both correctly | `ExamEntries.jsx`, `syncAllDrafts` | Seen. Not checked whether the real database refuses an X |
+| 19 | If the connection drops while someone signs in, the app shows them the School Registration form | `App.jsx:284` shows it whenever no school is loaded; `AuthContext.jsx` does not tell "no school" from "no answer" | Seen, for the admin and a teacher. Phase 3 |

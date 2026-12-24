@@ -44,6 +44,10 @@ function splitTop(text) {
   return parts;
 }
 
+const wait = (ms) => new Promise(done => setTimeout(done, ms));
+// Any text to a number, always the same one for the same text.
+const spread = (text) => [...text].reduce((n, ch) => (n * 31 + ch.charCodeAt(0)) % 1000003, 7);
+
 const same = (a, b) => String(a) === String(b);
 const compare = (a, b) => (typeof a === 'number' && !Number.isNaN(Number(b)) ? a - Number(b) : String(a) < String(b) ? -1 : String(a) > String(b) ? 1 : 0);
 
@@ -68,7 +72,10 @@ function matches(value, test) {
   }
 }
 
-export function createBackend(tables, users, { fail = [], slow = [] } = {}) {
+// fail: tables and server functions that give an error (the list may change at any time).
+// slow: tables that take 4 seconds. late: every answer takes up to 1.5 seconds, and
+// they come back in a different order from the questions.
+export function createBackend(tables, users, { fail = [], slow = [], late = false } = {}) {
   const log = { requests: 0, busy: 0, saves: [], problems: [] };
   const problem = (text) => { if (!log.problems.includes(text)) log.problems.push(text); };
   const table = (name) => {
@@ -254,6 +261,8 @@ export function createBackend(tables, users, { fail = [], slow = [] } = {}) {
 
     if (path.startsWith('/rest/v1/rpc/')) {
       const name = path.split('/').pop();
+      if (late) await wait(300 + spread(name + JSON.stringify(body)) % 1200);
+      if (fail.includes(name)) return json({ message: `The sample answer for "${name}" is set to fail` }, 500);
       if (!functions[name]) { problem(`No sample answer for "${name}"`); return json({ code: 'PGRST202', message: `No sample answer for ${name}` }, 404); }
       return json(functions[name](body || {}) ?? null);
     }
@@ -261,7 +270,8 @@ export function createBackend(tables, users, { fail = [], slow = [] } = {}) {
     if (!path.startsWith('/rest/v1/')) { problem(`Unknown address ${path}`); return json({ message: 'Unknown address' }, 404); }
 
     const name = path.split('/').pop();
-    if (slow.includes(name)) await new Promise(done => setTimeout(done, 4000));
+    if (late) await wait(300 + spread(url.href) % 1200);
+    if (slow.includes(name)) await wait(4000);
     if (fail.includes(name)) return json({ message: `The sample table "${name}" is set to fail` }, 500);
     const params = url.searchParams;
     const single = (request.headers.get('accept') || '').includes('vnd.pgrst.object');

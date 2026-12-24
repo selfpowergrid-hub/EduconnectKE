@@ -1,7 +1,9 @@
-import React, { useState, useEffect, useMemo } from 'react';
+import React, { useState, useMemo } from 'react';
 import * as XLSX from 'xlsx';
 import { supabase } from '../lib/supabase';
 import { GRADE_CODE_TO_NAME, GRADE_NAME_TO_CODE, gradesByLevelForSchool } from '../lib/schoolLevels';
+import { answers, useLoad } from '../lib/useLoad';
+import { LoadButton, LoadNotice } from '../components/common/Loading';
 import Letterhead from '../components/Letterhead';
 import PrintSizer, { printCellFont, usePageEstimate, BW_FILTER } from '../components/PrintSizer';
 
@@ -37,32 +39,22 @@ const SchoolReports = ({ schoolConfig }) => {
   const [guardians, setGuardians] = useState([]);
   const [dbStreams, setDbStreams] = useState([]);
   const [schoolInfo, setSchoolInfo] = useState(null);
-  const [loading, setLoading] = useState(false);
   const [printScale, setPrintScale] = useState(100);
   const [printFont, setPrintFont] = useState('auto');
   const [printBW, setPrintBW] = useState(false); // black & white output
 
-  useEffect(() => {
-    if (!schoolConfig?.id) return;
-    let cancelled = false;
-    (async () => {
-      setLoading(true);
-      const id = schoolConfig.id;
-      const [st, gu, str, si] = await Promise.all([
-        supabase.from('students').select('*').eq('school_id', id),
-        supabase.from('student_guardians').select('*').eq('school_id', id),
-        supabase.from('streams').select('*').eq('school_id', id),
-        supabase.from('school_information').select('*').eq('school_id', id).maybeSingle(),
-      ]);
-      if (cancelled) return;
-      setStudents(st.data || []);
-      setGuardians(gu.data || []);
-      setDbStreams(str.data || []);
-      setSchoolInfo(si.data || null);
-      setLoading(false);
-    })();
-    return () => { cancelled = true; };
-  }, [schoolConfig?.id]);
+  const id = schoolConfig?.id || null;
+  const load = useLoad(id, () => answers({
+    learners: supabase.from('students').select('*').eq('school_id', id),
+    families: supabase.from('student_guardians').select('*').eq('school_id', id),
+    streams: supabase.from('streams').select('*').eq('school_id', id),
+    info: supabase.from('school_information').select('*').eq('school_id', id).maybeSingle(),
+  }), ({ learners, families, streams, info }) => {
+    setStudents(learners || []);
+    setGuardians(families || []);
+    setDbStreams(streams || []);
+    setSchoolInfo(info || null);
+  });
 
   const streamById = useMemo(() => Object.fromEntries(dbStreams.map(s => [s.id, s.name])), [dbStreams]);
   const guardiansByStudent = useMemo(() => {
@@ -128,7 +120,7 @@ const SchoolReports = ({ schoolConfig }) => {
     containerId: 'school-report-print',
     scale: printScale, font: printFont, autoPx: 11,
     screenZoom: printScale / 100,
-    deps: [reportType, scoped, loading],
+    deps: [reportType, scoped, load.status],
   });
 
   const className = (code) => GRADE_CODE_TO_NAME[code] || code;
@@ -444,8 +436,8 @@ const SchoolReports = ({ schoolConfig }) => {
           </select>
         </div>
         <PrintSizer scale={printScale} setScale={setPrintScale} font={printFont} setFont={setPrintFont} pages={estPages} bw={printBW} setBw={setPrintBW} />
-        <button onClick={exportExcel} style={{ padding: '10px 18px', background: '#1A5F9C', color: '#fff', border: 'none', borderRadius: 8, fontSize: 13, fontWeight: 700, cursor: 'pointer', height: 40, whiteSpace: 'nowrap' }}>📥 Excel</button>
-        <button onClick={handlePrint} style={{ padding: '10px 18px', background: '#1B6B3A', color: '#fff', border: 'none', borderRadius: 8, fontSize: 13, fontWeight: 700, cursor: 'pointer', height: 40, whiteSpace: 'nowrap' }}>🖨️ Print</button>
+        <LoadButton load={load} onClick={exportExcel} style={{ padding: '10px 18px', background: '#1A5F9C', color: '#fff', border: 'none', borderRadius: 8, fontSize: 13, fontWeight: 700, cursor: 'pointer', height: 40, whiteSpace: 'nowrap' }}>📥 Excel</LoadButton>
+        <LoadButton load={load} onClick={handlePrint} style={{ padding: '10px 18px', background: '#1B6B3A', color: '#fff', border: 'none', borderRadius: 8, fontSize: 13, fontWeight: 700, cursor: 'pointer', height: 40, whiteSpace: 'nowrap' }}>🖨️ Print</LoadButton>
       </div>
 
       {/* Custom report title — appears on screen, in print and in the Excel file name */}
@@ -472,7 +464,7 @@ const SchoolReports = ({ schoolConfig }) => {
           title={effectiveTitle}
           subtitle={`${scopeLabel} · ${new Date().toLocaleDateString()}`}
         />
-        {loading ? <div style={{ ...card, textAlign: 'center', color: '#8a8fa8', padding: 40 }}>Loading…</div> : renderReport()}
+        {load.status === 'ready' ? renderReport() : <LoadNotice load={load} />}
         </div>
       </div>
     </div>

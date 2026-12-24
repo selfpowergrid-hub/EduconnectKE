@@ -1,5 +1,7 @@
 import React, { useState, useEffect, useCallback } from 'react';
 import { supabase } from '../lib/supabase';
+import { answer, useLoad, useReport } from '../lib/useLoad';
+import { LoadButton, LoadNotice, RunButton } from '../components/common/Loading';
 
 // Payroll (Final Accounts Phase D1) — admin + bursar only (RLS enforces the same).
 //   · Employees: pay profiles on top of the existing staff list (basic +
@@ -153,6 +155,7 @@ const Payroll = ({ schoolConfig }) => {
   const [runYear, setRunYear] = useState(now.getFullYear());
   const [runMonth, setRunMonth] = useState(now.getMonth() + 1);
   const [activeRun, setActiveRun] = useState(null);  // payroll_runs row
+  const [opened, setOpened] = useState(0);           // counts up each time a run is opened
   const [slips, setSlips] = useState([]);
   const [bankAccounts, setBankAccounts] = useState([]);
   const [payAccount, setPayAccount] = useState('');
@@ -167,7 +170,6 @@ const Payroll = ({ schoolConfig }) => {
   // P9
   const [p9StaffId, setP9StaffId] = useState('');
   const [p9Year, setP9Year] = useState(now.getFullYear());
-  const [p9Data, setP9Data] = useState(null);
 
   const load = useCallback(async () => {
     if (!schoolConfig?.id) return;
@@ -199,14 +201,12 @@ const Payroll = ({ schoolConfig }) => {
 
   useEffect(() => { load(); }, [load]);
 
-  const loadSlips = useCallback(async (run) => {
-    setActiveRun(run);
-    if (!run) { setSlips([]); return; }
-    const { data, error } = await supabase.from('payslips')
-      .select('*').eq('run_id', run.id).order('staff_name');
-    if (error) { setErr(error.message); return; }
-    setSlips(data || []);
-  }, []);
+  // Opening a run asks for its payslips again. Until they are here the page still holds
+  // the ones of the run before, so printing, approving and paying have to wait.
+  const openRun = (run) => { setActiveRun(run); setOpened(n => n + 1); };
+  const slipsLoad = useLoad(activeRun && `${activeRun.id} ${opened}`, () => answer(
+    supabase.from('payslips').select('*').eq('run_id', activeRun.id).order('staff_name')
+  ), (rows) => setSlips(rows || []));
 
   // ---------------- Employees ----------------
 
@@ -261,7 +261,7 @@ const Payroll = ({ schoolConfig }) => {
     await load();
     const { data: run } = await supabase.from('payroll_runs')
       .select('*').eq('id', data.run_id).single();
-    loadSlips(run);
+    openRun(run);
     setErr(data.payslips === 0 ? 'Run created but no payslips — no active pay profiles with amounts. Set them up under Employees.' : '');
   };
 
@@ -275,7 +275,7 @@ const Payroll = ({ schoolConfig }) => {
     if (error) { setErr(error.message); return; }
     await load();
     const { data: run } = await supabase.from('payroll_runs').select('*').eq('id', activeRun.id).single();
-    loadSlips(run);
+    openRun(run);
   };
 
   const deleteRun = async () => {
@@ -284,7 +284,7 @@ const Payroll = ({ schoolConfig }) => {
     const { error } = await supabase.rpc('delete_payroll_run', { p_school_id: schoolConfig.id, p_run_id: activeRun.id });
     setBusy(false);
     if (error) { setErr(error.message); return; }
-    loadSlips(null);
+    openRun(null);
     load();
   };
 
@@ -301,12 +301,14 @@ const Payroll = ({ schoolConfig }) => {
     if (error) { setErr(error.message); return; }
     await load();
     const { data: run } = await supabase.from('payroll_runs').select('*').eq('id', activeRun.id).single();
-    loadSlips(run);
+    openRun(run);
   };
 
   const printSlip = async (slip) => {
-    const { data } = await supabase.from('payslip_lines')
+    setErr('');
+    const { data, error } = await supabase.from('payslip_lines')
       .select('kind, label, amount, sort_order').eq('payslip_id', slip.id).order('sort_order');
+    if (error) { setErr(`The payslip for ${slip.staff_name} was not printed, because its lines did not load: ${error.message}`); return; }
     printPayslip(schoolConfig, activeRun, slip, data || []);
   };
 
@@ -356,14 +358,18 @@ const Payroll = ({ schoolConfig }) => {
 
   // ---------------- P9 ----------------
 
-  const runP9 = async () => {
+  const p9Run = useReport(async ({ staffId, year }) => {
+    const { data, error } = await supabase.rpc('get_p9', {
+      p_school_id: schoolConfig.id, p_staff_id: staffId, p_year: year,
+    });
+    if (error) { setErr(error.message); throw error; }
+    return data;
+  });
+  const p9Data = p9Run.figures;
+  const runP9 = () => {
     if (!p9StaffId) { setErr('Pick an employee.'); return; }
     setErr('');
-    const { data, error } = await supabase.rpc('get_p9', {
-      p_school_id: schoolConfig.id, p_staff_id: p9StaffId, p_year: p9Year,
-    });
-    if (error) { setErr(error.message); return; }
-    setP9Data(data);
+    p9Run.run({ staffId: p9StaffId, year: p9Year });
   };
 
   // ---------------- Rendering ----------------
@@ -508,7 +514,7 @@ const Payroll = ({ schoolConfig }) => {
               <div>
                 <label style={lbl}>Open a run</label>
                 <select style={{ ...input, width: 210, cursor: 'pointer' }} value={activeRun?.id || ''}
-                  onChange={e => loadSlips(runs.find(r => r.id === e.target.value) || null)}>
+                  onChange={e => openRun(runs.find(r => r.id === e.target.value) || null)}>
                   <option value="">Select…</option>
                   {runs.map(r => <option key={r.id} value={r.id}>{MONTHS[r.month - 1]} {r.year} — {r.status}</option>)}
                 </select>
@@ -523,14 +529,14 @@ const Payroll = ({ schoolConfig }) => {
                   {MONTHS[activeRun.month - 1]} {activeRun.year}
                 </span>
                 {badge(activeRun.status)}
-                <span style={{ fontSize: 12, color: '#8A8FA8' }}>{slips.length} employees</span>
+                {slipsLoad.status === 'ready' && <span style={{ fontSize: 12, color: '#8A8FA8' }}>{slips.length} employees</span>}
                 <div style={{ flex: 1 }} />
                 {slips.length > 0 && (
-                  <button onClick={() => printMusterRoll(schoolConfig, activeRun, slips)} disabled={busy} style={btn('#F4F9FE', '#1A5F9C', busy)}>🖨 Muster roll</button>
+                  <LoadButton load={slipsLoad} onClick={() => printMusterRoll(schoolConfig, activeRun, slips)} disabled={busy} style={btn('#F4F9FE', '#1A5F9C', busy)}>🖨 Muster roll</LoadButton>
                 )}
                 {activeRun.status === 'draft' && (
                   <>
-                    <button onClick={approveRun} disabled={busy || !slips.length} style={btn('#1B6B3A', '#fff', busy || !slips.length)}>✓ Approve & post to ledger</button>
+                    <LoadButton load={slipsLoad} onClick={approveRun} disabled={busy || !slips.length} style={btn('#1B6B3A', '#fff', busy || !slips.length)}>✓ Approve & post to ledger</LoadButton>
                     <button onClick={deleteRun} disabled={busy} style={btn('#FCEEEC', '#C0392B', busy)}>Discard draft</button>
                   </>
                 )}
@@ -539,7 +545,7 @@ const Payroll = ({ schoolConfig }) => {
                     <select style={{ ...input, width: 180, cursor: 'pointer' }} value={payAccount} onChange={e => setPayAccount(e.target.value)}>
                       {bankAccounts.map(a => <option key={a.id} value={a.id}>{a.name}</option>)}
                     </select>
-                    <button onClick={markPaid} disabled={busy || !payAccount} style={btn('#1B6B3A', '#fff', busy || !payAccount)}>💸 Mark salaries paid</button>
+                    <LoadButton load={slipsLoad} onClick={markPaid} disabled={busy || !payAccount} style={btn('#1B6B3A', '#fff', busy || !payAccount)}>💸 Mark salaries paid</LoadButton>
                   </>
                 )}
                 {activeRun.status === 'paid' && activeRun.paid_at && (
@@ -549,7 +555,8 @@ const Payroll = ({ schoolConfig }) => {
                   <span style={{ fontSize: 11.5, color: '#8A8FA8' }}>Approved {new Date(activeRun.approved_at).toLocaleString()}</span>
                 )}
               </div>
-              <div style={{ overflowX: 'auto' }}>
+              {slipsLoad.status !== 'ready' && <LoadNotice load={slipsLoad} />}
+              <div hidden={slipsLoad.status !== 'ready'} style={{ overflowX: 'auto' }}>
                 <table style={{ width: '100%', borderCollapse: 'collapse' }}>
                   <thead><tr style={{ background: '#F8FAFC' }}>
                     <th style={th}>Employee</th>
@@ -597,7 +604,7 @@ const Payroll = ({ schoolConfig }) => {
                   </tbody>
                 </table>
               </div>
-              {slips.length > 0 && (
+              {slipsLoad.status === 'ready' && slips.length > 0 && (
                 <div style={{ padding: '10px 20px', borderTop: '1px solid #F1F0F5', fontSize: 11.5, color: '#8A8FA8' }}>
                   Employer contributions (NSSF + Housing Levy): KES {fmt(totals.er)} — booked as an expense on approval.
                   Total cost to school: KES {fmt(totals.gross + totals.er)}.
@@ -744,7 +751,7 @@ const Payroll = ({ schoolConfig }) => {
                 {[p9Year - 1, p9Year, p9Year + 1].filter((v, i, a) => a.indexOf(v) === i).map(y => <option key={y} value={y}>{y}</option>)}
               </select>
             </div>
-            <button onClick={runP9} disabled={busy} style={btn('#1A5F9C', '#fff', busy)}>View</button>
+            <RunButton report={p9Run} onClick={runP9} disabled={busy} style={btn('#1A5F9C', '#fff', busy)}>View</RunButton>
             {p9Data && p9Data.months?.length > 0 && (
               <button onClick={() => printP9(schoolConfig, p9Data)} style={btn('#F4F9FE', '#1A5F9C')}>🖨 Print P9</button>
             )}

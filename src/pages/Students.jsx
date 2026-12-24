@@ -6,6 +6,8 @@ import BulkImportWizard from '../components/students/BulkImportWizard';
 import PhotoUpload, { StudentAvatar } from '../components/students/PhotoUpload';
 import { uploadStudentPhoto, deleteStudentPhoto, getStudentPhotoUrl } from '../lib/imageProcessing';
 import { GRADE_NAME_TO_CODE, GRADE_CODE_TO_NAME, gradesByLevelForSchool } from '../lib/schoolLevels';
+import { answer, useLoad } from '../lib/useLoad';
+import { LoadButton, LoadNotice } from '../components/common/Loading';
 
 const Students = ({ schoolConfig, currentPlan, role, teacherInfo }) => {
   const isTeacher = role === 'teacher';
@@ -15,7 +17,6 @@ const Students = ({ schoolConfig, currentPlan, role, teacherInfo }) => {
     [schoolConfig?.schoolType]
   );
   const [studentsList, setStudentsList] = useState([]);
-  const [isLoading, setIsLoading] = useState(true);
   const [searchTerm, setSearchTerm] = useState("");
   const [boardingFilter, setBoardingFilter] = useState("all"); // all | day | boarder
   const [selectedStream, setSelectedStream] = useState("all"); // "all" or a stream id
@@ -28,32 +29,22 @@ const Students = ({ schoolConfig, currentPlan, role, teacherInfo }) => {
 
   useEffect(() => {
     if (schoolConfig?.id) {
-      fetchStudents();
       fetchStreams();
       fetchDorms();
     }
   }, [schoolConfig?.id]);
 
-  const fetchStudents = async () => {
-    setIsLoading(true);
-    try {
-      const { data, error } = await supabase
-        .from('students')
-        .select(`
-          *,
-          streams (name)
-        `)
-        .eq('school_id', schoolConfig.id)
-        .order('created_at', { ascending: false });
-
-      if (error) throw error;
-      setStudentsList(data || []);
-    } catch (err) {
-      console.error('Error fetching students:', err);
-    } finally {
-      setIsLoading(false);
-    }
-  };
+  const studentsLoad = useLoad(schoolConfig?.id || null, () => answer(
+    supabase
+      .from('students')
+      .select(`
+        *,
+        streams (name)
+      `)
+      .eq('school_id', schoolConfig.id)
+      .order('created_at', { ascending: false })
+  ), (rows) => setStudentsList(rows || []));
+  const fetchStudents = studentsLoad.reload;
 
   const fetchStreams = async () => {
     try {
@@ -575,7 +566,8 @@ const Students = ({ schoolConfig, currentPlan, role, teacherInfo }) => {
                 <option value="day">Day scholars</option>
               </select>
             </div>
-            <button 
+            <LoadButton
+              load={studentsLoad}
               onClick={handlePrint}
               style={{
                 padding: "8px 16px",
@@ -589,7 +581,7 @@ const Students = ({ schoolConfig, currentPlan, role, teacherInfo }) => {
               }}
             >
               <span>🖨️</span> Print
-            </button>
+            </LoadButton>
             {!isTeacher && (
               <>
                 <button
@@ -638,11 +630,8 @@ const Students = ({ schoolConfig, currentPlan, role, teacherInfo }) => {
         </div>
       </div>
       
-      {isLoading ? (
-        <div style={{ padding: 40, textAlign: "center" }}>
-          <div className="spinner" style={{ margin: "0 auto", width: 30, height: 30, border: "3px solid #e6dfd8", borderTop: "3px solid #1B6B3A", borderRadius: "50%" }}></div>
-          <p style={{ marginTop: 12, color: "#8a8fa8", fontSize: 13 }}>Loading students...</p>
-        </div>
+      {studentsLoad.status !== 'ready' ? (
+        <LoadNotice load={studentsLoad} />
       ) : (
         <>
           {/* Student List Table */}

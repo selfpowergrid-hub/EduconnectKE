@@ -1,5 +1,7 @@
 import React, { useState, useEffect, useCallback } from 'react';
 import { supabase } from '../lib/supabase';
+import { useReport } from '../lib/useLoad';
+import { RunButton } from '../components/common/Loading';
 
 // Suppliers & Expenses (Final Accounts Phase C1) — accounts payable.
 //   · Suppliers: who the school buys from, payout details, outstanding balances
@@ -237,12 +239,9 @@ const Suppliers = ({ schoolConfig }) => {
   const [rptSupplier, setRptSupplier] = useState('');
   const [rptFrom, setRptFrom] = useState('');
   const [rptTo, setRptTo] = useState(todayISO());
-  const [statement, setStatement] = useState(null);
   const [agingAsOf, setAgingAsOf] = useState(todayISO());
-  const [aging, setAging] = useState(null);
   const [expFrom, setExpFrom] = useState(todayISO().slice(0, 4) + '-01-01');
   const [expTo, setExpTo] = useState(todayISO());
-  const [expSummary, setExpSummary] = useState(null);
 
   const load = useCallback(async () => {
     if (!schoolConfig?.id) return;
@@ -518,15 +517,23 @@ const Suppliers = ({ schoolConfig }) => {
     load();
   };
 
-  const printPo = async (po) => {
-    const { data } = await supabase.from('purchase_order_items')
+  // The items on an LPO, or null (with the reason on the page) if they did not load.
+  const poItems = async (po) => {
+    setErr('');
+    const { data, error } = await supabase.from('purchase_order_items')
       .select('*').eq('po_id', po.id).order('created_at');
-    printLpo(schoolConfig, po, po.suppliers, data || []);
+    if (error) { setErr(`The items of ${po.lpo_no} did not load: ${error.message}`); return null; }
+    return data || [];
+  };
+
+  const printPo = async (po) => {
+    const items = await poItems(po);
+    if (items) printLpo(schoolConfig, po, po.suppliers, items);
   };
 
   const convertPoToBill = async (po) => {
-    const { data } = await supabase.from('purchase_order_items')
-      .select('*').eq('po_id', po.id).order('created_at');
+    const items = await poItems(po);
+    if (!items) return;
     setBillForm({
       supplier_id: po.supplier_id,
       supplier_ref: '',
@@ -534,7 +541,7 @@ const Suppliers = ({ schoolConfig }) => {
       due_date: '',
       memo: `Fulfils ${po.lpo_no}${po.memo ? ' — ' + po.memo : ''}`,
       purchase_order_id: po.id,
-      items: (data || []).map(it => ({
+      items: items.map(it => ({
         gl_account_id: it.gl_account_id || '',
         description: it.description,
         quantity: String(Number(it.quantity)),
@@ -589,40 +596,47 @@ const Suppliers = ({ schoolConfig }) => {
 
   // ---------------- Reports tab ----------------
 
-  const runStatement = async () => {
-    if (!rptSupplier) { setErr('Pick a supplier.'); return; }
+  const statementRun = useReport(async ({ supplierId, from, to }) => {
     setErr('');
     const { data, error } = await supabase.rpc('get_supplier_statement', {
-      p_school_id: schoolConfig.id, p_supplier_id: rptSupplier,
-      p_from: rptFrom || null, p_to: rptTo || null,
+      p_school_id: schoolConfig.id, p_supplier_id: supplierId,
+      p_from: from || null, p_to: to || null,
     });
-    if (error) { setErr(error.message); return; }
-    setStatement(data);
-  };
+    if (error) { setErr(error.message); throw error; }
+    return data;
+  });
 
-  const runAging = async () => {
+  const agingRun = useReport(async ({ asOf }) => {
     setErr('');
     const { data, error } = await supabase.rpc('get_ap_aging', {
-      p_school_id: schoolConfig.id, p_as_of: agingAsOf || null,
+      p_school_id: schoolConfig.id, p_as_of: asOf || null,
     });
-    if (error) { setErr(error.message); return; }
-    setAging(Array.isArray(data) ? data : []);
-  };
+    if (error) { setErr(error.message); throw error; }
+    return Array.isArray(data) ? data : [];
+  });
 
-  const runExpense = async () => {
+  const expenseRun = useReport(async ({ from, to }) => {
     setErr('');
     const { data, error } = await supabase.rpc('get_gl_trial_balance', {
-      p_school_id: schoolConfig.id, p_from: expFrom || null, p_to: expTo || null,
+      p_school_id: schoolConfig.id, p_from: from || null, p_to: to || null,
     });
-    if (error) { setErr(error.message); return; }
-    setExpSummary((Array.isArray(data) ? data : [])
+    if (error) { setErr(error.message); throw error; }
+    return (Array.isArray(data) ? data : [])
       .filter(r => r.type === 'expense')
-      .map(r => ({ ...r, net: Number(r.debits) - Number(r.credits) })));
+      .map(r => ({ ...r, net: Number(r.debits) - Number(r.credits) }));
+  });
+  const [statement, aging, expSummary] = [statementRun.figures, agingRun.figures, expenseRun.figures];
+
+  const runStatement = () => {
+    if (!rptSupplier) { setErr('Pick a supplier.'); return; }
+    statementRun.run({ supplierId: rptSupplier, from: rptFrom, to: rptTo });
   };
 
   const printPaymentVoucher = async (p) => {
-    const { data } = await supabase.from('supplier_payment_allocations')
+    setErr('');
+    const { data, error } = await supabase.from('supplier_payment_allocations')
       .select('amount, supplier_invoices(bill_no, bill_date)').eq('payment_id', p.id);
+    if (error) { setErr(`${p.voucher_no} was not printed, because its bills did not load: ${error.message}`); return; }
     printVoucher(schoolConfig, p, (data || []).map(a => ({
       bill_no: a.supplier_invoices?.bill_no, bill_date: a.supplier_invoices?.bill_date, amount: a.amount,
     })));
@@ -1148,12 +1162,12 @@ const Suppliers = ({ schoolConfig }) => {
               </div>
               <div><label style={lbl}>From</label><input style={input} type="date" value={rptFrom} onChange={e => setRptFrom(e.target.value)} /></div>
               <div><label style={lbl}>To</label><input style={input} type="date" value={rptTo} onChange={e => setRptTo(e.target.value)} /></div>
-              <button onClick={runStatement} style={btn('#1A5F9C', '#fff')}>Run</button>
+              <RunButton report={statementRun} onClick={runStatement} style={btn('#1A5F9C', '#fff')} />
               {statement && (() => {
-                const supName = suppliers.find(s => s.id === rptSupplier)?.name || 'supplier';
+                const supName = suppliers.find(s => s.id === statementRun.asked.supplierId)?.name || 'supplier';
                 const headers = ['Date', 'Document', 'Details', 'Billed', 'Paid', 'Owed'];
                 const rows = [
-                  [rptFrom || '—', '', 'Opening balance', '', '', fmt(statement.opening_balance)],
+                  [statementRun.asked.from || '—', '', 'Opening balance', '', '', fmt(statement.opening_balance)],
                   ...(statement.entries || []).map(e => [e.entry_date, e.doc_no, e.description, Number(e.debit) ? fmt(e.debit) : '', Number(e.credit) ? fmt(e.credit) : '', fmt(e.balance)]),
                 ];
                 return (
@@ -1173,7 +1187,7 @@ const Suppliers = ({ schoolConfig }) => {
                   </tr></thead>
                   <tbody>
                     <tr style={{ background: '#FDFBF7' }}>
-                      <td style={td}>{rptFrom || '—'}</td><td style={td} colSpan={2}><strong>Opening balance</strong></td>
+                      <td style={td}>{statementRun.asked.from || '—'}</td><td style={td} colSpan={2}><strong>Opening balance</strong></td>
                       <td /><td /><td style={{ ...tdNum, fontWeight: 700 }}>{fmt(statement.opening_balance)}</td>
                     </tr>
                     {(statement.entries || []).map((e, i) => (
@@ -1203,14 +1217,14 @@ const Suppliers = ({ schoolConfig }) => {
                 <div style={{ fontSize: 12, color: '#8A8FA8', marginTop: 2 }}>Unpaid bills bucketed by how overdue they are (past the due date).</div>
               </div>
               <div><label style={lbl}>As of</label><input style={input} type="date" value={agingAsOf} onChange={e => setAgingAsOf(e.target.value)} /></div>
-              <button onClick={runAging} style={btn('#1A5F9C', '#fff')}>Run</button>
+              <RunButton report={agingRun} onClick={() => agingRun.run({ asOf: agingAsOf })} style={btn('#1A5F9C', '#fff')} />
               {aging && (() => {
                 const headers = ['Supplier', 'Current', '1–30 days', '31–60 days', '61–90 days', 'Over 90', 'Total'];
                 const rows = aging.map(r => [r.name, fmt(r.current), fmt(r.d1_30), fmt(r.d31_60), fmt(r.d61_90), fmt(r.d90_plus), fmt(r.total)]);
                 return (
                   <>
-                    <button onClick={() => downloadCsv(`ap-aging-${agingAsOf}.csv`, headers, rows)} style={btn('#F4F9FE', '#1A5F9C')}>⬇ CSV</button>
-                    <button onClick={() => printTable(schoolConfig?.school_name, `Accounts Payable Aging — as of ${agingAsOf}`, headers, rows)} style={btn('#F4F9FE', '#1A5F9C')}>🖨 Print</button>
+                    <button onClick={() => downloadCsv(`ap-aging-${agingRun.asked.asOf}.csv`, headers, rows)} style={btn('#F4F9FE', '#1A5F9C')}>⬇ CSV</button>
+                    <button onClick={() => printTable(schoolConfig?.school_name, `Accounts Payable Aging — as of ${agingRun.asked.asOf}`, headers, rows)} style={btn('#F4F9FE', '#1A5F9C')}>🖨 Print</button>
                   </>
                 );
               })()}
@@ -1261,7 +1275,7 @@ const Suppliers = ({ schoolConfig }) => {
               </div>
               <div><label style={lbl}>From</label><input style={input} type="date" value={expFrom} onChange={e => setExpFrom(e.target.value)} /></div>
               <div><label style={lbl}>To</label><input style={input} type="date" value={expTo} onChange={e => setExpTo(e.target.value)} /></div>
-              <button onClick={runExpense} style={btn('#1A5F9C', '#fff')}>Run</button>
+              <RunButton report={expenseRun} onClick={() => expenseRun.run({ from: expFrom, to: expTo })} style={btn('#1A5F9C', '#fff')} />
               {expSummary && (() => {
                 const headers = ['Code', 'Expense head', 'Amount (KES)'];
                 const rows = [
@@ -1270,8 +1284,8 @@ const Suppliers = ({ schoolConfig }) => {
                 ];
                 return (
                   <>
-                    <button onClick={() => downloadCsv(`expense-summary-${expFrom}-to-${expTo}.csv`, headers, rows)} style={btn('#F4F9FE', '#1A5F9C')}>⬇ CSV</button>
-                    <button onClick={() => printTable(schoolConfig?.school_name, `Expense Summary (${expFrom} to ${expTo})`, headers, rows)} style={btn('#F4F9FE', '#1A5F9C')}>🖨 Print</button>
+                    <button onClick={() => downloadCsv(`expense-summary-${expenseRun.asked.from}-to-${expenseRun.asked.to}.csv`, headers, rows)} style={btn('#F4F9FE', '#1A5F9C')}>⬇ CSV</button>
+                    <button onClick={() => printTable(schoolConfig?.school_name, `Expense Summary (${expenseRun.asked.from} to ${expenseRun.asked.to})`, headers, rows)} style={btn('#F4F9FE', '#1A5F9C')}>🖨 Print</button>
                   </>
                 );
               })()}
