@@ -4,6 +4,9 @@
 //   npm run check:prints            print everything and compare with the saved copies
 //   npm run check:prints -- --early the same, but the answers come late and every button is
 //                                   pressed the moment it works: nothing may print too soon
+//   npm run check:prints -- --cut   the same, but the server sends at most 50 rows for one
+//                                   request and has no function for the longest lists:
+//                                   nothing may be left out
 //   npm run check:prints -- --save  replace the saved copies (after looking at what changed)
 //
 // It opens the real app on a made-up school (school.js) in a hidden Chrome
@@ -24,6 +27,7 @@ const saved = fileURLToPath(new URL('../../docs/print-baseline/', import.meta.ur
 const out = join(here, 'out');
 const save = process.argv.includes('--save');
 const early = process.argv.includes('--early');
+const cut = process.argv.includes('--cut');
 const TABS = 5; // the admin's pages are shared out between this many hidden windows
 
 const CHROME = [
@@ -114,11 +118,11 @@ const pictureDifference = (browserTab, a, b) => browserTab(`(async () => {
 function firstDifference(before, after) {
   let i = 0;
   while (before[i] === after[i]) i++;
-  const cut = (text) => JSON.stringify(text.slice(Math.max(0, i - 30), i + 60));
-  return `was ${cut(before)}\n             now ${cut(after)}`;
+  const near = (text) => JSON.stringify(text.slice(Math.max(0, i - 30), i + 60));
+  return `was ${near(before)}\n             now ${near(after)}`;
 }
 
-if (save && early) { console.error('Save the copies with --save alone; --early only compares.'); process.exit(2); }
+if (save && (early || cut)) { console.error('Save the copies with --save alone; --early and --cut only compare.'); process.exit(2); }
 if (!CHROME) { console.error('Chrome was not found. Set CHROME_PATH to where it is installed.'); process.exit(2); }
 const server = await createServer({ configFile: join(here, 'vite.config.js'), logLevel: 'silent' });
 const profile = mkdtempSync(join(tmpdir(), 'print-check-'));
@@ -137,7 +141,7 @@ try {
   const browser = await connect(`ws://127.0.0.1:${port}${path.trim()}`);
   await browser.send('Browser.setDownloadBehavior', { behavior: 'deny' });
 
-  const base = `${server.resolvedUrls.local[0]}?capture${early ? '&early' : ''}&as=`;
+  const base = `${server.resolvedUrls.local[0]}?capture${early ? '&early' : ''}${cut ? '&max=50&missing=get_class_marks&missing=get_fee_lines' : ''}&as=`;
   const queue = { next: 0 };
   const tabs = await Promise.all([
     ...Array.from({ length: TABS }, () => runTab(browser, port, `${base}admin`, queue)),

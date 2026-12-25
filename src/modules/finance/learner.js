@@ -1,6 +1,6 @@
 import { supabase } from '../../lib/supabase';
 import { answer, answers } from '../../lib/useLoad';
-import { feeBalances, feeFacts, feeQueries } from '../../lib/feeBalance';
+import { feeBalances, feeFacts, feeQueries, receiptOf } from '../../lib/feeBalance';
 import { TERMS, kes, money } from '../../lib/format';
 import { isMore, sum } from './amounts';
 import Fees from './LearnerFees';
@@ -23,11 +23,7 @@ const fees = {
     // The school says in Finance settings which year it works in, and which term it is.
     const settings = await answer(supabase.from('fee_settings').select('working_year, current_term').eq('school_id', schoolId).maybeSingle());
     const year = settings?.working_year || thisYear;
-    const [got, receipts] = await Promise.all([
-      answers(feeQueries(schoolId, year, learner.id)),
-      answer(supabase.from('fee_receipts').select('payment_id, receipt_no, fee_payments!inner(student_id, year)')
-        .eq('school_id', schoolId).eq('fee_payments.student_id', learner.id).eq('fee_payments.year', year)),
-    ]);
+    const got = await answers(feeQueries(schoolId, year, learner.id));
     if (!got.payments) return null; // this person may not see fees
     const { terms, year: all } = feeBalances(feeFacts(got)).breakdownFor(learner);
     const byCalendar = year < thisYear ? 3 : year > thisYear ? 1 : TERMS.indexOf(termNow) + 1;
@@ -35,7 +31,7 @@ const fees = {
     return {
       year, term, terms, all, due: dueNow({ terms, year: all }, term),
       payments: got.payments.filter((p) => p.status !== 'voided')
-        .map((p) => ({ ...p, receipt: (receipts || []).find((r) => r.payment_id === p.id)?.receipt_no })),
+        .map((p) => ({ ...p, receipt: receiptOf(p)?.receipt_no })),
     };
   },
 

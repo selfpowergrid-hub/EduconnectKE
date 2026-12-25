@@ -12,23 +12,66 @@
 // learner: a row of students, with level_id, boarding_status, dorm_id and fee_category_id.
 
 import { supabase } from './supabase';
+import { answer, answers } from './useLoad';
+
+// What was billed, paid and waived on the invoices of one year, votehead by votehead:
+//   [{ invoice_id, student_id, term, status, billed: { votehead: amount }, cash: {…}, concessions: {…} }]
+// "custom" is a line without a votehead. What was voided does not count. The database adds
+// it up, because a school of 400 learners has some 24,000 of these lines a year.
+export async function feeLines(schoolId, year, learnerId = null) {
+  const sums = await answer(supabase.rpc('get_fee_lines', { p_school_id: schoolId, p_year: year, p_student_id: learnerId }));
+  if (sums) return { data: sums };
+
+  // The database does not have that function yet (migration 20261225110000): the same from
+  // the lines themselves, which takes longer. Change one, change both.
+  const linesOf = (name, columns) => {
+    const lines = supabase.from(name).select(`amount, invoice_id, ${columns}, fee_invoices!inner(student_id, year, term, status)`)
+      .eq('school_id', schoolId).eq('fee_invoices.year', year);
+    return learnerId ? lines.eq('fee_invoices.student_id', learnerId) : lines;
+  };
+  const got = await answers({
+    billed: linesOf('fee_invoice_items', 'votehead_id'),
+    settled: linesOf('fee_payment_allocations', 'payment_id, fee_invoice_items(votehead_id), fee_payments(status), fee_adjustments(status), fee_bursary_awards(status)'),
+  });
+  const invoices = {};
+  const add = ({ invoice_id, amount, fee_invoices: { student_id, term, status } }, kind, votehead) => {
+    const invoice = (invoices[invoice_id] ||= { invoice_id, student_id, term, status, billed: {}, cash: {}, concessions: {} });
+    invoice[kind][votehead || 'custom'] = (invoice[kind][votehead || 'custom'] || 0) + Number(amount);
+  };
+  (got.billed || []).forEach(line => add(line, 'billed', line.votehead_id));
+  (got.settled || []).forEach(line => {
+    if (![line.fee_payments, line.fee_adjustments, line.fee_bursary_awards].some(from => from?.status === 'active')) return;
+    add(line, line.payment_id ? 'cash' : 'concessions', line.fee_invoice_items?.votehead_id);
+  });
+  return { data: Object.values(invoices) };
+}
+
+// The payments of one year with their receipts, last first. The database takes ten times as
+// long when it has to put them in order, so that is done here.
+export async function feePayments(schoolId, year, learnerId = null) {
+  const query = supabase.from('fee_payments')
+    .select('id, student_id, amount, term, method, reference, paid_at, payer_name, status, recorded_by, fee_receipts(receipt_no, is_void, issued_at)')
+    .eq('school_id', schoolId).eq('year', year);
+  const payments = await answer(learnerId ? query.eq('student_id', learnerId) : query);
+  return { data: payments && payments.sort((a, b) => (a.paid_at < b.paid_at) - (a.paid_at > b.paid_at)) };
+}
+
+// The receipt of one of these payments.
+export const receiptOf = (payment) => [].concat(payment.fee_receipts || [])[0];
 
 // Everything about the fees of one year.
 export function feeQueries(schoolId, year, learnerId = null) {
   const table = (name, columns = '*') => supabase.from(name).select(columns).eq('school_id', schoolId);
   const ofYear = (name, columns) => table(name, columns).eq('year', year);
   const theirs = (name, columns) => (learnerId ? ofYear(name, columns).eq('student_id', learnerId) : ofYear(name, columns));
-  const allocations = table('fee_payment_allocations', 'amount, invoice_id, invoice_item_id, payment_id, adjustment_id, bursary_id, fee_invoices!inner(student_id, term, year), fee_invoice_items(votehead_id), fee_payments(status), fee_adjustments(status), fee_bursary_awards(status)')
-    .eq('fee_invoices.year', year);
   return {
     structures: ofYear('fee_structures', 'fee_level, votehead_id, category_id, t1, t2, t3, status'),
     voteheads: table('voteheads', 'id, applies_to, is_active, priority, display_order, code, description'),
-    payments: theirs('fee_payments', 'id, student_id, amount, term, method, reference, paid_at, payer_name, status')
-      .order('paid_at', { ascending: false }),
-    invoices: theirs('fee_invoices').order('created_at', { ascending: false }),
+    payments: feePayments(schoolId, year, learnerId),
+    invoices: theirs('fee_invoices').order('created_at', { ascending: false }).order('invoice_no'),
     adjustments: theirs('fee_adjustments').order('created_at', { ascending: false }),
     bursaries: theirs('fee_bursary_awards', '*, fee_sponsors(name)').order('created_at', { ascending: false }),
-    allocations: learnerId ? allocations.eq('fee_invoices.student_id', learnerId) : allocations,
+    lines: feeLines(schoolId, year, learnerId),
     settings: supabase.from('fee_settings').select('allocation_mode, working_year, current_term').eq('school_id', schoolId).maybeSingle(),
     categories: table('fee_categories', 'id, name, kind'),
     studentCharges: theirs('student_votehead_charges'),
@@ -57,14 +100,17 @@ export function feeFacts(got) {
     adjustments: got.adjustments || [],
     bursaries: got.bursaries || [],
     invoices: got.invoices || [],
-    // Keep only allocations whose source (payment/adjustment/bursary) is active.
-    allocations: (got.allocations || []).filter(a =>
-      a.fee_payments?.status === 'active'
-      || a.fee_adjustments?.status === 'active'
-      || a.fee_bursary_awards?.status === 'active'),
+    lines: got.lines || [],
     allocationMode: got.settings?.allocation_mode || 'priority',
     currentTerm: got.settings?.current_term ? String(got.settings.current_term) : '', // '' = by calendar
   };
+}
+
+// The rows of each learner, so that nobody's are looked for among everyone's: rowsOf(learner)
+function byLearner(rows) {
+  const found = {};
+  rows.forEach(r => { (found[r.student_id] ||= []).push(r); });
+  return (s) => found[s.id] || [];
 }
 
 // Boarder = the explicit boarding_status (falls back to dorm for old rows).
@@ -72,8 +118,12 @@ export const isBoarder = (s) => (s.boarding_status || (s.dorm_id ? 'boarder' : '
 
 export function feeBalances({
   structures, voteheads, categories, studentCategories, studentCharges, openingBalances, openingCredits,
-  paid, adjustments, bursaries, invoices, allocations, allocationMode, currentTerm,
+  paid, adjustments, bursaries, invoices, lines, allocationMode, currentTerm,
 }) {
+  const categoriesOf = byLearner(studentCategories);
+  const chargesOf = byLearner(studentCharges);
+  const openingOf = byLearner(openingBalances);
+
   // A student's fee category. Rule: UNSPECIFIED students stay on the plain
   // "All students" sheet. Category pricing applies only via explicit
   // assignment, or the Boarder admission toggle (an explicit specification —
@@ -84,7 +134,7 @@ export function feeBalances({
   // Outside those terms — and for students with no assignment — we fall back to
   // the legacy standing field, then the boarder/day default.
   const categoryForTerm = (s, term) => {
-    const sfc = studentCategories.find(x => x.student_id === s.id && x[`t${term}`]);
+    const sfc = categoriesOf(s).find(x => x[`t${term}`]);
     if (sfc) return sfc.category_id;
     if (s.fee_category_id) return s.fee_category_id;
     if (isBoarder(s)) return categories.find(c => c.kind === 'boarder')?.id || null;
@@ -134,8 +184,7 @@ export function feeBalances({
   const effectiveRowsFor = (s) => {
     const merged = baseRowsFor(s);
     // student-specific overrides apply across all terms (personal charges).
-    studentCharges.forEach(r => {
-      if (r.student_id !== s.id) return;
+    chargesOf(s).forEach(r => {
       const vh = voteheads[r.votehead_id];
       if (vh && vh.is_active !== false) {
         merged.set(r.votehead_id, {
@@ -148,7 +197,7 @@ export function feeBalances({
     // Manual opening balances (mid-year adoption): a lump per votehead placed in
     // the school's current working term. 'replace' makes it the ONLY bill (the
     // structure and any category are ignored); 'add' bills it on top.
-    const obs = openingBalances.filter(o => o.student_id === s.id);
+    const obs = openingOf(s);
     if (obs.length) {
       const curTerm = Number(currentTerm) || 1;
       const tk = `t${curTerm}`;
@@ -190,22 +239,21 @@ export function feeBalances({
   });
   const invoicedTermsFor = (s) => invoiced[s.id] || new Set();
 
-  // Real per-student, per-term, per-votehead settlement from allocations.
+  // Real per-student, per-term, per-votehead settlement from the invoices.
   //   real[sid].cash[term][vhId], real[sid].conc[term][vhId]
   const settled = {};
-  allocations.forEach(a => {
-    const sid = a.fee_invoices?.student_id;
-    const term = Number(a.fee_invoices?.term);
-    const vhId = a.fee_invoice_items?.votehead_id || 'custom';
-    if (!sid || !term) return;
+  lines.forEach(({ student_id: sid, term, cash, concessions }) => {
     const bucket = (settled[sid] = settled[sid] || { cash: {}, conc: {} });
-    const kind = a.payment_id ? 'cash' : 'conc';
-    const t = (bucket[kind][term] = bucket[kind][term] || {});
-    t[vhId] = (t[vhId] || 0) + Number(a.amount);
+    const add = (kind, amounts) => Object.entries(amounts).forEach(([vhId, amount]) => {
+      const t = (bucket[kind][term] = bucket[kind][term] || {});
+      t[vhId] = (t[vhId] || 0) + Number(amount);
+    });
+    add('cash', cash);
+    add('conc', concessions);
   });
 
   // The full per-student breakdown: owed / paid / balance by term and votehead.
-  // Real allocations are used where invoices exist; the rest of the student's
+  // Real settlement is used where invoices exist; the rest of the student's
   // cash is distributed virtually by the school's allocation mode.
   const breakdownFor = (s) => {
     const applicable = effectiveRowsFor(s)

@@ -2,8 +2,10 @@ import React, { useState, useEffect, useMemo, useCallback } from 'react';
 import { supabase } from '../lib/supabase';
 import { LEVELS, GRADE_NAME_TO_CODE, GRADE_CODE_TO_NAME, gradesByLevelForSchool } from '../lib/schoolLevels';
 import { answers, useLoad } from '../lib/useLoad';
+import { feeLines, feePayments, receiptOf } from '../lib/feeBalance';
 import { useWanted } from '../lib/useWanted';
 import { LoadButton, LoadNotice } from '../components/common/Loading';
+import MoreRows from '../components/common/MoreRows';
 
 // Labels/order come from the shared level registry so Form 3/Form 4 (8-4-4)
 // filter and label correctly alongside the CBC grades.
@@ -13,11 +15,7 @@ const GRADE_ORDER = Object.values(LEVELS).flat().map(n => GRADE_NAME_TO_CODE[n])
 const kes = (n) => Math.round(Number(n) || 0).toLocaleString();
 const todayISO = () => new Date().toISOString().slice(0, 10);
 
-const allocActive = (a) =>
-  a.fee_payments?.status === 'active'
-  || a.fee_adjustments?.status === 'active'
-  || a.fee_bursary_awards?.status === 'active';
-const allocIsCash = (a) => !!a.payment_id;
+const sumOf = (amounts) => Object.values(amounts).reduce((sum, amount) => sum + Number(amount), 0);
 
 // --- Export helpers -------------------------------------------------
 
@@ -82,8 +80,7 @@ const FinanceReports = ({ schoolConfig }) => {
 
   const [students, setStudents] = useState([]);
   const [invoices, setInvoices] = useState([]);
-  const [items, setItems] = useState([]);
-  const [allocations, setAllocations] = useState([]);
+  const [lines, setLines] = useState([]); // billed, paid and waived per invoice and votehead (feeLines)
   const [payments, setPayments] = useState([]);
   const [voteheads, setVoteheads] = useState([]);
   const [staffList, setStaffList] = useState([]);
@@ -114,18 +111,11 @@ const FinanceReports = ({ schoolConfig }) => {
   const load = useLoad(id && `${id} ${year}`, () => answers({
     learners: supabase.from('students').select('id, adm_no, first_name, last_name, level_id, stream_id, boarding_status, parent_name, parent_phone, streams(name)')
       .eq('school_id', id),
+    // In the order of their numbers, so that learners who owe the same are listed that way.
     bills: supabase.from('fee_invoices').select('id, student_id, term, total, status, invoice_no')
-      .eq('school_id', id).eq('year', year),
-    lines: supabase.from('fee_invoice_items')
-      .select('id, votehead_id, amount, invoice_id, fee_invoices!inner(year, status, term)')
-      .eq('school_id', id).eq('fee_invoices.year', year),
-    settled: supabase.from('fee_payment_allocations')
-      .select('amount, invoice_id, invoice_item_id, payment_id, adjustment_id, bursary_id, fee_invoices!inner(year, term), fee_payments(status), fee_adjustments(status), fee_bursary_awards(status)')
-      .eq('school_id', id).eq('fee_invoices.year', year),
-    paid: supabase.from('fee_payments')
-      .select('id, student_id, amount, method, reference, paid_at, status, recorded_by')
-      .eq('school_id', id).eq('year', year)
-      .order('paid_at', { ascending: false }),
+      .eq('school_id', id).eq('year', year).order('invoice_no'),
+    lines: feeLines(id, year),
+    paid: feePayments(id, year),
     voteheads: supabase.from('voteheads').select('id, code, description')
       .eq('school_id', id),
     staff: supabase.from('staff').select('auth_user_id, full_name')
@@ -134,27 +124,21 @@ const FinanceReports = ({ schoolConfig }) => {
       .eq('school_id', id).eq('year', year),
     bursaries: supabase.from('fee_bursary_awards').select('id, student_id, amount, reference, status, term, fee_sponsors(name, type)')
       .eq('school_id', id).eq('year', year),
-    // Receipts joined from the payments side come back as an empty array
-    // (one-to-many), so load them separately and key by payment_id.
-    receipts: supabase.from('fee_receipts').select('payment_id, receipt_no, is_void')
-      .eq('school_id', id),
   }), (got) => {
     setStudents(got.learners || []);
     setInvoices((got.bills || []).filter(i => i.status !== 'cancelled'));
-    setItems((got.lines || []).filter(i => i.fee_invoices?.status !== 'cancelled'));
-    setAllocations(got.settled || []);
+    setLines(got.lines || []);
     setPayments(got.paid || []);
     setVoteheads(got.voteheads || []);
     setStaffList(got.staff || []);
     setAdjustments(got.adjustments || []);
     setBursaries(got.bursaries || []);
-    setReceiptByPayment(Object.fromEntries((got.receipts || []).map(r => [r.payment_id, r])));
+    setReceiptByPayment(Object.fromEntries((got.paid || []).map(p => [p.id, receiptOf(p)])));
   });
 
   const studentById = useMemo(() => Object.fromEntries(students.map(s => [s.id, s])), [students]);
-  const invById = useMemo(() => Object.fromEntries(invoices.map(i => [i.id, i])), [invoices]);
+  const standing = useMemo(() => lines.filter(l => l.status !== 'cancelled'), [lines]); // of invoices that stand
   const staffByAuth = useMemo(() => Object.fromEntries(staffList.map(s => [s.auth_user_id, s.full_name])), [staffList]);
-  const activeAllocs = useMemo(() => allocations.filter(allocActive), [allocations]);
   const sName = (s) => s ? `${s.first_name || ''} ${s.last_name || ''}`.trim() : '—';
 
   // --- 1. Collection Summary (per term + per grade) -----------------
@@ -167,19 +151,16 @@ const FinanceReports = ({ schoolConfig }) => {
       const g = studentById[i.student_id]?.level_id || '?';
       (grades[g] = grades[g] || mk()).expected += Number(i.total);
     });
-    activeAllocs.forEach(a => {
-      const inv = invById[a.invoice_id];
-      if (!inv) return;
-      const key = allocIsCash(a) ? 'cash' : 'concession';
-      terms[inv.term][key] += Number(a.amount);
-      const g = studentById[inv.student_id]?.level_id || '?';
-      (grades[g] = grades[g] || mk())[key] += Number(a.amount);
+    standing.forEach(l => {
+      const g = studentById[l.student_id]?.level_id || '?';
+      grades[g] = grades[g] || mk();
+      [terms[l.term], grades[g]].forEach(row => { row.cash += sumOf(l.cash); row.concession += sumOf(l.concessions); });
     });
     const gradeRows = Object.entries(grades)
       .sort(([a], [b]) => GRADE_ORDER.indexOf(a) - GRADE_ORDER.indexOf(b))
       .map(([g, v]) => ({ grade: GRADE_LABEL[g] || g, ...v, outstanding: v.expected - v.cash - v.concession }));
     return { terms, gradeRows };
-  }, [invoices, activeAllocs, invById, studentById]);
+  }, [invoices, standing, studentById]);
 
   // --- 2. Arrears — derived below from the shared per-student splits so the
   // Level/Grade/Term filters apply identically everywhere. (See `arrears`.)
@@ -206,17 +187,15 @@ const FinanceReports = ({ schoolConfig }) => {
   const voteheadReport = useMemo(() => {
     const vh = {};
     const termOk = (t) => filterTerm === 'all' || Number(t) === Number(filterTerm);
-    const itemVotehead = Object.fromEntries(items.map(i => [i.id, i.votehead_id]));
-    items.forEach(i => {
-      if (!termOk(i.fee_invoices?.term)) return;
-      const k = i.votehead_id || 'custom';
-      (vh[k] = vh[k] || { expected: 0, cash: 0, concession: 0 }).expected += Number(i.amount);
-    });
-    activeAllocs.forEach(a => {
-      if (!termOk(a.fee_invoices?.term)) return;
-      const k = itemVotehead[a.invoice_item_id] || 'custom';
-      if (!vh[k]) vh[k] = { expected: 0, cash: 0, concession: 0 };
-      vh[k][allocIsCash(a) ? 'cash' : 'concession'] += Number(a.amount);
+    const add = (votehead, column, amount) => {
+      (vh[votehead] = vh[votehead] || { expected: 0, cash: 0, concession: 0 })[column] += Number(amount);
+    };
+    lines.filter(l => termOk(l.term)).forEach(l => {
+      // Money that was paid on an invoice before it was cancelled counts as "custom".
+      const name = (votehead) => (l.status === 'cancelled' ? 'custom' : votehead);
+      if (l.status !== 'cancelled') Object.entries(l.billed).forEach(([k, amount]) => add(k, 'expected', amount));
+      Object.entries(l.cash).forEach(([k, amount]) => add(name(k), 'cash', amount));
+      Object.entries(l.concessions).forEach(([k, amount]) => add(name(k), 'concession', amount));
     });
     const label = (k) => {
       if (k === 'custom') return 'Custom charges';
@@ -226,18 +205,17 @@ const FinanceReports = ({ schoolConfig }) => {
     return Object.entries(vh)
       .map(([k, v]) => ({ label: label(k), ...v, outstanding: v.expected - v.cash - v.concession }))
       .sort((a, b) => b.expected - a.expected);
-  }, [items, activeAllocs, voteheads, filterTerm]);
+  }, [lines, voteheads, filterTerm]);
 
   // --- Shared per-student expected/settled, split by term ------------
-  // Settled nets cash AND concessions (both are invoice allocations).
+  // Settled nets cash AND concessions.
   const perStudent = useMemo(() => {
     const exp = {}, set = {};
     invoices.forEach(i => {
       (exp[i.student_id] = exp[i.student_id] || { 1: 0, 2: 0, 3: 0 })[i.term] += Number(i.total);
     });
-    activeAllocs.forEach(a => {
-      const inv = invById[a.invoice_id]; if (!inv) return;
-      (set[inv.student_id] = set[inv.student_id] || { 1: 0, 2: 0, 3: 0 })[inv.term] += Number(a.amount);
+    standing.forEach(l => {
+      (set[l.student_id] = set[l.student_id] || { 1: 0, 2: 0, 3: 0 })[l.term] += sumOf(l.cash) + sumOf(l.concessions);
     });
     return Object.keys(exp).map(sid => {
       const e = exp[sid], s = set[sid] || { 1: 0, 2: 0, 3: 0 };
@@ -249,7 +227,7 @@ const FinanceReports = ({ schoolConfig }) => {
         outstanding: expTotal - setTotal, // negative = credit
       };
     });
-  }, [invoices, activeAllocs, invById, studentById]);
+  }, [invoices, standing, studentById]);
 
   // Term view: when a term is selected, invoiced/settled/outstanding narrow
   // to that term only (Aged Balances keeps all three columns regardless).
@@ -590,6 +568,7 @@ const FinanceReports = ({ schoolConfig }) => {
                   </tr>
                 ))}
                 {arrears.length === 0 && <tr><td colSpan="6" style={{ ...tdStyle, textAlign: 'center', color: '#8A8FA8' }}>No outstanding balances match. 🎉</td></tr>}
+                <MoreRows shown={300} of={arrears.length} columns={6}>Print and CSV have them all.</MoreRows>
               </tbody>
             </table>
           </div>
@@ -664,6 +643,7 @@ const FinanceReports = ({ schoolConfig }) => {
                   </tr>
                 ))}
                 {aged.length === 0 && <tr><td colSpan="7" style={{ ...tdStyle, textAlign: 'center', color: '#8A8FA8' }}>No outstanding balances. 🎉</td></tr>}
+                <MoreRows shown={400} of={aged.length} columns={7}>Print and CSV have them all.</MoreRows>
               </tbody>
             </table>
           </div>
@@ -694,6 +674,7 @@ const FinanceReports = ({ schoolConfig }) => {
                   </tr>
                 ))}
                 {defaulters.length === 0 && <tr><td colSpan="7" style={{ ...tdStyle, textAlign: 'center', color: '#8A8FA8' }}>No defaulters. 🎉</td></tr>}
+                <MoreRows shown={400} of={defaulters.length} columns={7}>Print and CSV have them all.</MoreRows>
               </tbody>
             </table>
           </div>
@@ -749,6 +730,7 @@ const FinanceReports = ({ schoolConfig }) => {
                   </tr>
                 ))}
                 {cleared.length === 0 && <tr><td colSpan="5" style={{ ...tdStyle, textAlign: 'center', color: '#8A8FA8' }}>No fully-paid students yet.</td></tr>}
+                <MoreRows shown={400} of={cleared.length} columns={5}>Print and CSV have them all.</MoreRows>
               </tbody>
             </table>
           </div>
@@ -776,6 +758,7 @@ const FinanceReports = ({ schoolConfig }) => {
                   </tr>
                 ))}
                 {receiptsRegister.length === 0 && <tr><td colSpan="7" style={{ ...tdStyle, textAlign: 'center', color: '#8A8FA8' }}>No receipts for {year} yet.</td></tr>}
+                <MoreRows shown={500} of={receiptsRegister.length} columns={7}>Print and CSV have them all.</MoreRows>
               </tbody>
             </table>
           </div>

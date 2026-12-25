@@ -2,7 +2,8 @@ import React, { useState, useEffect, useMemo, useCallback } from 'react';
 import * as XLSX from 'xlsx';
 import { supabase } from '../lib/supabase';
 import { GRADE_NAME_TO_CODE, firstClassFor, gradesByLevelForSchool, levelOfClass } from '../lib/schoolLevels';
-import { gradeFor, gradeScaleFor, meanOf, termScore } from '../lib/results';
+import { gradeFor, gradeScaleFor, markFinder, meanOf, termScore } from '../lib/results';
+import { classMarks } from '../lib/classMarks';
 import { answers, together, useLoad } from '../lib/useLoad';
 import { useWanted } from '../lib/useWanted';
 import { TERMS, termNow } from '../lib/format';
@@ -121,7 +122,7 @@ const Analysis = ({ schoolConfig, teacherInfo, examsList, examsStatus, onReloadE
     grades: supabase.from('grading_systems').select('*').eq('school_id', id),
     policy: supabase.from('aggregation_policies').select('*').eq('school_id', id).eq('level_category', selectedClass).maybeSingle(),
     streams: supabase.from('streams').select('*').eq('school_id', id),
-    marks: supabase.from('marks').select('*').eq('level_id', selectedClass).eq('year', selectedYear),
+    marks: classMarks(id, selectedClass, selectedYear),
     allocations: supabase.from('teacher_assignments').select('*').eq('school_id', id).eq('level_id', selectedClass),
     staff: supabase.from('staff').select('id, full_name').eq('school_id', id),
     info: supabase.from('school_information').select('*').eq('school_id', id).maybeSingle(),
@@ -131,7 +132,7 @@ const Analysis = ({ schoolConfig, teacherInfo, examsList, examsStatus, onReloadE
     setDbGrades(got.grades || []);
     setAggPolicy(got.policy || null);
     setDbStreams(got.streams || []);
-    setAllMarks(got.marks || []);
+    setAllMarks(got.marks.filter(m => m.level_id === selectedClass));
     setAssignments(got.allocations || []);
     setStaff(got.staff || []);
     setSchoolInfo(got.info || null);
@@ -190,22 +191,27 @@ const Analysis = ({ schoolConfig, teacherInfo, examsList, examsStatus, onReloadE
     [examsList, selectedClass]
   );
 
+  // markOf[term](student, exam, subject). A mark counts only in the term it was saved for.
+  const markOf = useMemo(
+    () => Object.fromEntries(TERMS.map(term => [term, markFinder(allMarks.filter(m => m.term === term), examsForTerm(term))])),
+    [allMarks, examsForTerm]
+  );
+
   // Weighted term score for a student in one subject (null if no mark).
   const subjectTermScore = useCallback((studentId, subjectId, term) => termScore(
-    examsForTerm(term),
-    (exam) => allMarks.find(m => m.student_id === studentId && m.exam_id === exam.id && m.subject_id === subjectId && m.term === term),
-  ), [examsForTerm, allMarks]);
+    examsForTerm(term), (exam) => markOf[term](studentId, exam.id, subjectId),
+  ), [examsForTerm, markOf]);
 
   // Sit-status for a subject this term: 'X' (missed) / 'Y' (cheating) / null.
   // Only meaningful for a student with no scored paper in the subject.
   const subjectStatus = useCallback((studentId, subjectId, term) => {
     for (const ex of examsForTerm(term)) {
-      const m = allMarks.find(mk => mk.student_id === studentId && mk.exam_id === ex.id && mk.subject_id === subjectId && mk.term === term);
+      const m = markOf[term](studentId, ex.id, subjectId);
       if (m?.status === 'missed') return 'X';
       if (m?.status === 'cheating') return 'Y';
     }
     return null;
-  }, [examsForTerm, allMarks]);
+  }, [examsForTerm, markOf]);
 
   // Policy-aware overall mean for a student in a term.
   const overallMean = useCallback((studentId, term) => {

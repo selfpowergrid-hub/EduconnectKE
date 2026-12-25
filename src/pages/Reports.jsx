@@ -5,7 +5,9 @@ import { getClassesByType, defaultGradesFor } from '../data/mockData';
 import { LEVELS, GRADE_CODE_TO_NAME, GRADE_NAME_TO_CODE, firstClassFor, gradesByLevelForSchool, levelOfClass } from '../lib/schoolLevels';
 import { applyAggregationPolicy } from '../lib/aggregation';
 import { resolveComment, renderCommentTokens } from '../lib/reportComments';
-import { answer, answerFor, answers, together, useLoad } from '../lib/useLoad';
+import { answer, answers, together, useLoad } from '../lib/useLoad';
+import { classMarks } from '../lib/classMarks';
+import { markFinder } from '../lib/results';
 import { useWanted } from '../lib/useWanted';
 import { termNow } from '../lib/format';
 import { LoadButton, LoadNotice } from '../components/common/Loading';
@@ -125,11 +127,10 @@ const Reports = ({ schoolConfig, teacherInfo, examsList, examsStatus, onReloadEx
   const [classTeachers, setClassTeachers] = useState([]); // class_teachers rows with staff name
   const [assignments, setAssignments] = useState([]);     // teacher_assignments for this class
   const [staffList, setStaffList] = useState([]);         // staff id -> full_name (initials on subject rows)
-  const [trendMarks, setTrendMarks] = useState([]);       // ALL marks (every year/term) for this class's students
+  const [allMarks, setAllMarks] = useState([]);           // ALL marks (every year/term) for this class's students
   const [feeData, setFeeData] = useState(null);           // fees bundle for the optional fees box
   const [showFees, setShowFees] = useState(false);        // fees box on the card is opt-in
   const [dbStreams, setDbStreams] = useState([]);
-  const [allMarks, setAllMarks] = useState([]); // marks for ALL students in grade
   const [schoolInfo, setSchoolInfo] = useState(null);
   const [selectedStudentId, setSelectedStudentId] = useState(null);
   // Classes scoped to what this school actually teaches (so a secondary school
@@ -266,20 +267,9 @@ const Reports = ({ schoolConfig, teacherInfo, examsList, examsStatus, onReloadEx
     setStaffList(staff || []);
   });
 
-  // This term's marks for the whole class.
-  const studentIds = students.map(s => s.id);
-  const examIds = gradeExams.map(e => e.id);
-  const marksLoad = useLoad(loadedClass && [loadedClass, selectedYear, ...examIds].join(' '), async () => (
-    examIds.length
-      ? answerFor(studentIds, some => supabase.from('marks').select('*').in('student_id', some).in('exam_id', examIds).eq('year', selectedYear))
-      : []
-  ), setAllMarks);
-
-  // Every mark this class's students have EVER scored (all years/terms) —
-  // powers the Trend Analysis block.
-  const trendLoad = useLoad(loadedClass, () => answerFor(
-    studentIds, some => supabase.from('marks').select('*').in('student_id', some)
-  ), setTrendMarks);
+  // Every mark this class's students have EVER scored (all years/terms): the
+  // card uses those of the chosen year, the Trend Analysis block all of them.
+  const marksLoad = useLoad(forClass, () => answer(classMarks(schoolId, selectedClass)), setAllMarks);
 
   // Fees bundle for the optional fees box (only fetched when toggled on).
   const feesLoad = useLoad(showFees && schoolId ? `${schoolId} ${selectedYear}` : null, () => answers({
@@ -299,7 +289,7 @@ const Reports = ({ schoolConfig, teacherInfo, examsList, examsStatus, onReloadEx
     concessions: [...(adjustments || []), ...(bursaries || [])].filter(a => a.status === 'active'),
   }));
 
-  const cardLoad = together({ status: examsStatus, reload: onReloadExams }, schoolLoad, studentsLoad, classLoad, marksLoad, trendLoad, ...(showFees ? [feesLoad] : []));
+  const cardLoad = together({ status: examsStatus, reload: onReloadExams }, schoolLoad, studentsLoad, classLoad, marksLoad, ...(showFees ? [feesLoad] : []));
 
   // The signing class teacher for a student: stream-specific beats grade-wide.
   const classTeacherName = useCallback((student) => {
@@ -335,6 +325,9 @@ const Reports = ({ schoolConfig, teacherInfo, examsList, examsStatus, onReloadEx
   // Description / Label), shown as the remark for each subject.
   const gradeComment = (g) => g?.description || g?.label || '';
 
+  // The marks of the chosen year: markOf(student, exam, subject)
+  const markOf = useMemo(() => markFinder(allMarks.filter(m => Number(m.year) === selectedYear), gradeExams), [allMarks, selectedYear, gradeExams]);
+
   // Compute weighted score for a student + subject
   // Each raw mark is normalised to a 0-100 percentage using the exam's total_marks
   // (default 100), then multiplied by the exam's weight share.
@@ -343,25 +336,27 @@ const Reports = ({ schoolConfig, teacherInfo, examsList, examsStatus, onReloadEx
     const totalWeight = gradeExams.reduce((s, e) => s + (e.weight || 0), 0);
     if (!totalWeight) return 0;
     const weighted = gradeExams.reduce((sum, exam) => {
-      const mark = allMarks.find(m => m.student_id === studentId && m.exam_id === exam.id && m.subject_id === subjectId);
+      const mark = markOf(studentId, exam.id, subjectId);
       const raw = mark?.score || 0;
       const outOf = exam.total_marks || 100;
       const pct = outOf > 0 ? (raw / outOf) * 100 : 0;
       return sum + pct * ((exam.weight || 0) / 100);
     }, 0);
     return weighted;
-  }, [allMarks, gradeExams]);
+  }, [markOf, gradeExams]);
 
-  // Best score in the grade for a subject (across all students)
-  const getBestInGrade = useCallback((subjectId) => {
-    const bestStudents = selectedStream === 'all' ? students : filteredStudents;
-    let best = 0;
-    bestStudents.forEach(st => {
-      const s = getStudentSubjectScore(st.id, subjectId);
-      if (s > best) best = s;
+  // Best score per subject in the grade, or in the chosen stream: { subject id: score }
+  const bestInGrade = useMemo(() => {
+    const best = {};
+    gradeSubjects.forEach(sub => {
+      best[sub.id] = 0;
+      filteredStudents.forEach(st => {
+        const s = getStudentSubjectScore(st.id, sub.id);
+        if (s > best[sub.id]) best[sub.id] = s;
+      });
     });
     return best;
-  }, [students, filteredStudents, selectedStream, getStudentSubjectScore]);
+  }, [gradeSubjects, filteredStudents, getStudentSubjectScore]);
 
   // Form 3 / Form 4 (8-4-4) report cards omit subjects the student didn't sit.
 
@@ -369,16 +364,16 @@ const Reports = ({ schoolConfig, teacherInfo, examsList, examsStatus, onReloadEx
   const buildReportData = useCallback((student) => {
     return gradeSubjects.map(sub => {
       const score = getStudentSubjectScore(student.id, sub.id);
-      const best = getBestInGrade(sub.id);
+      const best = bestInGrade[sub.id];
       const grade = getGrade(score);
       const examScores = gradeExams.map(exam => {
-        const m = allMarks.find(mk => mk.student_id === student.id && mk.exam_id === exam.id && mk.subject_id === sub.id);
+        const m = markOf(student.id, exam.id, sub.id);
         return m?.score ?? '-';
       });
       const hasMark = examScores.some(sc => sc !== '-' && sc !== null && sc !== undefined && sc !== '');
       return { sub, score, best, grade, examScores, hasMark };
     });
-  }, [gradeSubjects, gradeExams, allMarks, getStudentSubjectScore, getBestInGrade, getGrade]);
+  }, [gradeSubjects, gradeExams, markOf, getStudentSubjectScore, bestInGrade, getGrade]);
 
   // Report cards only show subjects the student actually has marks in —
   // untouched subjects never print (applies to every class, CBC and 8-4-4).
@@ -559,25 +554,25 @@ const Reports = ({ schoolConfig, teacherInfo, examsList, examsStatus, onReloadEx
   // byte-identical to the card: the period's exam set, first mark per exam,
   // pct × weight share, then the aggregation policy picks what counts. The
   // current term's trend column therefore always equals the TOTAL POINTS strip.
-  const trendFor = useCallback((student) => {
-    const band = trendBandFor(student.level_id).map(([code]) => code);
+  // The class is worked out once for each period, not again for every card.
+  const trendFor = useMemo(() => {
     const groupOf = (sid) => dbSubjects.find(s => s.id === sid)?.subject_group || 1;
-    // periods the student has marks in, inside the band
-    const periodsSet = new Map();
-    trendMarks.filter(m => m.student_id === student.id && band.includes(m.level_id)).forEach(m => {
-      const key = `${m.year}|${m.term}|${m.level_id}`;
-      if (!periodsSet.has(key)) periodsSet.set(key, { year: m.year, term: m.term, level: m.level_id });
-    });
     const termNo = (t) => parseInt(String(t).replace(/\D/g, ''), 10) || 0;
-    const periods = [...periodsSet.values()].sort((a, b) => a.year - b.year || termNo(a.term) - termNo(b.term));
+    // student id -> key of a period -> the period, with the student's marks in it
+    const periodsOf = {};
+    allMarks.forEach(m => {
+      const key = `${m.year}|${m.term}|${m.level_id}`;
+      const own = (periodsOf[m.student_id] ||= {});
+      (own[key] ||= { key, year: m.year, term: m.term, level: m.level_id, marks: [] }).marks.push(m);
+    });
 
     const pointsIn = (sid, p) => {
       const exams = examsList.filter(e => e.level_id === p.level && e.term === p.term);
       if (!exams.length) return null;
       const scale = scaleForLevel(p.level);
       const gradeOf = (pct) => { for (const g of scale) if (pct >= (g.min_score || 0)) return g; return { points: 0 }; };
-      const mine = trendMarks.filter(m => m.student_id === sid && m.year === p.year && m.term === p.term && m.level_id === p.level);
-      if (!mine.length) return null;
+      const mine = periodsOf[sid]?.[p.key]?.marks;
+      if (!mine) return null;
       // Per subject, the card's exact math: iterate the exam set, first mark
       // per exam wins, missing exams contribute zero.
       const entries = [...new Set(mine.map(m => m.subject_id))].map(subId => {
@@ -598,14 +593,22 @@ const Reports = ({ schoolConfig, teacherInfo, examsList, examsStatus, onReloadEx
       return { pts, meanPts, grade: (() => { const r = Math.round(meanPts); const ex2 = scale.find(g => g.points === r); if (ex2) return ex2.grade || ex2.code; let n = null, d = Infinity; scale.forEach(g => { const dd = Math.abs((g.points || 0) - meanPts); if (dd < d) { d = dd; n = g; } }); return n?.grade || '-'; })(), pctOfMax: meanPts / scaleMax * 100 };
     };
 
-    return periods.map(p => {
-      const mine = pointsIn(student.id, p);
-      if (!mine) return null;
-      const cohort = students.map(s => pointsIn(s.id, p)).filter(Boolean);
-      const pos = 1 + cohort.filter(c => c.pts > mine.pts).length;
-      return { ...p, ...mine, pos, outOf: cohort.length };
-    }).filter(Boolean);
-  }, [trendMarks, examsList, students, scaleForLevel, dbSubjects, aggPolicy]);
+    const classIn = {}; // key of a period -> student id -> points
+    const pointsOfClass = (p) => (classIn[p.key] ||= new Map(students.map(s => [s.id, pointsIn(s.id, p)])));
+
+    return (student) => {
+      const band = trendBandFor(student.level_id).map(([code]) => code);
+      const periods = Object.values(periodsOf[student.id] || {}).filter(p => band.includes(p.level))
+        .sort((a, b) => a.year - b.year || termNo(a.term) - termNo(b.term));
+      return periods.map(p => {
+        const mine = pointsOfClass(p).get(student.id);
+        if (!mine) return null;
+        const cohort = [...pointsOfClass(p).values()].filter(Boolean);
+        const pos = 1 + cohort.filter(c => c.pts > mine.pts).length;
+        return { year: p.year, term: p.term, level: p.level, ...mine, pos, outOf: cohort.length };
+      }).filter(Boolean);
+    };
+  }, [allMarks, examsList, students, scaleForLevel, dbSubjects, aggPolicy]);
 
   // Shapes trendFor() output into the full-band grouped bar chart: every grade
   // in the student's level, three terms each, filled where data exists. Both

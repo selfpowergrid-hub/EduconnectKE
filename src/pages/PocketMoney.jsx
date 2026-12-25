@@ -2,6 +2,7 @@ import React, { useState, useMemo } from 'react';
 import { supabase } from '../lib/supabase';
 import { answer, answers, useLoad } from '../lib/useLoad';
 import { LoadNotice } from '../components/common/Loading';
+import MoreRows from '../components/common/MoreRows';
 import { GRADE_NAME_TO_CODE, GRADE_CODE_TO_NAME, gradesByLevelForSchool } from '../lib/schoolLevels';
 
 // Pocket Money — student personal (custodial) accounts. Deposits from
@@ -33,7 +34,7 @@ const PocketMoney = ({ schoolConfig }) => {
   const schoolId = schoolConfig?.id || null;
   const moneyLoad = useLoad(schoolId, () => answers({
     students: supabase.from('students').select('id, adm_no, first_name, last_name, level_id, stream_id')
-      .eq('school_id', schoolId),
+      .eq('school_id', schoolId).order('created_at'),
     txns: supabase.from('pocket_money_txns').select('*')
       .eq('school_id', schoolId)
       .order('txn_at', { ascending: false }),
@@ -241,7 +242,7 @@ const PocketMoney = ({ schoolConfig }) => {
           <div key={lbl} style={{ background: '#fff', border: '1px solid #E8EAF0', borderRadius: 12, padding: '13px 16px' }}>
             <div style={{ fontSize: 10.5, fontWeight: 800, color: '#8A8FA8', textTransform: 'uppercase', letterSpacing: '0.04em' }}>{lbl}</div>
             <div style={{ fontSize: 18, fontWeight: 800, color: col, marginTop: 4, fontFamily: lbl.includes('Students') ? 'inherit' : 'monospace' }}>
-              {lbl.includes('Students') ? val : `KES ${kes(val)}`}
+              {moneyLoad.status !== 'ready' ? '—' : lbl.includes('Students') ? val : `KES ${kes(val)}`}
             </div>
           </div>
         ))}
@@ -313,6 +314,7 @@ const PocketMoney = ({ schoolConfig }) => {
                   </td>
                 </tr>
               ))}
+              <MoreRows shown={100} of={filteredStudents.length} columns={4}>Choose a class, or search, to find the others.</MoreRows>
             </tbody>
           </table>
         ) : (
@@ -360,6 +362,7 @@ const PocketMoney = ({ schoolConfig }) => {
                   </tr>
                 );
               })}
+              <MoreRows shown={200} of={filteredTxns.length} columns={6}>Search to find the others.</MoreRows>
             </tbody>
           </table>
         )}

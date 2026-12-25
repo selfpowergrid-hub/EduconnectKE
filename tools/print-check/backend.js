@@ -84,8 +84,9 @@ function matches(value, test) {
 // slow: tables that take 4 seconds. late: every answer takes up to 1.5 seconds, and
 // they come back in a different order from the questions.
 // missing: functions that this database does not have yet, as before a migration.
+// max: the most rows for one request, as the real server has it.
 // child: the one learner whose fees the parent portal can show.
-export function createBackend(tables, users, { fail = [], slow = [], late = false, missing = [], child = null } = {}) {
+export function createBackend(tables, users, { fail = [], slow = [], late = false, missing = [], max = 1000, child = null } = {}) {
   const log = { requests: 0, busy: 0, saves: [], problems: [], emails: [] };
   const accounts = createAccounts(users);
   const line = { cut: false }; // cut: nothing gets through
@@ -312,8 +313,7 @@ export function createBackend(tables, users, { fail = [], slow = [], late = fals
       rows = sort(find(name, params).filter(maySee(name, accounts.who(request))), params.get('order'));
       const count = rows.length;
       const from = Number(params.get('offset') || 0);
-      // The real server never sends more than 1,000 rows at a time.
-      rows = rows.slice(from, from + Math.min(1000, Number(params.get('limit') || 1000)));
+      rows = rows.slice(from, from + Math.min(max, Number(params.get('limit') || max)));
       range = `${rows.length ? `${from}-${from + rows.length - 1}` : '*'}/${prefer.includes('count=') ? count : '*'}`;
       if (request.method === 'HEAD') return new Response(null, { status: 200, headers: { 'content-range': range } });
     } else {

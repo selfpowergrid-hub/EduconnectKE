@@ -1,5 +1,6 @@
-// What the database works out for Home and the page of a learner, worked out here from the
-// made-up school. The real functions are in supabase/migrations/20261225100000.
+// What the database works out for Home, the page of a learner, the results pages and the fee
+// pages, worked out here from the made-up school. The real functions are in
+// supabase/migrations/20261225100000 and 20261225110000.
 
 import { examScore, meanOf, termScore } from '../../src/lib/results.js';
 
@@ -11,6 +12,7 @@ export function createFigures(tables) {
   const staffOf = (person) => tables.staff.find((s) => s.auth_user_id && s.auth_user_id === person?.id);
   const isAdmin = (person) => tables.school_registrations.some((s) => s.user_id === person?.id);
   const isIn = (person) => isAdmin(person) || !!staffOf(person) || refused();
+  const maySeeFees = (person) => isAdmin(person) || ['accountant', 'bursar', 'auditor'].includes(staffOf(person)?.app_role) || refused();
   const nameOfStaff = (id) => tables.staff.find((s) => s.id === id)?.full_name || null;
   const streamOf = (id) => tables.streams.find((s) => s.id === id)?.name || null;
   const covers = (given, streamId) => !given.stream_id || given.stream_id === streamId;
@@ -109,13 +111,42 @@ export function createFigures(tables) {
     return means;
   }
 
+  // The marks of the learners who are in a class now.
+  function get_class_marks({ p_level_id, p_year }, person) {
+    isIn(person);
+    const me = staffOf(person)?.id;
+    const learners = new Map(tables.students.filter((s) => s.level_id === p_level_id).map((s) => [s.id, s]));
+    const mine = (m) => isAdmin(person) || tables.teacher_assignments.some((a) => a.teacher_staff_id === me
+      && a.level_id === p_level_id && a.subject_id === m.subject_id && covers(a, learners.get(m.student_id).stream_id));
+    return tables.marks.filter((m) => learners.has(m.student_id) && (!p_year || Number(m.year) === p_year) && mine(m))
+      .map(({ student_id, exam_id, subject_id, score, status = null, term, year, level_id }) => ({ student_id, exam_id, subject_id, score, status, term, year, level_id }));
+  }
+
+  // The payments, discounts and bursaries that were not voided.
+  const isActive = (a) => [[tables.fee_payments, a.payment_id], [tables.fee_adjustments, a.adjustment_id], [tables.fee_bursary_awards, a.bursary_id]]
+    .some(([rows, id]) => id && rows.find((r) => r.id === id)?.status === 'active');
+
+  // What was billed, paid and waived on each invoice of a year, votehead by votehead.
+  function get_fee_lines({ p_year, p_student_id }, person) {
+    maySeeFees(person);
+    const voteheadOf = new Map(tables.fee_invoice_items.map((line) => [line.id, line.votehead_id || 'custom']));
+    const amounts = (lines, votehead) => lines.reduce((sums, line) => ({ ...sums, [votehead(line)]: (sums[votehead(line)] || 0) + Number(line.amount) }), {});
+    return tables.fee_invoices.filter((i) => i.year === p_year && (!p_student_id || i.student_id === p_student_id)).map((i) => {
+      const settled = tables.fee_payment_allocations.filter((a) => a.invoice_id === i.id && isActive(a));
+      return {
+        invoice_id: i.id, student_id: i.student_id, term: i.term, status: i.status,
+        billed: amounts(tables.fee_invoice_items.filter((line) => line.invoice_id === i.id), (line) => line.votehead_id || 'custom'),
+        cash: amounts(settled.filter((a) => a.payment_id), (a) => voteheadOf.get(a.invoice_item_id)),
+        concessions: amounts(settled.filter((a) => !a.payment_id), (a) => voteheadOf.get(a.invoice_item_id)),
+      };
+    });
+  }
+
   function get_fee_position({ p_today, p_year, p_term }, person) {
-    if (!isAdmin(person) && !['accountant', 'bursar', 'auditor'].includes(staffOf(person)?.app_role)) refused();
+    maySeeFees(person);
     const settings = tables.fee_settings[0];
     const year = p_year ?? settings?.working_year ?? Number(p_today.slice(0, 4));
     const term = p_term ?? settings?.current_term ?? Math.ceil(Number(p_today.slice(5, 7)) / 4);
-    const isActive = (a) => [[tables.fee_payments, a.payment_id], [tables.fee_adjustments, a.adjustment_id], [tables.fee_bursary_awards, a.bursary_id]]
-      .some(([rows, id]) => id && rows.find((r) => r.id === id)?.status === 'active');
     const bills = tables.fee_invoices.filter((i) => i.year === year && i.status !== 'cancelled')
       .map((i) => ({ ...i, settled: sum(tables.fee_payment_allocations.filter((a) => a.invoice_id === i.id && isActive(a)), (a) => a.amount) }));
     const owing = (rows) => {
@@ -135,5 +166,5 @@ export function createFigures(tables) {
     };
   }
 
-  return { get_registers, get_mark_lists, get_class_means, get_fee_position };
+  return { get_registers, get_mark_lists, get_class_means, get_class_marks, get_fee_lines, get_fee_position };
 }

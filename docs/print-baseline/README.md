@@ -26,7 +26,15 @@ npm run check:prints -- --early
 
 The same check on a slow connection. Every answer comes up to 1.5 seconds late and in a mixed order, and every button is pressed the moment it works. The documents must still be the same. If one is not, its button did not wait for all its figures. The teacher types before the saved marks are on the screen.
 
-Run both after changing a page that prints, or Mark entry. This one takes about a minute.
+## Check that nothing is left out
+
+```
+npm run check:prints -- --cut
+```
+
+The real database sends at most 1,000 rows for one request, and does not say when it leaves some out. The sample school is too small to notice. So in this mode it sends at most 50, and it does not have the two functions that send the longest lists in one go. The documents must still be the same. `src/lib/everyRow.js` gets the rest.
+
+Run all three after changing a page that prints, or Mark entry. The last two take about a minute each.
 
 ## When a printout is meant to change
 
@@ -50,7 +58,7 @@ To skip the sign-in page, open http://localhost:5199/?as=admin, or `teacher`, `b
 
 The app's own server functions `staff-sign-in` and `parent-portal` run in the browser there. Emails are not sent. They are kept in `sampleSchool.log.emails`, which you can read in the browser's console. `sampleSchool.line.cut = true` stands for a dead line.
 
-A teacher gets only the learners and marks that the real access rules give, and finance staff get no marks. The figures of Home, the Academics overview and a learner's page come from database functions. The made-up school works them out itself, in `tools/print-check/figures.js`. With `&missing=get_registers` it does as if that function is not in the database yet.
+A teacher gets only the learners and marks that the real access rules give, and finance staff get no marks. The figures of Home, the Academics overview and a learner's page come from database functions, and so do the marks of a class and the fees of a year. The made-up school works them out itself, in `tools/print-check/figures.js`. With `&missing=get_registers` it does as if that function is not in the database yet, and with `&max=50` it sends at most 50 rows for one request.
 
 The comment at the top of `tools/print-check/main.jsx` lists more settings, such as a slow or failing table.
 

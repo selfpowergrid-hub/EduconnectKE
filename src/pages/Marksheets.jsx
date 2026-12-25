@@ -3,7 +3,9 @@ import { supabase } from '../lib/supabase';
 import { getClassesByType, defaultGradesFor } from '../data/mockData';
 import { applyAggregationPolicy } from '../lib/aggregation';
 import { LEVELS, GRADE_CODE_TO_NAME, firstClassFor } from '../lib/schoolLevels';
-import { answerFor, answers, together, useLoad } from '../lib/useLoad';
+import { answer, answers, together, useLoad } from '../lib/useLoad';
+import { classMarks } from '../lib/classMarks';
+import { markFinder } from '../lib/results';
 import { termNow } from '../lib/format';
 import { LoadButton, LoadNotice } from '../components/common/Loading';
 import PrintSizer, { printCellFont, usePageEstimate, BW_FILTER } from '../components/PrintSizer';
@@ -106,12 +108,8 @@ const Marksheets = ({ schoolConfig, teacherInfo, examsList, examsStatus, onReloa
     setAggPolicy(policy || null);
   });
 
-  const examIds = gradeExams.map(e => e.id);
-  const marksLoad = useLoad(classLoad.status === 'ready' ? [forClass, selectedYear, ...examIds].join(' ') : null, async () => (
-    examIds.length
-      ? answerFor(students.map(s => s.id), some => supabase.from('marks').select('*').in('student_id', some).in('exam_id', examIds).eq('year', selectedYear))
-      : []
-  ), setAllMarks);
+  // The marks of the whole year; each score picks those of its exams.
+  const marksLoad = useLoad(forClass && `${forClass} ${selectedYear}`, () => answer(classMarks(schoolId, selectedClass, selectedYear)), setAllMarks);
 
   const load = together({ status: examsStatus, reload: onReloadExams }, schoolLoad, classLoad, marksLoad);
 
@@ -154,6 +152,8 @@ const Marksheets = ({ schoolConfig, teacherInfo, examsList, examsStatus, onReloa
     return nearest?.grade || nearest?.code || '-';
   }, [gradeScale]);
 
+  const markOf = useMemo(() => markFinder(allMarks, gradeExams), [allMarks, gradeExams]);
+
   // Calculate score for one student + one subject based on selected mode.
   // All scores are returned as a 0-100 percentage so columns are comparable
   // regardless of whether each exam was out of 30, 50, 100, etc.
@@ -162,7 +162,7 @@ const Marksheets = ({ schoolConfig, teacherInfo, examsList, examsStatus, onReloa
       if (!gradeExams.length) return null;
       let hasAnyMark = false;
       const weighted = gradeExams.reduce((sum, exam) => {
-        const mark = allMarks.find(m => m.student_id === studentId && m.exam_id === exam.id && m.subject_id === subjectId);
+        const mark = markOf(studentId, exam.id, subjectId);
         if (mark && mark.score !== null) hasAnyMark = true;
         const raw = mark?.score || 0;
         const outOf = exam.total_marks || 100;
@@ -171,13 +171,13 @@ const Marksheets = ({ schoolConfig, teacherInfo, examsList, examsStatus, onReloa
       }, 0);
       return hasAnyMark ? weighted : null;
     } else {
-      const mark = allMarks.find(m => m.student_id === studentId && m.exam_id === selectedExamId && m.subject_id === subjectId);
+      const mark = markOf(studentId, selectedExamId, subjectId);
       if (!mark || mark.score === null) return null;
       const exam = gradeExams.find(e => e.id === selectedExamId);
       const outOf = exam?.total_marks || 100;
       return outOf > 0 ? (mark.score / outOf) * 100 : 0;
     }
-  }, [selectedExamId, gradeExams, allMarks]);
+  }, [selectedExamId, gradeExams, markOf]);
 
   // Build grid data
   const gridData = useMemo(() => {

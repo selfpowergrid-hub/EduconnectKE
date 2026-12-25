@@ -46,7 +46,7 @@ const SchoolReports = ({ schoolConfig }) => {
   const id = schoolConfig?.id || null;
   const load = useLoad(id, () => answers({
     learners: supabase.from('students').select('*').eq('school_id', id),
-    families: supabase.from('student_guardians').select('*').eq('school_id', id),
+    families: supabase.from('student_guardians').select('*').eq('school_id', id).order('created_at'),
     streams: supabase.from('streams').select('*').eq('school_id', id),
     info: supabase.from('school_information').select('*').eq('school_id', id).maybeSingle(),
   }), ({ learners, families, streams, info }) => {

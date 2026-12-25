@@ -2,12 +2,13 @@ import React, { useState, useEffect, useMemo, useRef } from 'react';
 import { useNavigate } from 'react-router';
 import * as XLSX from 'xlsx';
 import { supabase } from '../lib/supabase';
-import { answer, answerFor, answers, useLoad } from '../lib/useLoad';
-import { feeBalances, feeFacts, feeQueries, isBoarder } from '../lib/feeBalance';
+import { answer, answers, useLoad } from '../lib/useLoad';
+import { feeBalances, feeFacts, feeQueries, isBoarder, receiptOf } from '../lib/feeBalance';
 import { useWanted } from '../lib/useWanted';
 import { addressOf } from '../modules';
 import { PageLink } from '../shell/Menus';
 import { LoadButton, LoadNotice } from '../components/common/Loading';
+import MoreRows from '../components/common/MoreRows';
 import { GRADE_NAME_TO_CODE, GRADE_CODE_TO_NAME, gradesByLevelForSchool } from '../lib/schoolLevels';
 
 // Pricing is now keyed per grade (fee_level stores the grade code directly);
@@ -108,7 +109,7 @@ const Fees = ({ schoolConfig, initialTab: activeTab, access }) => {
   const [voteheadsById, setVoteheadsById] = useState({});   // votehead id -> { applies_to, is_active, priority, code, description }
   const [paidByStudent, setPaidByStudent] = useState({});   // student_id -> total paid (active)
   const [payments, setPayments] = useState([]);             // recent fee_payments rows
-  const [allocations, setAllocations] = useState([]);       // active allocations (real per-votehead/term paid)
+  const [feeLines, setFeeLines] = useState([]);             // billed and settled per invoice and votehead
   const [allocModeDefault, setAllocModeDefault] = useState("priority");
   const [termDefaultSetting, setTermDefaultSetting] = useState(""); // '' = by calendar
   const appliedWorkingYear = useRef(false); // apply the school's working year once
@@ -498,31 +499,24 @@ const Fees = ({ schoolConfig, initialTab: activeTab, access }) => {
   // Everything on this page for the chosen year. Nothing is shown, printed or exported
   // until all of it is here. loadAll() asks again after a change is saved.
   const schoolId = schoolConfig?.id || null;
-  const feesLoad = useLoad(schoolId && `${schoolId} ${year}`, async () => {
-    const got = await answers({
-      students: supabase.from('students').select('id, adm_no, first_name, last_name, level_id, stream_id, dorm_id, boarding_status, fee_category_id')
-        .eq('school_id', schoolId),
-      ...feeQueries(schoolId, year),
-      // Streams are school-wide (no grade column) — selecting a nonexistent
-      // level_id made this query fail silently and left streamsList empty.
-      streams: supabase.from('streams').select('id, name')
-        .eq('school_id', schoolId).order('name'),
-      sponsors: supabase.from('fee_sponsors').select('*')
-        .eq('school_id', schoolId).order('name'),
-    });
-    // Receipts (separate query: table may hold many years; key by payment)
-    const receipts = await answerFor((got.payments || []).map(p => p.id), some => supabase
-      .from('fee_receipts').select('payment_id, receipt_no, is_void, issued_at')
-      .in('payment_id', some));
-    return { ...got, receipts };
-  }, (got) => {
+  const feesLoad = useLoad(schoolId && `${schoolId} ${year}`, () => answers({
+    students: supabase.from('students').select('id, adm_no, first_name, last_name, level_id, stream_id, dorm_id, boarding_status, fee_category_id')
+      .eq('school_id', schoolId),
+    ...feeQueries(schoolId, year),
+    // Streams are school-wide (no grade column) — selecting a nonexistent
+    // level_id made this query fail silently and left streamsList empty.
+    streams: supabase.from('streams').select('id, name')
+      .eq('school_id', schoolId).order('name'),
+    sponsors: supabase.from('fee_sponsors').select('*')
+      .eq('school_id', schoolId).order('name'),
+  }), (got) => {
     const facts = feeFacts(got);
     setInvoices(facts.invoices);
     setStreamsList(got.streams || []);
     setSponsors(got.sponsors || []);
     setAdjustments(facts.adjustments);
     setBursaries(facts.bursaries);
-    setAllocations(facts.allocations);
+    setFeeLines(facts.lines);
     setAllocModeDefault(facts.allocationMode);
     setTermDefaultSetting(facts.currentTerm);
     // Honour the school's working year (Finance Settings) on first load;
@@ -538,7 +532,7 @@ const Fees = ({ schoolConfig, initialTab: activeTab, access }) => {
     setStudentFeeCats(facts.studentCategories);
     setOpeningBalances(facts.openingBalances);
     setOpeningCredits(facts.openingCredits);
-    setReceiptByPayment(Object.fromEntries(got.receipts.map(r => [r.payment_id, r])));
+    setReceiptByPayment(Object.fromEntries((got.payments || []).map(p => [p.id, receiptOf(p)])));
 
     setStudentsList(got.students || []);
     setStructureRows(facts.structures);
@@ -551,9 +545,9 @@ const Fees = ({ schoolConfig, initialTab: activeTab, access }) => {
   // What each student was charged, has paid and still owes (src/lib/feeBalance.js).
   const fees = useMemo(() => feeBalances({
     structures: structureRows, voteheads: voteheadsById, categories: feeCats, studentCategories: studentFeeCats,
-    studentCharges, openingBalances, openingCredits, paid: paidByStudent, adjustments, bursaries, invoices, allocations,
+    studentCharges, openingBalances, openingCredits, paid: paidByStudent, adjustments, bursaries, invoices, lines: feeLines,
     allocationMode: allocModeDefault, currentTerm: termDefaultSetting,
-  }), [structureRows, voteheadsById, feeCats, studentFeeCats, studentCharges, openingBalances, openingCredits, paidByStudent, adjustments, bursaries, invoices, allocations, allocModeDefault, termDefaultSetting]);
+  }), [structureRows, voteheadsById, feeCats, studentFeeCats, studentCharges, openingBalances, openingCredits, paidByStudent, adjustments, bursaries, invoices, feeLines, allocModeDefault, termDefaultSetting]);
   const { baseRowsFor, effectiveRowsFor, billedFor, paidFor, concessionFor, balanceFor, invoicedTermsFor, breakdownFor } = fees;
 
   // --- Fee Categories tab: per-student structure assignment -----------------
@@ -1613,6 +1607,7 @@ const Fees = ({ schoolConfig, initialTab: activeTab, access }) => {
                 </tr>
                 );
               })}
+              <MoreRows shown={100} of={filteredStudents.length} columns={7}>Choose a stream, or search, to find the others.</MoreRows>
             </tbody>
           </table>
         ) : activeTab === "categories" ? (
@@ -1699,6 +1694,7 @@ const Fees = ({ schoolConfig, initialTab: activeTab, access }) => {
                   </tr>
                 );
               })}
+              <MoreRows shown={100} of={filteredStudents.length} columns={6}>Choose a stream, or search, to find the others.</MoreRows>
             </tbody>
           </table>
           </>
@@ -1783,6 +1779,7 @@ const Fees = ({ schoolConfig, initialTab: activeTab, access }) => {
                       </tr>
                     );
                   })}
+                  <MoreRows shown={200} of={shown.length} columns={5}>Choose a stream, or search, to find the others.</MoreRows>
                 </tbody>
               </table>
               </>
@@ -1826,6 +1823,7 @@ const Fees = ({ schoolConfig, initialTab: activeTab, access }) => {
                   </tr>
                 );
               })}
+              <MoreRows shown={200} of={filteredInvoices.length} columns={6}>Search to find the others.</MoreRows>
             </tbody>
           </table>
         ) : activeTab === "student_charges" ? (
@@ -1866,6 +1864,7 @@ const Fees = ({ schoolConfig, initialTab: activeTab, access }) => {
                   </tr>
                 );
               })}
+              <MoreRows shown={100} of={filteredStudents.length} columns={5}>Choose a stream, or search, to find the others.</MoreRows>
             </tbody>
           </table>
         ) : activeTab === "concessions" ? (
@@ -2005,7 +2004,7 @@ const Fees = ({ schoolConfig, initialTab: activeTab, access }) => {
             <tbody>
               {filteredPayments.length === 0 ? (
                 <tr><td colSpan="6" style={{ textAlign: "center", padding: 30, color: "#8A8FA8" }}>No payments recorded yet.</td></tr>
-              ) : filteredPayments.map((p, idx) => {
+              ) : filteredPayments.slice(0, 200).map((p, idx) => {
                 const s = studentById[p.student_id];
                 const rct = receiptByPayment[p.id];
                 const voided = p.status === 'voided';
@@ -2039,6 +2038,7 @@ const Fees = ({ schoolConfig, initialTab: activeTab, access }) => {
                   </tr>
                 );
               })}
+              <MoreRows shown={200} of={filteredPayments.length} columns={6}>Search to find the others.</MoreRows>
             </tbody>
           </table>
         )}

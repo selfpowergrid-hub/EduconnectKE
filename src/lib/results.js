@@ -9,6 +9,21 @@ import { defaultGradesFor } from '../data/mockData';
 import { applyAggregationPolicy } from './aggregation';
 import { GRADE_CODE_TO_NAME, levelOfClass } from './schoolLevels';
 
+// Finds one mark among many: const markOf = markFinder(marks, exams); markOf(learner, exam, subject)
+// A class has thousands of marks, and a page that goes through all of them for each learner,
+// subject and exam freezes.
+// There can be two for one exam: when its term or class is changed, the marks stay under the
+// old one, and a mark that is typed again is stored beside it. The one typed again counts.
+export function markFinder(marks, exams) {
+  const placeOf = new Map(exams.map((exam) => [exam.id, `${exam.term} ${exam.level_id}`]));
+  const found = new Map();
+  marks.forEach((mark) => {
+    const key = `${mark.student_id} ${mark.exam_id} ${mark.subject_id}`;
+    if (!found.has(key) || placeOf.get(mark.exam_id) === `${mark.term} ${mark.level_id}`) found.set(key, mark);
+  });
+  return (learnerId, examId, subjectId) => found.get(`${learnerId} ${examId} ${subjectId}`);
+}
+
 // X (missed) and Y (cheating) are kept as marks without a score.
 const hasScore = (mark) => mark?.score !== null && mark?.score !== undefined;
 

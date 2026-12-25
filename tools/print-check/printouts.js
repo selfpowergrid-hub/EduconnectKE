@@ -223,7 +223,7 @@ export const SCENES = {
     },
     async (ui) => {
       await ui.open('Academics', 'Report cards');
-      ui.failing('marks');
+      ui.failing('marks', 'get_class_marks');
       await FORM_3(ui);
       await ui.pick('Term', 'Term 2');
       await ui.refuseButton('exams-report-cards-class', 'Generate Bulk PDF');

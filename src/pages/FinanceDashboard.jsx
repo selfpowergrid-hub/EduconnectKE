@@ -1,6 +1,9 @@
-import React, { useState, useEffect, useMemo } from 'react';
+import React, { useState, useMemo } from 'react';
 import { supabase } from '../lib/supabase';
 import { GRADE_CODE_TO_NAME } from '../lib/schoolLevels';
+import { answer, answers, together, useLoad } from '../lib/useLoad';
+import { feeLines, feePayments, receiptOf } from '../lib/feeBalance';
+import { LoadNotice } from '../components/common/Loading';
 
 const ACCOUNT_LABEL = {
   AR: 'Accounts Receivable',
@@ -12,111 +15,73 @@ const ACCOUNT_LABEL = {
 
 const kes = (n) => `KES ${Math.round(Number(n) || 0).toLocaleString()}`;
 
-// True when the allocation's source (payment/adjustment/bursary) is active.
-const allocActive = (a) =>
-  a.fee_payments?.status === 'active'
-  || a.fee_adjustments?.status === 'active'
-  || a.fee_bursary_awards?.status === 'active';
+const sumOf = (amounts) => Object.values(amounts).reduce((sum, amount) => sum + Number(amount), 0);
 
 const FinanceDashboard = ({ schoolConfig }) => {
-  const [year, setYear] = useState(new Date().getFullYear());
-
-  // Honour the school's working year from Finance Settings (once).
-  useEffect(() => {
-    if (!schoolConfig?.id) return;
-    (async () => {
-      const { data } = await supabase
-        .from('fee_settings').select('working_year')
-        .eq('school_id', schoolConfig.id).maybeSingle();
-      if (data?.working_year) setYear(data.working_year);
-    })();
-  }, [schoolConfig?.id]);
+  const [year, setYear] = useState(null); // the school's working year from Finance Settings, or this year
   const [invoices, setInvoices] = useState([]);
-  const [allocations, setAllocations] = useState([]);
+  const [lines, setLines] = useState([]);         // paid and waived per invoice (feeLines)
   const [payments, setPayments] = useState([]);
   const [students, setStudents] = useState([]);
   const [ledgerTotals, setLedgerTotals] = useState([]);
   const [glTotals, setGlTotals] = useState([]);   // GL trial balance for the year (income/expense strip)
-  const [isLoading, setIsLoading] = useState(true);
 
-  useEffect(() => {
-    if (!schoolConfig?.id) return;
-    const load = async () => {
-      setIsLoading(true);
-      try {
-        const [inv, alloc, pays, studs, ledger, gl] = await Promise.all([
-          supabase.from('fee_invoices').select('id, student_id, term, total, status')
-            .eq('school_id', schoolConfig.id).eq('year', year),
-          supabase.from('fee_payment_allocations')
-            .select('amount, invoice_id, fee_invoices!inner(year), fee_payments(status), fee_adjustments(status), fee_bursary_awards(status)')
-            .eq('school_id', schoolConfig.id).eq('fee_invoices.year', year),
-          supabase.from('fee_payments')
-            .select('id, student_id, amount, method, reference, paid_at, status, fee_receipts(receipt_no)')
-            .eq('school_id', schoolConfig.id).eq('year', year)
-            .order('paid_at', { ascending: false }),
-          supabase.from('students').select('id, adm_no, first_name, last_name, level_id')
-            .eq('school_id', schoolConfig.id),
-          supabase.rpc('get_fee_ledger_totals', {
-            p_school_id: schoolConfig.id,
-            p_from: `${year}-01-01`,
-            p_to: `${year}-12-31`,
-          }),
-          supabase.rpc('get_gl_trial_balance', {
-            p_school_id: schoolConfig.id,
-            p_from: `${year}-01-01`,
-            p_to: `${year}-12-31`,
-          }),
-        ]);
-        setInvoices((inv.data || []).filter(i => i.status !== 'cancelled'));
-        setAllocations(alloc.data || []);
-        setPayments(pays.data || []);
-        setStudents(studs.data || []);
-        setLedgerTotals(ledger.data || []);
-        setGlTotals(Array.isArray(gl.data) ? gl.data : []);
-      } catch (err) {
-        console.error('Finance dashboard load failed:', err);
-      } finally {
-        setIsLoading(false);
-      }
-    };
-    load();
-  }, [schoolConfig?.id, year]);
+  const id = schoolConfig?.id || null;
+  const yearLoad = useLoad(id, () => answer(
+    supabase.from('fee_settings').select('working_year').eq('school_id', id).maybeSingle()
+  ), (settings) => setYear(settings?.working_year || new Date().getFullYear()));
+
+  const figuresLoad = useLoad(id && year && `${id} ${year}`, () => {
+    const inYear = { p_school_id: id, p_from: `${year}-01-01`, p_to: `${year}-12-31` };
+    return answers({
+      invoices: supabase.from('fee_invoices').select('id, student_id, term, total, status')
+        .eq('school_id', id).eq('year', year),
+      lines: feeLines(id, year),
+      payments: feePayments(id, year),
+      students: supabase.from('students').select('id, adm_no, first_name, last_name, level_id')
+        .eq('school_id', id),
+      ledger: supabase.rpc('get_fee_ledger_totals', inYear),
+      gl: supabase.rpc('get_gl_trial_balance', inYear),
+    });
+  }, (got) => {
+    setInvoices((got.invoices || []).filter(i => i.status !== 'cancelled'));
+    setLines(got.lines || []);
+    setPayments(got.payments || []);
+    setStudents(got.students || []);
+    setLedgerTotals(got.ledger || []);
+    setGlTotals(Array.isArray(got.gl) ? got.gl : []);
+  });
+  const load = together(yearLoad, figuresLoad);
 
   const stats = useMemo(() => {
     const expected = invoices.reduce((s, i) => s + Number(i.total), 0);
     const collected = payments.filter(p => p.status === 'active').reduce((s, p) => s + Number(p.amount), 0);
-    const active = allocations.filter(allocActive);
-    const settled = active.reduce((s, a) => s + Number(a.amount), 0);
-    const concessions = active
-      .filter(a => a.fee_adjustments?.status === 'active' || a.fee_bursary_awards?.status === 'active')
-      .reduce((s, a) => s + Number(a.amount), 0);
+    const concessions = lines.reduce((s, l) => s + sumOf(l.concessions), 0);
+    const settled = lines.reduce((s, l) => s + sumOf(l.cash), concessions);
     const outstanding = expected - settled;
     const rate = expected > 0 ? Math.min(100, Math.round((settled / expected) * 100)) : 0;
     return { expected, collected, concessions, outstanding, rate };
-  }, [invoices, allocations, payments]);
+  }, [invoices, lines, payments]);
 
   // Outstanding per grade (top 6, biggest arrears first)
   const arrearsByGrade = useMemo(() => {
     const studentById = Object.fromEntries(students.map(s => [s.id, s]));
-    const invById = Object.fromEntries(invoices.map(i => [i.id, i]));
     const expectedByGrade = {};
     invoices.forEach(i => {
       const g = studentById[i.student_id]?.level_id || '?';
       expectedByGrade[g] = (expectedByGrade[g] || 0) + Number(i.total);
     });
     const settledByGrade = {};
-    allocations.filter(allocActive).forEach(a => {
-      const inv = invById[a.invoice_id];
-      if (!inv) return;
-      const g = studentById[inv.student_id]?.level_id || '?';
-      settledByGrade[g] = (settledByGrade[g] || 0) + Number(a.amount);
+    lines.filter(l => l.status !== 'cancelled').forEach(l => {
+      const g = studentById[l.student_id]?.level_id || '?';
+      settledByGrade[g] = (settledByGrade[g] || 0) + sumOf(l.cash) + sumOf(l.concessions);
     });
     return Object.entries(expectedByGrade)
       .map(([g, exp]) => ({ grade: g, expected: exp, outstanding: exp - (settledByGrade[g] || 0) }))
       .filter(r => r.outstanding > 0.005)
       .sort((a, b) => b.outstanding - a.outstanding)
       .slice(0, 6);
-  }, [invoices, allocations, students]);
+  }, [invoices, lines, students]);
 
   const studentById = useMemo(() => Object.fromEntries(students.map(s => [s.id, s])), [students]);
   const recentPayments = payments.slice(0, 8);
@@ -138,9 +103,8 @@ const FinanceDashboard = ({ schoolConfig }) => {
     return { income, expense, surplus: income - expense };
   }, [glTotals]);
 
-  if (isLoading) {
-    return <div style={{ padding: 60, textAlign: 'center', color: '#8A8FA8' }}>Loading finance dashboard…</div>;
-  }
+  // No figures at all rather than zeros that look like figures.
+  if (load.status !== 'ready') return <LoadNotice load={load} />;
 
   return (
     <div style={{ paddingBottom: 40 }}>
@@ -207,7 +171,7 @@ const FinanceDashboard = ({ schoolConfig }) => {
                   </div>
                   <div style={{ fontSize: 10.5, color: '#8A8FA8' }}>
                     {new Date(p.paid_at).toLocaleDateString()} · {(p.method || '—').toUpperCase()}
-                    {p.fee_receipts?.receipt_no ? ` · ${p.fee_receipts.receipt_no}` : ''}
+                    {receiptOf(p) ? ` · ${receiptOf(p).receipt_no}` : ''}
                   </div>
                 </div>
                 <div style={{ fontWeight: 700, fontFamily: 'monospace', fontSize: 12.5, color: voided ? '#8A8FA8' : '#1B6B3A', textDecoration: voided ? 'line-through' : 'none' }}>

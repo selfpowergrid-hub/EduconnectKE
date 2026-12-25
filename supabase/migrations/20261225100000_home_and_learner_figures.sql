@@ -126,6 +126,7 @@ LANGUAGE plpgsql
 STABLE
 SECURITY DEFINER
 SET search_path = public
+SET work_mem = '16MB'  -- the sorts of a large school stay in memory
 AS $$
 DECLARE
   v_admin  BOOLEAN := public.is_school_admin(p_school_id);
@@ -136,30 +137,42 @@ BEGIN
     RAISE EXCEPTION 'Not authorized to read the mark lists of this school';
   END IF;
 
-  -- Every list with marks in it, in any term of the year.
-  WITH filled AS (
+  WITH given AS (
+    SELECT ta.level_id, ta.subject_id, ta.stream_id, ta.teacher_staff_id
+    FROM teacher_assignments ta
+    WHERE ta.school_id = p_school_id
+  ),
+  -- Every list with marks in it, in any term of the year. For a teacher only
+  -- their own subjects: all teachers open Home at the same time in the morning.
+  filled AS (
     SELECT e.id AS exam_id, m.subject_id, s.stream_id,
            count(*) AS marks,
-           -- Read through JSON, so that the function also works where the
-           -- marks table has no created_at column.
-           max(CASE WHEN e.term = p_term THEN (to_jsonb(m) ->> 'created_at')::timestamptz END) AS entered_at
+           -- The time of the mark, or null where the marks table has no
+           -- created_at column: the name is then found one level further out.
+           max(CASE WHEN e.term = p_term THEN (
+             SELECT (SELECT created_at FROM (SELECT m.*) AS mark)
+             FROM (SELECT NULL::timestamptz AS created_at) AS no_time
+           )::timestamptz END) AS entered_at
     FROM exams e
     JOIN marks m    ON m.exam_id = e.id AND m.term = e.term AND m.level_id = e.level_id AND m.year::int = p_year
     JOIN students s ON s.id = m.student_id AND s.school_id = p_school_id AND s.level_id = e.level_id
     WHERE e.school_id = p_school_id
       AND (m.score IS NOT NULL OR m.status IS NOT NULL)
+      AND (v_admin OR m.subject_id IN (SELECT g.subject_id FROM given g WHERE g.teacher_staff_id = v_staff))
     GROUP BY e.id, m.subject_id, s.stream_id
   ),
+  -- An exam has begun when anybody has entered a mark in it.
   begun AS (
     SELECT e.id, e.name, e.level_id, e.display_order
     FROM exams e
     WHERE e.school_id = p_school_id AND e.term = p_term
-      AND EXISTS (SELECT 1 FROM filled f WHERE f.exam_id = e.id)
-  ),
-  given AS (
-    SELECT ta.level_id, ta.subject_id, ta.stream_id, ta.teacher_staff_id
-    FROM teacher_assignments ta
-    WHERE ta.school_id = p_school_id
+      AND EXISTS (
+        SELECT 1
+        FROM marks m
+        JOIN students s ON s.id = m.student_id AND s.school_id = p_school_id AND s.level_id = e.level_id
+        WHERE m.exam_id = e.id AND m.term = e.term AND m.level_id = e.level_id AND m.year::int = p_year
+          AND (m.score IS NOT NULL OR m.status IS NOT NULL)
+      )
   ),
   class AS (
     SELECT DISTINCT s.level_id, s.stream_id FROM students s WHERE s.school_id = p_school_id
@@ -223,11 +236,11 @@ BEGIN
                'exam_id', x.exam_id, 'exam', x.exam, 'level_id', x.level_id,
                'subject_id', x.subject_id, 'subject', x.subject,
                'stream_id', x.stream_id, 'stream', x.stream, 'marks', x.marks, 'at', x.entered_at
-             ) ORDER BY x.entered_at DESC)
+             ) ORDER BY x.entered_at DESC, x.level_id, x.subject, x.stream, x.display_order, x.exam)
       FROM (
         SELECT * FROM list
         WHERE marks > 0 AND entered_at IS NOT NULL
-        ORDER BY entered_at DESC, level_id, subject, stream
+        ORDER BY entered_at DESC, level_id, subject, stream, display_order, exam
         LIMIT 10
       ) x
     ), '[]'::jsonb)
@@ -262,6 +275,12 @@ LANGUAGE plpgsql
 STABLE
 SECURITY DEFINER
 SET search_path = public
+SET work_mem = '16MB'      -- the sorts of a large school stay in memory
+-- When Postgres expects few marks, it compares every mark with every subject,
+-- which takes much longer. Without that way of joining it takes this for a huge
+-- question, and would spend time on compiling it first (jit).
+SET enable_nestloop = off
+SET jit = off
 AS $$
 DECLARE
   v_admin  BOOLEAN := public.is_school_admin(p_school_id);
@@ -272,36 +291,67 @@ BEGIN
     RAISE EXCEPTION 'Not authorized to read the results of this school';
   END IF;
 
-  WITH scored AS (
-    SELECT s.id AS student_id, e.level_id, e.term, e.id AS exam_id, e.display_order,
-           sub.id AS subject_id, COALESCE(NULLIF(sub.subject_group, 0), 1) AS grp,
-           m.score::float8 / COALESCE(NULLIF(e.total_marks, 0), 100) * 100 AS percent,
+  -- A school of 1,500 learners has 150,000 marks a year, and each of them goes
+  -- through several sorts. So what is the same for every mark of an exam is
+  -- worked out once, and long texts and ids become numbers: a "part" is one exam
+  -- (1, 2, 3 ...) or a whole term of a class (-1, -2, -3 ...).
+  WITH given AS (
+    SELECT ta.level_id, ta.subject_id, ta.stream_id
+    FROM teacher_assignments ta
+    WHERE ta.school_id = p_school_id AND ta.teacher_staff_id = v_staff
+  ),
+  exam AS MATERIALIZED (
+    SELECT e.id, e.level_id, e.term,
+           row_number() OVER (ORDER BY e.display_order, e.id)::int AS part,
+           -dense_rank() OVER (ORDER BY e.level_id, e.term)::int   AS whole,
+           COALESCE(NULLIF(e.total_marks, 0), 100) AS out_of,
            -- The weight may be stored as a number or as text such as "30%".
-           COALESCE(NULLIF(regexp_replace(e.weight::text, '[^0-9.]', '', 'g'), ''), '0')::float8 AS weight
+           COALESCE(NULLIF(regexp_replace(e.weight::text, '[^0-9.]', '', 'g'), ''), '0')::float8 / 100 AS share
     FROM exams e
-    JOIN marks m      ON m.exam_id = e.id AND m.term = e.term AND m.level_id = e.level_id AND m.year::int = p_year
-    JOIN students s   ON s.id = m.student_id AND s.school_id = p_school_id AND s.level_id = e.level_id
-    JOIN subjects sub ON sub.id = m.subject_id AND sub.school_id = p_school_id AND sub.level_category = e.level_id
     WHERE e.school_id = p_school_id
       AND (p_level_id IS NULL OR e.level_id = p_level_id)
+      AND (v_admin OR EXISTS (SELECT 1 FROM given g WHERE g.level_id = e.level_id))
+  ),
+  part AS (
+    SELECT part, level_id, term, id AS exam_id FROM exam
+    UNION ALL
+    SELECT whole, level_id, term, NULL FROM exam GROUP BY whole, level_id, term
+  ),
+  subject AS MATERIALIZED (
+    SELECT sub.id, sub.level_category AS level_id, COALESCE(NULLIF(sub.subject_group, 0), 1) AS grp,
+           row_number() OVER (ORDER BY sub.id)::int AS no
+    FROM subjects sub
+    WHERE sub.school_id = p_school_id
+      AND (v_admin OR EXISTS (SELECT 1 FROM given g WHERE g.level_id = sub.level_category AND g.subject_id = sub.id))
+  ),
+  learner AS MATERIALIZED (
+    SELECT s.id, s.level_id, s.stream_id, row_number() OVER ()::int AS no
+    FROM students s WHERE s.school_id = p_school_id
+  ),
+  scored AS MATERIALIZED (
+    SELECT s.no AS learner, e.part, e.whole, sub.no AS subject, sub.grp, e.share,
+           m.score::float8 / e.out_of * 100 AS percent
+    FROM marks m
+    JOIN exam e      ON e.id = m.exam_id AND e.term = m.term AND e.level_id = m.level_id
+    JOIN learner s   ON s.id = m.student_id AND s.level_id = e.level_id
+    JOIN subject sub ON sub.id = m.subject_id AND sub.level_id = e.level_id
+    WHERE m.exam_id = ANY (ARRAY(SELECT x.id FROM exam x)) AND m.year::int = p_year
       AND m.score IS NOT NULL
       AND (v_admin OR EXISTS (
-            SELECT 1 FROM teacher_assignments ta
-            WHERE ta.teacher_staff_id = v_staff AND ta.school_id = p_school_id
-              AND ta.level_id = e.level_id AND ta.subject_id = sub.id
-              AND (ta.stream_id IS NULL OR ta.stream_id = s.stream_id)
+            SELECT 1 FROM given g
+            WHERE g.level_id = e.level_id AND g.subject_id = sub.id
+              AND (g.stream_id IS NULL OR g.stream_id = s.stream_id)
           ))
   ),
-  score AS (
-    SELECT student_id, level_id, term, exam_id, subject_id, grp, percent AS score FROM scored
+  score AS MATERIALIZED (
+    SELECT learner, part, subject, grp, percent AS score FROM scored
     UNION ALL
-    SELECT student_id, level_id, term, NULL, subject_id, grp,
-           sum(percent * (weight / 100) ORDER BY display_order, exam_id)
-    FROM scored GROUP BY student_id, level_id, term, subject_id, grp
+    SELECT learner, whole, subject, grp, sum(percent * share ORDER BY part)
+    FROM scored GROUP BY learner, whole, subject, grp
   ),
   subject_means AS (
-    SELECT level_id, term, exam_id, subject_id, count(*) AS learners, avg(score) AS mean
-    FROM score GROUP BY level_id, term, exam_id, subject_id
+    SELECT part, subject, count(*) AS learners, avg(score) AS mean
+    FROM score GROUP BY part, subject
   ),
   -- Counting rules, one row per grade that has them.
   policy AS (
@@ -332,38 +382,42 @@ BEGIN
     GROUP BY p.level_category, (r.rule ->> 'group')::int
   ),
   in_group AS (
-    SELECT x.*, COALESCE(p.has_rules, false) AS has_rules, COALESCE(p.min_subjects, 0) AS min_subjects,
-           COALESCE(p.take_rest, 0) AS take_rest,
+    SELECT x.learner, x.part, x.subject, x.score,
+           COALESCE(p.min_subjects, 0) AS min_subjects, COALESCE(p.take_rest, 0) AS take_rest,
            (NOT COALESCE(p.has_rules, false)
-            OR row_number() OVER (PARTITION BY x.student_id, x.term, x.exam_id, x.grp ORDER BY x.score DESC, x.subject_id)
+            OR row_number() OVER (PARTITION BY x.learner, x.part, x.grp ORDER BY x.score DESC, x.subject)
                <= COALESCE(g.take, 0)) AS counts
     FROM score x
-    LEFT JOIN policy p     ON p.level_id = x.level_id
-    LEFT JOIN group_rule g ON g.level_id = x.level_id AND g.grp = x.grp
+    JOIN part t            ON t.part = x.part
+    LEFT JOIN policy p     ON p.level_id = t.level_id
+    LEFT JOIN group_rule g ON g.level_id = t.level_id AND g.grp = x.grp
     WHERE v_admin
   ),
   chosen AS (
-    SELECT i.*,
-           i.counts OR row_number() OVER (PARTITION BY i.student_id, i.term, i.exam_id, i.counts ORDER BY i.score DESC, i.subject_id)
+    SELECT i.learner, i.part, i.score, i.min_subjects,
+           i.counts OR row_number() OVER (PARTITION BY i.learner, i.part, i.counts ORDER BY i.score DESC, i.subject)
                        <= i.take_rest AS counted
     FROM in_group i
   ),
-  learner AS (
-    SELECT student_id, level_id, term, exam_id, COALESCE(avg(score) FILTER (WHERE counted), 0) AS mean
+  learner_mean AS (
+    SELECT learner, part, COALESCE(avg(score) FILTER (WHERE counted), 0) AS mean
     FROM chosen
-    GROUP BY student_id, level_id, term, exam_id, min_subjects
+    GROUP BY learner, part, min_subjects
     HAVING min_subjects <= 0 OR count(*) >= min_subjects
   )
   SELECT jsonb_build_object(
     'classes', COALESCE((
-      SELECT jsonb_agg(jsonb_build_object('level_id', c.level_id, 'term', c.term, 'exam_id', c.exam_id, 'learners', c.learners, 'mean', c.mean)
-             ORDER BY c.level_id, c.term, c.exam_id)
-      FROM (SELECT level_id, term, exam_id, count(*) AS learners, avg(mean) AS mean FROM learner GROUP BY level_id, term, exam_id) c
+      SELECT jsonb_agg(jsonb_build_object('level_id', t.level_id, 'term', t.term, 'exam_id', t.exam_id, 'learners', c.learners, 'mean', c.mean)
+             ORDER BY t.level_id, t.term, t.exam_id)
+      FROM (SELECT part, count(*) AS learners, avg(mean) AS mean FROM learner_mean GROUP BY part) c
+      JOIN part t ON t.part = c.part
     ), '[]'::jsonb),
     'subjects', CASE WHEN p_level_id IS NULL AND v_admin THEN '[]'::jsonb ELSE COALESCE((
-      SELECT jsonb_agg(jsonb_build_object('level_id', s.level_id, 'subject_id', s.subject_id, 'term', s.term, 'exam_id', s.exam_id, 'learners', s.learners, 'mean', s.mean)
-             ORDER BY s.level_id, s.term, s.exam_id, s.subject_id)
+      SELECT jsonb_agg(jsonb_build_object('level_id', t.level_id, 'subject_id', sub.id, 'term', t.term, 'exam_id', t.exam_id, 'learners', s.learners, 'mean', s.mean)
+             ORDER BY t.level_id, t.term, t.exam_id, sub.id)
       FROM subject_means s
+      JOIN part t      ON t.part = s.part
+      JOIN subject sub ON sub.no = s.subject
     ), '[]'::jsonb) END
   ) INTO v_result;
 
