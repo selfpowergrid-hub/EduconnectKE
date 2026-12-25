@@ -204,7 +204,7 @@ const Attendance = ({ schoolConfig, userEmail }) => {
       </div>
 
       {/* Filters */}
-      <div style={{ background: '#fff', border: '1px solid #e6dfd8', borderRadius: 12, padding: 16, marginBottom: 16, display: 'grid', gridTemplateColumns: viewMode === 'register' ? 'repeat(4, 1fr) auto auto' : 'repeat(3, 1fr) 1fr 1fr auto', gap: 12, alignItems: 'end' }}>
+      <div className="narrow-wrap" style={{ background: '#fff', border: '1px solid #e6dfd8', borderRadius: 12, padding: 16, marginBottom: 16, display: 'grid', gridTemplateColumns: viewMode === 'register' ? 'repeat(4, 1fr) auto auto' : 'repeat(3, 1fr) 1fr 1fr auto', gap: 12, alignItems: 'end' }}>
         <div>
           <label style={filterLabel}>Level</label>
           <select value={selectedLevel} onChange={e => { setSelectedLevel(e.target.value); setSelectedClass(GRADE_NAME_TO_CODE[(gradesByLevel[e.target.value] || [])[0]]); setSelectedStream('all'); }} style={filterSelect}>
@@ -246,7 +246,7 @@ const Attendance = ({ schoolConfig, userEmail }) => {
             </div>
           </>
         )}
-        <div style={{ display: 'flex', gap: 8, alignItems: 'center' }}>
+        <div className="narrow-break narrow-line" style={{ display: 'flex', gap: 8, alignItems: 'center' }}>
           <PrintSizer scale={printScale} setScale={setPrintScale} font={printFont} setFont={setPrintFont} pages={estPages} bw={printBW} setBw={setPrintBW} />
           <LoadButton load={load} onClick={handlePrint} style={{ padding: '10px 18px', background: '#1B6B3A', color: '#fff', border: 'none', borderRadius: 8, fontSize: 13, fontWeight: 700, cursor: 'pointer', height: 40, whiteSpace: 'nowrap' }}>🖨️ Print</LoadButton>
         </div>

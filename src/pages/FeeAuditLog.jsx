@@ -99,14 +99,6 @@ const FeeAuditLog = ({ schoolConfig }) => {
 
   return (
     <div style={{ paddingBottom: 40 }}>
-      <div style={{ background: '#fff', border: '1px solid #e6dfd8', borderRadius: 12, padding: 24, marginBottom: 16 }}>
-        <h3 style={{ margin: 0, fontSize: 16, fontWeight: 800, color: '#1A1A2E' }}>🔍 Finance Audit Log</h3>
-        <p style={{ margin: '8px 0 0', fontSize: 13, color: '#8A8FA8', lineHeight: 1.5 }}>
-          Every create, change and void on financial records, with who did it and what changed.
-          Entries are append-only — they cannot be edited or deleted.
-        </p>
-      </div>
-
       <div style={{ display: 'flex', gap: 10, marginBottom: 14, flexWrap: 'wrap' }}>
         <select value={entityFilter} onChange={(e) => setEntityFilter(e.target.value)}
           style={{ padding: '8px 12px', borderRadius: 8, border: '1px solid #E8EAF0', fontSize: 13, background: '#fff' }}>

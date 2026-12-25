@@ -397,7 +397,7 @@ const SchoolReports = ({ schoolConfig }) => {
 
   return (
     <div style={{ paddingBottom: 40 }}>
-      <div style={{ background: '#fff', border: '1px solid #e6dfd8', borderRadius: 12, padding: 16, marginBottom: 16, display: 'grid', gridTemplateColumns: '1.5fr 1fr 1fr 1fr auto auto', gap: 12, alignItems: 'end' }}>
+      <div className="narrow-wrap" style={{ background: '#fff', border: '1px solid #e6dfd8', borderRadius: 12, padding: 16, marginBottom: 16, display: 'grid', gridTemplateColumns: '1.5fr 1fr 1fr 1fr auto auto', gap: 12, alignItems: 'end' }}>
         <div>
           <label style={filterLabel}>Report</label>
           <select

@@ -12,7 +12,7 @@ npm run check:prints
 
 This opens the app on the sample school in a hidden browser window, presses every print button and compares each document with the copy here. In between it makes some requests fail, and then nothing may be printed. It takes less than a minute and needs Google Chrome or Microsoft Edge. It never reads `.env`, and it refuses to contact a real database.
 
-It also signs in as a teacher and types marks in Exam Entries: over a saved mark, an X, a cleared mark, an impossible 999, and some while the database does not answer. Then it compares every mark in the sample school with what it was. Only the typed ones may have changed.
+It also signs in as a teacher and types marks in Mark entry: over a saved mark, an X, a cleared mark, an impossible 999, and some while the database does not answer. Then it compares every mark in the sample school with what it was. Only the typed ones may have changed.
 
 If a document is different, the new version goes into `tools/print-check/out`. Open it beside the copy here to compare.
 
@@ -26,7 +26,7 @@ npm run check:prints -- --early
 
 The same check on a slow connection. Every answer comes up to 1.5 seconds late and in a mixed order, and every button is pressed the moment it works. The documents must still be the same. If one is not, its button did not wait for all its figures. The teacher types before the saved marks are on the screen.
 
-Run both after changing a page that prints, or Exam Entries. This one takes about a minute.
+Run both after changing a page that prints, or Mark entry. This one takes about a minute.
 
 ## When a printout is meant to change
 
@@ -44,7 +44,9 @@ The clicks are in `tools/print-check/printouts.js`. If a button moves or gets a 
 npx vite --config tools/print-check/vite.config.js
 ```
 
-Then open http://localhost:5199/?as=admin, or `teacher`, `bursar`, `auditor`, `newschool` or `parent`. Anything you save is gone after a refresh.
+Then open http://localhost:5199/?as=admin, or `teacher`, `bursar`, `auditor`, `newschool` or `parent`. For another job, add it: `?as=bursar&job=accountant`, or `?as=teacher&job=exams_officer`. The address of a page goes before the question mark, as in http://localhost:5199/finance/fees?as=bursar. Anything you save is gone after a refresh.
+
+The comment at the top of `tools/print-check/main.jsx` lists more settings, such as a slow or failing table.
 
 ## What this does not check
 

@@ -1,5 +1,5 @@
 import React from 'react';
-import { PLANS, getRequiredPlan } from '../../lib/planConfig';
+import { PLANS } from '../../lib/planConfig';
 
 /**
  * PlanGate — wraps a feature and shows an upgrade prompt if

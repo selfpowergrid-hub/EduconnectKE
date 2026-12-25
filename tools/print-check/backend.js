@@ -20,6 +20,7 @@ const LINKS = {
     fee_bursary_awards: ['fee_bursary_awards', 'bursary_id', 'id'],
   },
   fee_bursary_awards: { fee_sponsors: ['fee_sponsors', 'sponsor_id', 'id'] },
+  fee_receipts: { fee_payments: ['fee_payments', 'payment_id', 'id'] },
   fee_payments: { fee_receipts: ['fee_receipts', 'id', 'payment_id', 'many'], students: ['students', 'student_id', 'id'] },
   supplier_invoices: { suppliers: ['suppliers', 'supplier_id', 'id'], supplier_payment_allocations: ['supplier_payment_allocations', 'id', 'invoice_id', 'many'] },
   supplier_payments: { suppliers: ['suppliers', 'supplier_id', 'id'], bank_accounts: ['bank_accounts', 'bank_account_id', 'id'] },
@@ -30,12 +31,15 @@ const LINKS = {
   statutory_payments: { bank_accounts: ['bank_accounts', 'bank_account_id', 'id'] },
 };
 
-// "a, b, c(d, e)" -> ['a', 'b', 'c(d, e)']
+// "a, b, c(d, e)" -> ['a', 'b', 'c(d, e)']. What stands in quotes is not split.
 function splitTop(text) {
   const parts = [];
   let depth = 0;
+  let quoted = false;
   let part = '';
   for (const ch of text) {
+    if (ch === '"') quoted = !quoted;
+    if (quoted) { part += ch; continue; }
     if (ch === '(') depth++;
     if (ch === ')') depth--;
     if (ch === ',' && depth === 0) { parts.push(part.trim()); part = ''; } else part += ch;
@@ -55,7 +59,7 @@ function matches(value, test) {
   if (test.startsWith('not.')) return !matches(value, test.slice(4));
   const dot = test.indexOf('.');
   const op = test.slice(0, dot);
-  const want = test.slice(dot + 1);
+  const want = test.slice(dot + 1).replace(/^"(.*)"$/, '$1');
   if (op === 'is') return want === 'null' ? value == null : same(value, want);
   if (op === 'in') return splitTop(want.slice(1, -1)).some(w => same(value, w.replace(/^"|"$/g, '')));
   if (value == null) return false;
@@ -67,7 +71,7 @@ function matches(value, test) {
     case 'lt': return compare(value, want) < 0;
     case 'lte': return compare(value, want) <= 0;
     case 'like':
-    case 'ilike': return new RegExp(`^${want.replace(/[%*]/g, '.*')}$`, 'i').test(String(value));
+    case 'ilike': return new RegExp(`^${want.replace(/[.+?^${}()|[\]\\]/g, '\\$&').replace(/[%*]/g, '.*').replace(/_/g, '.')}$`, 'i').test(String(value));
     default: throw new Error(`The pretend database does not know the filter "${op}"`);
   }
 }
@@ -111,6 +115,8 @@ export function createBackend(tables, users, { fail = [], slow = [], late = fals
   const RESERVED = ['select', 'order', 'limit', 'offset', 'on_conflict', 'columns'];
   const find = (name, params) => table(name).filter(row => [...params].every(([key, test]) => {
     if (RESERVED.includes(key)) return true;
+    // "(name.ilike.%a%,adm_no.eq.5)": one of them has to be true
+    if (key === 'or') return splitTop(test.slice(1, -1)).some(part => matches(row[part.slice(0, part.indexOf('.'))], part.slice(part.indexOf('.') + 1)));
     if (!key.includes('.')) return matches(row[key], test);
     const [to, column] = key.split('.');
     const link = LINKS[name]?.[to];

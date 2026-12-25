@@ -1,7 +1,7 @@
 import { supabase } from './supabase';
 import { GRADE_NAME_TO_CODE } from './schoolLevels';
 
-// Marks typed in Exam Entries, from the key press until the database has them.
+// Marks typed in Mark entry, from the key press until the database has them.
 //
 // A typed mark is kept on this device at once and sent 4 seconds after the last key
 // press. It leaves the device only when the database has answered that it has it, so

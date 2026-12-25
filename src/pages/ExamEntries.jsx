@@ -201,7 +201,7 @@ const ExamEntries = ({ schoolConfig, examsList, examsStatus, onReloadExams, role
   // ------------------------------------------------------------------ on screen
 
   if (examsStatus !== 'ready') return <LoadNotice load={{ status: examsStatus, reload: onReloadExams }} />;
-  if (!grade) return <div style={{ ...cardStyle, padding: 40, textAlign: "center", color: "#4A4A6A", fontSize: 13 }}>No classes have been given to you yet. The school office can do that in Teacher Allocations.</div>;
+  if (!grade) return <div style={{ ...cardStyle, padding: 40, textAlign: "center", color: "#4A4A6A", fontSize: 13 }}>No classes have been given to you yet. The school office can do that in Teacher allocation.</div>;
 
   const sortBy = (key) => setEntrySort(s => ({ key, dir: s.key === key && s.dir === 'asc' ? 'desc' : 'asc' }));
   const sortArrow = (key) => <span style={{ fontSize: 10 }}>{entrySort.key === key ? (entrySort.dir === 'asc' ? ' ▲' : ' ▼') : ' ⇅'}</span>;
@@ -332,7 +332,7 @@ const ExamEntries = ({ schoolConfig, examsList, examsStatus, onReloadExams, role
 
   const add = (where) => (isTeacher ? 'The school office can add them.' : `Add them in ${where}.`);
   const empty = !subjects.length ? `No subjects for ${grade} yet. ${add('Subjects')}`
-    : !exams.length ? `No exams for ${grade} in ${term} yet. ${add('Exam Settings')}`
+    : !exams.length ? `No exams for ${grade} in ${term} yet. ${add('Exams')}`
     : !roster.length ? 'No students found for this selection.' : '';
   const emptyRow = empty && <tr><td colSpan={exams.length + 4} style={{ padding: 40, textAlign: "center", color: "#6B6F87" }}>{empty}</td></tr>;
   const striped = (i) => ({ borderBottom: "1px solid #e6dfd8", background: i % 2 === 0 ? "#fff" : "#fafafa" });
@@ -374,7 +374,7 @@ const ExamEntries = ({ schoolConfig, examsList, examsStatus, onReloadExams, role
                 type="button"
                 onClick={() => setFocusMode?.(true)}
                 style={{ padding: "6px 14px", borderRadius: 6, border: "1px solid #1B6B3A", background: "#fff", color: "#1B6B3A", fontSize: 11, fontWeight: 700, cursor: "pointer" }}
-                title="Hide the sidebar and header for a full-screen marks view"
+                title="Hide the menu, so that more of the class fits on the screen"
               >
                 🪟 Focus Mode
               </button>

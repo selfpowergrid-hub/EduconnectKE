@@ -49,10 +49,14 @@
 .ui :focus-visible { outline: 3px solid var(--ui-focus); outline-offset: 2px; }
 
 /* ---- Page ---- */
-.ui-page { display: flex; flex-direction: column; gap: 28px; padding: 28px clamp(16px, 2.6vw, 36px) 36px; border: 1px solid var(--ui-line); border-radius: 16px; background: var(--ui-surface); }
+.ui-page { display: flex; flex-direction: column; gap: 28px; }
 .ui-page-head, .ui-section-head { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 12px 16px; }
 .ui-page-head > :first-child, .ui-section-head > :first-child { flex: 1 1 260px; min-width: 0; }
-.ui-page-title { font-size: 28px; }
+/* Heights in whole pixels: what stands below then starts on a whole pixel too, and the
+   report card download, which copies the screen, stays as it is. */
+.ui .ui-page-title { font-size: 28px; line-height: 34px; }
+.ui-page-head .ui-lead { line-height: 22px; }
+.ui-page-title:focus { outline: none; }
 .ui-section { display: flex; flex-direction: column; gap: 14px; min-width: 0; }
 .ui-section-title { font-size: 20px; }
 .ui .ui-lead { margin-top: 4px; color: var(--ui-muted); }
@@ -105,7 +109,7 @@
 /* ---- Tiles ---- */
 .ui-tiles { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(220px, 100%), 1fr)); gap: 14px; }
 .ui-tiles-small { grid-template-columns: repeat(auto-fit, minmax(min(164px, 100%), 1fr)); gap: 12px; }
-.ui-stat { display: flex; flex-direction: column; justify-content: space-between; gap: 14px; min-height: 124px; padding: 16px; border: 0; border-radius: 16px; background: var(--dept-tint); color: var(--ui-ink); font-size: 16px; line-height: 1.4; text-align: left; }
+.ui-stat { display: flex; flex-direction: column; gap: 16px; min-height: 124px; padding: 16px; border: 0; border-radius: 16px; background: var(--dept-tint); color: var(--ui-ink); font-size: 16px; line-height: 1.4; text-align: left; }
 .ui-stat-label { display: flex; align-items: center; gap: 9px; font-weight: 600; color: var(--dept); }
 .ui-stat-go { margin-left: auto; }
 .ui-stat-value { display: block; font-size: 27px; font-weight: 700; line-height: 1.1; }
@@ -159,8 +163,8 @@ button.ui-stat:hover, button.ui-link-tile:hover { box-shadow: 0 0 0 2px var(--de
 @keyframes ui-pulse { 50% { opacity: 0.5; } }
 
 @media (max-width: 640px) {
-  .ui-page { gap: 24px; padding: 20px 16px 24px; }
-  .ui-page-title { font-size: 25px; }
+  .ui-page { gap: 24px; }
+  .ui .ui-page-title { font-size: 24px; line-height: 30px; }
   .ui-tiles { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; }
   .ui-table th, .ui-table td { padding: 10px 12px; }
 }

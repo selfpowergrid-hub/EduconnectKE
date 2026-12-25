@@ -636,7 +636,7 @@ const Analysis = ({ schoolConfig, examsList, examsStatus, onReloadExams }) => {
     return (
       <div style={card}>
         <div style={sectionTitle}>Teacher / Allocation Performance — {selectedTerm}</div>
-        {assignments.length === 0 && <div style={{ color: '#8a8fa8', marginBottom: 10 }}>No teacher allocations set for this class. Assign subjects under <b>Teacher Allocations</b>.</div>}
+        {assignments.length === 0 && <div style={{ color: '#8a8fa8', marginBottom: 10 }}>No teacher allocations set for this class. Assign subjects under <b>Teacher allocation</b>.</div>}
         <div style={{ overflowX: 'auto' }}>
           <table style={{ width: '100%', borderCollapse: 'collapse' }}>
             <thead><tr><th style={th}>TEACHER</th><th style={th}>SUBJECT</th><th style={th}>STREAM</th><th style={{ ...th, textAlign: 'center' }}>ENTRIES</th><th style={{ ...th, textAlign: 'center' }}>MEAN %</th><th style={{ ...th, textAlign: 'center' }}>GRADE</th></tr></thead>
@@ -940,7 +940,7 @@ const Analysis = ({ schoolConfig, examsList, examsStatus, onReloadExams }) => {
   return (
     <div style={{ paddingBottom: 40 }}>
       {/* Filter bar */}
-      <div style={{ background: '#fff', border: '1px solid #e6dfd8', borderRadius: 12, padding: 16, marginBottom: 16, display: 'grid', gridTemplateColumns: 'repeat(5, 1fr) auto', gap: 12, alignItems: 'end' }}>
+      <div className="narrow-wrap" style={{ background: '#fff', border: '1px solid #e6dfd8', borderRadius: 12, padding: 16, marginBottom: 16, display: 'grid', gridTemplateColumns: 'repeat(5, 1fr) auto', gap: 12, alignItems: 'end' }}>
         <div>
           <label style={filterLabel}>Level</label>
           <select value={selectedLevel} onChange={e => { setSelectedLevel(e.target.value); setSelectedClass(GRADE_NAME_TO_CODE[(gradesByLevel[e.target.value] || [])[0]]); setSelectedStream('all'); }} style={filterSelect}>

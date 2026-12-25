@@ -2,6 +2,8 @@ import React, { useState, useEffect, useMemo, useRef } from 'react';
 import * as XLSX from 'xlsx';
 import { supabase } from '../lib/supabase';
 import { answer, answerFor, answers, useLoad } from '../lib/useLoad';
+import { useWanted } from '../lib/useWanted';
+import { PageLink } from '../shell/Menus';
 import { LoadButton, LoadNotice } from '../components/common/Loading';
 import { GRADE_NAME_TO_CODE, GRADE_CODE_TO_NAME, gradesByLevelForSchool } from '../lib/schoolLevels';
 
@@ -70,7 +72,10 @@ function amountInWords(amount) {
   return groups.join(" ") + " Shillings Only";
 }
 
-const Fees = ({ schoolConfig }) => {
+// The parts of this page, by their page id (src/modules/finance).
+const PARTS = ['fees', 'fee-invoices', 'fee-payments', 'fee-discounts', 'fee-student-charges', 'fee-categories', 'fee-opening-balances'];
+
+const Fees = ({ schoolConfig, initialTab: activeTab, access }) => {
   // Levels/grades scoped to what this school actually teaches.
   const GRADES_BY_LEVEL = useMemo(
     () => gradesByLevelForSchool(schoolConfig?.schoolType),
@@ -85,7 +90,6 @@ const Fees = ({ schoolConfig }) => {
     () => Object.keys(GRADES_BY_LEVEL).flatMap(l => FEE_LEVELS_BY_SCHOOL_LEVEL[l] || []),
     [GRADES_BY_LEVEL]
   );
-  const [activeTab, setActiveTab] = useState("balances");
   const [searchTerm, setSearchTerm] = useState("");
   const [selectedLevel, setSelectedLevel] = useState(defaultLevel);
   const [selectedGrade, setSelectedGrade] = useState(GRADES_BY_LEVEL[defaultLevel][0]);
@@ -1223,6 +1227,24 @@ const Fees = ({ schoolConfig }) => {
     });
   };
 
+  // Opened from search: one learner's fees, or one receipt in the year it was paid.
+  const [wanted, opened] = useWanted('learner', 'receipt');
+  const wantedYear = Number(wanted?.year) || year;
+  useEffect(() => {
+    if (!wanted) return;
+    if (wantedYear !== year) {
+      appliedWorkingYear.current = true;
+      setYear(wantedYear);
+    } else if (feesLoad.status === 'ready') {
+      opened();
+      const learner = studentById[wanted.learner];
+      const payment = payments.find(p => p.id === wanted.receipt);
+      if (learner) setStudentModal(learner);
+      else if (payment) handleViewReceipt(payment);
+      else alert(wanted.receipt ? 'That receipt is not in the list of payments.' : 'That learner is not in the fee lists.');
+    }
+  });
+
   const printReceipt = () => {
     const rv = receiptView;
     if (!rv) return;
@@ -1661,27 +1683,24 @@ const Fees = ({ schoolConfig }) => {
     padding: "10px 4px", fontSize: 14, fontWeight: 700,
     color: active ? "#1B6B3A" : "#8A8FA8",
     borderBottom: active ? "2px solid #1B6B3A" : "2px solid transparent",
-    cursor: "pointer", transition: "all 0.2s", whiteSpace: "nowrap",
+    cursor: "pointer", transition: "all 0.2s", whiteSpace: "nowrap", textDecoration: "none",
   });
 
   return (
     <div style={{ height: "100%", display: "flex", flexDirection: "column" }}>
-      <div
+      <nav
+        aria-label="Parts of the fee pages"
         style={{ display: "flex", gap: 20, marginBottom: 18, borderBottom: "1px solid #E8EAF0", overflowX: "auto", paddingBottom: 2, flexWrap: "nowrap" }}
         className="sidebar-scroll"
       >
-        <div onClick={() => setActiveTab("balances")} style={tabStyle(activeTab === "balances")}>Fee Balances</div>
-        <div onClick={() => setActiveTab("invoices")} style={tabStyle(activeTab === "invoices")}>Invoices</div>
-        <div onClick={() => setActiveTab("transactions")} style={tabStyle(activeTab === "transactions")}>Payments</div>
-        <div onClick={() => setActiveTab("concessions")} style={tabStyle(activeTab === "concessions")}>Discounts &amp; Bursaries</div>
-        <div onClick={() => setActiveTab("student_charges")} style={tabStyle(activeTab === "student_charges")}>Student Charges</div>
-        <div onClick={() => setActiveTab("categories")} style={tabStyle(activeTab === "categories")}>⭐ Fee Categories</div>
-        <div onClick={() => setActiveTab("student_balances")} style={tabStyle(activeTab === "student_balances")}>💰 Student Balances</div>
-      </div>
+        {PARTS.map(id => access.find(id)).filter(Boolean).map(part => (
+          <PageLink key={part.id} page={part} style={tabStyle(part.tab === activeTab)} aria-current={part.tab === activeTab ? "page" : undefined}>{part.label}</PageLink>
+        ))}
+      </nav>
 
-      <div className="grid-1" style={{ marginBottom: 16, display: "grid", gridTemplateColumns: "1fr auto", gap: 12, alignItems: "center" }}>
-        <div style={{ display: "grid", gridTemplateColumns: "1fr auto auto", gap: 12, alignItems: "center" }}>
-          <div style={{ position: "relative" }}>
+      <div className="narrow-stack" style={{ marginBottom: 16, display: "grid", gridTemplateColumns: "1fr auto", gap: 12, alignItems: "center" }}>
+        <div className="narrow-wrap" style={{ display: "grid", gridTemplateColumns: "1fr auto auto", gap: 12, alignItems: "center" }}>
+          <div className="narrow-line" style={{ position: "relative" }}>
             <span style={{ position: "absolute", left: 10, top: "50%", transform: "translateY(-50%)", fontSize: 13 }}>🔍</span>
             <input
               type="text"
@@ -1693,7 +1712,7 @@ const Fees = ({ schoolConfig }) => {
           </div>
 
           {activeTab === "invoices" && (
-            <div style={{ display: "flex", gap: 12, alignItems: "center" }}>
+            <div className="narrow-wrap narrow-line" style={{ display: "flex", gap: 12, alignItems: "center" }}>
               <div style={{ display: "flex", alignItems: "center", gap: 6 }}>
                 <span style={{ fontSize: 10, fontWeight: 800, color: "#8A8FA8", whiteSpace: "nowrap" }}>TERM:</span>
                 <select
@@ -1715,7 +1734,7 @@ const Fees = ({ schoolConfig }) => {
           )}
 
           {(activeTab === "balances" || activeTab === "student_charges" || activeTab === "categories" || activeTab === "student_balances") && (
-            <div style={{ display: "flex", gap: 12, alignItems: "center" }}>
+            <div className="narrow-wrap narrow-line" style={{ display: "flex", gap: 12, alignItems: "center" }}>
               <div style={{ display: "flex", alignItems: "center", gap: 6 }}>
                 <span style={{ fontSize: 10, fontWeight: 800, color: "#8A8FA8", whiteSpace: "nowrap" }}>LEVEL:</span>
                 <select
@@ -1951,7 +1970,7 @@ const Fees = ({ schoolConfig }) => {
                     {activeVhs.map(v => <option key={v.id} value={v.id}>{v.code} — {v.description}</option>)}
                   </select>
                 </div>
-                <div style={{ display: "flex", alignItems: "center", gap: 6 }}>
+                <div className="narrow-break" style={{ display: "flex", alignItems: "center", gap: 6 }}>
                   <span style={{ fontSize: 11, fontWeight: 800, color: "#8A8FA8" }}>THESE BALANCES:</span>
                   {modeBtn('replace', 'Are the whole bill')}
                   {modeBtn('add', 'Add to fee structure')}

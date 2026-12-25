@@ -1,11 +1,6 @@
 import React, { useState, useEffect, useMemo } from 'react';
 import { supabase } from '../lib/supabase';
-
-const GRADE_LABEL = {
-  pp1: 'PP1', pp2: 'PP2',
-  g1: 'Grade 1', g2: 'Grade 2', g3: 'Grade 3', g4: 'Grade 4', g5: 'Grade 5', g6: 'Grade 6',
-  g7: 'Grade 7', g8: 'Grade 8', g9: 'Grade 9', g10: 'Grade 10', g11: 'Grade 11', g12: 'Grade 12',
-};
+import { GRADE_CODE_TO_NAME } from '../lib/schoolLevels';
 
 const ACCOUNT_LABEL = {
   AR: 'Accounts Receivable',
@@ -149,12 +144,9 @@ const FinanceDashboard = ({ schoolConfig }) => {
 
   return (
     <div style={{ paddingBottom: 40 }}>
-      <div style={{ marginBottom: 20 }}>
-        <h2 style={{ margin: 0, fontSize: 22, fontWeight: 800, color: '#2a2421' }}>Finance Dashboard</h2>
-        <p style={{ margin: '4px 0 0', fontSize: 13, color: '#8A8FA8' }}>
-          {schoolConfig?.schoolName} · {year} · figures update as invoices, payments and concessions post
-        </p>
-      </div>
+      <p style={{ margin: '0 0 14px', fontSize: 14, color: '#51606F' }}>
+        Figures for {year}. They change as invoices, payments and discounts are recorded.
+      </p>
 
       {/* Stat tiles */}
       <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(190px, 1fr))', gap: 14, marginBottom: 20 }}>
@@ -188,7 +180,7 @@ const FinanceDashboard = ({ schoolConfig }) => {
           ) : arrearsByGrade.map(r => (
             <div key={r.grade} style={{ marginBottom: 10 }}>
               <div style={{ display: 'flex', justifyContent: 'space-between', fontSize: 12.5, marginBottom: 3 }}>
-                <span style={{ fontWeight: 700, color: '#2a2421' }}>{GRADE_LABEL[r.grade] || r.grade}</span>
+                <span style={{ fontWeight: 700, color: '#2a2421' }}>{GRADE_CODE_TO_NAME[r.grade] || r.grade}</span>
                 <span style={{ fontWeight: 700, color: '#C0392B', fontFamily: 'monospace' }}>{kes(r.outstanding)}</span>
               </div>
               <div style={{ height: 6, background: '#F0F2F5', borderRadius: 3 }}>

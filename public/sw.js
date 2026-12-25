@@ -25,16 +25,23 @@ self.addEventListener('fetch', (event) => {
   if (req.method !== 'GET') return;
 
   // Page loads: network-first (always fresh online), fall back to the cached
-  // shell when offline so the app still opens.
+  // shell when offline so the app still opens. Every address of the app is the
+  // same file, so the latest good answer is kept as the shell.
   if (req.mode === 'navigate') {
-    event.respondWith(
-      fetch(req)
-        .then((res) => {
-          caches.open(SHELL).then((c) => c.put('/index.html', res.clone())).catch(() => {});
-          return res;
-        })
-        .catch(() => caches.match('/index.html'))
-    );
+    event.respondWith((async () => {
+      try {
+        const res = await fetch(req);
+        if (res.ok && (res.headers.get('content-type') || '').includes('text/html')) {
+          const copy = res.clone(); // before the page reads it: after that it cannot be copied
+          event.waitUntil(caches.open(SHELL).then((c) => c.put('/index.html', copy)).catch(() => {}));
+        }
+        return res;
+      } catch (err) {
+        const shell = await caches.match('/index.html');
+        if (shell) return shell;
+        throw err;
+      }
+    })());
   }
   // Everything else (hashed assets, Supabase) goes straight to the network.
 });

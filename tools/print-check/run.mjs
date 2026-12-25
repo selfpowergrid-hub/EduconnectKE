@@ -1,5 +1,5 @@
 // Print check: proves that the documents the app prints have not changed, and that marks
-// typed in Exam Entries are saved.
+// typed in Mark entry are saved.
 //
 //   npm run check:prints            print everything and compare with the saved copies
 //   npm run check:prints -- --early the same, but the answers come late and every button is

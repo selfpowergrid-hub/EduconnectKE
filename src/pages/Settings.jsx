@@ -1400,26 +1400,11 @@ const Settings = ({ schoolConfig, initialTab }) => {
   return (
     <div style={{ height: "100%", display: "flex", flexDirection: "column" }}>
       {/* Settings Content */}
-      <div style={{ background: "#fff", border: "1px solid #e6dfd8", borderRadius: 12, padding: "28px", overflowY: "auto", flex: 1 }} className="main-scroll">
+      <div style={{ background: "#fff", border: "1px solid #e6dfd8", borderRadius: 12, padding: "28px", overflowY: "auto", flex: 1 }}>
         {activeTab === "school" && (
           <div>
             {/* Page Header */}
-            <div style={{
-              display: "flex",
-              justifyContent: "space-between",
-              alignItems: "flex-start",
-              marginBottom: 28,
-              paddingBottom: 20,
-              borderBottom: "1px solid #e6dfd8",
-              flexWrap: "wrap",
-              gap: 16,
-            }}>
-              <div>
-                <h3 style={{ margin: 0, fontSize: 20, color: "#2a2421", fontWeight: 800, letterSpacing: "-0.02em" }}>School Configuration</h3>
-                <p style={{ margin: "6px 0 0", fontSize: 13.5, color: "#8a8fa8", lineHeight: 1.5 }}>
-                  Manage your institution's profile, branding, contact details, and academic setup.
-                </p>
-              </div>
+            <div style={{ display: "flex", justifyContent: "flex-end", marginBottom: 20 }}>
               <LoadButton
                 load={infoLoad}
                 onClick={handleSaveSchoolInfo}
@@ -1768,43 +1753,6 @@ const Settings = ({ schoolConfig, initialTab }) => {
 
         {activeTab === "streams" && (
           <div>
-            {/* Page Header */}
-            <div style={{
-              display: "flex",
-              justifyContent: "space-between",
-              alignItems: "flex-start",
-              marginBottom: 28,
-              paddingBottom: 20,
-              borderBottom: "1px solid #e6dfd8",
-              flexWrap: "wrap",
-              gap: 16,
-            }}>
-              <div>
-                <h3 style={{ margin: 0, fontSize: 20, color: "#2a2421", fontWeight: 800, letterSpacing: "-0.02em" }}>Streams & Dormitories</h3>
-                <p style={{ margin: "6px 0 0", fontSize: 13.5, color: "#8a8fa8", lineHeight: 1.5 }}>
-                  Manage class streams and boarding dormitories for your institution.
-                </p>
-              </div>
-              <button style={{
-                padding: "11px 28px",
-                background: "linear-gradient(135deg, #D4AF37, #28a05f)",
-                color: "#fff",
-                border: "none",
-                borderRadius: 10,
-                fontWeight: 700,
-                cursor: "pointer",
-                fontSize: 13.5,
-                boxShadow: "0 2px 8px rgba(27,107,58,0.25)",
-                transition: "all 0.2s ease",
-                letterSpacing: "0.02em",
-              }}
-                onMouseEnter={(e) => { e.target.style.transform = "translateY(-1px)"; e.target.style.boxShadow = "0 4px 12px rgba(27,107,58,0.35)"; }}
-                onMouseLeave={(e) => { e.target.style.transform = "translateY(0)"; e.target.style.boxShadow = "0 2px 8px rgba(27,107,58,0.25)"; }}
-              >
-                💾 Save Changes
-              </button>
-            </div>
-
             <div style={{ display: "flex", flexDirection: "column", gap: 24 }}>
               {/* ─── Class Streams Section ─── */}
               <section style={sectionCardStyle}>
@@ -2154,42 +2102,6 @@ const Settings = ({ schoolConfig, initialTab }) => {
 
         {activeTab === "grading" && (
           <div>
-            {/* Page Header */}
-            <div style={{
-              display: "flex",
-              justifyContent: "space-between",
-              alignItems: "flex-start",
-              marginBottom: 24,
-              paddingBottom: 20,
-              borderBottom: "1px solid #e6dfd8",
-              flexWrap: "wrap",
-              gap: 16,
-            }}>
-              <div>
-                <h3 style={{ margin: 0, fontSize: 20, color: "#2a2421", fontWeight: 800, letterSpacing: "-0.02em" }}>Grading System</h3>
-                <p style={{ margin: "6px 0 0", fontSize: 13.5, color: "#8a8fa8", lineHeight: 1.5 }}>
-                  CBC-aligned grading scales, categories, and mark boundaries per academic level.
-                </p>
-              </div>
-              <button style={{
-                padding: "11px 28px",
-                background: "linear-gradient(135deg, #D4AF37, #28a05f)",
-                color: "#fff",
-                border: "none",
-                borderRadius: 10,
-                fontWeight: 700,
-                cursor: "pointer",
-                fontSize: 13.5,
-                boxShadow: "0 2px 8px rgba(27,107,58,0.25)",
-                transition: "all 0.2s ease",
-              }}
-                onMouseEnter={(e) => { e.target.style.transform = "translateY(-1px)"; e.target.style.boxShadow = "0 4px 12px rgba(27,107,58,0.35)"; }}
-                onMouseLeave={(e) => { e.target.style.transform = "translateY(0)"; e.target.style.boxShadow = "0 2px 8px rgba(27,107,58,0.25)"; }}
-              >
-                💾 Save Changes
-              </button>
-            </div>
-
             {/* Level & Grade Selection Bar */}
             <div style={{ 
               display: "grid", 
@@ -2385,8 +2297,7 @@ const Settings = ({ schoolConfig, initialTab }) => {
               display: "flex", justifyContent: "space-between", alignItems: "flex-start", marginBottom: 18, flexWrap: "wrap", gap: 16,
             }}>
               <div>
-                <h3 style={{ margin: 0, fontSize: 20, color: "#2a2421", fontWeight: 800, letterSpacing: "-0.02em" }}>Fee Structure</h3>
-                <p style={{ margin: "6px 0 0", fontSize: 13.5, color: "#8a8fa8", lineHeight: 1.5 }}>
+                <p style={{ margin: "8px 0 0", fontSize: 13.5, color: "#8a8fa8", lineHeight: 1.5 }}>
                   {feeSubTab === "voteheads"
                     ? "Define the charges your school bills — order them to set how payments clear."
                     : "Set the per-term amount for each charge, by CBC learning level."}
@@ -2610,7 +2521,7 @@ const Settings = ({ schoolConfig, initialTab }) => {
                </div>
                {/* Level report: every grade in the chosen level, ALL categories
                    (All Students / Boarder / Day Scholar / specials), labelled. */}
-               <div style={{ display: "flex", alignItems: "center", gap: 8 }}>
+               <div className="narrow-break" style={{ display: "flex", alignItems: "center", gap: 8 }}>
                  <PrintSizer scale={feePrintScale} setScale={setFeePrintScale} font={feePrintFont} setFont={setFeePrintFont} />
                  <LoadButton
                    load={feeSheetLoad}
@@ -2632,7 +2543,7 @@ const Settings = ({ schoolConfig, initialTab }) => {
                 const filterLabel = { display: "block", fontSize: 10, fontWeight: 800, color: "#8a8fa8", marginBottom: 6, textTransform: "uppercase", letterSpacing: "0.05em" };
                 const filterSelect = { width: "100%", padding: "10px 12px", borderRadius: 8, border: "1px solid #e6dfd8", fontSize: 13, fontWeight: 600, color: "#2a2421", background: "#fff", cursor: "pointer", boxSizing: "border-box", outline: "none" };
                 return (
-                  <div style={{
+                  <div className="narrow-wrap" style={{
                     display: "grid", gridTemplateColumns: "110px 1fr 1fr 1.4fr", gap: 14,
                     padding: "14px 16px", background: "#faf9f6", border: "1px solid #e6dfd8",
                     borderRadius: 12, marginBottom: 18, alignItems: "end",
@@ -2963,10 +2874,8 @@ const Settings = ({ schoolConfig, initialTab }) => {
               };
               return (
                 <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", flexWrap: "wrap", gap: 16, marginBottom: 12 }}>
-                  <h3 style={{ margin: 0, fontSize: 20, color: "#2a2421", fontWeight: 800, letterSpacing: "-0.02em" }}>Subjects Configuration</h3>
-
                   <div style={{ display: "flex", alignItems: "center", gap: 10, flexWrap: "wrap" }}>
-                    <div style={{ display: "flex", gap: 12, alignItems: "center", background: "#fff", border: "1px solid #e6dfd8", borderRadius: 30, padding: "10px 16px", boxShadow: "0 1px 2px rgba(0,0,0,0.03)" }}>
+                    <div className="narrow-break" style={{ display: "flex", gap: 12, alignItems: "center", background: "#fff", border: "1px solid #e6dfd8", borderRadius: 30, padding: "10px 16px", boxShadow: "0 1px 2px rgba(0,0,0,0.03)" }}>
                       <div style={{ display: "flex", alignItems: "center", gap: 8 }}>
                         <span style={{ fontSize: 11, fontWeight: 800, color: "#2a2421", letterSpacing: "0.04em" }}>LEVEL</span>
                         <select
@@ -3026,7 +2935,7 @@ const Settings = ({ schoolConfig, initialTab }) => {
             <section style={{ ...sectionCardStyle, padding: 16 }}>
 
               {/* Add / Edit Subject Form */}
-              <div style={{
+              <div className="narrow-wrap" style={{
                 background: "#f8fafc",
                 border: "1px solid #e2e8f0",
                 borderRadius: 16,

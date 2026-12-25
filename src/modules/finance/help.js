@@ -1,0 +1,106 @@
+export const pages = {
+  finance: {
+    what: 'What was charged, what came in and what is still owed this year.',
+    tips: ['The figures change as invoices, payments and discounts are recorded.'],
+  },
+  fees: {
+    what: 'What each learner was charged, has paid and still owes. Press a learner to see how it is made up.',
+    steps: ['Choose the level, grade and stream, or type a name.', 'Press the learner.', 'Record a payment, or print a statement.'],
+    tips: ['Parents see the same balances and receipts in the parent portal.'],
+  },
+  'fee-invoices': {
+    what: 'Every bill of the year. An invoice is made from the fee structure.',
+    steps: ['Press Generate Invoices.', 'Choose the term, and the whole school, a grade or a stream.', 'Check the numbers and confirm.'],
+  },
+  'fee-payments': {
+    what: 'Every fee payment of the year, the latest first.',
+    steps: ['Find the payment by name, admission number or reference.', 'Press Receipt to see it or print it again.'],
+    tips: ['To record a payment, press the learner in Fee balances.'],
+  },
+  'fee-discounts': {
+    what: 'Discounts, waivers and bursaries, and the sponsors who give them.',
+    steps: ['Add a sponsor once.', 'Give a bursary to a learner.', 'It goes on the statement and lowers the balance.'],
+  },
+  'pocket-money': {
+    what: 'Money kept for learners. It never mixes with school fees.',
+    steps: ['Find the learner.', 'Record what is put in or taken out.', 'Print a statement if the parent asks.'],
+  },
+  suppliers: {
+    what: 'What the school buys and owes. A bill goes into the books; a payment voucher settles it.',
+    steps: ['Add the supplier.', 'Record the bill.', 'Record the payment when it is made.'],
+  },
+  payroll: {
+    what: 'Salaries, with PAYE, NSSF, SHIF and Housing Levy worked out for you.',
+    steps: ['Set up what each employee earns.', 'Make the month’s run and check it.', 'Approve it, then pay.'],
+    tips: ['Only the admin and the bursar can open this page.'],
+  },
+  banking: {
+    what: 'The accounts where the school’s money is, with a cashbook for each.',
+    steps: ['Add the bank and cash accounts.', 'Record a transfer when money moves between them.', 'Choose an account and dates to see its cashbook.'],
+  },
+  'fee-reports': {
+    what: 'Collections, arrears, receipts and more for one year.',
+    steps: ['Choose the year and a report.', 'Print it, or download it for Excel.'],
+  },
+  'final-accounts': {
+    what: 'The books of the whole school. Every fee, bill, salary and voucher is in them.',
+    steps: ['Choose a statement and its dates, and press Run.', 'Print it.', 'When everything of a year is in, close the year.'],
+    tips: ['Only the admin can close a year. After that, nothing in it can change.'],
+  },
+  'fee-audit': {
+    what: 'Every change to a money record: who made it, and what was there before.',
+    tips: ['Nothing can be changed or removed here.'],
+  },
+  'fees-structure': {
+    what: 'What each class pays each term, item by item. Invoices and balances are worked out from it.',
+    steps: ['Add the voteheads: tuition, boarding, lunch and so on.', 'Set the amount of each, for each class and term.', 'Publish it. Until then nobody is charged by it.'],
+    tips: ['A votehead for boarders only is charged only to boarders.'],
+  },
+  'fee-settings': {
+    what: 'How a payment is shared out over what a learner owes, the working year and term, and the list of accounts.',
+    tips: ['Changes save by themselves and count from then on.'],
+  },
+};
+
+export const articles = [
+  {
+    id: 'record-payment', page: 'fees', title: 'Record a payment and print the receipt',
+    keywords: 'payment receipt record receive pay mpesa cash bank fees paid print',
+    what: 'It lowers what the learner owes, and makes a receipt.',
+    steps: ['Open Fee balances, under Finance, and press the learner.', 'Press + Record Payment and fill in the amount, how it was paid, and the reference.', 'Save, then print the receipt.'],
+    tips: ['Press Ctrl K and type the learner’s name to get there faster.', 'Parents can print their own receipts in the parent portal.'],
+  },
+  {
+    id: 'find-receipt', page: 'fee-payments', title: 'Print a receipt again',
+    keywords: 'receipt print again reprint copy lost find payment mpesa code number',
+    what: 'A receipt can be printed as often as you need.',
+    steps: ['Press Ctrl K and type the receipt number or the M-PESA code.', 'Press the receipt, then Print.'],
+  },
+  {
+    id: 'invoicing', page: 'fee-invoices', title: 'Send invoices for a term',
+    keywords: 'invoice bill generate students term charge fees management invoices',
+    what: 'Learners have a balance once they are invoiced.',
+    steps: ['Open Invoices, under Finance, and press Generate Invoices.', 'Choose the term, and the whole school, a grade or a stream.', 'Check the numbers and confirm.'],
+    tips: ['Publish the fee structure first.'],
+  },
+  {
+    id: 'fee-structure', page: 'fees-structure', title: 'Build the fee structure',
+    keywords: 'fee structure votehead amount grade term publish set up fees tuition boarding',
+    what: 'What each class pays each term. Invoices and balances come from it.',
+    steps: ['Open Fee structure, under Finance.', 'Add the voteheads: tuition, boarding, lunch and so on.', 'Set the amounts for each class and term.', 'Publish it.'],
+    tips: ['A votehead for boarders only is charged only to boarders.'],
+  },
+  {
+    id: 'bursary', page: 'fee-discounts', title: 'Give a bursary, discount or waiver',
+    keywords: 'bursary discount waiver concession sponsor reduce fees scholarship cdf',
+    what: 'It lowers what a learner owes and shows on their statement.',
+    steps: ['Open Discounts and bursaries, under Finance.', 'Add the sponsor if they are new.', 'Choose the learner and the amount.'],
+  },
+  {
+    id: 'payroll', page: 'payroll', title: 'Run payroll',
+    keywords: 'payroll salary staff pay paye nssf shif housing levy p9 payslip statutory',
+    what: 'PAYE, NSSF, SHIF and Housing Levy are worked out for you.',
+    steps: ['Open Payroll, under Finance.', 'Set up what each employee earns.', 'Make the month’s run, check it and approve it.', 'Pay, and print the payslips.'],
+    tips: ['Only the admin and the bursar can open it.'],
+  },
+];

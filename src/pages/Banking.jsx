@@ -158,13 +158,6 @@ const Banking = ({ schoolConfig }) => {
 
   return (
     <div style={{ paddingBottom: 40, maxWidth: 1080 }}>
-      <div style={{ marginBottom: 20 }}>
-        <h2 style={{ margin: 0, fontSize: 22, fontWeight: 800, color: '#2a2421' }}>Banking & Cash</h2>
-        <p style={{ margin: '4px 0 0', fontSize: 13, color: '#8A8FA8' }}>
-          Where the school's money sits. Fee collections land in the right account automatically by payment method.
-        </p>
-      </div>
-
       {problem && (
         <div style={{ ...card, background: '#FCEEEC', border: '1px solid #F3C9C3', color: '#C0392B', fontSize: 12.5, fontWeight: 600 }}>{problem.message}</div>
       )}

@@ -1,27 +1,27 @@
-import React, { useState, useEffect, useMemo } from 'react';
-import Sidebar from './components/layout/Sidebar';
-import Header from './components/layout/Header';
-import Dashboard from './pages/Dashboard';
-import Registration from './pages/Registration';
+import { useState, useEffect } from 'react';
+import { BrowserRouter, useNavigate } from 'react-router';
 import LoginPage from './pages/LoginPage';
-import ParentPortal from './pages/parent/ParentPortal';
-import OnboardingWidget from './components/help/OnboardingWidget';
-import FloatingSetupButton from './components/help/FloatingSetupButton';
-import PlanGate from './components/common/PlanGate';
+import PageLoader from './shell/PageLoader';
+import Shell from './shell/Shell';
 import { useAuth } from './contexts/AuthContext';
 import { supabase } from './lib/supabase';
-import { canAccessNav } from './lib/planConfig';
-import { MODULES, modulesForUser, navForModule, flatItemsForModule } from './lib/modules';
 import logo from './assets/logo.jpg';
 
-function App() {
+const registration = () => import('./pages/Registration');
+const parentPortal = () => import('./pages/parent/ParentPortal');
+
+// Which screen to show: the parent portal, the sign-in page, a new school's
+// registration, or the app itself. useTransitions={false}: when a page is still on its
+// way, show at once that it was opened, not the old page until it has arrived.
+export default function App() {
+  return <BrowserRouter useTransitions={false}><Screens /></BrowserRouter>;
+}
+
+function Screens() {
+  const navigate = useNavigate();
   const {
-    user, session, schoolConfig, plan, isLoading,
-    needsRegistration, needsPlanSelection,
-    role, teacherInfo,
-    updateSchoolConfig, updatePlan, signOut,
-    setNeedsRegistration, setNeedsPlanSelection,
-    fetchSchoolForUser,
+    user, session, schoolConfig, plan, isLoading, needsRegistration,
+    role, teacherInfo, signOut, fetchSchoolForUser,
   } = useAuth();
 
   // Parent portal "session" — parents have no Supabase auth user; their lookup
@@ -56,14 +56,6 @@ function App() {
     handleParentLogin(data, creds);
     return true;
   };
-
-  const [activeTab, setActiveTab] = useState("dashboard");
-  const [isSidebarOpen, setIsSidebarOpen] = useState(true);
-  const [isMobileMenuOpen, setIsMobileMenuOpen] = useState(false);
-  const [focusMode, setFocusMode] = useState(false);
-
-  // Focus mode is page-local — reset it whenever the user switches pages
-  useEffect(() => { setFocusMode(false); }, [activeTab]);
 
   // State for metrics. null = not counted yet, so no page shows a false 0.
   const [studentCount, setStudentCount] = useState(null);
@@ -123,43 +115,6 @@ function App() {
   const [examsList, setExamsList] = useState([]);
   const [examsStatus, setExamsStatus] = useState('loading'); // 'loading' | 'ready' | 'failed'
 
-  // --- Module shells ---
-  // Which interface the user is in. Admin spans all modules and can switch;
-  // other staff get exactly the module their app_role maps to (teacher ->
-  // examination, bursar/accountant/auditor -> accounting).
-  const navRole = role === 'teacher' ? (teacherInfo?.app_role || 'teacher') : 'admin';
-
-  const availableModules = useMemo(
-    () => modulesForUser({
-      role: navRole,
-      appRole: teacherInfo?.app_role,
-      activatedModules: schoolConfig?.modules,
-    }),
-    [navRole, teacherInfo, schoolConfig?.modules]
-  );
-
-  const [activeModule, setActiveModule] = useState(() => localStorage.getItem('active_module') || null);
-
-  // Keep the active module valid for whoever is signed in.
-  useEffect(() => {
-    if (!availableModules.length) return;
-    if (!activeModule || !availableModules.includes(activeModule)) {
-      setActiveModule(availableModules[0]);
-    }
-  }, [availableModules, activeModule]);
-
-  const moduleKey = (activeModule && availableModules.includes(activeModule))
-    ? activeModule
-    : (availableModules[0] || 'examination');
-  const moduleAccent = MODULES[moduleKey]?.accent || '#1B6B3A';
-
-  const switchModule = (m) => {
-    if (!availableModules.includes(m)) return;
-    setActiveModule(m);
-    localStorage.setItem('active_module', m);
-    setActiveTab('dashboard');
-  };
-
   const handleRegistrationComplete = async (formData) => {
     console.log("Starting school registration update...", formData);
     try {
@@ -211,7 +166,7 @@ function App() {
       
       console.log("Success! Data saved. Verifying...");
       await fetchSchoolForUser(user);
-      setActiveTab("dashboard");
+      navigate('/');
     } catch (err) {
       console.error('Final Registration Catch:', err);
       if (err.message === 'Database timeout after 30 seconds') {
@@ -222,52 +177,25 @@ function App() {
   };
 
 
-
-  // Nav for the active module, scoped to the user's role (registry handles the
-  // module/role filtering that used to live here and in the Sidebar).
-  const { dashboard: dashboardItem, sections: navSections } = navForModule(moduleKey, navRole);
-  const flatItems = flatItemsForModule(moduleKey, navRole);
-  const activeNavLink = flatItems.find(n => n.id === activeTab) || dashboardItem;
-
-  // Check if the active page is allowed by the plan
-  const isPageAllowed = canAccessNav(plan, activeTab);
-
-  // Whether this person can open a page: it is in their menu and in the plan.
-  const canOpen = (navId) => flatItems.some(n => n.id === navId) && canAccessNav(plan, navId);
-
-  const ActivePage = activeNavLink?.component || Dashboard;
-
-  const toggleMobileMenu = () => {
-    setIsMobileMenuOpen(!isMobileMenuOpen);
-  };
-
-  const handlePageChange = (tabId) => {
-    setActiveTab(tabId);
-    setIsMobileMenuOpen(false);
-  };
-
-  // Deep-link used by the Getting Started checklist: optionally switch module
-  // (without bouncing to its dashboard), then open the target page/tab.
-  const goToPage = (navId, targetModule) => {
-    if (targetModule && targetModule !== moduleKey && availableModules.includes(targetModule)) {
-      setActiveModule(targetModule);
-      localStorage.setItem('active_module', targetModule);
-    }
-    setActiveTab(navId);
-    setIsMobileMenuOpen(false);
+  // Whoever signs in next on this computer starts at Home. The page that was open closes
+  // first, because mark entry then sends what it still has to save.
+  const leave = async () => {
+    navigate('/', { replace: true });
+    await new Promise((done) => { setTimeout(done); });
+    signOut();
   };
 
   // --- Parent Portal (separate from the admin/teacher Supabase session) ---
   // Checked before the auth spinner so parents never wait on Supabase auth init.
   if (parentSession) {
-    return <ParentPortal data={parentSession} onSignOut={handleParentSignOut} onReloadYear={handleParentReloadYear} />;
+    return <PageLoader load={parentPortal} data={parentSession} onSignOut={handleParentSignOut} onReloadYear={handleParentReloadYear} />;
   }
 
   // --- Loading State ---
   if (isLoading) {
     return (
-      <div style={{ height: "100vh", display: "flex", alignItems: "center", justifyContent: "center", background: "#f5f2eb" }}>
-        <div className="spinner" style={{ width: 40, height: 40, border: "4px solid #e6dfd8", borderTop: "4px solid #1B6B3A", borderRadius: "50%" }}></div>
+      <div role="status" aria-label="Loading" style={{ height: "100vh", display: "flex", alignItems: "center", justifyContent: "center", background: "#FFFFFF" }}>
+        <div className="spinner" style={{ width: 40, height: 40, border: "4px solid #DDE4EA", borderTop: "4px solid #123F6B", borderRadius: "50%" }}></div>
       </div>
     );
   }
@@ -276,8 +204,6 @@ function App() {
   if (!session) {
     return <LoginPage onParentLogin={handleParentLogin} />;
   }
-
-
 
   // --- School Registration (no school for this email yet) ---
   if (needsRegistration || !schoolConfig) {
@@ -297,7 +223,7 @@ function App() {
               LogiQ-Taaluma
             </span>
           </div>
-          <button onClick={signOut} style={{
+          <button onClick={leave} style={{
             padding: '8px 16px', background: 'none', border: '1px solid #e6dfd8',
             borderRadius: 8, fontSize: 13, fontWeight: 600, color: '#8a8fa8',
             cursor: 'pointer',
@@ -305,7 +231,8 @@ function App() {
             Sign Out
           </button>
         </div>
-        <Registration
+        <PageLoader
+          load={registration}
           onComplete={handleRegistrationComplete}
           schoolConfig={null}
           userEmail={user?.email}
@@ -314,135 +241,20 @@ function App() {
     );
   }
 
-  // --- Main Dashboard (Authenticated + Registered) ---
+  // --- The app itself ---
   return (
-    <div 
-      style={{ 
-        display: "flex", 
-        height: "100vh", 
-        width: "100%",
-        fontFamily: "'Inter', sans-serif", 
-        background: "#f5f2eb", 
-        overflow: "hidden",
-        position: "relative"
+    <Shell
+      school={schoolConfig}
+      // role is 'teacher' for everyone on the staff list; app_role is what they work as.
+      person={{ name: teacherInfo?.full_name || '', email: user?.email, role: role === 'admin' ? 'admin' : teacherInfo?.app_role || 'teacher' }}
+      plan={plan}
+      studentCount={studentCount}
+      onSignOut={leave}
+      pageProps={{
+        schoolConfig, role, teacherInfo, currentPlan: plan, userEmail: user?.email,
+        examsList, setExamsList, examsStatus, onReloadExams: fetchExams,
+        studentCount, staffCount,
       }}
-    >
-      {/* Mobile Backdrop */}
-      <div
-        className={`overlay-backdrop ${isMobileMenuOpen ? 'active' : ''}`}
-        onClick={() => setIsMobileMenuOpen(false)}
-      />
-
-      {!focusMode && (
-        <Sidebar
-          activeId={activeTab}
-          onNavigate={handlePageChange}
-          schoolConfig={schoolConfig}
-          currentPlan={plan}
-          userEmail={user?.email}
-          onSignOut={signOut}
-          isMobile={window.innerWidth <= 768}
-          isOpen={isSidebarOpen || isMobileMenuOpen}
-          role={role}
-          dashboardItem={dashboardItem}
-          navSections={navSections}
-          accent={moduleAccent}
-          availableModules={availableModules}
-          activeModule={moduleKey}
-          onSwitchModule={switchModule}
-          onClose={() => {
-            setIsSidebarOpen(false);
-            setIsMobileMenuOpen(false);
-          }}
-        />
-      )}
-
-      <div style={{ flex: 1, display: "flex", flexDirection: "column", minWidth: 0 }}>
-        {!focusMode && (
-          <Header
-            activePageLabel={activeNavLink?.label || 'Dashboard'}
-            onMenuClick={toggleMobileMenu}
-            userEmail={user?.email}
-            schoolName={schoolConfig?.schoolName}
-            currentPlan={plan}
-            onSignOut={signOut}
-            studentCount={studentCount ?? 0}
-            pageId={activeTab}
-            module={moduleKey}
-            role={role}
-            schoolConfig={schoolConfig}
-            onOpenChecklist={() => goToPage('getting-started')}
-          />
-        )}
-
-        <main
-          className="main-scroll main-content"
-          style={{
-            flex: 1,
-            overflowY: "auto",
-            padding: focusMode ? "12px 16px" : "18px 40px 32px",
-            scrollBehavior: "smooth",
-            background: "#f5f2eb",
-            fontFamily: "'Inter', sans-serif"
-          }}
-        >
-          <div style={{ maxWidth: focusMode ? '100%' : 1200, margin: "0 auto" }}>
-            {role === 'admin' && activeTab === 'dashboard' && (
-              <OnboardingWidget
-                schoolConfig={schoolConfig}
-                activeModule={moduleKey}
-                onNavigateTo={goToPage}
-                onOpenChecklist={() => goToPage('getting-started')}
-              />
-            )}
-            {isPageAllowed ? (
-              <ActivePage
-                schoolConfig={schoolConfig}
-                initialTab={activeNavLink?.tab}
-                examsList={examsList}
-                setExamsList={setExamsList}
-                examsStatus={examsStatus}
-                onReloadExams={fetchExams}
-                currentPlan={plan}
-                userEmail={user?.email}
-                onComplete={handleRegistrationComplete}
-                studentCount={studentCount}
-                staffCount={staffCount}
-                role={role}
-                teacherInfo={teacherInfo}
-                activeModule={moduleKey}
-                availableModules={availableModules}
-                onNavigateTo={goToPage}
-                canOpen={canOpen}
-                focusMode={focusMode}
-                setFocusMode={setFocusMode}
-              />
-            ) : (
-              <PlanGate
-                currentPlan={plan}
-                requiredPlan={
-                  canAccessNav('professional', activeTab) ? 'professional' :
-                  canAccessNav('enterprise', activeTab) ? 'enterprise' : 'professional'
-                }
-                featureName={activeNavLink?.label}
-              />
-            )}
-          </div>
-        </main>
-      </div>
-
-      {/* Floating setup guide — admin only, hidden in focus mode and on the
-          checklist page itself; auto-hides once setup is complete. */}
-      {role === 'admin' && (
-        <FloatingSetupButton
-          schoolConfig={schoolConfig}
-          activeModule={moduleKey}
-          onOpen={() => goToPage('getting-started')}
-          hidden={focusMode || activeTab === 'getting-started'}
-        />
-      )}
-    </div>
+    />
   );
 }
-
-export default App;

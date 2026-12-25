@@ -249,13 +249,7 @@ const FinalAccounts = ({ schoolConfig }) => {
 
   return (
     <div style={{ paddingBottom: 40, maxWidth: 1100 }}>
-      <div style={{ marginBottom: 16 }}>
-        <h2 style={{ margin: 0, fontSize: 22, fontWeight: 800, color: '#2a2421' }}>Final Accounts</h2>
-        <p style={{ margin: '4px 0 0', fontSize: 13, color: '#8A8FA8' }}>
-          The school's books of account — every fee, bill, salary and voucher reads from one ledger.
-          {lock && <> · <strong style={{ color: '#B4690E' }}>Books locked through {lock.locked_through}</strong></>}
-        </p>
-      </div>
+      {lock && <p style={{ margin: '0 0 16px', fontSize: 13, fontWeight: 700, color: '#B4690E' }}>Books locked through {lock.locked_through}</p>}
 
       <div style={{ display: 'flex', gap: 4, marginBottom: 20, borderBottom: '1px solid #E8EAF0', flexWrap: 'wrap' }}>
         {[['tb', 'Trial Balance'], ['ie', 'Income & Expenditure'], ['bs', 'Balance Sheet'], ['detail', 'Account Detail'], ['journal', 'Journal Entry'], ['yearend', 'Year-End']].map(([id, label]) => (
@@ -568,7 +562,7 @@ const FinalAccounts = ({ schoolConfig }) => {
               <input style={{ ...input, width: '100%' }} value={jMemo} onChange={e => setJMemo(e.target.value)} placeholder="e.g. Accrue December electricity" /></div>
           </div>
           {jLines.map((l, i) => (
-            <div key={i} style={{ display: 'flex', gap: 8, marginBottom: 8, alignItems: 'center' }}>
+            <div key={i} className="narrow-wrap" style={{ display: 'flex', gap: 8, marginBottom: 8, alignItems: 'center' }}>
               <select style={{ ...input, flex: 2, cursor: 'pointer' }} value={l.account_id} onChange={e => setJLine(i, { account_id: e.target.value })}>
                 <option value="">Account…</option>
                 {accounts.filter(a => a.is_active).map(a => <option key={a.id} value={a.id}>{a.code} — {a.name}</option>)}
@@ -578,7 +572,7 @@ const FinalAccounts = ({ schoolConfig }) => {
                 value={l.debit} onChange={e => setJLine(i, { debit: e.target.value, credit: e.target.value ? '' : l.credit })} />
               <input style={{ ...input, width: 120, textAlign: 'right', fontFamily: 'monospace' }} type="number" min="0" step="0.01" placeholder="Credit"
                 value={l.credit} onChange={e => setJLine(i, { credit: e.target.value, debit: e.target.value ? '' : l.debit })} />
-              <button onClick={() => setJLines(ls => ls.filter((_, j) => j !== i))} disabled={jLines.length <= 2}
+              <button className="narrow-keep" onClick={() => setJLines(ls => ls.filter((_, j) => j !== i))} disabled={jLines.length <= 2}
                 style={{ padding: '5px 10px', background: '#FCEEEC', border: 'none', borderRadius: 6, fontSize: 11.5, color: '#C0392B', fontWeight: 700, cursor: 'pointer', opacity: jLines.length <= 2 ? 0.4 : 1 }}>✕</button>
             </div>
           ))}

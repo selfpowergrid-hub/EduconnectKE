@@ -10,7 +10,7 @@ const getGradeLevel = (classId) => {
   return "upper_primary";
 };
 
-const Exams = ({ schoolConfig, examsList, setExamsList }) => {
+const Exams = ({ schoolConfig, examsList, setExamsList, onNavigateTo }) => {
   // Tab State: 'listings' | 'options' | 'entry'
   const [activeTab, setActiveTab] = useState("listings");
 
@@ -556,7 +556,7 @@ const Exams = ({ schoolConfig, examsList, setExamsList }) => {
           marginBottom: 24
         }}
       >
-        <div style={{ display: "flex", gap: 12, flexWrap: "nowrap" }}>
+        <div className="narrow-break" style={{ display: "flex", gap: 12, flexWrap: "nowrap" }}>
           {[
             { id: "listings", label: "Exam Listings", icon: "📅" },
             { id: "options", label: "Weighting & Grading", icon: "⚙️" },
@@ -632,7 +632,7 @@ const Exams = ({ schoolConfig, examsList, setExamsList }) => {
               const scopeCount = examsList.filter(e => e.level_id === scopeGid && e.term === filterTerm).length;
               const nextOrderPlaceholder = String(scopeCount + 1);
               return (
-            <div style={{
+            <div className="narrow-wrap" style={{
               display: "grid",
               gridTemplateColumns: "100px 2fr 1fr 1.2fr",
               gap: 20,
@@ -757,9 +757,8 @@ const Exams = ({ schoolConfig, examsList, setExamsList }) => {
                             ✏️
                           </button>
                           <button
-                            onClick={() => {
-                              alert("To enter marks, please select 'Exam Entries' from the sidebar and filter for this exam.");
-                            }}
+                            onClick={() => onNavigateTo('exam-entries')}
+                            title="Open Mark entry"
                             style={{ background: "#f5f2eb", border: "1px solid #e6dfd8", borderRadius: 4, padding: "2px 8px", fontSize: 10, fontWeight: 700, color: "#1B6B3A", cursor: "pointer" }}
                           >
                             ENTRIES
@@ -784,7 +783,7 @@ const Exams = ({ schoolConfig, examsList, setExamsList }) => {
       {/* 2. EXAM OPTIONS TAB */}
       {activeTab === "options" && (
         <div style={{ display: "flex", flexDirection: "column", gap: 24 }}>
-          <div style={{ display: "grid", gridTemplateColumns: "1fr 1.8fr", gap: 24 }}>
+          <div className="narrow-stack" style={{ display: "grid", gridTemplateColumns: "1fr 1.8fr", gap: 24 }}>
             <section style={sectionCardStyle}>
               <h4 style={{ margin: "0 0 20px", fontSize: 16, color: "#1A1A2E", fontWeight: 800 }}>Percentage Contributions</h4>
               <div className="table-container" style={{ borderRadius: 12, border: "1px solid #E8EAF0", overflow: "hidden", marginBottom: 20 }}>
@@ -854,7 +853,7 @@ const Exams = ({ schoolConfig, examsList, setExamsList }) => {
                     Scope: <span style={{ color: "#1A1A2E", fontWeight: 700 }}>{filterGrade || filterLevel}</span> · applies to <span style={{ color: "#1A1A2E", fontWeight: 700 }}>all terms</span>
                   </div>
                 </div>
-                <div style={{ display: "flex", alignItems: "center", gap: 8 }}>
+                <div className="narrow-break" style={{ display: "flex", alignItems: "center", gap: 8 }}>
                   <button
                     onClick={handleLoadDefaults}
                     disabled={isGradingLoading}

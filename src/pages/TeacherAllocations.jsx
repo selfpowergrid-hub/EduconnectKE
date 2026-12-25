@@ -3,13 +3,12 @@ import { supabase } from '../lib/supabase';
 import SchoolCodeCard from '../components/school/SchoolCodeCard';
 import { GRADE_NAME_TO_CODE, GRADE_CODE_TO_NAME, gradesByLevelForSchool } from '../lib/schoolLevels';
 
-// Which module shell a staff login lands in (staff.app_role). Finance roles
-// get the Accounting module only; teachers get Examinations only.
+// What a sign-in is for (staff.app_role). The menus follow from it: src/modules.
 const APP_ROLES = [
-  { value: 'teacher', label: 'Teacher — Examinations module' },
-  { value: 'bursar', label: 'Bursar — Accounting module' },
-  { value: 'accountant', label: 'Accountant — Accounting module' },
-  { value: 'auditor', label: 'Auditor — Accounting, read-only' },
+  { value: 'teacher', label: 'Teacher — Academics' },
+  { value: 'bursar', label: 'Bursar — Finance, with payroll' },
+  { value: 'accountant', label: 'Accountant — Finance' },
+  { value: 'auditor', label: 'Auditor — Finance, to look only' },
 ];
 const FINANCE_ROLES = ['bursar', 'accountant', 'auditor'];
 
@@ -125,21 +124,12 @@ const TeacherAllocations = ({ schoolConfig }) => {
         />
       </div>
 
-      <div style={{ background: "#fff", border: "1px solid #e6dfd8", borderRadius: 12, padding: 24, marginBottom: 24 }}>
-        <h3 style={{ margin: 0, fontSize: 16, fontWeight: 800, color: "#1A1A2E" }}>Staff Logins &amp; Teacher Allocations</h3>
-        <p style={{ margin: "8px 0 0", fontSize: 13, color: "#8A8FA8", lineHeight: 1.5 }}>
-          Create logins for your staff and assign subjects and classes to each teacher.
-          A teacher only sees students and exams matching their assignments; bursars and accountants
-          get the Accounting module only and never see marks.
-        </p>
-      </div>
-
       <div style={{ background: "#fff", border: "1px solid #e6dfd8", borderRadius: 12, overflow: "hidden" }}>
         {isLoading ? (
           <div style={{ padding: 40, textAlign: "center", color: "#8A8FA8" }}>Loading teachers…</div>
         ) : teachers.length === 0 ? (
           <div style={{ padding: 40, textAlign: "center", color: "#8A8FA8" }}>
-            No teaching staff yet. Add staff under <strong>Staff &amp; Teachers</strong> first.
+            No teaching staff yet. Add staff under <strong>People, Staff</strong> first.
           </div>
         ) : (
           <table style={{ width: "100%", borderCollapse: "collapse", fontSize: 13 }}>
@@ -170,7 +160,7 @@ const TeacherAllocations = ({ schoolConfig }) => {
                     <td style={{ padding: "14px 18px" }}>
                       {FINANCE_ROLES.includes(t.app_role) ? (
                         <span style={{ padding: "3px 8px", borderRadius: 6, fontSize: 11, fontWeight: 700, background: "#EAF2FA", color: "#1A5F9C" }}>
-                          💰 {t.app_role.charAt(0).toUpperCase() + t.app_role.slice(1)} · Accounting module
+                          💰 {t.app_role.charAt(0).toUpperCase() + t.app_role.slice(1)} · Finance
                         </span>
                       ) : myAssigns.length === 0 ? (
                         <span style={{ color: "#8A8FA8", fontStyle: "italic", fontSize: 12 }}>No assignments yet</span>
@@ -355,7 +345,7 @@ const TeacherModal = ({ teacher, schoolConfig, subjects, streams, assignments, o
         kind: 'success',
         message: `✓ Login created for ${teacher.full_name}.`,
         detail: isFinanceLogin
-          ? 'Share the credentials below. They sign in on the Staff Sign-In page using the school code and will land in the Accounting module.'
+          ? 'Share the credentials below. They sign in on the Staff Sign-In page using the school code and open in Finance.'
           : 'Share the credentials below with the teacher. They sign in on the Teacher Sign-In page using the school code.',
       });
       onSaved();
@@ -452,8 +442,8 @@ const TeacherModal = ({ teacher, schoolConfig, subjects, streams, assignments, o
                   {APP_ROLES.map(r => <option key={r.value} value={r.value}>{r.label}</option>)}
                 </select>
                 <div style={{ fontSize: 11, color: '#8A8FA8', marginTop: 4, lineHeight: 1.5 }}>
-                  Teachers work in the Examinations module only; bursars, accountants and auditors work in the
-                  Accounting module only. Neither can see the other's data.
+                  Teachers work in Academics only; bursars, accountants and auditors work in Finance only.
+                  Neither can see the other's data.
                 </div>
               </div>
               <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 12, marginBottom: 12 }}>
@@ -542,11 +532,11 @@ const TeacherModal = ({ teacher, schoolConfig, subjects, streams, assignments, o
           </section>
 
           {/* Assignments section — class/subject assignments only apply to
-              exam-side roles; finance logins see the Accounting module only. */}
+              academic roles; finance sign-ins see Finance only. */}
           {FINANCE_ROLES.includes(appRole) ? (
             <section>
               <div style={{ padding: 16, background: '#EAF2FA', border: '1px solid #B9D4EC', borderRadius: 10, fontSize: 13, color: '#1A5F9C', lineHeight: 1.6 }}>
-                💰 This is a finance account. It works in the <strong>Accounting module</strong> (fee structures,
+                💰 This is a finance account. It works in <strong>Finance</strong> (fee structures,
                 payments, balances) and needs no subject or class assignments. It cannot view exams or marks.
               </div>
             </section>

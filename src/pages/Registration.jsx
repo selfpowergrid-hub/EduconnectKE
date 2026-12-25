@@ -90,7 +90,7 @@ const Registration = ({ onComplete, schoolConfig, userEmail }) => {
   const inputStyle = { width: "100%", padding: "12px 16px", borderRadius: 10, border: "1.5px solid #E8EAF0", fontSize: 14, background: "#fff", outline: "none", boxSizing: "border-box" };
 
   return (
-    <div className="main-scroll" style={{ height: "auto", minHeight: "100%", overflowY: "visible", padding: "20px", boxSizing: "border-box" }}>
+    <div style={{ height: "auto", minHeight: "100%", overflowY: "visible", padding: "20px", boxSizing: "border-box" }}>
       <div style={{ maxWidth: 800, margin: "0 auto" }}>
         <div style={{ textAlign: "center", marginBottom: 32 }}>
           <div style={{ width: 100, height: 100, margin: '0 auto 16px', borderRadius: 18, background: '#fff', border: '1px solid #ece5db', boxShadow: '0 6px 20px rgba(42,36,33,0.08)', display: 'flex', alignItems: 'center', justifyContent: 'center', padding: 14, boxSizing: 'border-box' }}>

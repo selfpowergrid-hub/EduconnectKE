@@ -39,7 +39,7 @@ export const BW_FILTER = 'grayscale(1) contrast(1.05)';
 const PrintSizer = ({ scale, setScale, font, setFont, pages, bw, setBw, autoLabel = 'Auto' }) => {
   const btn = { width: 28, height: '100%', border: 'none', background: '#fff', cursor: 'pointer', fontSize: 15, fontWeight: 800, color: '#1B6B3A' };
   return (
-    <div style={{ display: 'flex', gap: 8, alignItems: 'center' }}>
+    <div className="narrow-break narrow-line" style={{ display: 'flex', gap: 8, alignItems: 'center' }}>
       {setBw && (
         <button
           type="button"

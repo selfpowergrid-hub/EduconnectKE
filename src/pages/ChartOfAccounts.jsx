@@ -199,7 +199,7 @@ const ChartOfAccounts = ({ schoolConfig }) => {
                 <span style={{ fontSize: 12, fontWeight: 800, color: meta.color, textTransform: 'uppercase', letterSpacing: '0.05em' }}>{meta.label}</span>
               </div>
               {rows.map((a, i) => (
-                <div key={a.id} style={{
+                <div key={a.id} className="narrow-break" style={{
                   display: 'flex', alignItems: 'center', gap: 12, padding: '10px 16px',
                   borderBottom: i < rows.length - 1 ? '1px solid #F1F0F5' : 'none',
                   opacity: a.is_active ? 1 : 0.5,

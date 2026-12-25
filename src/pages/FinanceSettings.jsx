@@ -127,13 +127,6 @@ const FinanceSettings = ({ schoolConfig }) => {
 
   return (
     <div style={{ paddingBottom: 40, maxWidth: tab === 'coa' ? 980 : 780 }}>
-      <div style={{ marginBottom: 16 }}>
-        <h2 style={{ margin: 0, fontSize: 22, fontWeight: 800, color: '#2a2421' }}>Finance Settings</h2>
-        <p style={{ margin: '4px 0 0', fontSize: 13, color: '#8A8FA8' }}>
-          Configuration for the Accounting module. Changes save automatically and apply to new activity.
-        </p>
-      </div>
-
       {/* Tabs */}
       <div style={{ display: 'flex', gap: 4, marginBottom: 20, borderBottom: '1px solid #E8EAF0' }}>
         {[{ id: 'defaults', label: 'Defaults' }, { id: 'coa', label: 'Chart of Accounts' }].map(t => (
@@ -214,7 +207,7 @@ const FinanceSettings = ({ schoolConfig }) => {
           <div style={card}>
             <div style={cardTitle}>Default payment allocation</div>
             <div style={cardSub}>When a payment doesn’t cover everything a student owes, how should it be spread across the voteheads? The bursar can override per payment.</div>
-            <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 14 }}>
+            <div className="narrow-stack" style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 14 }}>
               {OPTIONS.map(o => {
                 const active = mode === o.id;
                 return (

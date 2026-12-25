@@ -6,12 +6,13 @@ import { ChevronRight, CircleAlert, CircleCheck, Info, TriangleAlert } from 'luc
 // picture, so nothing depends on colour alone.
 const TONE_ICONS = { good: CircleCheck, warn: TriangleAlert, bad: CircleAlert, info: Info };
 
-export function PageHeader({ title, description, level = 1, children }) {
-  const Heading = `h${level}`;
+// The title of the page that is open. The frame shows it (src/shell/Shell.jsx), and moves
+// the keyboard to it when a page is opened from a menu.
+export function PageHeader({ title, description, children }) {
   return (
     <div className="ui-page-head">
       <div>
-        <Heading className="ui-page-title">{title}</Heading>
+        <h1 className="ui-page-title" tabIndex={-1}>{title}</h1>
         {description && <p className="ui-lead">{description}</p>}
       </div>
       {children && <div className="ui-actions">{children}</div>}

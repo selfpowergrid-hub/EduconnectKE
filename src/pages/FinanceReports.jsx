@@ -485,12 +485,8 @@ const FinanceReports = ({ schoolConfig }) => {
 
   return (
     <div style={{ paddingBottom: 40 }}>
-      <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start', flexWrap: 'wrap', gap: 12, marginBottom: 16 }}>
-        <div>
-          <h2 style={{ margin: 0, fontSize: 22, fontWeight: 800, color: '#2a2421' }}>Finance Reports</h2>
-          <p style={{ margin: '4px 0 0', fontSize: 13, color: '#8A8FA8' }}>Read-only computations over invoices, settlements and the ledger.</p>
-        </div>
-        <div style={{ display: 'flex', gap: 8, alignItems: 'center' }}>
+      <div style={{ display: 'flex', justifyContent: 'flex-end', marginBottom: 16 }}>
+        <div style={{ display: 'flex', flexWrap: 'wrap', gap: 8, alignItems: 'center' }}>
           <select value={year} onChange={(e) => setYear(parseInt(e.target.value))}
             style={{ padding: '8px 12px', borderRadius: 8, border: '1px solid #E8EAF0', fontSize: 13, background: '#fff' }}>
             {[new Date().getFullYear() - 1, new Date().getFullYear(), new Date().getFullYear() + 1].map(y => <option key={y} value={y}>{y}</option>)}
@@ -556,7 +552,7 @@ const FinanceReports = ({ schoolConfig }) => {
                     <td style={{ ...tdNum, color: '#C0392B' }}>{kes(r.outstanding)}</td>
                   </tr>
                 ))}
-                {summary.gradeRows.length === 0 && <tr><td colSpan="5" style={{ ...tdStyle, textAlign: 'center', color: '#8A8FA8' }}>No invoices for {year} yet — generate them in Fees Management.</td></tr>}
+                {summary.gradeRows.length === 0 && <tr><td colSpan="5" style={{ ...tdStyle, textAlign: 'center', color: '#8A8FA8' }}>No invoices for {year} yet — generate them in Invoices.</td></tr>}
               </tbody>
             </table>
           </div>

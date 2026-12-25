@@ -1,6 +1,7 @@
 // Opens the real app on the made-up school.
 //
 //   ?as=admin | teacher | bursar | auditor | newschool | parent   who is signed in
+//   &job=accountant | exams_officer | ...                          the same person, in another job
 //   (nothing)                                                      the sign-in page; any address in school.js, password "sample"
 //   &fail=exams  &slow=exams  &empty=exams                        that table gives an error, takes 4 seconds, or has nothing in it
 //   &capture                                                       stop the clock and catch printouts instead of opening them
@@ -47,6 +48,7 @@ localStorage.clear();
 sessionStorage.clear();
 params.getAll('empty').forEach((name) => { tables[name] = []; });
 const backend = createBackend(tables, USERS, { fail, slow: params.getAll('slow'), late: early });
+if (params.has('job')) tables.staff.find((s) => s.auth_user_id === USERS[as].id).app_role = params.get('job');
 if (USERS[as]) backend.signIn(USERS[as]);
 if (as === 'parent') sessionStorage.setItem('parent_session', JSON.stringify(parentSession));
 

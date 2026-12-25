@@ -223,7 +223,7 @@ const Staff = ({ schoolConfig, currentPlan }) => {
         </div>
       )}
       <div style={{ padding: "18px", borderBottom: "1px solid #E8EAF0", display: "flex", justifyContent: "space-between", alignItems: "center", flexWrap: "wrap", gap: 12 }}>
-        <div style={{ display: "flex", alignItems: "center", gap: 12 }}>
+        <div className="narrow-break" style={{ display: "flex", alignItems: "center", gap: 12 }}>
           <div 
             style={{ display: "flex", gap: 8, overflowX: "auto", paddingBottom: 2, flexWrap: "nowrap" }}
             className="sidebar-scroll"

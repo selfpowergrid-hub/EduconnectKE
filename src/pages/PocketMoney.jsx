@@ -232,14 +232,6 @@ const PocketMoney = ({ schoolConfig }) => {
 
   return (
     <div style={{ paddingBottom: 40 }}>
-      <div style={{ background: '#fff', border: '1px solid #e6dfd8', borderRadius: 12, padding: '18px 22px', marginBottom: 16 }}>
-        <h3 style={{ margin: 0, fontSize: 16, fontWeight: 800, color: '#1A1A2E' }}>👛 Pocket Money</h3>
-        <p style={{ margin: '6px 0 0', fontSize: 13, color: '#8A8FA8', lineHeight: 1.5 }}>
-          Students' personal money held in trust — deposits from parents, withdrawals by students.
-          Kept completely separate from school fees: it never appears in fee balances, invoices or finance reports.
-        </p>
-      </div>
-
       {/* Stat tiles */}
       <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(160px, 1fr))', gap: 12, marginBottom: 16 }}>
         {[['Total held in trust', stats.held, '#1A5F9C'],

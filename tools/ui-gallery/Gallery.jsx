@@ -52,7 +52,7 @@ export default function Gallery() {
   };
 
   return (
-    <div style={{ height: '100vh', overflowY: 'auto', padding: 'clamp(12px, 3vw, 32px)', boxSizing: 'border-box' }}>
+    <div style={{ height: '100vh', overflowY: 'auto', padding: 'clamp(12px, 3vw, 32px) clamp(12px, 3vw, 32px) 120px', boxSizing: 'border-box', background: '#FFFFFF' }}>
       <main className="ui ui-page" style={{ maxWidth: 1100, margin: '0 auto' }}>
         <PageHeader title="Shared parts" description="Every redesigned page is built from these. The names and books are samples.">
           <Button icon={Printer}>Print list</Button>

@@ -1152,6 +1152,8 @@ const Reports = ({ schoolConfig, examsList, examsStatus, onReloadExams }) => {
     ]);
     const canvas = await html2canvas(el, {
       scale: 2, backgroundColor: '#fff', useCORS: true,
+      // On a narrow screen the card is laid out as on a computer, so parents always get the same card.
+      ...(window.innerWidth <= 1100 && { windowWidth: 1366 }),
       onclone: (doc) => { if (printBW) { const n = doc.getElementById('report-preview'); if (n) n.style.filter = BW_FILTER; } },
     });
     const pdf = new jsPDF('p', 'mm', 'a4');
@@ -1200,7 +1202,7 @@ const Reports = ({ schoolConfig, examsList, examsStatus, onReloadExams }) => {
         .order('is_primary', { ascending: false });
       const g = (gs || []).find(x => (x.email || '').trim());
       if (!g) {
-        alert(`No parent/guardian email on file for ${s.first_name}.\n\nAdd one under Students & Admission → edit the student → Parents / Guardians.`);
+        alert(`No parent/guardian email on file for ${s.first_name}.\n\nAdd one in Learners: edit the learner, then Parents / Guardians.`);
         return;
       }
       const to = g.email.trim();
@@ -1232,7 +1234,7 @@ const Reports = ({ schoolConfig, examsList, examsStatus, onReloadExams }) => {
   };
 
   return (
-    <div style={{ display: 'grid', gridTemplateColumns: '300px 1fr', gap: 16 }}>
+    <div className="narrow-stack" style={{ display: 'grid', gridTemplateColumns: '300px 1fr', gap: 16 }}>
       {/* Left Panel */}
       <div style={{ background: '#fff', border: '1px solid #E8EAF0', borderRadius: 12, display: 'flex', flexDirection: 'column' }}>
         <div style={{ padding: 16, borderBottom: '1px solid #E8EAF0' }}>
@@ -1316,7 +1318,7 @@ const Reports = ({ schoolConfig, examsList, examsStatus, onReloadExams }) => {
         </div>
 
         {/* Student List */}
-        <div style={{ flex: 1, overflowY: 'auto', padding: 8 }}>
+        <div className="narrow-list" style={{ flex: 1, overflowY: 'auto', padding: 8 }}>
           <div style={{ fontSize: 10, color: '#8A8FA8', fontWeight: 700, padding: '8px 8px 4px', textTransform: 'uppercase' }}>
             Learners List{loadedClass && ` (${filteredStudents.length})`}
           </div>

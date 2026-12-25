@@ -1,7 +1,7 @@
 import { useMemo, useState } from 'react';
 import { CalendarCheck, ChartColumn, ClipboardList, FileText, GraduationCap, PenLine, School, Sheet, Users } from 'lucide-react';
 import { getClassesByType } from '../data/mockData';
-import { Badge, Button, EmptyState, LinkTile, Notice, PageHeader, Section, Skeleton, StatTile, Table, Tabs } from '../ui';
+import { Badge, Button, EmptyState, LinkTile, Notice, Section, Skeleton, StatTile, Table, Tabs } from '../ui';
 
 const TERMS = ['Term 1', 'Term 2', 'Term 3'];
 const TERM_TABS = TERMS.map((term) => ({ id: term, label: term }));
@@ -49,7 +49,7 @@ const Dashboard = ({ schoolConfig, studentCount, staffCount, examsList, examsSta
 
   // Opens a page this person has in their menu; otherwise there is nothing to press.
   const opens = (page) => (canOpen(page) ? () => onNavigateTo(page) : undefined);
-  const examSettings = isAdmin && <Button small onClick={opens('exams')}>Exam settings</Button>;
+  const examSettings = isAdmin && <Button small onClick={opens('exams')}>Set up exams</Button>;
 
   let exams;
   if (examsStatus === 'loading') {
@@ -69,7 +69,7 @@ const Dashboard = ({ schoolConfig, studentCount, staffCount, examsList, examsSta
   } else if (!rows.length) {
     exams = (
       <EmptyState icon={ClipboardList} title={`No exams set up for ${term}`}>
-        {isAdmin ? 'Add them in Exam settings. Teachers can enter marks once an exam is there.' : 'The school office adds them. You can enter marks once an exam is there.'}
+        {isAdmin ? 'Add them under Exams. Teachers can enter marks once an exam is there.' : 'The school office adds them. You can enter marks once an exam is there.'}
       </EmptyState>
     );
   } else {
@@ -78,8 +78,6 @@ const Dashboard = ({ schoolConfig, studentCount, staffCount, examsList, examsSta
 
   return (
     <div className="ui ui-page" data-department="academics">
-      <PageHeader level={2} title="Exams and marks" description={schoolConfig?.schoolName} />
-
       <div className="ui-tiles">
         <StatTile icon={GraduationCap} label="Learners" value={studentCount} note={isAdmin ? 'On the register' : 'In your classes'} onClick={opens('students')} />
         {isAdmin

@@ -7,7 +7,9 @@ import PhotoUpload, { StudentAvatar } from '../components/students/PhotoUpload';
 import { uploadStudentPhoto, deleteStudentPhoto, getStudentPhotoUrl } from '../lib/imageProcessing';
 import { GRADE_NAME_TO_CODE, GRADE_CODE_TO_NAME, gradesByLevelForSchool } from '../lib/schoolLevels';
 import { answer, useLoad } from '../lib/useLoad';
+import { useWanted } from '../lib/useWanted';
 import { LoadButton, LoadNotice } from '../components/common/Loading';
+import { Notice } from '../ui';
 
 const Students = ({ schoolConfig, currentPlan, role, teacherInfo }) => {
   const isTeacher = role === 'teacher';
@@ -117,11 +119,31 @@ const Students = ({ schoolConfig, currentPlan, role, teacherInfo }) => {
     return rows;
   }, [searchTerm, selectedLevel, selectedGrade, boardingFilter, selectedStream, studentsList, sortKey, sortDir]);
 
-  // Sync selectedGrade when selectedLevel changes
-  useEffect(() => {
-    setSelectedGrade((GRADES_BY_LEVEL[selectedLevel] || [])[0]);
+  const chooseLevel = (level) => {
+    setSelectedLevel(level);
+    setSelectedGrade((GRADES_BY_LEVEL[level] || [])[0]);
     setCurrentPage(1);
-  }, [selectedLevel]);
+    setNotListed(false);
+  };
+
+  // A learner opened from search: show only them, whatever was chosen before.
+  const [wanted, opened] = useWanted('learner');
+  const [notListed, setNotListed] = useState(false);
+  if (wanted && studentsLoad.status === 'ready') {
+    const learner = studentsList.find(s => s.id === wanted.learner);
+    const grade = GRADE_CODE_TO_NAME[learner?.level_id];
+    const level = Object.keys(GRADES_BY_LEVEL).find(l => GRADES_BY_LEVEL[l].includes(grade));
+    opened();
+    setNotListed(!level);
+    if (level) {
+      setSelectedLevel(level);
+      setSelectedGrade(grade);
+      setSelectedStream("all");
+      setBoardingFilter("all");
+      setSearchTerm(learner.adm_no || learner.full_name || "");
+      setCurrentPage(1);
+    }
+  }
 
   const totalPages = Math.ceil(filteredStudents.length / itemsPerPage);
   const currentStudents = filteredStudents.slice((currentPage - 1) * itemsPerPage, currentPage * itemsPerPage);
@@ -495,17 +517,14 @@ const Students = ({ schoolConfig, currentPlan, role, teacherInfo }) => {
       )}
       <div style={{ padding: "18px", borderBottom: "1px solid #E8EAF0" }}>
         {/* Filters and Search */}
-        <div 
-          className="grid-1"
-          style={{ display: "grid", gridTemplateColumns: "1fr auto auto", gap: 12 }}
-        >
-          <div style={{ position: "relative", minWidth: 0 }}>
+        <div style={{ display: "flex", flexWrap: "wrap", gap: 12 }}>
+          <div style={{ position: "relative", flex: "1 1 280px", minWidth: 0 }}>
             <span style={{ position: "absolute", left: 10, top: "50%", transform: "translateY(-50%)", fontSize: 13 }}>🔍</span>
             <input
               type="text"
               placeholder="Search by name or admission number..."
               value={searchTerm}
-              onChange={(e) => { setSearchTerm(e.target.value); setCurrentPage(1); }}
+              onChange={(e) => { setSearchTerm(e.target.value); setCurrentPage(1); setNotListed(false); }}
               style={{
                 width: "100%",
                 padding: "10px 12px 10px 32px",
@@ -517,12 +536,12 @@ const Students = ({ schoolConfig, currentPlan, role, teacherInfo }) => {
               }}
             />
           </div>
-          <div style={{ display: "flex", gap: 12, width: "100%", alignItems: "center" }}>
+          <div style={{ display: "flex", flexWrap: "wrap", gap: 12, alignItems: "center" }}>
             <div style={{ display: "flex", alignItems: "center", gap: 6 }}>
               <span style={{ fontSize: 10, fontWeight: 800, color: "#8A8FA8", whiteSpace: "nowrap" }}>LEVEL:</span>
               <select
                 value={selectedLevel}
-                onChange={(e) => setSelectedLevel(e.target.value)}
+                onChange={(e) => chooseLevel(e.target.value)}
                 style={{ padding: "8px 12px", borderRadius: 8, border: "1px solid #E8EAF0", fontSize: 13, background: "#fff", outline: "none", minWidth: "140px" }}
               >
                 {Object.keys(GRADES_BY_LEVEL).map(lvl => <option key={lvl} value={lvl}>{lvl}</option>)}
@@ -630,6 +649,11 @@ const Students = ({ schoolConfig, currentPlan, role, teacherInfo }) => {
         </div>
       </div>
       
+      {notListed && (
+        <div className="ui" style={{ padding: "14px 18px 0" }}>
+          <Notice tone="warn">That learner is not in this list. Their class may be one your school does not have in its profile, or there are too many learners to list.</Notice>
+        </div>
+      )}
       {studentsLoad.status !== 'ready' ? (
         <LoadNotice load={studentsLoad} />
       ) : (

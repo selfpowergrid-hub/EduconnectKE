@@ -664,14 +664,7 @@ const Suppliers = ({ schoolConfig }) => {
 
   return (
     <div style={{ paddingBottom: 40, maxWidth: 1150 }}>
-      <div style={{ marginBottom: 16 }}>
-        <h2 style={{ margin: 0, fontSize: 22, fontWeight: 800, color: '#2a2421' }}>Suppliers & Expenses</h2>
-        <p style={{ margin: '4px 0 0', fontSize: 13, color: '#8A8FA8' }}>
-          What the school buys and owes. Bills book expenses to the ledger; vouchers pay them down.
-        </p>
-      </div>
-
-      <div style={{ display: 'flex', gap: 4, marginBottom: 20, borderBottom: '1px solid #E8EAF0' }}>
+      <div className="narrow-break" style={{ display: 'flex', gap: 4, marginBottom: 20, borderBottom: '1px solid #E8EAF0' }}>
         {[['suppliers', 'Suppliers'], ['bills', 'Bills'], ['payments', 'Payments'], ['lpos', 'LPOs'], ['petty', 'Petty Cash'], ['reports', 'Reports']].map(([id, label]) => (
           <button key={id} onClick={() => { setTab(id); setErr(''); }}
             style={{ padding: '8px 16px', border: 'none', background: 'none', cursor: 'pointer', fontSize: 13, fontWeight: 700, color: tab === id ? '#1A5F9C' : '#8A8FA8', borderBottom: tab === id ? '2px solid #1A5F9C' : '2px solid transparent', marginBottom: -1 }}>

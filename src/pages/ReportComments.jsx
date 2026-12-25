@@ -155,7 +155,7 @@ const ReportComments = ({ schoolConfig }) => {
   return (
     <div style={{ paddingBottom: 40 }}>
       {/* Toolbar */}
-      <div style={{ background: '#fff', border: '1px solid #e6dfd8', borderRadius: 12, padding: 16, marginBottom: 14, display: 'grid', gridTemplateColumns: '1.4fr 2fr auto auto', gap: 12, alignItems: 'end' }}>
+      <div className="narrow-wrap" style={{ background: '#fff', border: '1px solid #e6dfd8', borderRadius: 12, padding: 16, marginBottom: 14, display: 'grid', gridTemplateColumns: '1.4fr 2fr auto auto', gap: 12, alignItems: 'end' }}>
         <div>
           <label style={filterLabel}>Applies To</label>
           <select value={scope} onChange={e => setScope(e.target.value)} style={{ width: '100%', padding: '9px 10px', borderRadius: 8, border: '1px solid #e6dfd8', fontSize: 13, fontWeight: 600, background: '#faf8f5', outline: 'none', cursor: 'pointer' }}>
@@ -167,7 +167,7 @@ const ReportComments = ({ schoolConfig }) => {
             ))}
           </select>
         </div>
-        <div style={{ fontSize: 11.5, color: '#8a8fa8', lineHeight: 1.5, alignSelf: 'center' }}>
+        <div className="narrow-line" style={{ fontSize: 11.5, color: '#8a8fa8', lineHeight: 1.5, alignSelf: 'center' }}>
           {scope === 'All'
             ? 'These comments apply to every class. Add several variations per band — each student is given one consistently.'
             : `Overrides the General set for ${GRADE_CODE_TO_NAME[scope]} only. Leave a band blank to keep using the General comments.`}

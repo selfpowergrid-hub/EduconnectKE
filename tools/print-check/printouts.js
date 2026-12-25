@@ -93,13 +93,14 @@ export function createDriver({ tables, log, captured, early = false, fail = [] }
     await set(list(), value);
   }
 
+  // Open a page from the menus: first its department, for those who have more than one.
   async function open(department, item) {
-    const menu = () => document.querySelector('.sidebar-overlay');
-    await ready(menu, 'the menu');
-    const tab = button(department, menu());
-    if (tab) { tab.click(); await settle(); }
-    const link = await ready(() => [...menu().querySelectorAll('span')].find(s => words(s) === item), `"${item}" in the menu`);
-    link.click();
+    const menu = (name) => document.querySelector(`nav[aria-label="${name}"]`);
+    const link = (name, label) => [...(menu(name)?.querySelectorAll('a') || [])].find(a => words(a) === label);
+    await ready(() => menu('Departments') || menu('Pages'), 'the menus');
+    link('Departments', department)?.click();
+    await settle();
+    (await ready(() => link('Pages', item), `"${item}" in the menu`)).click();
     await settle();
   }
 
@@ -194,7 +195,7 @@ export const SCENES = {
   admin: [
     // ------------------------------------------------------------- Academics
     async (ui) => {
-      await ui.open('Exams', 'Analysis Reports');
+      await ui.open('Academics', 'Analysis');
       await FORM_3(ui);
       await ui.pick('Term', 'Term 2');
       const list = () => [...ui.page().querySelectorAll('select')].find(s => [...s.options].some(o => o.value === 'topbottom'));
@@ -208,7 +209,7 @@ export const SCENES = {
       await ui.print('exams-analysis-merit-black-and-white', () => ui.click('🖨️ Print'));
     },
     async (ui) => {
-      await ui.open('Exams', 'Exam Marksheets');
+      await ui.open('Academics', 'Marksheets');
       await ui.pick('Level', 'All Levels');
       await ui.pick('Class', 'Form 3');
       await ui.pick('Term', 'Term 2');
@@ -221,7 +222,7 @@ export const SCENES = {
       await ui.print('exams-marksheet-broadsheet-grade-8', () => ui.click('Print Marksheet'));
     },
     async (ui) => {
-      await ui.open('Exams', 'Report Cards');
+      await ui.open('Academics', 'Report cards');
       ui.failing('marks');
       await FORM_3(ui);
       await ui.pick('Term', 'Term 2');
@@ -241,7 +242,7 @@ export const SCENES = {
       await ui.print('exams-report-cards-grade-8', () => ui.click('Generate Bulk PDF'));
     },
     async (ui) => {
-      await ui.open('Exams', 'Attendance');
+      await ui.open('Academics', 'Attendance');
       await ui.pick('Level', 'Senior Secondary');
       await ui.pick(() => ui.field('Class') || ui.field('Grade / Form'), 'Form 3');
       const today = ui.field('Date').value;
@@ -252,7 +253,7 @@ export const SCENES = {
       await ui.print('exams-attendance-summary', () => ui.click('🖨️ Print'));
     },
     async (ui) => {
-      await ui.open('Exams', 'School General Reports');
+      await ui.open('Academics', 'School reports');
       for (const id of ['students', 'guardians', 'emergency', 'kemis', 'enrolment']) {
         await ui.set(await ui.until(() => ui.field('Report'), 'the report list'), id);
         await ui.print(`school-${id}`, () => ui.click('🖨️ Print'));
@@ -261,11 +262,11 @@ export const SCENES = {
 
     // ---------------------------------------------------------------- People
     async (ui) => {
-      await ui.open('Exams', 'Students & Admission');
+      await ui.open('People', 'Learners');
       await ui.print('people-student-list', () => ui.click('Print'));
     },
     async (ui) => {
-      await ui.open('Exams', 'Staff & Teachers');
+      await ui.open('People', 'Staff');
       await ui.click('View Report');
       await ui.print('people-staff-list', () => ui.click('Staff Report (PDF)'));
       await ui.click('View Report');
@@ -274,13 +275,13 @@ export const SCENES = {
 
     // --------------------------------------------------------------- Finance
     async (ui) => {
-      await ui.open('Accounts', 'Fee Structure');
+      await ui.open('Finance', 'Fee structure');
       await ui.click('Level Pricing');
       await ui.pick('Level', 'Senior');
       await ui.print('finance-fee-structure', () => ui.click('🖨 Print / PDF'));
     },
     async (ui) => {
-      await ui.open('Accounts', 'Fees Management');
+      await ui.open('Finance', 'Fee balances');
       const listWith = (text) => () => [...ui.page().querySelectorAll('select')].find(s => [...s.options].some(o => o.text.includes(text)));
       await ui.pick(listWith('Senior Secondary'), 'Senior Secondary');
       await ui.pick(listWith('Form 3'), 'Form 3');
@@ -306,7 +307,7 @@ export const SCENES = {
       }
     },
     async (ui) => {
-      await ui.open('Accounts', 'Reports');
+      await ui.open('Finance', 'Fee reports');
       const years = () => [...ui.page().querySelectorAll('select')].find(s => [...s.options].some(o => o.text === '2025'));
       await ui.pick(years, '2025');
       await ui.pick(years, '2026');
@@ -318,14 +319,14 @@ export const SCENES = {
       }
     },
     async (ui) => {
-      await ui.open('Accounts', 'Pocket Money');
+      await ui.open('Finance', 'Pocket money');
       const list = await ui.until(() => [...ui.page().querySelectorAll('select')].find(s => [...s.options].some(o => o.text === 'Senior Secondary')), 'the level list');
       await ui.set(list, 'Senior Secondary');
       const row = await ui.until(() => [...ui.page().querySelectorAll('tr')].find(r => r.textContent.includes('1001')), 'learner 1001');
       await ui.print('finance-pocket-money-statement', () => ui.click('🧾 Statement', row));
     },
     async (ui) => {
-      await ui.open('Accounts', 'Banking & Cash');
+      await ui.open('Finance', 'Banking and cash');
       const accounts = () => [...ui.page().querySelectorAll('select')].find(s => [...s.options].some(o => o.text === 'Main Bank Account') && s.closest('div').parentElement.textContent.includes('CSV'));
       await ui.pick(accounts, 'M-PESA Paybill');
       await ui.set(ui.field('From'), '2026-01-01');
@@ -333,7 +334,7 @@ export const SCENES = {
       await ui.print('finance-cashbook', () => ui.click('🖨 Print'));
     },
     async (ui) => {
-      await ui.open('Accounts', 'Suppliers & Expenses');
+      await ui.open('Finance', 'Suppliers and bills');
       const inRow = (label) => ui.until(() => [...ui.page().querySelectorAll('tr')].find(r => r.textContent.includes(label)), label);
       await ui.click('Payments', ui.page());
       for (const [no, name] of [['PV-2026-000001', 'payment-voucher'], ['PV-2026-000003', 'payment-voucher-void']]) {
@@ -371,7 +372,7 @@ export const SCENES = {
       await ui.print('finance-expense-summary', () => ui.click('🖨 Print', expenses));
     },
     async (ui) => {
-      await ui.open('Accounts', 'Payroll');
+      await ui.open('Finance', 'Payroll');
       await ui.click('Run Payroll', ui.page());
       await ui.pick('Open a run', 'May 2026');
       ui.failing('payslips');
@@ -394,7 +395,7 @@ export const SCENES = {
       await ui.print('finance-p9-tax-card', () => ui.click('Print P9'));
     },
     async (ui) => {
-      await ui.open('Accounts', 'Final Accounts');
+      await ui.open('Finance', 'Final accounts');
       const print = (name) => ui.print(`finance-${name}`, () => ui.click('🖨 Print', ui.page()));
       await ui.click('Trial Balance', ui.page());
       await runAmidChanges(ui, ui.page(), 'As at', '2026-03-31');
@@ -418,7 +419,7 @@ export const SCENES = {
       const box = (adm) => [...ui.page().querySelectorAll('tbody tr')].find(r => words(r.cells[0]) === adm)?.querySelector('input');
       const type = async (adm, text) => ui.set(await ui.until(() => box(adm), `learner ${adm}`), text);
       await ui.change('marks-typed-by-a-teacher', async () => {
-        await ui.open('Exams', 'Exam Entries');
+        await ui.open('Academics', 'Mark entry');
         await ui.pick('Level', 'Senior Secondary');
         await ui.pick('Grade', 'Form 3');
         await ui.pick('Term', 'Term 2');
