@@ -1,5 +1,7 @@
-import React, { createContext, useContext, useState, useEffect, useRef } from 'react';
+import { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState, useSyncExternalStore } from 'react';
 import { supabase } from '../lib/supabase';
+import { findAccount } from '../signin/account';
+import { isLocked, rememberSchool, watchLock } from '../signin/device';
 
 const AuthContext = createContext(null);
 
@@ -9,273 +11,122 @@ export function useAuth() {
   return ctx;
 }
 
-export function AuthProvider({ children }) {
-  const [session, setSession] = useState(null);
-  const [user, setUser] = useState(null);
-  const [schoolConfig, setSchoolConfig] = useState(null);
-  const [plan, setPlan] = useState('starter');
-  const [isLoading, setIsLoading] = useState(true);
-  const [needsRegistration, setNeedsRegistration] = useState(false);
-  const [needsPlanSelection, setNeedsPlanSelection] = useState(false);
-  const [role, setRole] = useState(null); // 'admin' | 'teacher' | null
-  const [teacherInfo, setTeacherInfo] = useState(null); // { staff_id, full_name, assignments[] }
+const SAVED = supabase.auth.storageKey;
+const NO_ANSWER = { status: 'failed' };
 
-  const userRef = useRef(null);
-
-  // Keep ref in sync with user state to avoid stale closure in auth listener
-  useEffect(() => {
-    userRef.current = user;
-  }, [user]);
-
-  // Whose school is loaded (their user id). The listener below uses it to tell a
-  // new person from the same person being reported again.
-  const loadedFor = useRef(null);
-
-  const clearSchool = () => {
-    loadedFor.current = null;
-    setSchoolConfig(null);
-    setPlan('starter');
-    setNeedsRegistration(false);
-    setNeedsPlanSelection(false);
-    setRole(null);
-    setTeacherInfo(null);
-  };
-
-  // Fetch school data for the authenticated user
-  const fetchSchoolForUser = async (authUser) => {
-    if (!authUser?.email) return;
-    
-    try {
-      // Look up school by the user's email with a timeout
-      const { data, error } = await Promise.race([
-        supabase
-          .from('school_registrations')
-          .select('*')
-          .eq('email', authUser.email)
-          .single(),
-        new Promise((_, reject) => 
-          setTimeout(() => reject(new Error('School lookup timed out')), 15000)
-        )
-      ]);
-
-      if (error && error.code === 'PGRST116') {
-        // Not an admin (no school registered to this email).
-        // Try the teacher path: do we have a staff row with auth_user_id = this user?
-        const teacher = await loadTeacherContext(authUser);
-        if (teacher) {
-          loadedFor.current = authUser.id;
-          return;
-        }
-
-        // Neither admin nor teacher — user needs to register a school.
-        clearSchool();
-        setNeedsRegistration(true);
-        return;
-      }
-
-      if (error) throw error;
-
-      if (data) {
-        const config = {
-          id: data.id,
-          schoolName: data.school_name,
-          regNumber: data.reg_number,
-          county: data.county,
-          subCounty: data.sub_county,
-          email: data.email,
-          phone: data.phone,
-          address: data.address,
-          schoolType: data.school_type,
-          modules: data.activated_modules,
-          totalStudents: data.total_students,
-          subscriptionCost: data.subscription_cost,
-          login_code: data.login_code,
-          schoolCode: data.school_code,
-        };
-        loadedFor.current = authUser.id;
-        setSchoolConfig(config);
-        setPlan(data.plan || 'starter');
-        setRole('admin');
-        setTeacherInfo(null);
-        setNeedsRegistration(false);
-        setNeedsPlanSelection(false);
-      }
-    } catch (err) {
-      console.error('Error fetching school for user:', err);
-    }
-  };
-
-  // Resolve a teacher's school + assignments from their auth.user
-  const loadTeacherContext = async (authUser) => {
-    try {
-      const { data: staffRow, error: staffErr } = await supabase
-        .from('staff')
-        .select('id, full_name, school_id, email, app_role')
-        .eq('auth_user_id', authUser.id)
-        .single();
-      if (staffErr || !staffRow) return false;
-
-      const { data: schoolRow, error: schoolErr } = await supabase
-        .from('school_registrations')
-        .select('*')
-        .eq('id', staffRow.school_id)
-        .single();
-      if (schoolErr || !schoolRow) return false;
-
-      const { data: assigns } = await supabase
-        .from('teacher_assignments')
-        .select('*')
-        .eq('teacher_staff_id', staffRow.id);
-
-      setSchoolConfig({
-        id: schoolRow.id,
-        schoolName: schoolRow.school_name,
-        regNumber: schoolRow.reg_number,
-        county: schoolRow.county,
-        subCounty: schoolRow.sub_county,
-        email: schoolRow.email,
-        phone: schoolRow.phone,
-        address: schoolRow.address,
-        schoolType: schoolRow.school_type,
-        modules: schoolRow.activated_modules,
-        totalStudents: schoolRow.total_students,
-        subscriptionCost: schoolRow.subscription_cost,
-        login_code: schoolRow.login_code,
-        schoolCode: schoolRow.school_code,
-      });
-      setPlan(schoolRow.plan || 'starter');
-      setRole('teacher');
-      setTeacherInfo({
-        staff_id: staffRow.id,
-        full_name: staffRow.full_name,
-        email: staffRow.email,
-        app_role: staffRow.app_role || 'teacher',
-        assignments: assigns || [],
-      });
-      setNeedsRegistration(false);
-      setNeedsPlanSelection(false);
-      return true;
-    } catch (err) {
-      console.error('Teacher context load failed:', err);
-      return false;
-    }
-  };
-
-  // Listen for auth state changes
-  useEffect(() => {
-    // Safety timeout: if auth takes more than 10 seconds, stop loading
-    const timeout = setTimeout(() => {
-      setIsLoading(false);
-    }, 10000);
-
-    // Get the initial session
-    supabase.auth.getSession()
-      .then(({ data: { session: s } }) => {
-        setSession(s);
-        setUser(s?.user ?? null);
-        if (s?.user) {
-          fetchSchoolForUser(s.user).finally(() => {
-            setIsLoading(false);
-            clearTimeout(timeout);
-          });
-        } else {
-          setIsLoading(false);
-          clearTimeout(timeout);
-        }
-      })
-      .catch(err => {
-        console.error('Initial session fetch error:', err);
-        setIsLoading(false);
-        clearTimeout(timeout);
-      });
-
-    // Subscribe to auth changes.
-    // This function must never wait for a Supabase request (no async, no await).
-    // Supabase calls it while holding its sign-in lock and waits for it to finish,
-    // and every request needs that same lock. Waiting here froze the whole app for
-    // 15 seconds each time someone came back to the tab.
-    const { data: { subscription } } = supabase.auth.onAuthStateChange(
-      (event, s) => {
-        console.log('Auth event:', event);
-
-        setSession(s);
-        setUser(s?.user ?? null);
-
-        if (!s?.user) {
-          clearSchool();
-          setIsLoading(false);
-          return;
-        }
-
-        // The same person again: they came back to the tab, or Supabase renewed the
-        // session (about once an hour). Their school is already loaded, so leave the
-        // page, and anything half typed on it, alone.
-        if (loadedFor.current === s.user.id) return;
-
-        // Show the full-screen loader for someone who has just signed in. Turn it on
-        // here, together with the session, or the registration page shows for a moment.
-        // Someone filling in that registration page is already known, so not for them.
-        if (event === 'INITIAL_SESSION' || !userRef.current) setIsLoading(true);
-
-        // Ask for their school once Supabase has let go of the lock.
-        setTimeout(() => {
-          fetchSchoolForUser(s.user).finally(() => setIsLoading(false));
-        }, 0);
-      }
-    );
-
-    return () => subscription.unsubscribe();
-  }, []);
-
-  const signOut = async () => {
-    const { error } = await supabase.auth.signOut();
-    // Without a connection Supabase keeps the saved sign-in, and the next person to
-    // open this tab would be let straight back in. So remove it from this computer.
-    if (error) localStorage.removeItem(supabase.auth.storageKey);
-    setSession(null);
-    setUser(null);
-    clearSchool();
-  };
-
-  const updateSchoolConfig = (config) => {
-    setSchoolConfig(config);
-    setNeedsRegistration(false);
-    setNeedsPlanSelection(false);
-  };
-
-  const updatePlan = async (newPlan) => {
-    setPlan(newPlan);
-    if (schoolConfig?.id) {
-      await supabase
-        .from('school_registrations')
-        .update({ plan: newPlan })
-        .eq('id', schoolConfig.id);
-    }
-  };
-
-  const value = {
-    session,
-    user,
-    schoolConfig,
-    plan,
-    isLoading,
-    needsRegistration,
-    needsPlanSelection,
-    role,
-    teacherInfo,
-    signOut,
-    updateSchoolConfig,
-    updatePlan,
-    setNeedsRegistration,
-    setNeedsPlanSelection,
-    fetchSchoolForUser,
-  };
-
-  return (
-    <AuthContext.Provider value={value}>
-      {children}
-    </AuthContext.Provider>
-  );
+// The person whose sign-in is saved on this device.
+function savedPerson() {
+  try { return JSON.parse(localStorage.getItem(SAVED))?.user || null; } catch { return null; }
 }
 
-export default AuthContext;
+// Who is signed in, their school, and the lock.
+//
+//   person    undefined until it is known, null when nobody is signed in. At the start it is
+//             whoever's sign-in is saved here. Whether that is still good comes out when their
+//             school is looked up
+//   account   what findAccount (src/signin/account.js) found, or { status: 'failed' } while
+//             there is no answer. null at first, and as long as the lock is on
+//   leaving   Sign out was pressed
+//   ended     nobody pressed Sign out in this tab, but the sign-in is over
+export function AuthProvider({ children }) {
+  const [person, setPerson] = useState(() => savedPerson() || undefined);
+  const [account, setAccount] = useState(null);
+  const [attempt, setAttempt] = useState(0);
+  const [leaving, setLeaving] = useState(false);
+  const [ended, setEnded] = useState(false);
+  const latest = useRef({ person, leaving }); // for take(), which is not made anew
+
+  const take = useCallback((event, session) => {
+    let next = session?.user || null;
+    // Nobody, but a sign-in is saved: it could not be renewed. The look-up below will say so.
+    if (!next && savedPerson()) return;
+    const was = latest.current.person;
+    // Supabase tries for half a minute to renew a sign-in, and then saves it, even if the
+    // person has signed out meanwhile. That must not let them, or the next person, back in.
+    if (event === 'TOKEN_REFRESHED' && was !== undefined && was?.id !== next.id) {
+      localStorage.removeItem(SAVED);
+      next = null;
+    }
+    // The same person again: they came back to the tab, or the sign-in was renewed (about
+    // once an hour). Leave the page, and anything half typed on it, alone.
+    if (was !== undefined && was?.id === next?.id) return;
+    latest.current.person = next;
+    setPerson(next);
+    setAccount(null);
+    setEnded(!next && !!was && !latest.current.leaving);
+  }, []);
+
+  useEffect(() => {
+    // Supabase calls take() while holding its sign-in lock and waits for it, and every
+    // request needs that lock. So take() must never wait for a request: that froze the
+    // whole app for 15 seconds each time someone came back to the tab.
+    const { data: { subscription } } = supabase.auth.onAuthStateChange(take);
+    // Signed out in another tab while there was no internet: Supabase does not say so.
+    const removed = (event) => { if (event.key === SAVED && !event.newValue) take('SIGNED_OUT', null); };
+    window.addEventListener('storage', removed);
+    return () => { subscription.unsubscribe(); window.removeEventListener('storage', removed); };
+  }, [take]);
+
+  const locked = useSyncExternalStore(watchLock, isLocked) && !!person;
+
+  // Look up the school of whoever is signed in, but not before the lock is open. Without an
+  // answer, go on trying: when the browser says that the internet is back, and every 10
+  // seconds, because it says nothing on Wi-Fi that has no internet.
+  const lookUp = (!account || account.status === 'failed') && !locked && !leaving && person ? person : null;
+  useEffect(() => {
+    if (!lookUp) return undefined;
+    let wanted = true;
+    let timer;
+    const again = () => setAttempt((n) => n + 1);
+    window.addEventListener('online', again);
+    findAccount(lookUp).then((found) => {
+      if (!wanted) return;
+      if (found.school?.schoolCode) rememberSchool({ code: found.school.schoolCode, name: found.school.schoolName });
+      setAccount(found);
+    }, (error) => {
+      console.error('The school was not found out:', error);
+      if (!wanted) return;
+      setAccount(NO_ANSWER);
+      timer = setTimeout(again, 10000);
+    });
+    return () => {
+      wanted = false;
+      clearTimeout(timer);
+      window.removeEventListener('online', again);
+    };
+  }, [lookUp, attempt]);
+  // A browser that says it is offline may be wrong. So say it at once, but look up all the same.
+  const known = account || (lookUp && !navigator.onLine ? NO_ANSWER : null);
+
+  const tryAgain = useCallback(() => {
+    // "No answer" stays on the screen until there is one.
+    setAccount((was) => (was?.status === 'failed' ? was : null));
+    setAttempt((n) => n + 1);
+  }, []);
+
+  // Only on this device: whoever is signed in on a phone as well stays signed in there.
+  const signOut = useCallback(async () => {
+    latest.current.leaving = true;
+    setLeaving(true);
+    const done = await Promise.race([
+      supabase.auth.signOut({ scope: 'local' }).then(({ error }) => !error, () => false),
+      new Promise((late) => { setTimeout(late, 4000, false); }),
+    ]);
+    // Without an answer Supabase keeps the saved sign-in, and the next person here would be
+    // let straight back in. So remove it.
+    if (!done) {
+      localStorage.removeItem(SAVED);
+      take('SIGNED_OUT', null);
+    }
+    latest.current.leaving = false;
+    setLeaving(false);
+  }, [take]);
+
+  const updateSchoolConfig = useCallback((school) => setAccount((was) => ({ ...was, school })), []);
+
+  const value = useMemo(
+    () => ({ person, account: known, locked, leaving, ended, tryAgain, signOut, updateSchoolConfig }),
+    [person, known, locked, leaving, ended, tryAgain, signOut, updateSchoolConfig],
+  );
+  return <AuthContext.Provider value={value}>{children}</AuthContext.Provider>;
+}

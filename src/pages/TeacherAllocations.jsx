@@ -1,6 +1,5 @@
 import React, { useEffect, useMemo, useState } from 'react';
 import { supabase } from '../lib/supabase';
-import SchoolCodeCard from '../components/school/SchoolCodeCard';
 import { GRADE_NAME_TO_CODE, GRADE_CODE_TO_NAME, gradesByLevelForSchool } from '../lib/schoolLevels';
 
 // What a sign-in is for (staff.app_role). The menus follow from it: src/modules.
@@ -117,13 +116,6 @@ const TeacherAllocations = ({ schoolConfig }) => {
 
   return (
     <div style={{ paddingBottom: 40 }}>
-      <div style={{ marginBottom: 16 }}>
-        <SchoolCodeCard
-          code={schoolConfig?.schoolCode}
-          dense
-        />
-      </div>
-
       <div style={{ background: "#fff", border: "1px solid #e6dfd8", borderRadius: 12, overflow: "hidden" }}>
         {isLoading ? (
           <div style={{ padding: 40, textAlign: "center", color: "#8A8FA8" }}>Loading teachers…</div>
@@ -345,8 +337,8 @@ const TeacherModal = ({ teacher, schoolConfig, subjects, streams, assignments, o
         kind: 'success',
         message: `✓ Login created for ${teacher.full_name}.`,
         detail: isFinanceLogin
-          ? 'Share the credentials below. They sign in on the Staff Sign-In page using the school code and open in Finance.'
-          : 'Share the credentials below with the teacher. They sign in on the Teacher Sign-In page using the school code.',
+          ? 'Send them what is below. They sign in with it, and the app opens in Finance.'
+          : 'Send them what is below. They sign in with it.',
       });
       onSaved();
     } catch (err) {
@@ -370,7 +362,7 @@ const TeacherModal = ({ teacher, schoolConfig, subjects, streams, assignments, o
       setFeedback({
         kind: 'success',
         message: `✓ Password updated for ${teacher.full_name}.`,
-        detail: 'The teacher must sign in with the credentials below. The old password no longer works.',
+        detail: 'Send them what is below. The old password no longer works.',
       });
     } catch (err) {
       err.fnName = 'reset-teacher-password';
@@ -382,7 +374,7 @@ const TeacherModal = ({ teacher, schoolConfig, subjects, streams, assignments, o
   };
 
   // For staff who already have a login, changing the account type takes
-  // effect on their next sign-in (AuthContext reads staff.app_role).
+  // effect when they next open the app (src/signin/account.js reads staff.app_role).
   const handleAppRoleChange = async (value) => {
     setAppRole(value);
     if (!teacher.auth_user_id) return; // sent along with Create Login instead
@@ -392,7 +384,7 @@ const TeacherModal = ({ teacher, schoolConfig, subjects, streams, assignments, o
       setFeedback({
         kind: 'success',
         message: `✓ Account type changed to ${APP_ROLES.find(r => r.value === value)?.label || value}.`,
-        detail: 'Takes effect the next time they sign in.',
+        detail: 'Takes effect the next time they open the app.',
       });
       onSaved();
     } catch (err) {
@@ -402,7 +394,12 @@ const TeacherModal = ({ teacher, schoolConfig, subjects, streams, assignments, o
 
   const copyCreds = () => {
     if (!savedCreds) return;
-    const txt = `Email: ${savedCreds.email}\nPassword: ${savedCreds.password}\nSchool code: ${schoolConfig?.schoolCode || ''}`;
+    const txt = [
+      `Sign in at: ${window.location.origin}`,
+      `Email: ${savedCreds.email}`,
+      teacher.phone && `Or phone number: ${teacher.phone}`,
+      `Password: ${savedCreds.password}`,
+    ].filter(Boolean).join('\n');
     navigator.clipboard?.writeText(txt);
   };
 
@@ -521,10 +518,8 @@ const TeacherModal = ({ teacher, schoolConfig, subjects, streams, assignments, o
                   </div>
                   <div style={{ fontSize: 12, color: '#2a2421', fontFamily: 'monospace', lineHeight: 1.7 }}>
                     <div><strong>Email:</strong> {savedCreds.email}</div>
+                    {teacher.phone && <div><strong>Or phone number:</strong> {teacher.phone}</div>}
                     <div><strong>Password:</strong> {savedCreds.password}</div>
-                    {schoolConfig?.schoolCode && (
-                      <div><strong>School code:</strong> {schoolConfig.schoolCode}</div>
-                    )}
                   </div>
                 </div>
               )}

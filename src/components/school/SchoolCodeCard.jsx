@@ -1,9 +1,9 @@
 import React, { useState } from 'react';
 
 // Display-only card for the school's system-assigned code (SCH-###).
-// The code is allocated by the database and never edited here — teachers and
-// parents type it to reach the right school at sign-in.
-const SchoolCodeCard = ({ code, dense = false }) => {
+// The code is allocated by the database and never edited here. Parents type it
+// to reach the right school at sign-in.
+const SchoolCodeCard = ({ code }) => {
   const [copied, setCopied] = useState(false);
 
   const handleCopy = () => {
@@ -17,7 +17,7 @@ const SchoolCodeCard = ({ code, dense = false }) => {
     background: 'linear-gradient(135deg, #fff 0%, #fefbf2 100%)',
     border: '1.5px solid #e6d28a',
     borderRadius: 16,
-    padding: dense ? 16 : 24,
+    padding: 24,
     boxShadow: '0 2px 12px rgba(212,175,55,0.08)',
   };
 
@@ -29,7 +29,7 @@ const SchoolCodeCard = ({ code, dense = false }) => {
             🏷️ School Code
           </h2>
           <p style={{ fontSize: 13, color: '#8a8fa8', margin: 0, lineHeight: 1.5 }}>
-            System-assigned. Teachers and parents enter this code to sign in to your school.
+            Parents type this code when they sign in. It never changes.
           </p>
         </div>
       </div>

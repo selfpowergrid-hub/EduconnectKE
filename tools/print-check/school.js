@@ -115,7 +115,7 @@ const student_guardians = students.filter((_, i) => i !== 5).flatMap((s, i) => {
   const row = (n, relationship, is_primary) => ({
     id: uuid('grd', i * 2 + n), school_id, student_id: s.id, relationship, is_primary,
     full_name: `${(relationship === 'mother' ? GIRLS : BOYS)[(i + 3) % 10]} ${LAST[(i + 2) % LAST.length]}`,
-    phone: `0700 555 ${300 + i * 2 + n}`, email: is_primary ? `guardian${i + 1}@example.com` : null,
+    phone: `0700 555 ${300 + i * 2 + n}`, phone_normalized: `0700555${300 + i * 2 + n}`, email: is_primary ? `guardian${i + 1}@example.com` : null,
     id_number: `0000${100 + i}`, created_at: at('2026-01-05'),
   });
   return i % 3 === 0 ? [row(1, 'mother', true), row(2, 'father', false)] : [row(1, i % 2 ? 'father' : 'mother', true)];

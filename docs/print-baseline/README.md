@@ -44,7 +44,11 @@ The clicks are in `tools/print-check/printouts.js`. If a button moves or gets a 
 npx vite --config tools/print-check/vite.config.js
 ```
 
-Then open http://localhost:5199/?as=admin, or `teacher`, `bursar`, `auditor`, `newschool` or `parent`. For another job, add it: `?as=bursar&job=accountant`, or `?as=teacher&job=exams_officer`. The address of a page goes before the question mark, as in http://localhost:5199/finance/fees?as=bursar. Anything you save is gone after a refresh.
+Open http://localhost:5199/ to come in through the sign-in page. The people are in `tools/print-check/school.js`; type the email or phone number of one of them, and the password `sample`. After a refresh you are still signed in.
+
+To skip the sign-in page, open http://localhost:5199/?as=admin, or `teacher`, `bursar`, `auditor`, `newschool` or `parent`. For another job, add it: `?as=bursar&job=accountant`, or `?as=teacher&job=exams_officer`. The address of a page goes before the question mark, as in http://localhost:5199/finance/fees?as=bursar. Anything you save is gone after a refresh.
+
+The app's own server functions `staff-sign-in` and `parent-portal` run in the browser there. Emails are not sent. They are kept in `sampleSchool.log.emails`, which you can read in the browser's console. `sampleSchool.line.cut = true` stands for a dead line.
 
 The comment at the top of `tools/print-check/main.jsx` lists more settings, such as a slow or failing table.
 

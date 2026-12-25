@@ -76,11 +76,18 @@
 .ui-icon-button { width: 40px; min-height: 40px; padding: 0; }
 
 /* ---- Boxes to fill in ---- */
-.ui-field { display: flex; flex-direction: column; gap: 6px; }
+.ui-field { position: relative; display: flex; flex-direction: column; gap: 6px; }
 .ui-field label { font-size: 15px; font-weight: 600; }
 .ui-field-hint { font-size: 15px; color: var(--ui-muted); }
 .ui-field-error { display: flex; gap: 6px; font-size: 15px; font-weight: 600; color: var(--ui-bad); }
 .ui-field-error svg { margin-top: 2px; }
+.ui-field-box { position: relative; }
+.ui-field-box > .ui-icon-button { position: absolute; top: 4px; right: 4px; }
+.ui .ui-field-box:has(> .ui-icon-button) > .ui-input { padding-right: 52px; }
+.ui-field-aside { position: absolute; top: 0; right: 0; font-size: 15px; }
+/* A button that reads as a link, in a line of text or beside a label. */
+.ui-link { padding: 0; border: 0; background: none; color: var(--ui-link); font: inherit; font-weight: 600; text-decoration: underline; text-underline-offset: 2px; cursor: pointer; }
+.ui-link:hover { color: var(--ui-primary); }
 .ui .ui-input { width: 100%; min-height: 48px; padding: 0 14px; border: 1px solid var(--ui-edge); border-radius: 10px; background: var(--ui-surface); color: var(--ui-ink); font-size: 16px; }
 .ui textarea.ui-input { min-height: 96px; padding-block: 12px; line-height: 1.4; resize: vertical; }
 .ui .ui-input:focus { border-color: var(--ui-primary) !important; box-shadow: none; }
@@ -173,6 +180,10 @@ button.ui-stat:hover, button.ui-link-tile:hover { box-shadow: 0 0 0 2px var(--de
 @media (pointer: coarse) {
   .ui-button, .ui-tab { min-height: 44px; }
   .ui-icon-button { width: 44px; }
+  /* A link is low for a finger, so a little above and below it counts too. */
+  .ui-link { position: relative; }
+  .ui-link::after { content: ''; position: absolute; inset: -12px -6px; }
+  .ui-field-aside .ui-link::after { bottom: -3px; }
 }
 
 @media (prefers-reduced-motion: reduce) {

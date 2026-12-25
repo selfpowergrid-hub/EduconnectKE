@@ -1,5 +1,6 @@
 import React from 'react';
 import { PLANS } from '../../lib/planConfig';
+import { SUPPORT } from '../../signin/requests';
 
 /**
  * PlanGate — wraps a feature and shows an upgrade prompt if
@@ -88,7 +89,7 @@ const PlanGate = ({ currentPlan, requiredPlan, featureName, children }) => {
       </button>
 
       <p style={{ fontSize: 11, color: '#8a8fa8', marginTop: 12 }}>
-        Contact us at support@educonnect.co.ke for upgrades
+        Contact us at {SUPPORT} for upgrades
       </p>
     </div>
   );

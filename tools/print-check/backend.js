@@ -4,6 +4,9 @@
 // Saves are kept in memory and vanish on reload. Requests to any other
 // database are refused, so the print check can never touch real records.
 
+import { createAccounts } from './accounts.js';
+import { hasFunction, runFunction } from './functions.js';
+
 export const HOST = 'sample.supabase.co';
 
 // How tables point at each other, for selects such as "*, suppliers(name)".
@@ -79,8 +82,11 @@ function matches(value, test) {
 // fail: tables and server functions that give an error (the list may change at any time).
 // slow: tables that take 4 seconds. late: every answer takes up to 1.5 seconds, and
 // they come back in a different order from the questions.
-export function createBackend(tables, users, { fail = [], slow = [], late = false } = {}) {
-  const log = { requests: 0, busy: 0, saves: [], problems: [] };
+// child: the one learner whose fees the parent portal can show.
+export function createBackend(tables, users, { fail = [], slow = [], late = false, child = null } = {}) {
+  const log = { requests: 0, busy: 0, saves: [], problems: [], emails: [] };
+  const accounts = createAccounts(users);
+  const line = { cut: false }; // cut: nothing gets through
   const problem = (text) => { if (!log.problems.includes(text)) log.problems.push(text); };
   const table = (name) => {
     if (!tables[name]) { problem(`No sample table "${name}"`); tables[name] = []; }
@@ -235,34 +241,27 @@ export function createBackend(tables, users, { fail = [], slow = [], late = fals
       });
     },
     get_next_receipt_no: () => tables.fee_receipts.length + 1,
+    resolve_school_by_code: ({ p }) => tables.school_registrations.find(s => s.school_code === p.toUpperCase())?.id,
+    get_student_fee_summary: ({ p_student_id, p_year }) => (child?.id === p_student_id && child.fees.year === p_year ? child.fees : null),
   };
 
   const json = (body, status = 200, headers = {}) => new Response(body === null ? null : JSON.stringify(body), { status, headers: { 'content-type': 'application/json', ...headers } });
 
-  function sessionFor(user) {
-    return {
-      access_token: `sample.${btoa(JSON.stringify({ sub: user.id, exp: 4102444800 }))}.sample`, token_type: 'bearer', expires_in: 3600, expires_at: 4102444800,
-      refresh_token: 'sample', user: { ...user, aud: 'authenticated', role: 'authenticated', app_metadata: {}, user_metadata: {}, created_at: '2025-01-01T00:00:00Z' },
-    };
-  }
-
-  let current = null;
   async function answer(request, url) {
     const path = url.pathname;
-    const body = ['GET', 'HEAD'].includes(request.method) ? null : JSON.parse((await request.text()) || 'null');
-
-    if (path === '/auth/v1/user') return current ? json(sessionFor(current).user) : json({ message: 'Not signed in' }, 401);
-    if (path === '/auth/v1/logout') { current = null; return new Response(null, { status: 204 }); }
-    if (path === '/auth/v1/token') {
-      const user = Object.values(users).find(u => u.email === body?.email);
-      if (!user || body.password !== 'sample') return json({ code: 'invalid_credentials', error_code: 'invalid_credentials', msg: 'Invalid login credentials' }, 400);
-      current = user;
-      return json(sessionFor(user));
-    }
 
     if (path.startsWith('/functions/v1/')) {
-      problem(`Server function "${path.split('/').pop()}" was called; the sample school has no server functions`);
+      const name = path.split('/').pop();
+      if (hasFunction(name)) return runFunction(name, request);
+      problem(`Server function "${name}" was called; the sample school does not have it`);
       return json({ error: 'Not available in the sample school' }, 404);
+    }
+
+    const body = ['GET', 'HEAD'].includes(request.method) ? null : JSON.parse((await request.text()) || 'null');
+
+    if (path.startsWith('/auth/v1/')) {
+      const [says, status] = accounts.answer(request, url, body) || [];
+      if (says !== undefined) return json(says, status);
     }
 
     if (path.startsWith('/rest/v1/rpc/')) {
@@ -333,8 +332,10 @@ export function createBackend(tables, users, { fail = [], slow = [], late = fals
     const url = new URL(request.url);
     if (url.hostname !== HOST) {
       if (url.hostname.endsWith('.supabase.co')) throw new Error('Refused: the print check never talks to a real database.');
+      if (url.hostname === 'api.resend.com') { log.emails.push(await request.json()); return json({ id: 'sample' }); }
       return realFetch(input, init);
     }
+    if (line.cut) throw new TypeError('Failed to fetch');
     log.requests++;
     const response = await loading(answer(request, url).catch((err) => {
       problem(`${request.method} ${url.pathname}: ${err.message}`);
@@ -349,9 +350,8 @@ export function createBackend(tables, users, { fail = [], slow = [], late = fals
 
   return {
     log,
-    signIn(user) {
-      current = user;
-      if (user) localStorage.setItem('sb-sample-auth-token', JSON.stringify(sessionFor(user)));
-    },
+    accounts,
+    line,
+    signIn: (user) => localStorage.setItem('sb-sample-auth-token', JSON.stringify(accounts.sessionFor(accounts.byEmail(user.email)))),
   };
 }

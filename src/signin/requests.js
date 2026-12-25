@@ -1,0 +1,123 @@
+import { supabase } from '../lib/supabase';
+import { keepSignedIn, knownSchool, startUse } from './device';
+
+// Everything the sign-in pages ask of the server. When it does not work, each throws a
+// Problem, with a message that can be shown to the person as it is.
+export class Problem extends Error {}
+
+export const SUPPORT = 'support@logiq.co.ke';
+
+export const NO_ANSWER = 'No answer from the server. Check your internet connection, then try again.';
+export const UNKNOWN = 'Something went wrong on our side. Try again in a moment.';
+const WORDS = {
+  invalid_credentials: 'These do not match. Check your email or phone number, and type the password again. Capital letters count.',
+  email_not_confirmed: 'Your email address is not confirmed yet. Open the message we sent you and press the link in it.',
+  user_banned: 'This sign-in is blocked. Ask your school’s admin.',
+  user_already_exists: 'There is already a sign-in with this email address. Go back and sign in with it.',
+  email_address_invalid: 'This email address does not work. Check it, or use another one.',
+  weak_password: 'This password is too easy to guess. Choose a longer one.',
+  otp_expired: 'This link has been used already, or it is too old.',
+  busy: 'Many people are signing in with a phone number right now. Use your email address, or wait five minutes.',
+  no_child: 'These do not match the school’s records. Check the phone number and the admission number, or ask the school office.',
+  no_school: 'There is no school with this code. Check it, or ask the school office.',
+  not_set_up: `Links by email are not switched on yet. Ask your school’s admin for a new password. If you are the admin, write to ${SUPPORT}.`,
+};
+WORDS.email_exists = WORDS.user_already_exists;
+
+function problem({ code, status, name }, words) {
+  const text = { ...WORDS, ...words }[code]
+    || (status === 429 && 'Too many tries in a short time. Wait five minutes, then try again.')
+    || ((!status || name === 'AuthRetryableFetchError') && NO_ANSWER)
+    || UNKNOWN;
+  return new Problem(text);
+}
+
+// Give back the data, or throw what went wrong.
+function check({ data, error }, words) {
+  if (!error) return data;
+  console.error('The server refused:', error.code || error.name, error.status);
+  throw problem(error, words);
+}
+
+// codes: what a status means, for a function that does not send a code itself.
+async function callFunction(name, body, codes = {}) {
+  const { data, error } = await supabase.functions.invoke(name, { body });
+  if (!error) return data;
+  // A refusal comes with an answer that is still to be read. Without one it never got there.
+  const status = error.context?.status;
+  const answer = status ? await error.context.json().catch(() => ({})) : {};
+  console.error('The server refused:', name, status, answer);
+  throw problem({ code: answer.code || codes[status], status });
+}
+
+// ---- Staff ----
+
+// What someone typed as their email address or phone number, or null if it is neither.
+export function whoIs(text) {
+  const typed = text.trim();
+  if (/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(typed)) return { email: typed };
+  if (/^[\d\s()+./-]+$/.test(typed) && typed.replace(/\D/g, '').length >= 9) return { phone: typed };
+  return null;
+}
+
+export async function signIn(who, password, keep) {
+  keepSignedIn(keep);
+  startUse(); // now, because the app opens as soon as the sign-in is there
+  if (who.email) check(await supabase.auth.signInWithPassword({ email: who.email, password }));
+  else {
+    // Whose number it is, only the server may know. It signs them in and sends the result.
+    const tokens = await callFunction('staff-sign-in', { action: 'sign-in', phone: who.phone, password, school_code: knownSchool()?.code });
+    check(await supabase.auth.setSession(tokens));
+  }
+}
+
+export async function unlock(email, password) {
+  check(await supabase.auth.signInWithPassword({ email, password }), { invalid_credentials: 'This is not the right password. Capital letters count.' });
+  startUse();
+}
+
+export const sendLink = (who) => callFunction('staff-sign-in', { action: 'forgot', ...who, school_code: knownSchool()?.code });
+
+// The link from the email signs them in. It works once.
+export async function openLink(token) {
+  check(await supabase.auth.verifyOtp({ token_hash: token, type: 'recovery' }));
+}
+
+export async function changePassword(password) {
+  const { error } = await supabase.auth.updateUser({ password });
+  // Choosing the password they already have is fine too.
+  if (error && error.code !== 'same_password') throw problem(error);
+  startUse();
+}
+
+// ---- A new school ----
+
+// Gives back whether they have to confirm their email address first.
+export async function register(school, email, password) {
+  startUse();
+  const { user, session } = check(await supabase.auth.signUp({ email, password, options: { data: { school_name: school } } }));
+  // Supabase does not say so when the address is taken: it sends back a person without any
+  // way of signing in.
+  if (user?.identities?.length === 0) throw problem({ code: 'user_already_exists' });
+  return !session;
+}
+
+// Adds the school. Never changes one that is there: when it was added meanwhile, in another
+// tab for example, that one counts.
+export async function addSchool(row) {
+  const { error } = await supabase.from('school_registrations').insert(row).abortSignal(AbortSignal.timeout(30000));
+  if (!error || (error.code === '23505' && /\(email\)/.test(error.details))) return;
+  console.error('The school was not saved:', error);
+  throw new Problem(error.code
+    ? `The database did not take the school’s details: ${error.message}. If it happens again, write to ${SUPPORT}.`
+    : `The school is not saved yet. ${NO_ANSWER}`);
+}
+
+// ---- Parents ----
+
+// what: { school_code, phone, adm_no }, and the year when it is not this one.
+export async function findChild(what) {
+  const found = await callFunction('parent-portal', what, { 400: 'no_child', 401: 'no_child', 404: 'no_school' });
+  if (!found?.children?.length) throw problem({ code: 'no_child' });
+  return found;
+}

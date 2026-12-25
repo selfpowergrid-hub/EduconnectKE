@@ -34,7 +34,7 @@ import academics from './academics';
 import finance from './finance';
 import settings from './settings';
 
-const DEPARTMENTS = [people, academics, finance, settings];
+export const DEPARTMENTS = [people, academics, finance, settings];
 
 // Pages of no department.
 const HOME = { id: 'home', path: '/', label: 'Home' };

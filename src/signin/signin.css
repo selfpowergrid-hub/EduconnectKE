@@ -1,0 +1,84 @@
+/* Signing in: the forms with the compass beside them, the details of a new school, the
+   lock, and what shows while the app is waiting. */
+
+/* ---- The page: a form and, on a wide screen, the departments ---- */
+.si { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1.15fr); min-height: 100dvh; background: var(--ui-surface); }
+.si-main { display: flex; flex-direction: column; padding: clamp(20px, 4vh, 36px) clamp(20px, 6vw, 88px); }
+.si-brand { display: flex; align-items: center; gap: 12px; font-size: 19px; font-weight: 700; white-space: nowrap; color: var(--ui-primary); }
+.si-brand img { object-fit: contain; }
+/* From the top, not from the middle: the title stays where it is when the form changes. */
+.si-body { display: flex; flex-direction: column; gap: 22px; width: 100%; max-width: 420px; margin-block: clamp(28px, 9vh, 96px) 28px; }
+.si-head { display: flex; flex-direction: column; gap: 6px; }
+.ui .si-head h1 { display: flex; align-items: center; gap: 10px; font-size: 34px; line-height: 1.12; overflow-wrap: anywhere; text-wrap: balance; }
+.si-head p, .si-foot, .si-note { color: var(--ui-muted); }
+.si-foot, .si-note { font-size: 15px; }
+.si-foot { margin-top: auto; }
+.si-back { display: flex; align-items: center; gap: 6px; align-self: flex-start; min-height: 32px; padding: 0; border: 0; background: none; color: var(--ui-link); font-size: 15px; font-weight: 600; cursor: pointer; }
+.si-back:hover { color: var(--ui-primary); }
+
+/* Staff or parents: two halves of one switch. */
+.si-tabs .ui-tabs { flex-wrap: nowrap; gap: 4px; padding: 4px; border-radius: 12px; background: var(--ui-neutral-tint); }
+.si-tabs .ui-tab { flex: 1; min-height: 44px; padding: 0 8px; border: 0; border-radius: 9px; background: transparent; color: var(--ui-text); font-size: 16px; }
+.si-tabs .ui-tab[aria-selected='true'] { background: var(--ui-surface); color: var(--ui-primary); }
+.si-tabs .ui-tab-panel { margin-top: 20px; }
+
+.si-form { display: flex; flex-direction: column; gap: 16px; }
+.si-form > .ui-button { min-height: 52px; font-size: 17px; font-weight: 700; }
+.si-keep { display: flex; align-items: center; gap: 10px; min-height: 32px; color: var(--ui-text); cursor: pointer; }
+.si-keep input, .si-choice input { flex: none; width: 20px; height: 20px; margin: 0; accent-color: var(--ui-primary); }
+.si-keep-hint { padding-left: 30px; font-size: 15px; color: var(--ui-muted); }
+.si-said { display: flex; gap: 10px; }
+.si-said svg { color: var(--ui-good); }
+
+.si-side { display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 28px; padding: 40px 32px; background: var(--ui-deep); }
+.si-side > p { max-width: 430px; color: #D3DCE5; font-size: 17px; text-align: center; text-wrap: balance; }
+.si-compass { position: relative; width: min(540px, 100%, 74vh); aspect-ratio: 1; }
+.si-compass > svg { position: absolute; inset: 0; width: 100%; height: 100%; }
+.si-compass > img { position: absolute; top: 37.5%; left: 37.5%; width: 25%; height: 25%; object-fit: contain; }
+.si-point { position: absolute; display: flex; align-items: center; gap: 8px; padding: 10px 15px 10px 12px; border-radius: 999px; background: var(--ui-surface); font-size: 15px; font-weight: 600; white-space: nowrap; transform: translate(-50%, -50%); }
+.si-point svg { color: var(--dept); }
+
+@media (max-width: 900px) {
+  .si { grid-template-columns: minmax(0, 1fr); }
+  .si-side { display: none; }
+}
+@media (max-width: 640px) {
+  .ui .si-head h1 { font-size: 28px; }
+}
+@media (pointer: coarse) {
+  .si-back { min-height: 44px; margin-block: -6px; padding-right: 12px; }
+}
+
+/* ---- A new school's details ---- */
+.si-school { min-height: 100dvh; background: var(--ui-surface); }
+.si-school > header { display: flex; align-items: center; justify-content: space-between; gap: 4px; padding: 14px clamp(16px, 4vw, 40px); border-bottom: 1px solid var(--ui-line); }
+.si-school > header .ui-button { white-space: nowrap; }
+.si-school > main { display: flex; flex-direction: column; gap: 28px; max-width: 760px; margin: 0 auto; padding: 32px clamp(16px, 4vw, 40px) 56px; }
+.si-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(280px, 100%), 1fr)); align-items: start; gap: 16px; }
+.si-choice { display: flex; align-items: center; gap: 12px; padding: 14px 16px; border: 1px solid var(--ui-edge); border-radius: 12px; cursor: pointer; }
+.si-choice:hover { background: var(--ui-hover); }
+.si-choice:has(:checked) { border-color: var(--ui-primary); background: var(--ui-info-tint); box-shadow: inset 0 0 0 1px var(--ui-primary); }
+.si-choice span { font-size: 15px; color: var(--ui-text); }
+.si-choice strong, .si-cost strong { display: block; font-size: 16px; font-weight: 600; color: var(--ui-ink); }
+.si-cost { padding: 14px 16px; border-radius: 12px; background: var(--ui-soft); font-size: 15px; color: var(--ui-text); }
+
+/* ---- The lock ---- */
+.si-lock { width: 100vw; max-width: none; height: 100dvh; max-height: none; margin: 0; padding: 20px; border: 0; background: var(--ui-deep); overflow-y: auto; }
+.si-lock[open] { display: flex; }
+.si-lock-card { display: flex; flex-direction: column; align-items: stretch; gap: 20px; width: min(420px, 100%); margin: auto; padding: 28px; border-radius: 16px; background: var(--ui-surface); }
+.ui .si-lock-card h1 { font-size: 28px; }
+.si-who { overflow-wrap: anywhere; color: var(--ui-muted); }
+.si-who strong { display: block; font-weight: 600; color: var(--ui-ink); }
+.si-lock-card > .ui-link { align-self: flex-start; }
+
+/* ---- Waiting, or no answer ---- */
+.si-wait { display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 20px; min-height: 100dvh; padding: 20px; background: var(--ui-surface); color: var(--ui-muted); text-align: center; }
+/* Shows after a moment only: mostly the wait is over by then, and nothing flickers. */
+.si-turn { width: 40px; height: 40px; border: 4px solid var(--ui-line); border-top-color: var(--ui-primary); border-radius: 50%; animation: ui-turn 1s linear infinite, si-late 0.4s step-end; }
+@keyframes si-late { from { visibility: hidden; } }
+.si-stop { display: flex; flex-direction: column; justify-content: center; gap: 24px; min-height: 100dvh; max-width: 520px; margin: 0 auto; padding: 20px; background: var(--ui-surface); }
+
+/* What is under the lock must not come out of the printer either. */
+@media print {
+  :root:has(.si-lock[open]) body { display: none; }
+}

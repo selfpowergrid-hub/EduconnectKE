@@ -39,7 +39,7 @@ const GettingStarted = ({ setup, access, schoolConfig, go }) => {
 
       {schoolConfig?.schoolCode && (
         <Section title="Then share your school code">
-          <p>Teachers and parents type it when they sign in: <strong>{schoolConfig.schoolCode}</strong></p>
+          <p>Parents type it when they sign in: <strong>{schoolConfig.schoolCode}</strong></p>
         </Section>
       )}
     </div>

@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState } from 'react';
-import { CircleHelp, ListChecks, LogOut, Search } from 'lucide-react';
+import { CircleHelp, ListChecks, LockKeyhole, LogOut, Search } from 'lucide-react';
+import { yearlyCost } from '../lib/planConfig';
 import { Button } from '../ui';
 import { ROLE_NAMES } from '../modules';
 import { PageLink, SchoolMark } from './Menus';
@@ -8,7 +9,7 @@ import { initials } from './words';
 const isMac = /Mac|iPhone|iPad/.test(navigator.platform);
 
 // The bar at the top. On a phone it also says where you are, and the search box is a button.
-export default function Header({ title, access, setup, page, school, person, studentCount, onFind, onHelp, onSignOut }) {
+export default function Header({ title, access, setup, page, school, person, studentCount, onFind, onHelp, onLock, onSignOut }) {
   const receipts = access.sources.length > 1;
   return (
     <header className="ui sh-head">
@@ -32,16 +33,14 @@ export default function Header({ title, access, setup, page, school, person, stu
         )}
         <button type="button" className="sh-head-button" onClick={onHelp} aria-label="Help" title="Help"><CircleHelp size={22} /></button>
         <span className="sh-school">{school.schoolName}</span>
-        <Account {...{ access, school, person, studentCount, onSignOut }} />
+        <Account {...{ access, school, person, studentCount, onLock, onSignOut }} />
       </div>
     </header>
   );
 }
 
-const yearlyCost = (learners) => (learners <= 300 ? learners * 35 : 300 * 35 + (learners - 300) * 20);
-
-// Who is signed in, and signing out.
-function Account({ access, school, person, studentCount, onSignOut }) {
+// Who is signed in, the lock, and signing out.
+function Account({ access, school, person, studentCount, onLock, onSignOut }) {
   const [open, setOpen] = useState(false);
   const box = useRef(null);
   const button = useRef(null);
@@ -84,6 +83,7 @@ function Account({ access, school, person, studentCount, onSignOut }) {
           </dl>
           {isAdmin && <p className="sh-account-note">KES 35 for each of the first 300 learners, then KES 20 each.</p>}
           {setup && <PageLink page={setup} className="sh-account-link" onClick={() => setOpen(false)}><ListChecks size={18} />Getting started</PageLink>}
+          <Button icon={LockKeyhole} onClick={() => { setOpen(false); onLock(); }}>Lock</Button>
           <Button icon={LogOut} onClick={onSignOut}>Sign out</Button>
         </div>
       )}

@@ -1,7 +1,7 @@
 import { useState } from 'react';
 import { BookOpen, Bus, GraduationCap, Library, Package, PenLine, Plus, Printer, SlidersHorizontal, Users, Wallet } from 'lucide-react';
 import {
-  Badge, Button, Drawer, EmptyState, Field, IconButton, LinkTile, Notice, PageHeader,
+  Badge, Button, Drawer, EmptyState, Field, IconButton, LinkTile, Notice, PageHeader, PasswordField,
   Section, Skeleton, StatTile, Table, Tabs, useAsk, useToast,
 } from '../../src/ui';
 
@@ -105,6 +105,7 @@ export default function Gallery() {
             <Field label="Class" as="select"><option>Form 3</option><option>Grade 8</option></Field>
             <Field label="Copies" type="number" defaultValue="0" error="Enter 1 or more." />
             <Field label="Note" as="textarea" hint="Only the library sees this." />
+            <PasswordField aside={<button type="button" className="ui-link">Forgot it?</button>} defaultValue="sample" autoComplete="off" />
           </div>
         </Section>
 

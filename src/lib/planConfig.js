@@ -57,6 +57,9 @@ export const PLANS = {
   },
 };
 
+/** What a school pays for a year: KES 35 for each of the first 300 learners, then KES 20 each. */
+export const yearlyCost = (learners) => (learners <= 300 ? learners * 35 : 300 * 35 + (learners - 300) * 20);
+
 /** Ordered list of plan tiers (lowest to highest) */
 export const PLAN_ORDER = ['starter', 'professional', 'enterprise'];
 

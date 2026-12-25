@@ -1,6 +1,6 @@
 # Plan: new look and layout for the whole app (LogiQ-Taaluma)
 
-**Status:** Phases 1 and 2 are done on branch `facelift/phase-1-clean-start` (25 December 2026). The browser-tab freeze, early printing and mark entry were fixed between them. Nothing is pushed. Phases 3 to 7 have not started.
+**Status:** Phases 1, 2 and 3 are done on branch `facelift/phase-1-clean-start` (25 December 2026). The browser-tab freeze, early printing and mark entry were fixed after Phase 1. Nothing is pushed or deployed. Phases 4 to 7 have not started. What to do at the release is under "Releasing phases 1 to 3".
 **Goal:** one clear layout, from sign-in onwards, that Library, Stores, Transport and later modules can join without another redesign.
 **Audience:** whoever builds the next phase, including someone who has not seen the earlier discussion.
 **Preview:** https://claude.ai/artifact/J6RtgMhAeurvu8GRXqLXzd (private, sample data; Library, Stores and Transport are drawings only).
@@ -8,7 +8,7 @@
 ## Decisions already made
 
 1. Staff sign in by typing their email or phone number. They do not pick their name from a list.
-2. People stay signed in, with a lock after a period of inactivity. This reverses the May 2026 change that signs everyone out on refresh (`src/main.jsx`).
+2. People stay signed in, with a lock after a period of inactivity: 15 minutes (`LOCK_AFTER` in `src/signin/device.js`). This reverses the May 2026 change that signed everyone out on refresh.
 3. Navy and steel blue from the Taaluma logo replace brown and gold.
 4. Library is the first new module.
 5. Two libraries are approved, as an exception to the rule in `help-system-plan.md`: `lucide-react` for icons (added in Phase 1) and `react-router` for web addresses (added in Phase 2). Ask before adding any other.
@@ -17,14 +17,21 @@
 
 Are exams made once and used again every year, or made new every year? The app does not say. Using them again works: marks carry their own year. If a school makes new ones, last year's exams stay beside them as empty columns in every list, because no page looks at the year of an exam (`exams.year`).
 
+## Deadline: the old Supabase keys
+
+The app (`VITE_SUPABASE_ANON_KEY`) and every server function use the old `anon` and `service_role` keys. Supabase "is deprecating" them "in early 2027" ([guide](https://supabase.com/docs/guides/getting-started/migrating-to-new-api-keys)), and they "stay valid until you disable them" ([API keys](https://supabase.com/docs/guides/getting-started/api-keys)). An [older timetable](https://github.com/orgs/supabase/discussions/29260) has them deleted in "Late 2026, TBC" and warns: "You have to migrate to use the new API keys by this point or your app will break." So the last day is not certain (all read on 25 December 2026). Move the app and all functions together, soon, as a task of its own.
+
+With the new secret key, `staff-sign-in` can also pass on the address of the person's computer ([how](https://supabase.com/docs/guides/auth/rate-limits/ip-forwarding)). Until then Supabase counts everyone who signs in with a phone number as one computer, and allows [150 tries in 5 minutes](https://supabase.com/docs/guides/auth/rate-limits). Above that they are asked to use their email address.
+
 ## Rules for every phase
 
 - Work on a branch. Test on this computer. Push, deploy and run migrations only when the owner says so.
-- Before finishing: `npx vite build` passes, `npm run check:prints` and `npm run check:prints -- --early` both report 68 the same and the typed marks saved, and `npx eslint .` is no worse than 48 errors and 16 warnings.
+- Before finishing: `npx vite build` passes, `npm run check:prints` and `npm run check:prints -- --early` both report 68 the same and the typed marks saved, and `npx eslint .` is no worse than 47 errors and 15 warnings.
 - Try every page you change at 360 dots wide. The page must not move sideways, and nothing may be cut off.
 - Calculations and printouts do not change unless that is the purpose of the work. When it is, look at the difference first and save new copies (see `print-baseline/README.md`).
 - Nothing prints, downloads or saves before its figures have arrived. A page asks for them with `useLoad`, or `useReport` when there is a Run button (`src/lib/useLoad.js`; use `answerFor` for a long list of ids), and gives the result to `LoadButton`, `RunButton` and `LoadNotice` (`src/components/common/Loading.jsx`). Do not add separate `isLoading` switches.
 - Never wait for a Supabase request inside `onAuthStateChange` (`src/contexts/AuthContext.jsx`). It freezes the whole app.
+- "Nothing found" and "no answer" are two different things. Never show the first when it may be the second (`findAccount` in `src/signin/account.js`).
 - Open a page by its id, with `go('fees')` or `PageLink`, never by its address. An address is then written in one place only, `src/modules`.
 - Build pages from the shared parts in `src/ui`. To see them all, run `npm run dev` and open http://localhost:5173/tools/ui-gallery/.
 - Test with the made-up school, never with real learners.
@@ -71,7 +78,7 @@ To add a module, write its folder, add one line to `DEPARTMENTS` in `src/modules
 
 Until Phase 5, some lists still have to be changed by hand:
 
-- the modules a school can choose: `availableModules` in `Registration.jsx`
+- the modules a school can choose: `PARTS` in `src/signin/SchoolForm.jsx`
 - the jobs a sign-in can have: `ROLE_NAMES` in `src/modules/index.js`, `APP_ROLES` in `TeacherAllocations.jsx`, `APP_ROLES` in the server function `create-teacher-user`, and the rule `staff_app_role_check` in the database
 
 A module's tiles on Home and its panel on the learner page come in Phase 4.
@@ -82,7 +89,7 @@ A module's tiles on Home and its panel on the learner page come in Phase 4.
 |---|---|---|
 | 1. Clean start (done) | Made-up figures and the Users & Roles screen removed; new colours, icons and shared parts; today's printouts saved | |
 | 2. New layout (done) | Department bar, menus, search and phone layout. A web address for every page. Pages load only when opened. Current pages move in as they are | |
-| 3. Sign-in | One staff form, a parent tab, forgot password. Stay signed in, with a lock. The staff list is no longer public | Deploy a server function |
+| 3. Sign-in (done) | One staff form, a parent tab, forgot password. Stay signed in, with a lock. The staff list is no longer public | Deploy a server function: see "Releasing phases 1 to 3" |
 | 4. Home and learner page | Real figures for each role. Class means worked out in the database. One page per learner | Perhaps one migration |
 | 5. Roles and departments | A person can hold several roles. Departments switch on or off per school. The database enforces both | Migration, then the access checks |
 | 6. Restyle | Academics, then Finance. Split `Settings.jsx` and `Fees.jsx` | |
@@ -131,14 +138,38 @@ A module's tiles on Home and its panel on the learner page come in Phase 4.
 - **The older pages moved in as they were.** Only headings that the frame now shows are gone, and two "Save Changes" buttons that did nothing (streams and dorms, grading). Both print checks still report 68 the same.
 - **Phones and tablets.** 56 views were measured at 360 and 390 dots wide. Before, about 40 of them had something cut off or out of reach. Now none has. Filter rows wrap, and wide tables move sideways inside the page. A report card made on a phone is the same as one made on a computer.
 
-### Phase 3: starting points
+### Phase 3: what changed
 
-- The freeze that would have hurt people who stay signed in is fixed (mistake 3 below).
-- Fix mistakes 19 and 24 here: a dropped connection at sign-in must not lead to the registration form, and a second tab must not sign the first one out.
-- `src/main.jsx` forgets the sign-in at every start, except when the app itself opened the tab. Staying signed in means taking that out and adding the lock.
-- After signing in, a person gets the page in the address. So a refresh asks for the sign-in and then goes back to the same page.
-- Sign out with `leave` in `src/App.jsx`. It closes the page first, because mark entry then sends what it still has to save, and the next person starts at Home.
-- Who is signed in is shown in the account box, `src/shell/Header.jsx`.
+Everything about signing in is in `src/signin`. Who is signed in, their school and the lock are in `src/contexts/AuthContext.jsx`. Which screen shows is decided in `src/App.jsx`.
+
+- **One form for all staff:** email or phone number, and a password. No school code and no list of names. Only the server may know whose phone number it is, so `supabase/functions/staff-sign-in` signs them in. It never says whether a number or an address is known.
+- **Parents have a tab beside it.** They type the school code the first time. After that the device knows the school.
+- **Forgot it?** sends a link by email to the person's own address, at most one in five minutes. The link opens `/new-password` and works once. It is used only when the form is sent, because some mail programs open every link.
+- **People stay signed in** after a refresh, in a second tab and after closing the browser. Without the tick at "Keep me signed in" it ends when the browser is closed.
+- **The lock** covers the screen after 15 minutes without use, in all tabs, and opens in all of them with one password. The page under it stays as it was. Half-typed text is kept, marks are still sent and a download goes on. At the start of the app nothing is loaded before the lock is open. "Lock" in the account box locks at once.
+- **Signing out** is for this device only, and takes 4 seconds at most, also on a dead line. Supabase tries for half a minute to renew a sign-in and then saves it, even if the person has signed out meanwhile. `AuthContext.jsx` refuses that one.
+- **No answer is said as such.** The app shows "We cannot reach your school's records" and goes on by itself when there is an answer. It tries again every 10 seconds, because a computer on Wi-Fi without internet is never told that the line is back.
+- **A new school** makes the admin's sign-in first and gives the school's details next (`SchoolForm.jsx`). What is stored is the same as before. If the school is already there, it is left alone.
+- **Staff who are on no staff list any more** are told so. They used to get the form for a new school.
+- **Gone:** `LoginPage.jsx`, `Registration.jsx`, and the server functions `list-school-teachers` and `check-school-code`.
+- **The made-up school signs in for real.** It has accounts with passwords and runs the server functions (see `print-baseline/README.md`).
+
+Still open:
+
+- The email address someone signs in with is the one given in Teacher allocation. Changing it on the Staff page does not change the sign-in. The phone number does follow the Staff page. Settle this when staff sign-ins move to Settings (Phase 5).
+- The parent portal keeps its old look until Phase 6. A link such as `/parents?school=SCH-014`, with the code filled in, would spare parents the typing.
+
+### Releasing phases 1 to 3
+
+In this order. The released version uses the two old functions, so they go last.
+
+1. Deploy the new function: `supabase functions deploy staff-sign-in --no-verify-jwt`.
+2. In the Supabase project, under Authentication, URL Configuration, check that the Site URL is the address of the app. The links in the emails go there.
+3. Check the function secrets `RESEND_API_KEY` and `REPORT_FROM_EMAIL`, the same as for emailing report cards. The domain of the address must be verified in Resend, or emails reach only the owner of the Resend account. Without the key, "Forgot it?" says that it is not switched on.
+4. Release the app.
+5. Try it: sign in with a phone number, then press "Forgot it?" and open the link in the email.
+6. Tell the staff that they need no school code any more: their email or phone number is enough. The first time, everyone has to give their password.
+7. Delete the two old functions: `supabase functions delete list-school-teachers` and `supabase functions delete check-school-code`. Until then anyone with a school code can still list its teachers (mistake 4).
 
 ### Phase 6: starting points
 
@@ -151,21 +182,21 @@ A module's tiles on Home and its panel on the learner page come in Phase 4.
 - **Older pages stay outside class `ui`.** That class changes fonts and colours, and so the paper. A page gets it when it is restyled. The frame's own parts carry it themselves.
 - **Older pop-up windows cover the frame** only because `main` has no `z-index`, `transform` or container size of its own. Do not give it one.
 - **Older pages on a narrow screen** are helped by the `narrow-` rules in `src/index.css`. They do nothing on a wide screen, and can go when the last older page is restyled.
-- **Colours joined with a transparency code** (`${accent}26`) stop working if the colour becomes a CSS variable. They are in the sign-in page and the plan lock screen.
+- **Colours joined with a transparency code** (`${accent}26`) stop working if the colour becomes a CSS variable. They are in the plan lock screen (`PlanGate.jsx`).
 - **Do not tell browsers to keep the files in `/assets` for a year** in `vercel.json`. Vercel does not say whether that is also sent with a "not found" answer. If it is, a page that was missing once, during an update, stays missing in that browser.
 - **Bulk import** puts a learner's full name in `first_name` and leaves `last_name` empty on purpose.
 - **The year of an exam is not used.** `exams.year` is the year in which the exam was made. Every page lists exams by class and term only, and loads marks by their own year. See the decision at the top.
 
 ## Mistakes found in the app
 
-These were there before the redesign. 2, 3, 5, 12, 17, 18 and 26 are fixed; the rest are open. "Seen" means it shows in the saved printouts or on screen with the sample school.
+These were there before the redesign. 2, 3, 5, 12, 14, 16, 17, 18, 19, 24 and 26 are fixed, and 4 is once the old functions are deleted. The rest are open. "Seen" means it shows in the saved printouts or on screen with the sample school.
 
 | | What happens | Where | Checked |
 |---|---|---|---|
 | 1 | Large classes may be missing marks, attendance or fees. Supabase sends at most 1,000 rows per request unless the project setting is higher, and the app never asks for the rest. 45 learners in 11 subjects pass 1,000 marks at the third exam | No page uses `.range()` | Setting not checked: Supabase, Data API settings, "Max rows" |
 | 2 | **Fixed after Phase 1.** Nothing stopped a print before the figures had arrived. On a slow connection a whole class's report cards could come out as "AVG: 0%, BELOW EXPECTATION", or show the class chosen before | The print buttons did not wait for loading | Seen: with late answers, 43 of the 68 printouts came out wrong or not at all. Now all 68 are right |
 | 3 | **Fixed after Phase 1.** After a person came back from another browser tab, nothing loaded or saved for about 15 seconds, sometimes longer | `AuthContext.jsx`: the sign-in listener waited for a database request, and that request waited for the listener | Seen: after coming back twice, a page took 26.6 seconds to open. Now it takes 0.1 |
-| 4 | Anyone with a school code can list teachers' names and emails, and codes are easy to guess | `supabase/functions/list-school-teachers/index.ts:75` | In the code; live version not checked. Phase 3 |
+| 4 | **Fixed in Phase 3, once the old function is deleted from the server.** Anyone with a school code can list teachers' names and emails, and codes are easy to guess | The server function `list-school-teachers`. The new sign-in does not use it | In the code; live version not checked |
 | 5 | **Fixed in Phase 2.** Teachers saw admin pages in their menu, such as Exam Settings and Teacher Allocations. The access rules in the migrations let only admins save there | Who may open a page is now in `src/modules/academics/index.js` | Seen; live rules not checked |
 | 6 | 16 printouts are headed "School" instead of the school's name: cashbook, final accounts, payslip, payroll register, P9, vouchers, orders, supplier reports | `schoolConfig.school_name` should be `schoolConfig.schoolName`, 14 places in `Banking`, `FinalAccounts`, `Payroll`, `Suppliers` | Seen |
 | 7 | The daily attendance register prints with an empty Status column | `Attendance.jsx:180` hides buttons, and the status is a button | Seen |
@@ -175,17 +206,17 @@ These were there before the redesign. 2, 3, 5, 12, 17, 18 and 26 are fixed; the 
 | 11 | On the downloaded report card, the grade letters beside the trend chart sit too low and the last one is cut off | `Reports.jsx`, trend chart | Seen |
 | 12 | **Fixed in Phase 2.** The finance dashboard showed "f3" and "f4" instead of Form 3 and Form 4 | `FinanceDashboard.jsx` had its own list of classes | Seen |
 | 13 | Before 3 am, Attendance opens on yesterday | `Attendance.jsx:21` uses UTC | In the code |
-| 14 | Registration offers a Library module that does not exist yet | `Registration.jsx:31` | In the code |
-| 15 | Prices disagree: per term in the plan list, per learner in the account box and registration | `planConfig.js`, `src/shell/Header.jsx:41`, `App.jsx:123`, `Registration.jsx:231` | In the code |
-| 16 | Two support addresses | `PlanGate.jsx:91`, `LoginPage.jsx:306` | In the code |
+| 14 | **Fixed in Phase 3.** Registration offered a Library module without saying that it does not exist yet | `src/signin/SchoolForm.jsx` now says so | Seen |
+| 15 | Prices disagree: per term in the plan list, per learner in the account box and registration | `planConfig.js`. The price per learner is worked out in one place since Phase 3, `yearlyCost`. The plan list is on a page that nobody can open (`PlanSelection.jsx`) | In the code |
+| 16 | **Fixed in Phase 3.** Two support addresses | Now one, `SUPPORT` in `src/signin/requests.js` | In the code |
 | 17 | **Fixed after Phase 1.** Exam Entries saved one subject's marks under another when someone chose a subject and typed before its marks had arrived. Changing subject quickly also left the wrong subject's marks on the screen | `ExamEntries.jsx` kept everything on the screen as one draft, and used late answers | Seen: one typed mark replaced 23 English marks with Mathematics marks. Now it changes one mark |
 | 18 | **Fixed after Phase 1.** In Exam Entries, a cleared mark came back although the page said "All Synced". An X (missed) or Y (cheating) was sent as if it were a score, and then none of the class was saved until someone pressed Sync to Cloud | `ExamEntries.jsx`, automatic save | Seen. The score column of the live database takes numbers only, so it refused the whole class |
-| 19 | If the connection drops while someone signs in, the app shows them the School Registration form. In the same way, a teacher whose allocations do not load is told that no classes have been given to them | `App.jsx:209` shows it whenever no school is loaded; `AuthContext.jsx` does not tell "none" from "no answer" | The first is seen, for the admin and a teacher; the second is in the code. Phase 3 |
+| 19 | **Fixed in Phase 3.** If the connection dropped while someone signed in, the app showed them the School Registration form. In the same way, a teacher whose allocations did not load was told that no classes had been given to them | `AuthContext.jsx` did not tell "none" from "no answer" | Seen, for the admin and a teacher. Now both get "We cannot reach your school's records" |
 | 20 | Changing the class or term of an exam leaves its marks under the old one. Analysis then leaves them out, and a mark typed again is stored twice | `Exams.jsx`, `handleUpdateExam` should change the marks too | In the code |
 | 21 | On a phone, X and Y cannot be typed in Mark entry: the number pad has no letters | `ExamEntries.jsx:306`, `inputMode` | In the code |
 | 22 | The parent portal shows results without their year, and counts a missed exam as 0 in the total | `supabase/functions/parent-portal/index.ts:172` | In the code; live version not checked |
 | 23 | The year lists on Marksheets, Report Cards and Analysis stop at 2027 | `Marksheets.jsx:440`, `Reports.jsx:1280`, `Analysis.jsx:969` | In the code |
-| 24 | Opening the app in a second tab, from a bookmark or a typed address, signs the first tab out. The first tab does not say so, and stops saving | `src/main.jsx` forgets the sign-in, which all tabs share | Seen. Phase 3 |
+| 24 | **Fixed in Phase 3.** Opening the app in a second tab, from a bookmark or a typed address, signed the first tab out. The first tab did not say so, and stopped saving | `src/main.jsx` forgot the sign-in, which all tabs share | Seen. Now both tabs are signed in |
 | 25 | An exams officer can open Exams, Subjects, Grading, Report comments and Teacher allocation, but the database lets only the admin save there. The app does not offer this job to anyone yet | `src/modules/academics/index.js` and the access rules in the migrations | In the code. Phase 5 |
 | 26 | **Fixed in Phase 2.** On a phone, Download PDF and Email Parent on Report cards froze the app, and the last columns of about 20 tables could not be reached, among them amounts, "+ Payment" and "Void" | `Reports.jsx`, where the card had no width to be drawn at; `src/index.css` | Seen |
 | 27 | A class teacher who teaches no subject in that class does not see its learners | The rule `students_teacher_select` goes by `teacher_assignments` only | In the code; live rules not checked. Phase 5 |

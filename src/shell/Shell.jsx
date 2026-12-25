@@ -18,8 +18,9 @@ import './shell.css';
 // The frame around every page, for whoever is signed in: menus, the top bar, search and
 // help. Which page is open follows from the address.
 //   person     { name, email, role }, role being the job: 'admin', 'teacher', 'bursar'...
+//   locked     the lock covers all this, so Ctrl K must not open anything on top of it
 //   pageProps  what every page gets
-export default function Shell({ school, person, plan, studentCount, pageProps, onSignOut }) {
+export default function Shell({ school, person, plan, studentCount, locked, pageProps, onLock, onSignOut }) {
   const { pathname } = useLocation();
   const navigate = useNavigate();
   const access = useMemo(() => accessFor(person.role, school.modules), [person.role, school.modules]);
@@ -41,6 +42,7 @@ export default function Shell({ school, person, plan, studentCount, pageProps, o
   const [helping, setHelping] = useState(false);
   const help = useMemo(() => helpFor(access.departments), [access]);
   useEffect(() => {
+    if (locked) return undefined;
     const press = (event) => {
       if (event.key.toLowerCase() !== 'k' || !(event.ctrlKey || event.metaKey) || event.altKey || event.shiftKey) return;
       event.preventDefault(); // the browser has its own use for Ctrl K
@@ -49,7 +51,7 @@ export default function Shell({ school, person, plan, studentCount, pageProps, o
     };
     window.addEventListener('keydown', press);
     return () => window.removeEventListener('keydown', press);
-  }, []);
+  }, [locked]);
 
   const steps = useMemo(() => setupSteps(access.departments), [access]);
   const setup = useSetup(person.role === 'admin' ? school.id : null, steps);
@@ -117,7 +119,7 @@ export default function Shell({ school, person, plan, studentCount, pageProps, o
           <Header
             title={department?.label || (page?.id === 'home' || !page ? school.schoolName : page.label)}
             onFind={() => setFinding(true)} onHelp={() => setHelping(true)}
-            {...{ access, setup, page, school, person, studentCount, onSignOut }}
+            {...{ access, setup, page, school, person, studentCount, onLock, onSignOut }}
           />
         )}
         <main ref={main} id="page" className="sh-main" tabIndex={-1}>

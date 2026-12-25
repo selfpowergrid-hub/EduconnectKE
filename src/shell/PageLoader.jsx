@@ -3,9 +3,6 @@ import { CloudOff, TriangleAlert } from 'lucide-react';
 import { Button, EmptyState, Skeleton } from '../ui';
 import { fetchPage, pageIfHere } from './pageFiles';
 
-// Not with reload(): that would ask the person to sign in again (see main.jsx).
-const openAfresh = () => window.location.assign(window.location.href);
-
 // Shows the page that load fetches, and passes on everything else. A page that is
 // already open keeps what is on it when load stays the same.
 export default function PageLoader({ load, ...props }) {
@@ -46,7 +43,7 @@ export default function PageLoader({ load, ...props }) {
         action={(
           <div className="ui-actions">
             <Button variant="primary" onClick={() => setAttempt((n) => n + 1)}>Try again</Button>
-            {failures > 1 && <Button onClick={openAfresh}>Load the app again</Button>}
+            {failures > 1 && <Button onClick={() => window.location.reload()}>Load the app again</Button>}
           </div>
         )}
       >

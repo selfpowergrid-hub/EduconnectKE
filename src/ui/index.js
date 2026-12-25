@@ -4,6 +4,7 @@ import './ui.css';
 
 export { Button, IconButton } from './Button';
 export { default as Field } from './Field';
+export { default as PasswordField } from './PasswordField';
 export { default as Table } from './Table';
 export { default as Tabs } from './Tabs';
 export { Dialog, Drawer } from './Dialog';

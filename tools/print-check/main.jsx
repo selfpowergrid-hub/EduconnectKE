@@ -2,7 +2,8 @@
 //
 //   ?as=admin | teacher | bursar | auditor | newschool | parent   who is signed in
 //   &job=accountant | exams_officer | ...                          the same person, in another job
-//   (nothing)                                                      the sign-in page; any address in school.js, password "sample"
+//   (nothing)                                                      as the browser left it: whoever signed in last, or the sign-in page.
+//                                                                  Any address in school.js or phone number of theirs, password "sample"
 //   &fail=exams  &slow=exams  &empty=exams                        that table gives an error, takes 4 seconds, or has nothing in it
 //   &capture                                                       stop the clock and catch printouts instead of opening them
 //   &early                                                         answers come late, and buttons are pressed the moment they work
@@ -11,6 +12,8 @@ import { createRoot } from 'react-dom/client';
 import { tables, USERS, TODAY, parentSession, seeded } from './school.js';
 import { createBackend } from './backend.js';
 import { createDriver, SCENES } from './printouts.js';
+import { secrets } from './functions.js';
+import { startUse } from '../../src/signin/device.js';
 
 const params = new URLSearchParams(location.search);
 const as = params.get('as');
@@ -44,10 +47,11 @@ if (capture) {
   };
 }
 
-localStorage.clear();
-sessionStorage.clear();
+if (as) { localStorage.clear(); sessionStorage.clear(); }
+// Opening this page turns the clock back to 9:30, so the last use may lie ahead.
+if (as || Number(localStorage.getItem('taaluma-used')) > now()) startUse();
 params.getAll('empty').forEach((name) => { tables[name] = []; });
-const backend = createBackend(tables, USERS, { fail, slow: params.getAll('slow'), late: early });
+const backend = createBackend(tables, USERS, { fail, slow: params.getAll('slow'), late: early, child: parentSession.children[0] });
 if (params.has('job')) tables.staff.find((s) => s.auth_user_id === USERS[as].id).app_role = params.get('job');
 if (USERS[as]) backend.signIn(USERS[as]);
 if (as === 'parent') sessionStorage.setItem('parent_session', JSON.stringify(parentSession));
@@ -60,7 +64,7 @@ if (capture) {
 
 const driver = createDriver({ tables, log: backend.log, captured, early, fail });
 window.sampleSchool = {
-  tables, log: backend.log, driver,
+  tables, log: backend.log, driver, accounts: backend.accounts, line: backend.line, secrets,
   scenes: SCENES[as]?.length || 0,
   async run(i) {
     Math.random = seeded(7);
