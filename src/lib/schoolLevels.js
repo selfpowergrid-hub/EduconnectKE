@@ -28,6 +28,13 @@ export const GRADE_CODE_TO_NAME = Object.fromEntries(
   Object.entries(GRADE_NAME_TO_CODE).map(([k, v]) => [v, k])
 );
 
+// Sorts rows with a level_id, and perhaps a stream, in the order of the classes.
+const ORDER = Object.keys(GRADE_CODE_TO_NAME);
+export const byClass = (a, b) => ORDER.indexOf(a.level_id) - ORDER.indexOf(b.level_id) || (a.stream || '').localeCompare(b.stream || '');
+
+// 'f3' -> 'Senior Secondary'
+export const levelOfClass = (code) => Object.keys(LEVELS).find(level => LEVELS[level].includes(GRADE_CODE_TO_NAME[code])) || null;
+
 const PRIMARY_LEVELS = ["Pre-Primary", "Primary", "Junior Secondary"];
 const SENIOR_LEVELS = ["Senior Secondary"];
 
@@ -49,4 +56,10 @@ export function gradeNamesForSchool(schoolType) {
 
 export function gradeCodesForSchool(schoolType) {
   return gradeNamesForSchool(schoolType).map(n => GRADE_NAME_TO_CODE[n]);
+}
+
+// The class that a page opens with: the first one of a teacher, or else of the school.
+export function firstClassFor(schoolType, teacherInfo) {
+  const all = gradeCodesForSchool(schoolType);
+  return all.find(code => teacherInfo?.assignments?.some(a => a.level_id === code)) || all[0];
 }

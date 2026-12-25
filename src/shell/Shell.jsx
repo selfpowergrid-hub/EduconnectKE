@@ -1,9 +1,12 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
-import { useLocation, useNavigate } from 'react-router';
+import { matchPath, useLocation, useNavigate } from 'react-router';
 import { Compass } from 'lucide-react';
 import PlanGate from '../components/common/PlanGate';
+import { dayOf, termNow } from '../lib/format';
 import { planMeetsRequirement } from '../lib/planConfig';
-import { accessFor, setupSteps } from '../modules';
+import { gradeCodesForSchool } from '../lib/schoolLevels';
+import { useParts } from '../lib/useParts';
+import { accessFor, addressOf, isAboutOne, setupSteps } from '../modules';
 import { Button, Drawer, EmptyState, PageHeader } from '../ui';
 import Header from './Header';
 import { helpFor } from './helpLoader';
@@ -14,6 +17,8 @@ import PageLoader, { PageGuard } from './PageLoader';
 import Search from './Search';
 import { useSetup } from './useSetup';
 import './shell.css';
+
+const WEEK = 7 * 24 * 60 * 60 * 1000;
 
 // The frame around every page, for whoever is signed in: menus, the top bar, search and
 // help. Which page is open follows from the address.
@@ -30,7 +35,7 @@ export default function Shell({ school, person, plan, studentCount, locked, page
   // go('fees', { learner: id }) opens a page by its id, at one learner.
   const go = (id, open) => {
     const target = access.find(id);
-    if (target) navigate({ pathname: target.path, search: open ? `?${new URLSearchParams(open)}` : '' });
+    if (target) navigate(addressOf(target, open));
   };
 
   // A page can ask for the whole screen, as mark entry does. That ends when it is left.
@@ -53,8 +58,9 @@ export default function Shell({ school, person, plan, studentCount, locked, page
     return () => window.removeEventListener('keydown', press);
   }, [locked]);
 
+  const isAdmin = person.role === 'admin';
   const steps = useMemo(() => setupSteps(access.departments), [access]);
-  const setup = useSetup(person.role === 'admin' ? school.id : null, steps);
+  const setup = useSetup(isAdmin ? school.id : null, steps);
 
   // After a new page is opened: start at its top, and let the keyboard and screen readers
   // go on from its title. Not on the first page, which nobody chose from a menu.
@@ -82,11 +88,20 @@ export default function Shell({ school, person, plan, studentCount, locked, page
     return () => clearTimeout(timer);
   }, [access]);
 
+  // What Home shows. It is kept here, so it is there at once when someone comes back to Home.
+  const home = useParts(access.home, () => {
+    const now = new Date();
+    return {
+      schoolId: school.id, isAdmin, can: (id) => !!access.find(id),
+      classes: isAdmin ? gradeCodesForSchool(school.schoolType) : [...new Set((pageProps.teacherInfo?.assignments || []).map((a) => a.level_id))],
+      today: dayOf(now), year: now.getFullYear(), term: termNow(now), weekAgo: new Date(now.getTime() - WEEK).toISOString(),
+    };
+  }, { isOpen: page?.id === 'home', refresh: !locked });
+
   const shared = {
     ...pageProps, access, setup, school, person, go, focusMode,
     setFocusMode: (on) => setFullScreen(on ? pathname : null),
     onNavigateTo: go,
-    canOpen: (id) => !!access.find(id),
   };
   const isPhoneFront = !!page && page.path === department?.path;
 
@@ -94,18 +109,18 @@ export default function Shell({ school, person, plan, studentCount, locked, page
   if (!page) {
     content = <NoPage isElsewhere={access.exists(pathname)} onHome={() => go('home')} />;
   } else if (page.id === 'home') {
-    content = <Home {...shared} />;
+    content = <Home figures={home} {...{ access, setup, school, person, go }} />;
   } else if (page.id === 'more') {
     content = access.departments.map((d) => (
       <section key={d.key} className="ui sh-more" data-department={d.key}>
         <h2>{d.label}</h2>
-        <PageRows pages={d.pages.filter((item) => item.path !== d.path || item.overview)} />
+        <PageRows pages={d.pages.filter((item) => (item.path !== d.path || item.overview) && !isAboutOne(item))} />
       </section>
     ));
   } else if (page.plan && !planMeetsRequirement(plan, page.plan)) {
     content = <PlanGate currentPlan={plan} requiredPlan={page.plan} featureName={page.label} />;
   } else if (page.load) {
-    content = <PageLoader load={page.load} initialTab={page.tab} {...shared} />;
+    content = <PageLoader load={page.load} initialTab={page.tab} about={matchPath(page.path, pathname).params} {...shared} />;
   }
 
   return (
@@ -124,7 +139,7 @@ export default function Shell({ school, person, plan, studentCount, locked, page
         )}
         <main ref={main} id="page" className="sh-main" tabIndex={-1}>
           <div className="sh-page">
-            {!focusMode && page && page.id !== 'home' && (
+            {!focusMode && page && page.id !== 'home' && !page.ownTitle && (
               <div className="ui sh-title"><PageHeader title={title} description={page.about} /></div>
             )}
             {/* On a phone there is no menu beside the page, so a department's front page lists its pages. */}

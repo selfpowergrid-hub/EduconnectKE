@@ -2,6 +2,8 @@ import { useState, useEffect, useMemo, useSyncExternalStore } from 'react';
 import { supabase } from '../lib/supabase';
 import { LEVELS, GRADE_NAME_TO_CODE, GRADE_CODE_TO_NAME, gradesByLevelForSchool } from '../lib/schoolLevels';
 import { answer, answers, together, useLoad } from '../lib/useLoad';
+import { useWanted } from '../lib/useWanted';
+import { termNow } from '../lib/format';
 import { boxOf, draftKey, dropRefused, forgetSent, getDrafts, markFrom, markIn, openDrafts, placeOf, saveMarks, settleOld, subscribe, typeMark } from '../lib/markDrafts';
 import { LoadNotice } from '../components/common/Loading';
 import { defaultGradesFor } from '../data/mockData';
@@ -70,7 +72,7 @@ const ExamEntries = ({ schoolConfig, examsList, examsStatus, onReloadExams, role
   // What was picked. If a class does not have it, such as a subject of another class,
   // the first one it does have is used.
   const [thisYear] = useState(() => new Date().getFullYear());
-  const [picked, setPicked] = useState({ stream: 'All', term: 'Term 1', year: thisYear });
+  const [picked, setPicked] = useState(() => ({ stream: 'All', term: termNow(), year: thisYear }));
   const pick = (choice) => setPicked(now => ({ ...now, ...choice }));
   const { term, year } = picked;
   const [viewMode, setViewMode] = useState("class"); // "class" or "student"
@@ -88,6 +90,16 @@ const ExamEntries = ({ schoolConfig, examsList, examsStatus, onReloadExams, role
     const mine = (teacherInfo?.assignments || []).map(a => GRADE_CODE_TO_NAME[a.level_id]);
     return Object.fromEntries(Object.entries(LEVELS).map(([name, grades]) => [name, grades.filter(g => mine.includes(g))]).filter(([, grades]) => grades.length));
   }, [isTeacher, teacherInfo, schoolConfig?.schoolType]);
+  // One mark list, opened from Home or the overview.
+  const [wanted, opened] = useWanted('grade');
+  if (wanted) {
+    opened();
+    setViewMode('class');
+    pick({
+      level: Object.keys(classes).find(name => classes[name].includes(wanted.grade)), grade: wanted.grade,
+      subject: wanted.subject, stream: wanted.stream || 'All', term: wanted.term || term,
+    });
+  }
   const level = classes[picked.level] ? picked.level : Object.keys(classes)[0];
   const grades = classes[level] || [];
   const grade = grades.includes(picked.grade) ? picked.grade : grades[0];

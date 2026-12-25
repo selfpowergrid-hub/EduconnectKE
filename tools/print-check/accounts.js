@@ -19,12 +19,16 @@ export function createAccounts(users) {
     expires_in: 3600, expires_at: FAR_AWAY, refresh_token: `sample-${person.id}`, user: person,
   });
   const refuse = (status, code, msg) => [{ code, error_code: code, msg }, status];
+  // Who sends a request, going by the sign-in that comes with it.
+  const who = (request) => {
+    const token = (request.headers.get('authorization') || '').split('.')[1];
+    return token && byId(JSON.parse(atob(token.replace(/-/g, '+').replace(/_/g, '/'))).sub);
+  };
 
   // What the server answers, as [body, status].
   function answer(request, url, body) {
     const path = `${request.method} ${url.pathname.replace('/auth/v1', '')}`;
-    const token = (request.headers.get('authorization') || '').split('.')[1];
-    const asking = token && byId(JSON.parse(atob(token.replace(/-/g, '+').replace(/_/g, '/'))).sub);
+    const asking = who(request);
 
     if (path === 'POST /token' && url.searchParams.get('grant_type') === 'refresh_token') {
       const person = byId(body.refresh_token.replace('sample-', ''));
@@ -72,5 +76,5 @@ export function createAccounts(users) {
     return null;
   }
 
-  return { answer, sessionFor, settings, byEmail, end: (email) => ended.add(byEmail(email).id) };
+  return { answer, who, sessionFor, settings, byEmail, end: (email) => ended.add(byEmail(email).id) };
 }

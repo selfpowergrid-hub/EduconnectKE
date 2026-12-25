@@ -2,10 +2,12 @@ import React, { useState, useEffect, useMemo, useCallback } from 'react';
 import { supabase } from '../lib/supabase';
 import { getStudentPhotoUrl } from '../lib/imageProcessing';
 import { getClassesByType, defaultGradesFor } from '../data/mockData';
-import { LEVELS, GRADE_CODE_TO_NAME, GRADE_NAME_TO_CODE, gradesByLevelForSchool } from '../lib/schoolLevels';
+import { LEVELS, GRADE_CODE_TO_NAME, GRADE_NAME_TO_CODE, firstClassFor, gradesByLevelForSchool, levelOfClass } from '../lib/schoolLevels';
 import { applyAggregationPolicy } from '../lib/aggregation';
 import { resolveComment, renderCommentTokens } from '../lib/reportComments';
 import { answer, answerFor, answers, together, useLoad } from '../lib/useLoad';
+import { useWanted } from '../lib/useWanted';
+import { termNow } from '../lib/format';
 import { LoadButton, LoadNotice } from '../components/common/Loading';
 import PrintSizer, { printCellFont, usePageEstimate, BW_FILTER } from '../components/PrintSizer';
 
@@ -114,7 +116,7 @@ const trendChartHTML = (chart) => {
     <div style="display:flex;align-items:flex-end;border-left:1px solid #333">${kcpe}${groups}</div></div></div>`;
 };
 
-const Reports = ({ schoolConfig, examsList, examsStatus, onReloadExams }) => {
+const Reports = ({ schoolConfig, teacherInfo, examsList, examsStatus, onReloadExams }) => {
   const [students, setStudents] = useState([]);
   const [dbSubjects, setDbSubjects] = useState([]);
   const [dbGrades, setDbGrades] = useState([]);
@@ -141,13 +143,8 @@ const Reports = ({ schoolConfig, examsList, examsStatus, onReloadExams }) => {
     () => gradesByLevelForSchool(schoolConfig?.schoolType),
     [schoolConfig?.schoolType]
   );
-  const [selectedLevel, setSelectedLevel] = useState(
-    () => Object.keys(gradesByLevelForSchool(schoolConfig?.schoolType))[0] || 'Senior Secondary'
-  );
-  const [selectedClass, setSelectedClass] = useState(() => {
-    const first = Object.values(gradesByLevelForSchool(schoolConfig?.schoolType))[0]?.[0];
-    return GRADE_NAME_TO_CODE[first] || 'g10';
-  });
+  const [selectedLevel, setSelectedLevel] = useState(() => levelOfClass(firstClassFor(schoolConfig?.schoolType, teacherInfo)));
+  const [selectedClass, setSelectedClass] = useState(() => firstClassFor(schoolConfig?.schoolType, teacherInfo));
   // Grades available in the chosen level, as { code, name } for the dropdown.
   const classesForLevel = useMemo(
     () => (gradesByLevel[selectedLevel] || []).map(name => ({ code: GRADE_NAME_TO_CODE[name], name })),
@@ -155,7 +152,7 @@ const Reports = ({ schoolConfig, examsList, examsStatus, onReloadExams }) => {
   );
   const [selectedStream, setSelectedStream] = useState('all');
   const [selectedYear, setSelectedYear] = useState(new Date().getFullYear());
-  const [selectedTerm, setSelectedTerm] = useState('Term 1');
+  const [selectedTerm, setSelectedTerm] = useState(() => termNow());
   // Class/stream position defaults ON for Form 3/4 (8-4-4 ranking convention)
   // and OFF for CBC grades — the user can still toggle it per selection.
   const [printScale, setPrintScale] = useState(100);
@@ -169,6 +166,22 @@ const Reports = ({ schoolConfig, examsList, examsStatus, onReloadExams }) => {
     () => students.find(s => s.id === selectedStudentId),
     [students, selectedStudentId]
   );
+
+  // The card of one learner, opened from their page. It is chosen when the class is here.
+  const [cardFor, setCardFor] = useState(null);
+  const [wanted, opened] = useWanted('learner');
+  if (wanted) {
+    const level = Object.keys(gradesByLevel).find(name => gradesByLevel[name].includes(GRADE_CODE_TO_NAME[wanted.class]));
+    opened();
+    if (level) {
+      setSelectedLevel(level);
+      setSelectedClass(wanted.class);
+      setSelectedStream('all');
+      setSelectedTerm(wanted.term || selectedTerm);
+      setSelectedYear(Number(wanted.year) || selectedYear);
+      setCardFor(wanted.learner);
+    }
+  }
 
   // schoolConfig loads asynchronously; once its levels are known, snap the
   // Level/Class selection to valid values for this school.
@@ -230,7 +243,8 @@ const Reports = ({ schoolConfig, examsList, examsStatus, onReloadExams }) => {
     supabase.from('students').select('*').eq('school_id', schoolId).eq('level_id', selectedClass)
   ), (rows) => {
     setStudents(rows || []);
-    setSelectedStudentId(null);
+    setSelectedStudentId(rows?.some(s => s.id === cardFor) ? cardFor : null);
+    setCardFor(null);
   });
   const loadedClass = studentsLoad.status === 'ready' ? forClass : null;
 

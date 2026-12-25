@@ -8,6 +8,6 @@ export { default as PasswordField } from './PasswordField';
 export { default as Table } from './Table';
 export { default as Tabs } from './Tabs';
 export { Dialog, Drawer } from './Dialog';
-export { PageHeader, Section, Badge, Notice, StatTile, LinkTile, EmptyState, Skeleton } from './display';
+export { PageHeader, Section, Badge, Notice, StatTile, LinkTile, EmptyState, Skeleton, Waiting } from './display';
 export { default as FeedbackProvider } from './FeedbackProvider';
 export { useToast, useAsk } from './feedback';

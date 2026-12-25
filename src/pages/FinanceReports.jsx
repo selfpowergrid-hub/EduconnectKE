@@ -2,6 +2,7 @@ import React, { useState, useEffect, useMemo, useCallback } from 'react';
 import { supabase } from '../lib/supabase';
 import { LEVELS, GRADE_NAME_TO_CODE, GRADE_CODE_TO_NAME, gradesByLevelForSchool } from '../lib/schoolLevels';
 import { answers, useLoad } from '../lib/useLoad';
+import { useWanted } from '../lib/useWanted';
 import { LoadButton, LoadNotice } from '../components/common/Loading';
 
 // Labels/order come from the shared level registry so Form 3/Form 4 (8-4-4)
@@ -97,6 +98,8 @@ const FinanceReports = ({ schoolConfig }) => {
   const [filterTerm, setFilterTerm] = useState('all');
   const [printBW, setPrintBW] = useState(false); // black & white print output
   const [arrearsMin, setArrearsMin] = useState('');
+  const [wanted, opened] = useWanted('report'); // Home opens the arrears
+  if (wanted) { opened(); setReport(wanted.report); setFilterTerm(wanted.term || 'all'); }
   const [dailyFrom, setDailyFrom] = useState(todayISO());
   const [dailyTo, setDailyTo] = useState(todayISO());
 

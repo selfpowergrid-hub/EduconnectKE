@@ -2,8 +2,9 @@ import React, { useState, useEffect, useMemo, useCallback } from 'react';
 import { supabase } from '../lib/supabase';
 import { getClassesByType, defaultGradesFor } from '../data/mockData';
 import { applyAggregationPolicy } from '../lib/aggregation';
-import { LEVELS, GRADE_CODE_TO_NAME } from '../lib/schoolLevels';
+import { LEVELS, GRADE_CODE_TO_NAME, firstClassFor } from '../lib/schoolLevels';
 import { answerFor, answers, together, useLoad } from '../lib/useLoad';
+import { termNow } from '../lib/format';
 import { LoadButton, LoadNotice } from '../components/common/Loading';
 import PrintSizer, { printCellFont, usePageEstimate, BW_FILTER } from '../components/PrintSizer';
 
@@ -18,7 +19,7 @@ const levelNameForClass = (classId) => {
   return null;
 };
 
-const Marksheets = ({ schoolConfig, examsList, examsStatus, onReloadExams }) => {
+const Marksheets = ({ schoolConfig, teacherInfo, examsList, examsStatus, onReloadExams }) => {
   const [students, setStudents] = useState([]);
   const [dbSubjects, setDbSubjects] = useState([]);
   const [aggPolicy, setAggPolicy] = useState(null); // totalling policy row; null = count all
@@ -36,17 +37,11 @@ const Marksheets = ({ schoolConfig, examsList, examsStatus, onReloadExams }) => 
   }, [currentTypeClasses]);
 
   // Filters
-  const [selectedLevel, setSelectedLevel] = useState(() => {
-    const scoped = getClassesByType(schoolConfig?.schoolType);
-    return scoped[0]?.type || 'All';
-  });
-  const [selectedClass, setSelectedClass] = useState(() => {
-    const scoped = getClassesByType(schoolConfig?.schoolType);
-    return scoped[0]?.id || '';
-  });
+  const [selectedClass, setSelectedClass] = useState(() => firstClassFor(schoolConfig?.schoolType, teacherInfo));
+  const [selectedLevel, setSelectedLevel] = useState(() => currentTypeClasses.find(c => c.id === selectedClass)?.type || 'All');
   const [selectedStream, setSelectedStream] = useState('all');
   const [selectedYear, setSelectedYear] = useState(new Date().getFullYear());
-  const [selectedTerm, setSelectedTerm] = useState('Term 1');
+  const [selectedTerm, setSelectedTerm] = useState(() => termNow());
   const [selectedExamId, setSelectedExamId] = useState('average'); // 'average' or specific exam.id
   const [displayMode, setDisplayMode] = useState('broadsheet'); // 'broadsheet' | 'marks' | 'grades'
   // Print sizing: zoom scales everything (font + row height) so a long sheet

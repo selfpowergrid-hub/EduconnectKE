@@ -50,12 +50,14 @@ To skip the sign-in page, open http://localhost:5199/?as=admin, or `teacher`, `b
 
 The app's own server functions `staff-sign-in` and `parent-portal` run in the browser there. Emails are not sent. They are kept in `sampleSchool.log.emails`, which you can read in the browser's console. `sampleSchool.line.cut = true` stands for a dead line.
 
+A teacher gets only the learners and marks that the real access rules give, and finance staff get no marks. The figures of Home, the Academics overview and a learner's page come from database functions. The made-up school works them out itself, in `tools/print-check/figures.js`. With `&missing=get_registers` it does as if that function is not in the database yet.
+
 The comment at the top of `tools/print-check/main.jsx` lists more settings, such as a slow or failing table.
 
 ## What this does not check
 
 - Page breaks and margins on a real printer.
 - Excel and CSV downloads.
-- Figures worked out by the real database, such as the trial balance. The sample school works out its own.
+- Figures worked out by the real database, such as the trial balance or a class mean. The sample school works out its own.
 
 A few of these documents show mistakes that were already in the app, such as "School" in place of the school's name. They are listed in `docs/app-redesign-plan.md`.

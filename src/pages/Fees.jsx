@@ -1,8 +1,11 @@
 import React, { useState, useEffect, useMemo, useRef } from 'react';
+import { useNavigate } from 'react-router';
 import * as XLSX from 'xlsx';
 import { supabase } from '../lib/supabase';
 import { answer, answerFor, answers, useLoad } from '../lib/useLoad';
+import { feeBalances, feeFacts, feeQueries, isBoarder } from '../lib/feeBalance';
 import { useWanted } from '../lib/useWanted';
+import { addressOf } from '../modules';
 import { PageLink } from '../shell/Menus';
 import { LoadButton, LoadNotice } from '../components/common/Loading';
 import { GRADE_NAME_TO_CODE, GRADE_CODE_TO_NAME, gradesByLevelForSchool } from '../lib/schoolLevels';
@@ -258,7 +261,7 @@ const Fees = ({ schoolConfig, initialTab: activeTab, access }) => {
   // ---- Inline fee editing (breakdown modal) — this student only -------------
 
   // Which terms are locked for the open student: any already invoiced.
-  const lockedTermsFor = (s) => invoicedTermByStudent[s.id] || new Set();
+  const lockedTermsFor = (s) => invoicedTermsFor(s);
 
   const startFeeEdit = (s) => {
     const rows = effectiveRowsFor(s)
@@ -499,44 +502,13 @@ const Fees = ({ schoolConfig, initialTab: activeTab, access }) => {
     const got = await answers({
       students: supabase.from('students').select('id, adm_no, first_name, last_name, level_id, stream_id, dorm_id, boarding_status, fee_category_id')
         .eq('school_id', schoolId),
-      structures: supabase.from('fee_structures').select('fee_level, votehead_id, category_id, t1, t2, t3, status')
-        .eq('school_id', schoolId).eq('year', year),
-      voteheads: supabase.from('voteheads').select('id, applies_to, is_active, priority, display_order, code, description')
-        .eq('school_id', schoolId),
-      payments: supabase.from('fee_payments')
-        .select('id, student_id, amount, term, method, reference, paid_at, payer_name, status')
-        .eq('school_id', schoolId).eq('year', year)
-        .order('paid_at', { ascending: false }),
-      invoices: supabase.from('fee_invoices').select('*')
-        .eq('school_id', schoolId).eq('year', year)
-        .order('created_at', { ascending: false }),
+      ...feeQueries(schoolId, year),
       // Streams are school-wide (no grade column) — selecting a nonexistent
       // level_id made this query fail silently and left streamsList empty.
       streams: supabase.from('streams').select('id, name')
         .eq('school_id', schoolId).order('name'),
       sponsors: supabase.from('fee_sponsors').select('*')
         .eq('school_id', schoolId).order('name'),
-      adjustments: supabase.from('fee_adjustments').select('*')
-        .eq('school_id', schoolId).eq('year', year)
-        .order('created_at', { ascending: false }),
-      bursaries: supabase.from('fee_bursary_awards').select('*, fee_sponsors(name)')
-        .eq('school_id', schoolId).eq('year', year)
-        .order('created_at', { ascending: false }),
-      allocations: supabase.from('fee_payment_allocations')
-        .select('amount, invoice_id, invoice_item_id, payment_id, adjustment_id, bursary_id, fee_invoices!inner(student_id, term, year), fee_invoice_items(votehead_id), fee_payments(status), fee_adjustments(status), fee_bursary_awards(status)')
-        .eq('school_id', schoolId).eq('fee_invoices.year', year),
-      settings: supabase.from('fee_settings').select('allocation_mode, working_year, current_term')
-        .eq('school_id', schoolId).maybeSingle(),
-      categories: supabase.from('fee_categories').select('id, name, kind')
-        .eq('school_id', schoolId),
-      studentCharges: supabase.from('student_votehead_charges').select('*')
-        .eq('school_id', schoolId).eq('year', year),
-      studentCategories: supabase.from('student_fee_categories').select('*')
-        .eq('school_id', schoolId).eq('year', year),
-      openingBalances: supabase.from('student_opening_balances').select('*')
-        .eq('school_id', schoolId).eq('year', year),
-      openingCredits: supabase.from('student_opening_credits').select('*')
-        .eq('school_id', schoolId).eq('year', year),
     });
     // Receipts (separate query: table may hold many years; key by payment)
     const receipts = await answerFor((got.payments || []).map(p => p.id), some => supabase
@@ -544,18 +516,15 @@ const Fees = ({ schoolConfig, initialTab: activeTab, access }) => {
       .in('payment_id', some));
     return { ...got, receipts };
   }, (got) => {
-    setInvoices(got.invoices || []);
+    const facts = feeFacts(got);
+    setInvoices(facts.invoices);
     setStreamsList(got.streams || []);
     setSponsors(got.sponsors || []);
-    setAdjustments(got.adjustments || []);
-    setBursaries(got.bursaries || []);
-    // Keep only allocations whose source (payment/adjustment/bursary) is active.
-    setAllocations((got.allocations || []).filter(a =>
-      a.fee_payments?.status === 'active'
-      || a.fee_adjustments?.status === 'active'
-      || a.fee_bursary_awards?.status === 'active'));
-    setAllocModeDefault(got.settings?.allocation_mode || 'priority');
-    setTermDefaultSetting(got.settings?.current_term ? String(got.settings.current_term) : "");
+    setAdjustments(facts.adjustments);
+    setBursaries(facts.bursaries);
+    setAllocations(facts.allocations);
+    setAllocModeDefault(facts.allocationMode);
+    setTermDefaultSetting(facts.currentTerm);
     // Honour the school's working year (Finance Settings) on first load;
     // after that the on-screen year selector is in charge.
     if (!appliedWorkingYear.current) {
@@ -564,46 +533,28 @@ const Fees = ({ schoolConfig, initialTab: activeTab, access }) => {
         setYear(got.settings.working_year);
       }
     }
-    setFeeCats(got.categories || []);
-    setStudentCharges(got.studentCharges || []);
-    setStudentFeeCats(got.studentCategories || []);
-    setOpeningBalances(got.openingBalances || []);
-    setOpeningCredits(got.openingCredits || []);
+    setFeeCats(facts.categories);
+    setStudentCharges(facts.studentCharges);
+    setStudentFeeCats(facts.studentCategories);
+    setOpeningBalances(facts.openingBalances);
+    setOpeningCredits(facts.openingCredits);
     setReceiptByPayment(Object.fromEntries(got.receipts.map(r => [r.payment_id, r])));
 
     setStudentsList(got.students || []);
-    setStructureRows((got.structures || []).filter(r => (r.status || 'published') === 'published'));
-    setVoteheadsById(Object.fromEntries((got.voteheads || []).map(v => [v.id, v])));
-
-    const paid = {};
-    (got.payments || []).forEach(p => {
-      if (p.status === 'voided') return;
-      paid[p.student_id] = (paid[p.student_id] || 0) + Number(p.amount);
-    });
-    setPaidByStudent(paid);
+    setStructureRows(facts.structures);
+    setVoteheadsById(facts.voteheads);
+    setPaidByStudent(facts.paid);
     setPayments(got.payments || []);
   });
   const loadAll = feesLoad.reload;
 
-  // Boarder = the explicit boarding_status (falls back to dorm for old rows).
-  const isBoarder = (s) => (s.boarding_status || (s.dorm_id ? 'boarder' : 'day')) === 'boarder';
-
-  // A student's fee category. Rule: UNSPECIFIED students stay on the plain
-  // "All students" sheet. Category pricing applies only via explicit
-  // assignment, or the Boarder admission toggle (an explicit specification —
-  // 'day' is merely the default and implies nothing).
-  // A student's effective fee category FOR A GIVEN TERM. A special-category
-  // assignment (student_fee_categories) applies only in the terms it covers
-  // (t1/t2/t3), so a term-only special structure stops billing after that term.
-  // Outside those terms — and for students with no assignment — we fall back to
-  // the legacy standing field, then the boarder/day default.
-  const categoryForTerm = (s, term) => {
-    const sfc = studentFeeCats.find(x => x.student_id === s.id && x[`t${term}`]);
-    if (sfc) return sfc.category_id;
-    if (s.fee_category_id) return s.fee_category_id;
-    if (isBoarder(s)) return feeCats.find(c => c.kind === 'boarder')?.id || null;
-    return null;
-  };
+  // What each student was charged, has paid and still owes (src/lib/feeBalance.js).
+  const fees = useMemo(() => feeBalances({
+    structures: structureRows, voteheads: voteheadsById, categories: feeCats, studentCategories: studentFeeCats,
+    studentCharges, openingBalances, openingCredits, paid: paidByStudent, adjustments, bursaries, invoices, allocations,
+    allocationMode: allocModeDefault, currentTerm: termDefaultSetting,
+  }), [structureRows, voteheadsById, feeCats, studentFeeCats, studentCharges, openingBalances, openingCredits, paidByStudent, adjustments, bursaries, invoices, allocations, allocModeDefault, termDefaultSetting]);
+  const { baseRowsFor, effectiveRowsFor, billedFor, paidFor, concessionFor, balanceFor, invoicedTermsFor, breakdownFor } = fees;
 
   // --- Fee Categories tab: per-student structure assignment -----------------
   const [isAssigning, setIsAssigning] = useState(false);
@@ -713,16 +664,6 @@ const Fees = ({ schoolConfig, initialTab: activeTab, access }) => {
     if (ok) setSetAllCatId("");
   };
 
-  // Whole-year category for display badges: the special assignment (any term)
-  // wins, else the legacy/standing/boarder default.
-  const categoryFor = (s) => {
-    const sfc = studentFeeCats.find(x => x.student_id === s.id && (x.t1 || x.t2 || x.t3));
-    if (sfc) return sfc.category_id;
-    if (s.fee_category_id) return s.fee_category_id;
-    if (isBoarder(s)) return feeCats.find(c => c.kind === 'boarder')?.id || null;
-    return null;
-  };
-
   // Display identity for the Category column: explicit assignment wins, else
   // the boarding toggle. Styling per kind.
   const CATEGORY_BADGE = {
@@ -735,217 +676,6 @@ const Fees = ({ schoolConfig, initialTab: activeTab, access }) => {
     if (assigned) return { name: assigned.name, ...(CATEGORY_BADGE[assigned.kind] || CATEGORY_BADGE.special) };
     if (isBoarder(s)) return { name: 'Boarder', ...CATEGORY_BADGE.boarder };
     return { name: 'Day Scholar', ...CATEGORY_BADGE.day };
-  };
-
-  // Effective price sheet for a student: their grade's published rows where
-  // the votehead is active and in scope, with a category-specific row
-  // REPLACING the "All students" row for the same votehead.
-  // The student's effective price sheet. Each votehead's t1/t2/t3 are resolved
-  // INDEPENDENTLY per term against that term's category (categoryForTerm), so a
-  // special structure that only charges e.g. Term 2 adds its amount to t2 only
-  // and leaves t1/t3 on the student's normal category. For a student with no
-  // special assignment this collapses to exactly the previous behaviour.
-  // Class price sheet (shared + per-term category, scope-filtered) WITHOUT the
-  // student's personal charges — term-aware baseline used by both the balance
-  // math and the personal-charges modal.
-  const baseRowsFor = (s) => {
-    const merged = new Map(); // voteheadId -> { votehead_id, t1, t2, t3 }
-    const ensure = (vhId) => {
-      if (!merged.has(vhId)) merged.set(vhId, { votehead_id: vhId, t1: 0, t2: 0, t3: 0 });
-      return merged.get(vhId);
-    };
-    [1, 2, 3].forEach(term => {
-      const cat = categoryForTerm(s, term);
-      // shared ("All students") first, then this term's category rows override.
-      [false, true].forEach(specificPass => {
-        structureRows.forEach(r => {
-          if (r.fee_level !== s.level_id) return;
-          const isSpecific = !!r.category_id;
-          if (isSpecific !== specificPass) return;
-          if (isSpecific && r.category_id !== cat) return;
-          const vh = voteheadsById[r.votehead_id];
-          if (vh) {
-            if (vh.is_active === false) return;
-            const scope = vh.applies_to || 'all';
-            if (scope === 'boarders' && !isBoarder(s)) return;
-            if (scope === 'day' && isBoarder(s)) return;
-          }
-          ensure(r.votehead_id)[`t${term}`] = Number(r[`t${term}`]) || 0;
-        });
-      });
-    });
-    return merged;
-  };
-
-  const effectiveRowsFor = (s) => {
-    const merged = baseRowsFor(s);
-    // student-specific overrides apply across all terms (personal charges).
-    studentCharges.forEach(r => {
-      if (r.student_id !== s.id) return;
-      const vh = voteheadsById[r.votehead_id];
-      if (vh && vh.is_active !== false) {
-        merged.set(r.votehead_id, {
-          votehead_id: r.votehead_id,
-          t1: Number(r.t1) || 0, t2: Number(r.t2) || 0, t3: Number(r.t3) || 0,
-          fee_level: s.level_id,
-        });
-      }
-    });
-    // Manual opening balances (mid-year adoption): a lump per votehead placed in
-    // the school's current working term. 'replace' makes it the ONLY bill (the
-    // structure and any category are ignored); 'add' bills it on top.
-    const obs = openingBalances.filter(o => o.student_id === s.id);
-    if (obs.length) {
-      const curTerm = Number(termDefaultSetting) || 1;
-      const tk = `t${curTerm}`;
-      if (obs.some(o => o.mode === 'replace')) merged.clear();
-      obs.forEach(o => {
-        const vh = voteheadsById[o.votehead_id];
-        if (!vh || vh.is_active === false) return;
-        const row = merged.get(o.votehead_id) || { votehead_id: o.votehead_id, t1: 0, t2: 0, t3: 0, fee_level: s.level_id };
-        row[tk] = Number(row[tk] || 0) + Number(o.amount);
-        merged.set(o.votehead_id, row);
-      });
-    }
-    return [...merged.values()];
-  };
-
-  const billedFor = (s) => effectiveRowsFor(s)
-    .reduce((sum, r) => sum + Number(r.t1) + Number(r.t2) + Number(r.t3), 0);
-  const paidFor = (s) => paidByStudent[s.id] || 0;
-
-  // Active discounts/waivers + bursaries reduce the balance alongside cash.
-  const concessionByStudent = useMemo(() => {
-    const m = {};
-    adjustments.forEach(a => { if (a.status === 'active') m[a.student_id] = (m[a.student_id] || 0) + Number(a.amount); });
-    bursaries.forEach(b => { if (b.status === 'active') m[b.student_id] = (m[b.student_id] || 0) + Number(b.amount); });
-    return m;
-  }, [adjustments, bursaries]);
-  const concessionFor = (s) => concessionByStudent[s.id] || 0;
-  // Brought-forward prepayment (money on account) reduces the balance like a
-  // settlement — same side as cash and concessions.
-  const openingCreditByStudent = useMemo(() => {
-    const m = {};
-    openingCredits.forEach(c => { m[c.student_id] = (m[c.student_id] || 0) + Number(c.amount); });
-    return m;
-  }, [openingCredits]);
-  const openingCreditFor = (s) => openingCreditByStudent[s.id] || 0;
-  const balanceFor = (s) => billedFor(s) - paidFor(s) - concessionFor(s) - openingCreditFor(s);
-
-  // Which (student, term) pairs have real invoices generated (non-cancelled).
-  const invoicedTermByStudent = useMemo(() => {
-    const m = {};
-    invoices.forEach(i => {
-      if (i.status === 'cancelled') return;
-      (m[i.student_id] = m[i.student_id] || new Set()).add(Number(i.term));
-    });
-    return m;
-  }, [invoices]);
-
-  // Real per-student, per-term, per-votehead settlement from allocations.
-  //   realCash[sid][term][vhId], realConc[sid][term][vhId]
-  const realByStudent = useMemo(() => {
-    const m = {};
-    allocations.forEach(a => {
-      const sid = a.fee_invoices?.student_id;
-      const term = Number(a.fee_invoices?.term);
-      const vhId = a.fee_invoice_items?.votehead_id || 'custom';
-      if (!sid || !term) return;
-      const bucket = (m[sid] = m[sid] || { cash: {}, conc: {} });
-      const kind = a.payment_id ? 'cash' : 'conc';
-      const t = (bucket[kind][term] = bucket[kind][term] || {});
-      t[vhId] = (t[vhId] || 0) + Number(a.amount);
-    });
-    return m;
-  }, [allocations]);
-
-  // The full per-student breakdown: owed / paid / balance by term and votehead.
-  // Real allocations are used where invoices exist; the rest of the student's
-  // cash is distributed virtually by the school's allocation mode.
-  const breakdownFor = (s) => {
-    const applicable = effectiveRowsFor(s)
-      .map(r => ({ ...r, vh: voteheadsById[r.votehead_id] }))
-      .filter(({ vh }) => !!vh)
-      .sort((a, b) => (a.vh?.priority ?? 999) - (b.vh?.priority ?? 999)
-        || (a.vh?.display_order ?? 0) - (b.vh?.display_order ?? 0));
-
-    // owed[term][vhId]
-    const owed = { 1: {}, 2: {}, 3: {} };
-    applicable.forEach(r => {
-      owed[1][r.votehead_id] = Number(r.t1);
-      owed[2][r.votehead_id] = Number(r.t2);
-      owed[3][r.votehead_id] = Number(r.t3);
-    });
-
-    const real = realByStudent[s.id] || { cash: {}, conc: {} };
-    const cashReal = (t, vh) => (real.cash[t] && real.cash[t][vh]) || 0;
-    const concReal = (t, vh) => (real.conc[t] && real.conc[t][vh]) || 0;
-
-    // Virtual pool = total active cash not tied to real allocations.
-    const totalCash = paidFor(s);
-    let totalCashReal = 0;
-    [1, 2, 3].forEach(t => Object.values(real.cash[t] || {}).forEach(v => { totalCashReal += v; }));
-    let pool = Math.max(0, totalCash - totalCashReal);
-
-    // Cells needing virtual cash: owed minus real cash minus concession, >0.
-    const cells = [];
-    applicable.forEach(r => {
-      [1, 2, 3].forEach(t => {
-        const remaining = (owed[t][r.votehead_id] || 0) - cashReal(t, r.votehead_id) - concReal(t, r.votehead_id);
-        if (remaining > 0.005) cells.push({ term: t, vhId: r.votehead_id, priority: r.vh?.priority ?? 999, remaining });
-      });
-    });
-
-    const virtual = { 1: {}, 2: {}, 3: {} };
-    if (pool > 0.005 && cells.length) {
-      if (allocModeDefault === 'percentage') {
-        const totalRemaining = cells.reduce((sum, c) => sum + c.remaining, 0);
-        cells.forEach(c => {
-          const give = Math.min(c.remaining, Math.round((pool * c.remaining / totalRemaining) * 100) / 100);
-          virtual[c.term][c.vhId] = (virtual[c.term][c.vhId] || 0) + give;
-        });
-      } else {
-        // priority: term ascending, then votehead priority
-        cells.sort((a, b) => a.term - b.term || a.priority - b.priority);
-        cells.forEach(c => {
-          if (pool <= 0.005) return;
-          const give = Math.min(c.remaining, pool);
-          virtual[c.term][c.vhId] = (virtual[c.term][c.vhId] || 0) + give;
-          pool -= give;
-        });
-      }
-    }
-
-    // Assemble per-term rows + totals.
-    const terms = {};
-    [1, 2, 3].forEach(t => {
-      const rows = applicable.map(r => {
-        const o = owed[t][r.votehead_id] || 0;
-        const cash = cashReal(t, r.votehead_id) + (virtual[t][r.votehead_id] || 0);
-        const conc = concReal(t, r.votehead_id);
-        return {
-          vhId: r.votehead_id,
-          code: r.vh?.code || '—',
-          description: r.vh?.description || '—',
-          owed: o, paid: cash, concession: conc,
-          balance: o - cash - conc,
-        };
-      }).filter(row => row.owed > 0 || row.paid > 0 || row.concession > 0);
-      const sum = (k) => rows.reduce((a, r) => a + r[k], 0);
-      terms[t] = {
-        rows,
-        owed: sum('owed'), paid: sum('paid'), concession: sum('concession'), balance: sum('balance'),
-        isReal: (invoicedTermByStudent[s.id] || new Set()).has(t),
-      };
-    });
-
-    const credit = openingCreditFor(s);
-    const yr = {
-      owed: billedFor(s), paid: totalCash, concession: concessionFor(s), credit,
-      balance: billedFor(s) - totalCash - concessionFor(s) - credit,
-    };
-    yr.overpay = yr.balance < 0 ? -yr.balance : 0;
-    return { terms, year: yr };
   };
 
   // Per-term view helpers for the list.
@@ -997,7 +727,7 @@ const Fees = ({ schoolConfig, initialTab: activeTab, access }) => {
       return dir * cmpAdm(a.adm_no, b.adm_no);
     });
     return rows;
-  }, [studentsList, structureRows, studentCharges, studentFeeCats, voteheadsById, feeCats, paidByStudent, concessionByStudent, realByStudent, allocModeDefault, termFilter, searchTerm, selectedLevel, selectedGrade, selectedStream, sortKey, sortDir]);
+  }, [studentsList, fees, termFilter, searchTerm, selectedLevel, selectedGrade, selectedStream, sortKey, sortDir]);
 
   // Match an uploaded file against the shown students. Returns the fill list +
   // a verification breakdown; nothing is written here. Declared after
@@ -1227,8 +957,10 @@ const Fees = ({ schoolConfig, initialTab: activeTab, access }) => {
     });
   };
 
-  // Opened from search: one learner's fees, or one receipt in the year it was paid.
-  const [wanted, opened] = useWanted('learner', 'receipt');
+  // What the address asks for: the fees of one learner, or with pay a payment for them; one
+  // receipt, in the year it was paid; or a class, as when someone comes back to this list.
+  const navigate = useNavigate();
+  const [wanted, opened] = useWanted('learner', 'receipt', 'class', 'level');
   const wantedYear = Number(wanted?.year) || year;
   useEffect(() => {
     if (!wanted) return;
@@ -1239,10 +971,35 @@ const Fees = ({ schoolConfig, initialTab: activeTab, access }) => {
       opened();
       const learner = studentById[wanted.learner];
       const payment = payments.find(p => p.id === wanted.receipt);
-      if (learner) setStudentModal(learner);
+      const grade = GRADE_CODE_TO_NAME[wanted.class];
+      const level = Object.keys(GRADES_BY_LEVEL).find(l => (grade ? GRADES_BY_LEVEL[l].includes(grade) : l === wanted.level));
+      if (level) {
+        setSelectedLevel(level);
+        setSelectedGrade(grade || 'all');
+        setSelectedStream(wanted.stream || 'all');
+        setTermFilter(wanted.term || 'all');
+        setSearchTerm(wanted.find || '');
+        const [by, direction] = (wanted.sort || 'adm asc').split(' ');
+        setSortKey(by);
+        setSortDir(direction);
+      }
+      if (learner && wanted.pay) openPayModal(learner);
+      else if (learner) setStudentModal(learner);
       else if (payment) handleViewReceipt(payment);
-      else alert(wanted.receipt ? 'That receipt is not in the list of payments.' : 'That learner is not in the fee lists.');
+      else if (wanted.learner || wanted.receipt) alert(wanted.receipt ? 'That receipt is not in the list of payments.' : 'That learner is not in the fee lists.');
     }
+  });
+
+  // The address that shows this list again, with the learner whose breakdown is open.
+  const thisList = addressOf(access.find('fees'), {
+    level: selectedLevel,
+    class: selectedGrade === 'all' ? null : GRADE_NAME_TO_CODE[selectedGrade],
+    stream: selectedStream === 'all' ? null : selectedStream,
+    term: termFilter === 'all' ? null : termFilter,
+    find: searchTerm || null,
+    sort: `${sortKey} ${sortDir}`,
+    year,
+    learner: studentModal?.id,
   });
 
   const printReceipt = () => {
@@ -2821,6 +2578,11 @@ const Fees = ({ schoolConfig, initialTab: activeTab, access }) => {
                   <div style={{ fontSize: 12, color: "#8A8FA8", marginTop: 2 }}>
                     {studentModal.adm_no} · {year} · {categoryLabelFor(studentModal).icon} {categoryLabelFor(studentModal).name}
                   </div>
+                  <PageLink page={access.find('learner')} open={{ learner: studentModal.id }} state={{ list: thisList }}
+                    onClick={() => navigate(thisList, { replace: true })}
+                    style={{ display: "inline-block", marginTop: 4, fontSize: 12.5, fontWeight: 700, color: "#1A5F9C" }}>
+                    Open the learner’s page
+                  </PageLink>
                 </div>
                 <div style={{ textAlign: "right" }}>
                   <div style={{ fontSize: 10.5, fontWeight: 800, color: "#8A8FA8", textTransform: "uppercase" }}>Year balance</div>

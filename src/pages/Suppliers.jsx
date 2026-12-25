@@ -1,6 +1,7 @@
 import React, { useState, useEffect, useCallback } from 'react';
 import { supabase } from '../lib/supabase';
 import { useReport } from '../lib/useLoad';
+import { useWanted } from '../lib/useWanted';
 import { RunButton } from '../components/common/Loading';
 
 // Suppliers & Expenses (Final Accounts Phase C1) — accounts payable.
@@ -205,6 +206,8 @@ const emptyItem = () => ({ gl_account_id: '', description: '', quantity: '1', un
 
 const Suppliers = ({ schoolConfig }) => {
   const [tab, setTab] = useState('suppliers');
+  const [wanted, opened] = useWanted('show'); // Home opens the bills
+  if (wanted) { opened(); setTab(wanted.show); }
   const [err, setErr] = useState('');
   const [busy, setBusy] = useState(false);
 

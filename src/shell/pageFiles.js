@@ -1,3 +1,5 @@
+import { createElement } from 'react';
+
 const arrived = new Map(); // load -> the page, once it is here
 const coming = new Map(); // load -> a promise, while it is on its way
 
@@ -14,3 +16,12 @@ export function fetchPage(load) {
   }
   return coming.get(load);
 }
+
+// A page to which departments add parts, such as the page of a learner: it is fetched
+// together with all of them, and gets them as parts, each with its department.
+// added: [{ load, department }]
+export const withParts = (load, added) => async () => {
+  const [{ default: Page }, ...files] = await Promise.all([load(), ...added.map((one) => one.load())]);
+  const parts = files.flatMap((file, i) => file.default.map((part) => ({ ...part, department: added[i].department })));
+  return { default: (props) => createElement(Page, { ...props, parts }) };
+};

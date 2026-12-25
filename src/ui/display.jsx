@@ -1,5 +1,6 @@
 import { useId } from 'react';
 import { ChevronRight, CircleAlert, CircleCheck, Info, TriangleAlert } from 'lucide-react';
+import { Button } from './Button';
 
 // The pieces that only show things.
 // tone: 'good', 'warn', 'bad', 'info' or 'neutral'. Each comes with its own
@@ -55,13 +56,15 @@ export function Notice({ tone = 'info', action, children }) {
 }
 
 // One figure. Leave value as null until it is known: it shows a dash, never a 0
-// that only means "not loaded yet". With onClick the tile opens a page.
-export function StatTile({ icon, label, value, note, onClick }) {
+// that only means "not loaded yet". With onClick, or as={a link} and what that link
+// needs, the tile opens a page.
+export function StatTile({ icon, label, value, note, as, ...rest }) {
   const Icon = icon;
-  const Tile = onClick ? 'button' : 'div';
+  const Tile = as || (rest.onClick ? 'button' : 'div');
+  const opens = Tile !== 'div';
   return (
-    <Tile className="ui-stat" type={onClick ? 'button' : undefined} onClick={onClick}>
-      <span className="ui-stat-label"><Icon size={21} />{label}{onClick && <ChevronRight size={19} className="ui-stat-go" />}</span>
+    <Tile className="ui-stat" type={Tile === 'button' ? 'button' : undefined} {...rest}>
+      <span className="ui-stat-label"><Icon size={21} />{label}{opens && <ChevronRight size={19} className="ui-stat-go" />}</span>
       <span>
         <span className="ui-stat-value">{typeof value === 'number' ? value.toLocaleString('en-KE') : value ?? '–'}</span>
         {note && <span className="ui-stat-note">{note}</span>}
@@ -95,6 +98,13 @@ export function EmptyState({ icon, title, children, action }) {
       {action}
     </div>
   );
+}
+
+// In place of figures that are not here: grey lines while they load, or a way to ask for
+// them again when they did not arrive. children: what did not load, as a sentence.
+export function Waiting({ label, rows, failed, onRetry, children = 'This did not load.' }) {
+  if (!failed) return <Skeleton label={label} rows={rows} />;
+  return <Notice tone="bad" action={<Button small onClick={onRetry}>Try again</Button>}>{children} Check your internet connection.</Notice>;
 }
 
 // Grey lines while a list loads.

@@ -6,7 +6,7 @@ export const pages = {
   fees: {
     what: 'What each learner was charged, has paid and still owes. Press a learner to see how it is made up.',
     steps: ['Choose the level, grade and stream, or type a name.', 'Press the learner.', 'Record a payment, or print a statement.'],
-    tips: ['Parents see the same balances and receipts in the parent portal.'],
+    tips: ['Parents see their receipts in the parent portal.'],
   },
   'fee-invoices': {
     what: 'Every bill of the year. An invoice is made from the fee structure.',
@@ -68,7 +68,7 @@ export const articles = [
     keywords: 'payment receipt record receive pay mpesa cash bank fees paid print',
     what: 'It lowers what the learner owes, and makes a receipt.',
     steps: ['Open Fee balances, under Finance, and press the learner.', 'Press + Record Payment and fill in the amount, how it was paid, and the reference.', 'Save, then print the receipt.'],
-    tips: ['Press Ctrl K and type the learner’s name to get there faster.', 'Parents can print their own receipts in the parent portal.'],
+    tips: ['Faster: search for the learner at the top of the page, and press Record a payment on their page.', 'Parents can print their own receipts in the parent portal.'],
   },
   {
     id: 'find-receipt', page: 'fee-payments', title: 'Print a receipt again',

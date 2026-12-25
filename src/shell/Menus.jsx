@@ -1,13 +1,15 @@
 import { ChevronRight, House, Menu } from 'lucide-react';
 import { Link } from 'react-router';
+import { addressOf } from '../modules';
 import { fetchPage } from './pageFiles';
 import { initials } from './words';
 
 // A link to a page. Its file is fetched as soon as the pointer, a finger or the keyboard
-// is on the link, so the page is usually there when the link is pressed.
-export function PageLink({ page, children, ...rest }) {
+// is on the link, so the page is usually there when the link is pressed. open: what to show
+// there, such as { learner: id }.
+export function PageLink({ page, open, children, ...rest }) {
   const ahead = () => { if (page.load) fetchPage(page.load).catch(() => {}); };
-  return <Link to={page.path} onPointerEnter={ahead} onFocus={ahead} {...rest}>{children}</Link>;
+  return <Link to={addressOf(page, open)} onPointerEnter={ahead} onFocus={ahead} {...rest}>{children}</Link>;
 }
 
 export const SchoolMark = ({ name }) => <span className="sh-mark" aria-hidden="true">{initials(name)}</span>;
@@ -40,10 +42,10 @@ export function PageMenu({ access, department, page, school }) {
   const own = alone ? access.works[0] : department;
   if (!own && !alone) return null;
 
+  const front = own?.groups.find((group) => group.pages[0].overview);
   const sections = !alone ? own.groups : [
-    { label: school.schoolName, pages: [access.find('home')] },
-    // Home already shows the front page of their department.
-    ...(own?.groups || []).filter((group) => !group.pages[0].overview),
+    { label: school.schoolName, pages: [access.find('home'), ...(front?.pages || [])] },
+    ...(own?.groups || []).filter((group) => group !== front),
     ...access.departments.filter((d) => d !== own).map((d) => ({ label: d.label, pages: d.groups.flatMap((group) => group.pages) })),
   ];
 
@@ -54,7 +56,7 @@ export function PageMenu({ access, department, page, school }) {
         <div key={group.label || 'front'} className="sh-menu-group">
           {group.label && <p className="sh-menu-label">{group.label}</p>}
           {group.pages.map((item) => (
-            <PageLink key={item.id} page={item} className="sh-menu-link" aria-current={item.id === page?.id ? 'page' : undefined}>{item.label}</PageLink>
+            <PageLink key={item.id} page={item} className="sh-menu-link" aria-current={item.id === page?.id ? 'page' : item.id === page?.under ? 'true' : undefined}>{item.label}</PageLink>
           ))}
         </div>
       ))}

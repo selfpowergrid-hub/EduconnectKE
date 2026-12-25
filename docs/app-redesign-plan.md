@@ -1,6 +1,6 @@
 # Plan: new look and layout for the whole app (LogiQ-Taaluma)
 
-**Status:** Phases 1, 2 and 3 are done on branch `facelift/phase-1-clean-start` (25 December 2026). The browser-tab freeze, early printing and mark entry were fixed after Phase 1. Nothing is pushed or deployed. Phases 4 to 7 have not started. What to do at the release is under "Releasing phases 1 to 3".
+**Status:** Phases 1 to 4 are done on branch `facelift/phase-1-clean-start` (25 December 2026). The browser-tab freeze, early printing and mark entry were fixed after Phase 1. Nothing is pushed or deployed. Phases 5 to 7 have not started. What to do at the release is under "Releasing phases 1 to 4".
 **Goal:** one clear layout, from sign-in onwards, that Library, Stores, Transport and later modules can join without another redesign.
 **Audience:** whoever builds the next phase, including someone who has not seen the earlier discussion.
 **Preview:** https://claude.ai/artifact/J6RtgMhAeurvu8GRXqLXzd (private, sample data; Library, Stores and Transport are drawings only).
@@ -26,12 +26,13 @@ With the new secret key, `staff-sign-in` can also pass on the address of the per
 ## Rules for every phase
 
 - Work on a branch. Test on this computer. Push, deploy and run migrations only when the owner says so.
-- Before finishing: `npx vite build` passes, `npm run check:prints` and `npm run check:prints -- --early` both report 68 the same and the typed marks saved, and `npx eslint .` is no worse than 47 errors and 15 warnings.
+- Before finishing: `npx vite build` passes, `npm run check:prints` and `npm run check:prints -- --early` both report 68 the same and the typed marks saved, and `npx eslint .` is no worse than 45 errors and 14 warnings.
 - Try every page you change at 360 dots wide. The page must not move sideways, and nothing may be cut off.
 - Calculations and printouts do not change unless that is the purpose of the work. When it is, look at the difference first and save new copies (see `print-baseline/README.md`).
 - Nothing prints, downloads or saves before its figures have arrived. A page asks for them with `useLoad`, or `useReport` when there is a Run button (`src/lib/useLoad.js`; use `answerFor` for a long list of ids), and gives the result to `LoadButton`, `RunButton` and `LoadNotice` (`src/components/common/Loading.jsx`). Do not add separate `isLoading` switches.
 - Never wait for a Supabase request inside `onAuthStateChange` (`src/contexts/AuthContext.jsx`). It freezes the whole app.
-- "Nothing found" and "no answer" are two different things. Never show the first when it may be the second (`findAccount` in `src/signin/account.js`).
+- "Nothing found" and "no answer" are two different things. Never show the first when it may be the second (`findAccount` in `src/signin/account.js`). A figure that is not known is a dash, never a 0.
+- A total over marks, registers, invoices or payments is worked out in the database, because Supabase sends at most 1,000 rows (mistake 1). See `get_registers` and the other functions in `supabase/migrations/20261225100000_home_and_learner_figures.sql`.
 - Open a page by its id, with `go('fees')` or `PageLink`, never by its address. An address is then written in one place only, `src/modules`.
 - Build pages from the shared parts in `src/ui`. To see them all, run `npm run dev` and open http://localhost:5173/tools/ui-gallery/.
 - Test with the made-up school, never with real learners.
@@ -46,11 +47,14 @@ In place since Phase 2:
 - **Search (Ctrl K):** finds a learner, a receipt or a page from anywhere.
 - **Phone and tablet:** the main departments, or a person's main pages, sit along the bottom of the screen.
 
+In place since Phase 4:
+
+- **Home:** how things stand, what needs this person today, and what has happened. Each department adds its own parts, and everyone gets those of their own work.
+- **Learner page:** fees, marks and attendance of one learner together. Each department adds its own panel. Books and transport join in Phase 7.
+
 Still to come:
 
-- **Home:** what needs attention today, different for each role (Phase 4). Until then the admin gets a way into every department, and everyone else gets the front page of their own.
-- **Learner page:** fees, marks, attendance, books and transport together. Each department adds its own panel (Phase 4).
-- **Our own windows and messages** in place of the browser's pop-ups. 159 lines use them today. Change them with each page that is restyled (Phase 6).
+- **Our own windows and messages** in place of the browser's pop-ups. 156 lines use them today. Change them with each page that is restyled (Phase 6).
 
 ### The pages
 
@@ -70,9 +74,13 @@ Each department is one folder, `src/modules/<key>/`:
 
 - `index.js`: its name, icon and address, its menu, who may open each page, and its steps in the setup guide. Every page is fetched when it is first opened.
 - `help.js`: its help texts.
+- `home.js`, if it has one: what it adds to Home. A tile, things that need someone today, and news.
+- `learner.js`, if it has one: what it adds to the page of a learner. A tile and a panel.
 - `search.js`, if it has one: what search finds in it besides pages.
 
-The comment at the top of `src/modules/index.js` explains every setting. The bar, the menus, Home, search, the setup guide and help are all built from these files.
+The comment at the top of `src/modules/index.js` explains every setting, and the one in `src/pages/Learner.jsx` explains a part of the learner page. The bar, the menus, Home, search, the setup guide and help are all built from these files.
+
+A part of Home or of the learner page asks for its own figures and throws if they do not arrive (`answers` in `src/lib/useLoad.js` does that). `src/lib/useParts.js` does the rest: a part that is slow or fails holds up no other, and "Try again" asks only for what failed.
 
 To add a module, write its folder, add one line to `DEPARTMENTS` in `src/modules/index.js`, choose its colour in `src/ui/ui.css` (Library, Stores and Transport have one), and write one migration for its tables and access rules.
 
@@ -81,16 +89,14 @@ Until Phase 5, some lists still have to be changed by hand:
 - the modules a school can choose: `PARTS` in `src/signin/SchoolForm.jsx`
 - the jobs a sign-in can have: `ROLE_NAMES` in `src/modules/index.js`, `APP_ROLES` in `TeacherAllocations.jsx`, `APP_ROLES` in the server function `create-teacher-user`, and the rule `staff_app_role_check` in the database
 
-A module's tiles on Home and its panel on the learner page come in Phase 4.
-
 ## Phases
 
 | Phase | What changes | Needs from the owner |
 |---|---|---|
 | 1. Clean start (done) | Made-up figures and the Users & Roles screen removed; new colours, icons and shared parts; today's printouts saved | |
 | 2. New layout (done) | Department bar, menus, search and phone layout. A web address for every page. Pages load only when opened. Current pages move in as they are | |
-| 3. Sign-in (done) | One staff form, a parent tab, forgot password. Stay signed in, with a lock. The staff list is no longer public | Deploy a server function: see "Releasing phases 1 to 3" |
-| 4. Home and learner page | Real figures for each role. Class means worked out in the database. One page per learner | Perhaps one migration |
+| 3. Sign-in (done) | One staff form, a parent tab, forgot password. Stay signed in, with a lock. The staff list is no longer public | Deploy a server function: see "Releasing phases 1 to 4" |
+| 4. Home and learner page (done) | Real figures for each role. Class means worked out in the database. One page per learner | Run one migration: see "Releasing phases 1 to 4" |
 | 5. Roles and departments | A person can hold several roles. Departments switch on or off per school. The database enforces both | Migration, then the access checks |
 | 6. Restyle | Academics, then Finance. Split `Settings.jsx` and `Fees.jsx` | |
 | 7. New modules | Library, then Stores (linked to suppliers and orders), then Transport (fare added to the fee invoice) | One migration per module |
@@ -159,17 +165,44 @@ Still open:
 - The email address someone signs in with is the one given in Teacher allocation. Changing it on the Staff page does not change the sign-in. The phone number does follow the Staff page. Settle this when staff sign-ins move to Settings (Phase 5).
 - The parent portal keeps its old look until Phase 6. A link such as `/parents?school=SCH-014`, with the code filled in, would spare parents the typing.
 
-### Releasing phases 1 to 3
+### Phase 4: what changed
+
+- **Home** (`src/shell/Home.jsx`) shows real figures. The admin gets one tile for each department, registers that are not in, mark lists without marks, exam weights that do not add up to 100%, learners who still owe for an earlier term, supplier bills and the payroll, and the latest payments, marks, registers and admissions. A teacher gets their own classes and lists. Finance staff get the money. The figures are asked for again whenever Home is opened, and every 5 minutes while it stays open. Those of yesterday go when a new day begins.
+- **The page of a learner** (`src/pages/Learner.jsx`) shows who it is, and from each department a tile and a panel. The admin sees everything. A teacher sees the marks of their own subjects and the attendance, but no phone number, as on the Learners list. Finance staff see the fees. It opens from search, from a name in Learners, from Fee balances and from Home. "Back to the list" and the browser's Back show the list as it was: the same class, search words, order and page.
+- **The Academics overview** (`src/pages/Dashboard.jsx`) shows today's registers class by class, how many mark lists of each class have marks, which ones have none and who teaches them, and the mean of each class in each term. The "Go to" buttons are gone, because the menu has the same pages.
+- **Four functions in the database** work these figures out: registers, mark lists, class means and fees. Each checks who asks. Until the migration has run, the app works, and these figures say "Waits for a database update".
+- **Links open the right thing.** Mark entry, Attendance, Exams, Report cards, Analysis, Fee balances, Suppliers, Payroll and Fee reports open at the class, the list or the report that a link asks for.
+- **Pages begin where the work is.** A teacher's pages open at their own class. They used to open at the first level of the school, where most teachers have nobody. Mark entry, Marksheets, Exams, Report cards and Analysis open on the present term. They used to open on Term 1, and Analysis on Term 2, so marks could end up under the wrong term.
+- **Guardians are safe** when a learner is edited. The window used to replace them all with what it showed, also when they had not arrived. On a slow connection they were lost. Saving now waits for them, and the old ones go last.
+- **One calculation of balances** (`src/lib/feeBalance.js`), moved out of `Fees.jsx`, for Fee balances and the learner page. **One calculation of scores, means and grades** (`src/lib/results.js`), moved out of `Analysis.jsx`, for Analysis, the learner page and the overview.
+
+Which mean is shown: the mean of the whole term once the exams with marks add up to 100%. Before that it is the mean of the last exam alone, with its name, because a term score counts an exam without a mark as nothing.
+
+Still open:
+
+- Marksheets, Report cards and Mark entry have copies of the calculation of scores. Let them use `results.js` when they are restyled (Phase 6), and compare the printouts.
+- The class mean of an earlier year is known only while the learners are in the same class. The database keeps the class of each mark, but the functions count the learners who are in the class now.
+- In a large school the older pages may now show other figures than Home, the Academics overview and a learner's page. The new ones are right (mistake 1). Correct this before Phase 5.
+- Home does not know about messages to guardians, payments nobody has claimed, or closing dates for exams. The app has none of these.
+
+### Releasing phases 1 to 4
 
 In this order. The released version uses the two old functions, so they go last.
 
-1. Deploy the new function: `supabase functions deploy staff-sign-in --no-verify-jwt`.
-2. In the Supabase project, under Authentication, URL Configuration, check that the Site URL is the address of the app. The links in the emails go there.
-3. Check the function secrets `RESEND_API_KEY` and `REPORT_FROM_EMAIL`, the same as for emailing report cards. The domain of the address must be verified in Resend, or emails reach only the owner of the Resend account. Without the key, "Forgot it?" says that it is not switched on.
-4. Release the app.
-5. Try it: sign in with a phone number, then press "Forgot it?" and open the link in the email.
-6. Tell the staff that they need no school code any more: their email or phone number is enough. The first time, everyone has to give their password.
-7. Delete the two old functions: `supabase functions delete list-school-teachers` and `supabase functions delete check-school-code`. Until then anyone with a school code can still list its teachers (mistake 4).
+1. Run the migration `20261225100000_home_and_learner_figures.sql`, with a backup first, as for every migration. It adds four functions and one index, and changes no table and no access rule. The version that is live now does not use them, so it can run any time before the release. Then run the database access checks again.
+2. Deploy the new function: `supabase functions deploy staff-sign-in --no-verify-jwt`.
+3. In the Supabase project, under Authentication, URL Configuration, check that the Site URL is the address of the app. The links in the emails go there.
+4. Check the function secrets `RESEND_API_KEY` and `REPORT_FROM_EMAIL`, the same as for emailing report cards. The domain of the address must be verified in Resend, or emails reach only the owner of the Resend account. Without the key, "Forgot it?" says that it is not switched on.
+5. Release the app.
+6. Try it: sign in with a phone number, then press "Forgot it?" and open the link in the email. On Home, no figure may say "Waits for a database update". Compare a class mean on the Academics overview with "Class Mean Trend" in Analysis, for a class with fewer than 1,000 marks this year (mistake 1). Compare what a learner owes on their page with Fee balances.
+7. Tell the staff that they need no school code any more: their email or phone number is enough. The first time, everyone has to give their password.
+8. Delete the two old functions: `supabase functions delete list-school-teachers` and `supabase functions delete check-school-code`. Until then anyone with a school code can still list its teachers (mistake 4).
+
+### Phase 5: starting points
+
+- The four functions of Phase 4 check a person's job themselves, with `is_school_admin`, `current_teacher_staff_id` and `is_finance_reader`. When a person can hold several roles, change these and the access rules together.
+- In the app, `accessFor(role, features)` in `src/modules/index.js` decides what a person can open. It takes one role. The parts of Home and of the learner page get `isAdmin` or `role` from `src/shell/Shell.jsx` and `src/pages/Learner.jsx`.
+- The made-up school keeps to the access rules for learners and marks (`maySee` in `tools/print-check/backend.js`). Change it with them.
 
 ### Phase 6: starting points
 
@@ -189,23 +222,23 @@ In this order. The released version uses the two old functions, so they go last.
 
 ## Mistakes found in the app
 
-These were there before the redesign. 2, 3, 5, 12, 14, 16, 17, 18, 19, 24 and 26 are fixed, and 4 is once the old functions are deleted. The rest are open. "Seen" means it shows in the saved printouts or on screen with the sample school.
+These were there before the redesign. 2, 3, 5, 12, 14, 16, 17, 18, 19, 24, 26, 28 and 29 are fixed, and 4 is once the old functions are deleted. The rest are open. Start with 1, 30, 31 and 37: wrong marks, wrong money, and "saved" where nothing is saved. "Seen" means it shows in the saved printouts or on screen with the sample school.
 
 | | What happens | Where | Checked |
 |---|---|---|---|
-| 1 | Large classes may be missing marks, attendance or fees. Supabase sends at most 1,000 rows per request unless the project setting is higher, and the app never asks for the rest. 45 learners in 11 subjects pass 1,000 marks at the third exam | No page uses `.range()` | Setting not checked: Supabase, Data API settings, "Max rows" |
+| 1 | Large classes may be missing marks, attendance or fees. Supabase sends at most 1,000 rows per request unless the project setting is higher, and the app never asks for the rest. 45 learners in 11 subjects pass 1,000 marks at the third exam. Home, the Academics overview and a learner's page are not affected, so in a large school they can differ from Analysis, Report cards, Marksheets and Fee balances | No older page asks for more than one answer of 1,000 rows. Let `useLoad.js` ask page by page, with `.range()` and a fixed order, until everything is there | Setting not checked: Supabase, Data API settings, "Max rows" |
 | 2 | **Fixed after Phase 1.** Nothing stopped a print before the figures had arrived. On a slow connection a whole class's report cards could come out as "AVG: 0%, BELOW EXPECTATION", or show the class chosen before | The print buttons did not wait for loading | Seen: with late answers, 43 of the 68 printouts came out wrong or not at all. Now all 68 are right |
 | 3 | **Fixed after Phase 1.** After a person came back from another browser tab, nothing loaded or saved for about 15 seconds, sometimes longer | `AuthContext.jsx`: the sign-in listener waited for a database request, and that request waited for the listener | Seen: after coming back twice, a page took 26.6 seconds to open. Now it takes 0.1 |
 | 4 | **Fixed in Phase 3, once the old function is deleted from the server.** Anyone with a school code can list teachers' names and emails, and codes are easy to guess | The server function `list-school-teachers`. The new sign-in does not use it | In the code; live version not checked |
 | 5 | **Fixed in Phase 2.** Teachers saw admin pages in their menu, such as Exam Settings and Teacher Allocations. The access rules in the migrations let only admins save there | Who may open a page is now in `src/modules/academics/index.js` | Seen; live rules not checked |
 | 6 | 16 printouts are headed "School" instead of the school's name: cashbook, final accounts, payslip, payroll register, P9, vouchers, orders, supplier reports | `schoolConfig.school_name` should be `schoolConfig.schoolName`, 14 places in `Banking`, `FinalAccounts`, `Payroll`, `Suppliers` | Seen |
-| 7 | The daily attendance register prints with an empty Status column | `Attendance.jsx:180` hides buttons, and the status is a button | Seen |
+| 7 | The daily attendance register prints with an empty Status column | `Attendance.jsx:191` hides buttons, and the status is a button | Seen |
 | 8 | The enrolment report always shows 0 boarders | `SchoolReports.jsx:348` looks for "boarding"; the database stores "boarder" | Seen |
-| 9 | The overpayments report leaves out a learner who has overpaid | `FinanceReports.jsx:300` counts only money tied to an invoice; extra money is kept apart as credit | Seen |
-| 10 | The student list prints "undefined" for any single class, shows a blank gender as Female, never shows the logo, and always says "Page 1 of 1" | `Students.jsx:423`, `451`, `480`, `488` | Seen |
+| 9 | The overpayments report leaves out a learner who has overpaid | `FinanceReports.jsx:303` counts only money tied to an invoice; extra money is kept apart as credit | Seen |
+| 10 | The student list prints "undefined" for any single class, shows a blank gender as Female, never shows the logo, and always says "Page 1 of 1" | `Students.jsx:454`, `482`, `511`, `519` | Seen |
 | 11 | On the downloaded report card, the grade letters beside the trend chart sit too low and the last one is cut off | `Reports.jsx`, trend chart | Seen |
 | 12 | **Fixed in Phase 2.** The finance dashboard showed "f3" and "f4" instead of Form 3 and Form 4 | `FinanceDashboard.jsx` had its own list of classes | Seen |
-| 13 | Before 3 am, Attendance opens on yesterday | `Attendance.jsx:21` uses UTC | In the code |
+| 13 | Before 3 am, a new bill, order, supplier payment, voucher, transfer, journal entry or salary payment gets yesterday's date, and reports end on yesterday. Fixed in Attendance in Phase 4 | `toISOString()` gives the date in London, in `Banking`, `FinalAccounts`, `FinanceReports`, `Payroll`, `SchoolReports`, `Students` and `Suppliers`. Use `dayOf()` in `src/lib/format.js` | In the code |
 | 14 | **Fixed in Phase 3.** Registration offered a Library module without saying that it does not exist yet | `src/signin/SchoolForm.jsx` now says so | Seen |
 | 15 | Prices disagree: per term in the plan list, per learner in the account box and registration | `planConfig.js`. The price per learner is worked out in one place since Phase 3, `yearlyCost`. The plan list is on a page that nobody can open (`PlanSelection.jsx`) | In the code |
 | 16 | **Fixed in Phase 3.** Two support addresses | Now one, `SUPPORT` in `src/signin/requests.js` | In the code |
@@ -213,10 +246,20 @@ These were there before the redesign. 2, 3, 5, 12, 14, 16, 17, 18, 19, 24 and 26
 | 18 | **Fixed after Phase 1.** In Exam Entries, a cleared mark came back although the page said "All Synced". An X (missed) or Y (cheating) was sent as if it were a score, and then none of the class was saved until someone pressed Sync to Cloud | `ExamEntries.jsx`, automatic save | Seen. The score column of the live database takes numbers only, so it refused the whole class |
 | 19 | **Fixed in Phase 3.** If the connection dropped while someone signed in, the app showed them the School Registration form. In the same way, a teacher whose allocations did not load was told that no classes had been given to them | `AuthContext.jsx` did not tell "none" from "no answer" | Seen, for the admin and a teacher. Now both get "We cannot reach your school's records" |
 | 20 | Changing the class or term of an exam leaves its marks under the old one. Analysis then leaves them out, and a mark typed again is stored twice | `Exams.jsx`, `handleUpdateExam` should change the marks too | In the code |
-| 21 | On a phone, X and Y cannot be typed in Mark entry: the number pad has no letters | `ExamEntries.jsx:306`, `inputMode` | In the code |
+| 21 | On a phone, X and Y cannot be typed in Mark entry: the number pad has no letters | `ExamEntries.jsx:318`, `inputMode` | In the code |
 | 22 | The parent portal shows results without their year, and counts a missed exam as 0 in the total | `supabase/functions/parent-portal/index.ts:172` | In the code; live version not checked |
-| 23 | The year lists on Marksheets, Report Cards and Analysis stop at 2027 | `Marksheets.jsx:440`, `Reports.jsx:1280`, `Analysis.jsx:969` | In the code |
+| 23 | The year lists on Marksheets, Report Cards and Analysis stop at 2027 | `Marksheets.jsx:435`, `Reports.jsx:1294`, `Analysis.jsx:944` | In the code |
 | 24 | **Fixed in Phase 3.** Opening the app in a second tab, from a bookmark or a typed address, signed the first tab out. The first tab did not say so, and stopped saving | `src/main.jsx` forgot the sign-in, which all tabs share | Seen. Now both tabs are signed in |
 | 25 | An exams officer can open Exams, Subjects, Grading, Report comments and Teacher allocation, but the database lets only the admin save there. The app does not offer this job to anyone yet | `src/modules/academics/index.js` and the access rules in the migrations | In the code. Phase 5 |
 | 26 | **Fixed in Phase 2.** On a phone, Download PDF and Email Parent on Report cards froze the app, and the last columns of about 20 tables could not be reached, among them amounts, "+ Payment" and "Void" | `Reports.jsx`, where the card had no width to be drawn at; `src/index.css` | Seen |
-| 27 | A class teacher who teaches no subject in that class does not see its learners | The rule `students_teacher_select` goes by `teacher_assignments` only | In the code; live rules not checked. Phase 5 |
+| 27 | A class teacher who teaches no subject in that class does not see its learners. Home does ask them for its register | The rule `students_teacher_select` goes by `teacher_assignments` only | In the code; live rules not checked. Phase 5 |
+| 28 | **Fixed in Phase 4.** On a slow connection, a learner's guardians were deleted when someone changed the learner's details. The window saved the guardians it showed, and they had not arrived yet | `Students.jsx`, `handleSaveStudent` | Seen: two guardians before, none after. Now both stay |
+| 29 | **Fixed in Phase 4.** Teachers' pages opened at a level where they have nobody. Mark entry, Marksheets, Exams and Report cards opened on Term 1, and Analysis on Term 2, at any time of the year | Now `firstClassFor` in `schoolLevels.js` and `termNow` in `format.js` | Seen |
+| 30 | Parents may see another balance than the school does, and an invoice may be made for another amount. The database works these out by itself. It does not know a fee category given for one term, a balance or a credit from before | The functions `get_student_fee_summary` and `generate_invoices`, last changed in `20260706000000_student_specific_charges.sql`. The app's own calculation is `src/lib/feeBalance.js` | In the code; live version not checked |
+| 31 | The fees on a report card leave out what is charged to one learner only, and a balance or a credit from before | `Reports.jsx:649`, `feesFor`. Use `feeBalance.js` | In the code |
+| 32 | The list of transactions on a printed fee statement leaves out a credit from before, so its last balance is not the balance at the top | `Fees.jsx:1070`, `printStudentStatement` | In the code |
+| 33 | On the finance overview, Outstanding is too low after an invoice with payments is cancelled. The payments still count, and the invoice does not. Home leaves both out | `FinanceDashboard.jsx:88` | In the code |
+| 34 | A subject with the mark 0 is left out of the average on a report card. Analysis and a learner's page count it | `Reports.jsx:491` | In the code |
+| 35 | In the account box, the number of learners and the cost for a year stay as they were when the person signed in or refreshed the page | `fetchMetrics` in `App.jsx` | In the code |
+| 36 | The built-in CBC grades are written unevenly: "EE 1", but "EE2" | `mockData.js:117` | Seen |
+| 37 | On School profile, many boxes can be typed in, and the page then says "saved successfully", but they are never saved: phone, email, postal address, location, county, sub-county, website, M-PESA paybill, bank details, current term and academic year. Some show made-up text, such as "School Road, Main City" | `Settings.jsx:1615`, `1652`, `1679`. Save what has a place in `school_registrations` or `school_information`, and take the rest off the page. The year and the term are chosen in Finance settings | Seen: of 8 boxes changed, only the motto arrived |

@@ -59,11 +59,17 @@
 .ui-page-title:focus { outline: none; }
 .ui-section { display: flex; flex-direction: column; gap: 14px; min-width: 0; }
 .ui-section-title { font-size: 20px; }
+.ui-section .ui-section .ui-section-title { font-size: 17px; }
 .ui .ui-lead { margin-top: 4px; color: var(--ui-muted); }
 .ui-actions { display: flex; flex-wrap: wrap; gap: 10px; }
+.ui-place { scroll-margin-top: 16px; } /* part of a page that a link can open */
+.ui-place:focus { outline: none; }
+.ui-nowrap { white-space: nowrap; }
+.ui-warn { font-weight: 600; color: var(--ui-warn); }
+.ui-phone-only { display: none; }
 
 /* ---- Buttons ---- */
-.ui-button { display: inline-flex; align-items: center; justify-content: center; gap: 8px; min-height: 44px; padding: 0 18px; border: 1px solid transparent; border-radius: 10px; font-size: 16px; font-weight: 600; line-height: 1.2; cursor: pointer; }
+.ui-button { display: inline-flex; align-items: center; justify-content: center; gap: 8px; min-height: 44px; padding: 0 18px; border: 1px solid transparent; border-radius: 10px; font-size: 16px; font-weight: 600; line-height: 1.2; text-decoration: none; cursor: pointer; }
 .ui-button-small { min-height: 38px; padding: 0 14px; font-size: 15px; }
 .ui-button-primary { background: var(--ui-primary); color: #FFFFFF; }
 .ui-button-primary:hover { background: var(--ui-primary-deep); }
@@ -96,12 +102,18 @@
 
 /* ---- Tables ---- */
 .ui-table-scroll { overflow-x: auto; }
+.ui-table-long > .ui-button { margin-top: 8px; }
+.ui-table a { color: var(--ui-link); }
+.ui-small { display: block; font-size: 14px; font-weight: 400; color: var(--ui-muted); }
 .ui-table { width: 100%; border: 1px solid var(--ui-line); border-collapse: separate; border-spacing: 0; border-radius: 12px; overflow: clip; font-variant-numeric: tabular-nums; }
 .ui-table th, .ui-table td { padding: 12px 16px; border-bottom: 1px solid var(--ui-line); font-weight: 400; text-align: left; vertical-align: middle; }
 .ui-table thead th { padding-block: 10px; background: var(--ui-soft); font-size: 14px; font-weight: 600; color: var(--ui-muted); }
 .ui-table tbody th { font-weight: 600; }
-.ui-table tbody tr:last-child > * { border-bottom: 0; }
+.ui-table > :last-child > tr:last-child > * { border-bottom: 0; }
+.ui-table tfoot > tr > * { background: var(--ui-soft); font-weight: 700; }
 .ui-table .ui-right { text-align: right; }
+.ui-table td.ui-right { white-space: nowrap; }
+.ui-table td > .ui-warn { white-space: normal; }
 
 /* ---- Labels and notes ---- */
 .ui-badge { display: inline-flex; align-items: center; gap: 6px; padding: 3px 11px; border-radius: 999px; background: var(--tone-tint); color: var(--tone); font-size: 14px; font-weight: 600; }
@@ -115,8 +127,7 @@
 
 /* ---- Tiles ---- */
 .ui-tiles { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(220px, 100%), 1fr)); gap: 14px; }
-.ui-tiles-small { grid-template-columns: repeat(auto-fit, minmax(min(164px, 100%), 1fr)); gap: 12px; }
-.ui-stat { display: flex; flex-direction: column; gap: 16px; min-height: 124px; padding: 16px; border: 0; border-radius: 16px; background: var(--dept-tint); color: var(--ui-ink); font-size: 16px; line-height: 1.4; text-align: left; }
+.ui-stat { display: flex; flex-direction: column; gap: 16px; min-height: 124px; padding: 16px; border: 0; border-radius: 16px; background: var(--dept-tint); color: var(--ui-ink); font-size: 16px; line-height: 1.4; text-align: left; text-decoration: none; }
 .ui-stat-label { display: flex; align-items: center; gap: 9px; font-weight: 600; color: var(--dept); }
 .ui-stat-go { margin-left: auto; }
 .ui-stat-value { display: block; font-size: 27px; font-weight: 700; line-height: 1.1; }
@@ -126,7 +137,7 @@
 .ui-link-tile-label { display: block; font-weight: 600; }
 .ui-link-tile-note { display: block; font-size: 15px; color: var(--ui-muted); }
 button.ui-stat, button.ui-link-tile { cursor: pointer; }
-button.ui-stat:hover, button.ui-link-tile:hover { box-shadow: 0 0 0 2px var(--dept); }
+button.ui-stat:hover, a.ui-stat:hover, button.ui-link-tile:hover { box-shadow: 0 0 0 2px var(--dept); }
 
 /* ---- Tabs ---- */
 .ui-tabs { display: flex; flex-wrap: wrap; gap: 8px; }
@@ -134,6 +145,7 @@ button.ui-stat:hover, button.ui-link-tile:hover { box-shadow: 0 0 0 2px var(--de
 .ui-tab:hover { background: var(--ui-hover); }
 .ui-tab[aria-selected='true'] { border-color: var(--ui-primary); background: var(--ui-primary); color: #FFFFFF; }
 .ui-tab-panel { margin-top: 14px; border-radius: 12px; }
+.ui-tab-panel > * + * { margin-top: 22px; }
 
 /* ---- Nothing here yet, and still loading ---- */
 .ui-empty { display: flex; flex-direction: column; align-items: center; gap: 8px; padding: 32px 20px; border-radius: 14px; background: var(--ui-soft); text-align: center; }
@@ -173,7 +185,9 @@ button.ui-stat:hover, button.ui-link-tile:hover { box-shadow: 0 0 0 2px var(--de
   .ui-page { gap: 24px; }
   .ui .ui-page-title { font-size: 24px; line-height: 30px; }
   .ui-tiles { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; }
-  .ui-table th, .ui-table td { padding: 10px 12px; }
+  .ui-table th, .ui-table td { padding: 10px; }
+  .ui-wide-only { display: none; }
+  .ui-phone-only { display: revert; }
 }
 
 /* Fingers need more room than a mouse. */
@@ -184,6 +198,9 @@ button.ui-stat:hover, button.ui-link-tile:hover { box-shadow: 0 0 0 2px var(--de
   .ui-link { position: relative; }
   .ui-link::after { content: ''; position: absolute; inset: -12px -6px; }
   .ui-field-aside .ui-link::after { bottom: -3px; }
+  /* The link that names a row fills its cell. */
+  .ui-table tbody th > a { position: relative; display: block; }
+  .ui-table tbody th > a::after { content: ''; position: absolute; inset: -10px; }
 }
 
 @media (prefers-reduced-motion: reduce) {

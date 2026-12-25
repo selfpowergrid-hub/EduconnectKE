@@ -133,8 +133,10 @@ const SUBJECTS = {
     ['Pre-Technical Studies', 'PTS', 1], ['Social Studies', 'SST', 1], ['CRE', 'CRE', 1], ['Agriculture', 'AGR', 1]],
   g4: [['English', 'ENG', 1], ['Kiswahili', 'KIS', 1], ['Mathematics', 'MAT', 1], ['Science & Technology', 'SCI', 1], ['Social Studies', 'SST', 1]],
 };
+// In the senior classes only the first group is for everyone.
+const subjectType = (level, group) => (['f3', 'g10'].includes(level) ? (group === 1 ? 'Compulsory' : 'Elective') : 'Core');
 const subjects = Object.entries(SUBJECTS).flatMap(([level_category, list], g) => list.map(([name, code, subject_group], i) => ({
-  id: uuid('sub', g * 20 + i + 1), school_id, name, code, level_category, subject_group, created_at: at('2025-01-07'),
+  id: uuid('sub', g * 20 + i + 1), school_id, name, code, level_category, subject_group, type: subjectType(level_category, subject_group), created_at: at('2025-01-07'),
 })));
 const subjectsOf = (level) => subjects.filter(s => s.level_category === level);
 

@@ -1,0 +1,45 @@
+/* The page of one learner. */
+
+.lr { display: flex; flex-direction: column; gap: 22px; }
+.lr a:not(.ui-button) { color: var(--ui-link); }
+.lr-back { display: inline-flex; align-self: flex-start; align-items: center; gap: 6px; font-weight: 600; text-decoration: none; }
+.lr-back:hover { text-decoration: underline; }
+
+.lr-head { display: flex; flex-wrap: wrap; align-items: center; gap: 14px 18px; }
+.lr-photo { display: flex; flex: none; align-items: center; justify-content: center; width: 76px; height: 76px; border-radius: 20px; background: var(--ui-primary); color: #FFFFFF; font-size: 27px; font-weight: 700; object-fit: cover; }
+.lr-who { flex: 1 1 260px; min-width: 0; }
+.lr-who p { color: var(--ui-muted); }
+
+.lr-tiles { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 16px; }
+
+.lr-panels { display: grid; grid-template-columns: minmax(0, 1.9fr) minmax(0, 1fr); gap: 32px 40px; align-items: start; margin-top: 8px; }
+.lr-panels > div { display: flex; flex-direction: column; gap: 32px; min-width: 0; }
+.lr-panels > div:empty { display: none; }
+.lr-panel { display: flex; flex-direction: column; gap: 22px; }
+.lr-panel h3 { font-size: 17px; }
+.lr-panel .ui-section-head > :first-child { flex-basis: 110px; }
+.lr-panel .ui-table th, .lr-panel .ui-table td { padding: 9px 12px; }
+.lr-line, .lr a[href^='tel:'] { white-space: nowrap; }
+.lr .lr-note { font-size: 15px; color: var(--ui-muted); }
+
+.lr-facts { display: flex; flex-direction: column; margin: 0; }
+.lr-facts > div { display: flex; justify-content: space-between; gap: 16px; padding: 8px 0; border-top: 1px solid var(--ui-line); }
+.lr-facts dt { color: var(--ui-muted); }
+.lr-facts dd { margin: 0; font-weight: 600; text-align: right; overflow-wrap: anywhere; }
+
+.lr-list { display: flex; flex-direction: column; margin: 0; padding: 0; list-style: none; }
+.lr-list li { display: flex; flex-direction: column; padding: 9px 0; border-top: 1px solid var(--ui-line); }
+.lr-list li > span { color: var(--ui-muted); }
+
+@media (max-width: 900px) {
+  .lr-panels { grid-template-columns: minmax(0, 1fr); }
+}
+
+@media (max-width: 640px) {
+  .lr { gap: 18px; }
+  .lr-photo { width: 60px; height: 60px; border-radius: 16px; font-size: 22px; }
+  .lr-who { flex-basis: 200px; }
+  .lr-tiles { grid-template-columns: minmax(0, 1fr); gap: 10px; }
+  .lr-tiles > .ui-stat { min-height: 0; gap: 8px; }
+  .lr-panel .ui-table th, .lr-panel .ui-table td { padding: 9px 8px; }
+}

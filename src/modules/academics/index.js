@@ -1,4 +1,5 @@
 import { CalendarCheck, FileText, GraduationCap, PenLine } from 'lucide-react';
+import home from './home';
 
 const TEACHING = ['teacher', 'exams_officer'];
 const settings = () => import('../../pages/Settings');
@@ -16,7 +17,7 @@ export default {
       pages: [
         {
           id: 'academics', path: '/academics', label: 'Overview', title: 'Academics', overview: true,
-          about: 'What is set up this term, and the quickest way to each job.',
+          about: 'Today’s registers, the marks that are in, and how each class is doing.',
           roles: TEACHING,
           load: () => import('../../pages/Dashboard'),
         },
@@ -111,6 +112,8 @@ export default {
       ],
     },
   ],
+  home,
+  learner: { roles: TEACHING, load: () => import('./learner') },
   setup: [
     { id: 'subjects', page: 'subjects', table: 'subjects', title: 'Set up subjects', why: 'Exams and marks are kept for each subject.' },
     { id: 'grading', page: 'grading', table: 'grading_systems', title: 'Set up grading', why: 'It turns marks into grades on report cards and marksheets.' },

@@ -2,6 +2,8 @@ import React, { useState, useEffect, useMemo } from 'react';
 import { getClassesByType, SUBJECTS_BY_LEVEL, COMPETENCY_GRADES, defaultGradesFor } from '../data/mockData';
 import { supabase } from '../lib/supabase';
 import { LEVELS, gradesByLevelForSchool } from '../lib/schoolLevels';
+import { useWanted } from '../lib/useWanted';
+import { termNow } from '../lib/format';
 
 const getGradeLevel = (classId) => {
   if (classId.startsWith("p")) return "upper_primary"; // p1-p8
@@ -30,13 +32,22 @@ const Exams = ({ schoolConfig, examsList, setExamsList, onNavigateTo }) => {
 
   const [filterLevel, setFilterLevel] = useState(() => Object.keys(gradesByLevelForSchool(schoolConfig?.schoolType))[0]);
   const [filterGrade, setFilterGrade] = useState(() => Object.values(gradesByLevelForSchool(schoolConfig?.schoolType))[0][0]);
-  const [filterTerm, setFilterTerm] = useState("Term 1");
-
-  // Sync filterGrade when filterLevel changes
-  useEffect(() => {
-    setFilterGrade((GRADES_BY_LEVEL[filterLevel] || [])[0]);
-    fetchGradingSystems();
-  }, [filterLevel]);
+  const [filterTerm, setFilterTerm] = useState(() => termNow());
+  const chooseLevel = (level) => {
+    setFilterLevel(level);
+    setFilterGrade((GRADES_BY_LEVEL[level] || [])[0]);
+  };
+  // The exams of one class and term, opened from Home.
+  const [wanted, opened] = useWanted('grade');
+  if (wanted) {
+    const level = Object.keys(GRADES_BY_LEVEL).find(name => GRADES_BY_LEVEL[name].includes(wanted.grade));
+    opened();
+    if (level) {
+      setFilterLevel(level);
+      setFilterGrade(wanted.grade);
+      setFilterTerm(wanted.term || filterTerm);
+    }
+  }
 
   useEffect(() => {
     fetchGradingSystems();
@@ -590,7 +601,7 @@ const Exams = ({ schoolConfig, examsList, setExamsList, onNavigateTo }) => {
         <div style={{ display: "flex", gap: 12, alignItems: "center", flexWrap: "wrap", background: "#fff", border: "1px solid #e6dfd8", borderRadius: 30, padding: "10px 16px", boxShadow: "0 1px 2px rgba(0,0,0,0.03)" }}>
           <div style={{ display: "flex", alignItems: "center", gap: 8 }}>
             <span style={{ fontSize: 11, fontWeight: 800, color: "#2a2421", letterSpacing: "0.04em" }}>LEVEL</span>
-            <select value={filterLevel} onChange={(e) => setFilterLevel(e.target.value)} style={{ ...inputStyle, width: "auto", padding: "6px 10px", fontSize: 12, fontWeight: 600, border: "1px solid #e6dfd8", background: "#faf8f5" }}>
+            <select value={filterLevel} onChange={(e) => chooseLevel(e.target.value)} style={{ ...inputStyle, width: "auto", padding: "6px 10px", fontSize: 12, fontWeight: 600, border: "1px solid #e6dfd8", background: "#faf8f5" }}>
               {Object.keys(GRADES_BY_LEVEL).map(lvl => <option key={lvl}>{lvl}</option>)}
             </select>
           </div>

@@ -1,21 +1,14 @@
 import React, { useState, useEffect, useMemo, useCallback } from 'react';
 import * as XLSX from 'xlsx';
 import { supabase } from '../lib/supabase';
-import { defaultGradesFor } from '../data/mockData';
-import { LEVELS, GRADE_CODE_TO_NAME, GRADE_NAME_TO_CODE, gradesByLevelForSchool } from '../lib/schoolLevels';
-import { applyAggregationPolicy } from '../lib/aggregation';
+import { GRADE_NAME_TO_CODE, firstClassFor, gradesByLevelForSchool, levelOfClass } from '../lib/schoolLevels';
+import { gradeFor, gradeScaleFor, meanOf, termScore } from '../lib/results';
 import { answers, together, useLoad } from '../lib/useLoad';
+import { useWanted } from '../lib/useWanted';
+import { TERMS, termNow } from '../lib/format';
 import { LoadButton, LoadNotice } from '../components/common/Loading';
 import Letterhead from '../components/Letterhead';
 import PrintSizer, { printCellFont, usePageEstimate, BW_FILTER } from '../components/PrintSizer';
-
-const levelNameForClass = (classId) => {
-  const name = GRADE_CODE_TO_NAME[classId];
-  for (const [lvl, grades] of Object.entries(LEVELS)) if (grades.includes(name)) return lvl;
-  return null;
-};
-
-const TERMS = ['Term 1', 'Term 2', 'Term 3'];
 
 // Report catalogue (grouped) shown in the picker.
 const REPORTS = [
@@ -68,15 +61,12 @@ const tdC = { ...td, textAlign: 'center' };
 const card = { background: '#fff', border: '1px solid #e6dfd8', borderRadius: 12, padding: 18, marginBottom: 16 };
 const sectionTitle = { fontSize: 15, fontWeight: 800, color: '#2a2421', marginBottom: 12 };
 
-const Analysis = ({ schoolConfig, examsList, examsStatus, onReloadExams }) => {
+const Analysis = ({ schoolConfig, teacherInfo, examsList, examsStatus, onReloadExams }) => {
   const gradesByLevel = useMemo(() => gradesByLevelForSchool(schoolConfig?.schoolType), [schoolConfig?.schoolType]);
-  const [selectedLevel, setSelectedLevel] = useState(() => Object.keys(gradesByLevelForSchool(schoolConfig?.schoolType))[0] || 'Senior Secondary');
-  const [selectedClass, setSelectedClass] = useState(() => {
-    const first = Object.values(gradesByLevelForSchool(schoolConfig?.schoolType))[0]?.[0];
-    return GRADE_NAME_TO_CODE[first] || 'g10';
-  });
+  const [selectedLevel, setSelectedLevel] = useState(() => levelOfClass(firstClassFor(schoolConfig?.schoolType, teacherInfo)));
+  const [selectedClass, setSelectedClass] = useState(() => firstClassFor(schoolConfig?.schoolType, teacherInfo));
   const [selectedStream, setSelectedStream] = useState('all');
-  const [selectedTerm, setSelectedTerm] = useState('Term 2');
+  const [selectedTerm, setSelectedTerm] = useState(() => termNow());
   const [selectedYear, setSelectedYear] = useState(new Date().getFullYear());
   const [reportType, setReportType] = useState('merit');
   const [progressStudentId, setProgressStudentId] = useState(null);
@@ -84,6 +74,16 @@ const Analysis = ({ schoolConfig, examsList, examsStatus, onReloadExams }) => {
   const [printScale, setPrintScale] = useState(100);
   const [printFont, setPrintFont] = useState('auto');
   const [printBW, setPrintBW] = useState(false); // black & white output
+
+  // The overview opens one class, in one term.
+  const [wanted, opened] = useWanted('class');
+  if (wanted) {
+    opened();
+    const level = levelOfClass(wanted.class);
+    if (gradesByLevel[level]) { setSelectedLevel(level); setSelectedClass(wanted.class); }
+    if (TERMS.includes(wanted.term)) setSelectedTerm(wanted.term);
+    if (Number(wanted.year)) setSelectedYear(Number(wanted.year));
+  }
 
   const [students, setStudents] = useState([]);
   const [dbSubjects, setDbSubjects] = useState([]);
@@ -159,20 +159,8 @@ const Analysis = ({ schoolConfig, examsList, examsStatus, onReloadExams }) => {
   const streamById = useMemo(() => Object.fromEntries(dbStreams.map(s => [s.id, s.name])), [dbStreams]);
 
   // --- Grade resolution (grade name-matched, level fallback, then defaults) ---
-  const gradeScale = useMemo(() => {
-    const gradeName = GRADE_CODE_TO_NAME[selectedClass];
-    const levelName = levelNameForClass(selectedClass);
-    let scale = dbGrades.filter(g => g.school_grade === gradeName);
-    if (!scale.length) scale = dbGrades.filter(g => g.school_level === levelName && (g.school_grade === 'All' || !g.school_grade));
-    if (!scale.length) scale = dbGrades.filter(g => g.school_level === levelName);
-    if (!scale.length) scale = defaultGradesFor(selectedClass);
-    return [...scale].sort((a, b) => (b.min_score || 0) - (a.min_score || 0));
-  }, [dbGrades, selectedClass]);
-
-  const getGrade = useCallback((pct) => {
-    for (const g of gradeScale) if (pct >= (g.min_score || 0)) return g;
-    return { grade: '-', points: 0 };
-  }, [gradeScale]);
+  const gradeScale = useMemo(() => gradeScaleFor(dbGrades, selectedClass), [dbGrades, selectedClass]);
+  const getGrade = useCallback((pct) => gradeFor(gradeScale, pct), [gradeScale]);
 
   const gradeByPoints = useCallback((points) => {
     let best = null;
@@ -203,20 +191,10 @@ const Analysis = ({ schoolConfig, examsList, examsStatus, onReloadExams }) => {
   );
 
   // Weighted term score for a student in one subject (null if no mark).
-  const subjectTermScore = useCallback((studentId, subjectId, term) => {
-    const exams = examsForTerm(term);
-    if (!exams.length) return null;
-    let has = false;
-    const weighted = exams.reduce((sum, ex) => {
-      const m = allMarks.find(mk => mk.student_id === studentId && mk.exam_id === ex.id && mk.subject_id === subjectId && mk.term === term);
-      if (m && m.score !== null && m.score !== undefined) has = true;
-      const raw = m?.score || 0;
-      const outOf = ex.total_marks || 100;
-      const pct = outOf > 0 ? (raw / outOf) * 100 : 0;
-      return sum + pct * ((ex.weight || 0) / 100);
-    }, 0);
-    return has ? weighted : null;
-  }, [examsForTerm, allMarks]);
+  const subjectTermScore = useCallback((studentId, subjectId, term) => termScore(
+    examsForTerm(term),
+    (exam) => allMarks.find(m => m.student_id === studentId && m.exam_id === exam.id && m.subject_id === subjectId && m.term === term),
+  ), [examsForTerm, allMarks]);
 
   // Sit-status for a subject this term: 'X' (missed) / 'Y' (cheating) / null.
   // Only meaningful for a student with no scored paper in the subject.
@@ -234,10 +212,7 @@ const Analysis = ({ schoolConfig, examsList, examsStatus, onReloadExams }) => {
     const entries = classSubjects
       .map(sub => ({ score: subjectTermScore(studentId, sub.id, term), group: sub.subject_group || 1, sub }))
       .filter(e => e.score !== null);
-    const { counted, belowMinimum } = applyAggregationPolicy(aggPolicy, entries);
-    const total = counted.reduce((a, e) => a + e.score, 0);
-    const mean = counted.length ? total / counted.length : 0;
-    return { mean, total, belowMinimum, subjectsCount: entries.length, counted };
+    return { ...meanOf(aggPolicy, entries), subjectsCount: entries.length };
   }, [classSubjects, subjectTermScore, aggPolicy]);
 
   // Merit rows (students with marks) sorted, ranked.

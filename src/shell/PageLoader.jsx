@@ -33,6 +33,14 @@ export default function PageLoader({ load, ...props }) {
     return () => window.removeEventListener('online', again);
   }, [failed]);
 
+  // The frame moves the keyboard to the title of a new page (Shell.jsx). If the page was not
+  // here yet and shows its title itself, the keyboard waits on main: move it on now.
+  const isHere = !!Page;
+  useEffect(() => {
+    const at = document.activeElement;
+    if (isHere && at?.id === 'page') at.querySelector('h1')?.focus({ preventScroll: true });
+  }, [isHere]);
+
   if (Page) return <Page {...props} />;
   if (!failed) return <div className="ui"><Skeleton label="Opening the page" rows={5} /></div>;
   return (

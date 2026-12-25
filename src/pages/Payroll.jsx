@@ -1,6 +1,7 @@
 import React, { useState, useEffect, useCallback } from 'react';
 import { supabase } from '../lib/supabase';
 import { answer, useLoad, useReport } from '../lib/useLoad';
+import { useWanted } from '../lib/useWanted';
 import { LoadButton, LoadNotice, RunButton } from '../components/common/Loading';
 
 // Payroll (Final Accounts Phase D1) — admin + bursar only (RLS enforces the same).
@@ -144,6 +145,8 @@ const emptyProfile = {
 const Payroll = ({ schoolConfig }) => {
   const now = new Date();
   const [tab, setTab] = useState('employees');
+  const [wanted, wasOpened] = useWanted('show'); // Home opens the payroll of the month
+  if (wanted) { wasOpened(); setTab(wanted.show); }
   const [err, setErr] = useState('');
   const [busy, setBusy] = useState(false);
 

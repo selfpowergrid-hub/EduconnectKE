@@ -1,4 +1,5 @@
 import { useEffect, useId, useRef, useState } from 'react';
+import { isAboutOne } from '../modules';
 import { Button, Notice } from '../ui';
 
 // Pages by their name, by the name they had before, or by department. Every word typed
@@ -8,7 +9,7 @@ function findPages(access, department, text) {
   const words = text.toLowerCase().split(/\s+/).filter(Boolean);
   const departments = Object.fromEntries(access.departments.map((d) => [d.key, d.label]));
   return access.pages
-    .filter((page) => page.id !== 'more')
+    .filter((page) => page.id !== 'more' && !isAboutOne(page))
     .map((page) => {
       const label = ` ${page.label} `.toLowerCase();
       const all = `${label}${page.words || ''} ${departments[page.department] || ''}`.toLowerCase();
@@ -59,14 +60,13 @@ function Finder({ access, department, schoolId, go, onClose }) {
     if (wanted.length < 2) return undefined;
     let isWanted = true;
     const timer = setTimeout(async () => {
-      const about = { schoolId, department, canOpen: (page) => !!access.find(page) };
-      const found = await Promise.allSettled(access.sources.map((source) => source.find(wanted, about)));
+      const found = await Promise.allSettled(access.sources.map((source) => source.find(wanted, { schoolId })));
       if (!isWanted) return; // something else has been typed since
       found.filter((result) => result.reason).forEach((result) => console.error('Search failed:', result.reason));
       setAnswer({ text: wanted, attempt, rows: found.flatMap((result) => result.value || []), failed: found.some((result) => result.reason) });
     }, 250);
     return () => { isWanted = false; clearTimeout(timer); };
-  }, [wanted, access, department, schoolId, attempt]);
+  }, [wanted, access, schoolId, attempt]);
 
   useEffect(() => {
     list.current?.children[chosen]?.scrollIntoView({ block: 'nearest' });

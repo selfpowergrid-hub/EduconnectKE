@@ -2,7 +2,7 @@ import { useState } from 'react';
 import { BookOpen, Bus, GraduationCap, Library, Package, PenLine, Plus, Printer, SlidersHorizontal, Users, Wallet } from 'lucide-react';
 import {
   Badge, Button, Drawer, EmptyState, Field, IconButton, LinkTile, Notice, PageHeader, PasswordField,
-  Section, Skeleton, StatTile, Table, Tabs, useAsk, useToast,
+  Section, StatTile, Table, Tabs, Waiting, useAsk, useToast,
 } from '../../src/ui';
 
 const DEPARTMENTS = [
@@ -20,11 +20,14 @@ const LOANS = [
   { id: 2, title: 'Sample Atlas', learner: 'Learner B', due: 'Today', copies: 2, state: ['warn', 'Due today'] },
   { id: 3, title: 'Sample Dictionary', learner: 'Learner C', due: '2 days ago', copies: 1, state: ['bad', 'Late'] },
   { id: 4, title: 'Sample Reader 2', learner: 'Learner D', due: 'Returned', copies: 1, state: ['good', 'Back'] },
+  { id: 5, title: 'Sample Reader 3', learner: 'Learner E', due: 'Returned', copies: 1, state: ['good', 'Back'] },
+  { id: 6, title: 'Sample Reader 4', learner: 'Learner F', due: 'Returned', copies: 3, state: ['good', 'Back'] },
+  { id: 7, title: 'Sample Reader 5', learner: 'Learner G', due: 'Returned', copies: 1, state: ['good', 'Back'] },
 ];
 
 const LOAN_COLUMNS = [
   { key: 'title', label: 'Book' },
-  { key: 'learner', label: 'Learner' },
+  { key: 'learner', label: 'Learner', isWide: true },
   { key: 'due', label: 'Due' },
   { key: 'copies', label: 'Copies', align: 'right' },
   { key: 'state', label: 'Status', render: ({ state: [tone, text] }) => <Badge tone={tone}>{text}</Badge> },
@@ -110,10 +113,11 @@ export default function Gallery() {
         </Section>
 
         <Section title="Tabs and tables">
-          <Tabs label="Books" tabs={[{ id: 'out', label: 'Out' }, { id: 'none', label: 'Nothing here' }, { id: 'wait', label: 'Loading' }]} value={tab} onChange={setTab}>
-            {tab === 'out' && <Table label="Books out" columns={LOAN_COLUMNS} rows={LOANS} />}
+          <Tabs label="Books" tabs={[{ id: 'out', label: 'Out' }, { id: 'none', label: 'Nothing here' }, { id: 'wait', label: 'Loading' }, { id: 'failed', label: 'Not loaded' }]} value={tab} onChange={setTab}>
+            {tab === 'out' && <Table label="Books out" columns={LOAN_COLUMNS} rows={LOANS} most={4} total={{ title: 'All', copies: 10, state: ['neutral', '3 out'] }} />}
             {tab === 'none' && <EmptyState icon={BookOpen} title="No books are out" action={<Button small>Issue a book</Button>}>Books you issue show here until they come back.</EmptyState>}
-            {tab === 'wait' && <Skeleton label="Loading the books" />}
+            {tab === 'wait' && <Waiting label="Loading the books" />}
+            {tab === 'failed' && <Waiting failed onRetry={() => setTab('wait')}>The books did not load.</Waiting>}
           </Tabs>
         </Section>
 

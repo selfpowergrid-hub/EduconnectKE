@@ -1,7 +1,9 @@
 import React, { useState, useEffect, useMemo } from 'react';
 import { supabase } from '../lib/supabase';
-import { GRADE_NAME_TO_CODE, gradesByLevelForSchool } from '../lib/schoolLevels';
+import { GRADE_CODE_TO_NAME, GRADE_NAME_TO_CODE, firstClassFor, gradesByLevelForSchool, levelOfClass } from '../lib/schoolLevels';
 import { answerFor, answers, together, useLoad } from '../lib/useLoad';
+import { dayAfter, dayOf } from '../lib/format';
+import { useWanted } from '../lib/useWanted';
 import { LoadButton, LoadNotice } from '../components/common/Loading';
 import PrintSizer, { printCellFont, usePageEstimate, BW_FILTER } from '../components/PrintSizer';
 
@@ -18,20 +20,15 @@ const card = { background: '#fff', border: '1px solid #e6dfd8', borderRadius: 12
 const th = { border: '1px solid #e6dfd8', padding: '8px 10px', textAlign: 'left', fontWeight: 700, background: '#faf8f5', fontSize: 11.5, textTransform: 'uppercase' };
 const td = { border: '1px solid #e6dfd8', padding: '6px 10px', fontSize: 12.5 };
 
-const todayStr = () => new Date().toISOString().slice(0, 10);
-
-const Attendance = ({ schoolConfig, userEmail }) => {
+const Attendance = ({ schoolConfig, teacherInfo, userEmail }) => {
   const gradesByLevel = useMemo(() => gradesByLevelForSchool(schoolConfig?.schoolType), [schoolConfig?.schoolType]);
-  const [selectedLevel, setSelectedLevel] = useState(() => Object.keys(gradesByLevelForSchool(schoolConfig?.schoolType))[0] || 'Senior Secondary');
-  const [selectedClass, setSelectedClass] = useState(() => {
-    const first = Object.values(gradesByLevelForSchool(schoolConfig?.schoolType))[0]?.[0];
-    return GRADE_NAME_TO_CODE[first] || 'g10';
-  });
+  const [selectedLevel, setSelectedLevel] = useState(() => levelOfClass(firstClassFor(schoolConfig?.schoolType, teacherInfo)));
+  const [selectedClass, setSelectedClass] = useState(() => firstClassFor(schoolConfig?.schoolType, teacherInfo));
   const [selectedStream, setSelectedStream] = useState('all');
-  const [date, setDate] = useState(todayStr());
+  const [date, setDate] = useState(() => dayOf());
   const [viewMode, setViewMode] = useState('register'); // register | summary
-  const [rangeFrom, setRangeFrom] = useState(() => { const d = new Date(); d.setDate(d.getDate() - 30); return d.toISOString().slice(0, 10); });
-  const [rangeTo, setRangeTo] = useState(todayStr());
+  const [rangeFrom, setRangeFrom] = useState(() => dayAfter(dayOf(), -30));
+  const [rangeTo, setRangeTo] = useState(() => dayOf());
 
   const [students, setStudents] = useState([]);
   const [dbStreams, setDbStreams] = useState([]);
@@ -39,6 +36,20 @@ const Attendance = ({ schoolConfig, userEmail }) => {
   const [rangeRecords, setRangeRecords] = useState([]);  // rows in [from,to]
   const [saving, setSaving] = useState(false);
   const [savedFlash, setSavedFlash] = useState(false);
+
+  // The register of one class for today, opened from Home, the overview or a learner's page.
+  const [wanted, opened] = useWanted('class');
+  if (wanted) {
+    const level = Object.keys(gradesByLevel).find(name => gradesByLevel[name].includes(GRADE_CODE_TO_NAME[wanted.class]));
+    opened();
+    if (level) {
+      setSelectedLevel(level);
+      setSelectedClass(wanted.class);
+      setSelectedStream(wanted.stream || 'all');
+      setViewMode('register');
+      setDate(dayOf());
+    }
+  }
 
   const classesForLevel = useMemo(
     () => (gradesByLevel[selectedLevel] || []).map(name => ({ code: GRADE_NAME_TO_CODE[name], name })),
@@ -228,7 +239,7 @@ const Attendance = ({ schoolConfig, userEmail }) => {
           <>
             <div>
               <label style={filterLabel}>Date</label>
-              <input type="date" value={date} max={todayStr()} onChange={e => setDate(e.target.value)} style={filterSelect} />
+              <input type="date" value={date} max={dayOf()} onChange={e => setDate(e.target.value)} style={filterSelect} />
             </div>
             <LoadButton load={load} onClick={saveRegister} disabled={saving} style={{ padding: '10px 20px', background: savedFlash ? '#1B6B3A' : '#D35400', color: '#fff', border: 'none', borderRadius: 8, fontSize: 13, fontWeight: 700, cursor: saving ? 'wait' : 'pointer', height: 40, whiteSpace: 'nowrap' }}>
               {saving ? '⌛ Saving…' : savedFlash ? '✓ Saved' : '💾 Save Register'}
@@ -242,7 +253,7 @@ const Attendance = ({ schoolConfig, userEmail }) => {
             </div>
             <div>
               <label style={filterLabel}>To</label>
-              <input type="date" value={rangeTo} max={todayStr()} onChange={e => setRangeTo(e.target.value)} style={filterSelect} />
+              <input type="date" value={rangeTo} max={dayOf()} onChange={e => setRangeTo(e.target.value)} style={filterSelect} />
             </div>
           </>
         )}

@@ -5,6 +5,7 @@ export const pages = {
     what: 'Everyone on the register. Marks, fees, report cards and the parent portal all start from here.',
     steps: [
       'Choose a level and a grade, or type a name or an admission number.',
+      'Press a name to open the page of that learner.',
       'Press + New to admit one learner, or Bulk Import to bring in a list from Excel.',
       'Press the pencil beside a learner to change their details.',
     ],

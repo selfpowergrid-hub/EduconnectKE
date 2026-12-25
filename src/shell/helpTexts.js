@@ -1,10 +1,22 @@
 import { LOCK_AFTER } from '../signin/device';
 
-// Help that belongs to no department.
+// Help that belongs to no department, or to a page that all of them share.
 export const pages = {
   home: {
-    what: 'Where you land after signing in.',
-    tips: ['Press Ctrl K anywhere to find a learner or a page.'],
+    what: 'What needs you today, and what has happened. Everyone sees what belongs to their own work.',
+    tips: [
+      'Press a line to go where it is done. It leaves the list once it is done.',
+      'A dash means that a figure is not known, never that it is 0.',
+      'To find a learner or a page, search at the top of the page, or press Ctrl K.',
+    ],
+  },
+  learner: {
+    what: 'One learner, with the parts that belong to your work: marks, attendance, fees.',
+    tips: [
+      'To open another learner, search at the top of the page, or press Ctrl K.',
+      'The average of a term shows once the exams with marks add up to 100%. Until then you see the average of the last exam.',
+      'Only the admin can change the details, with Edit details.',
+    ],
   },
   'getting-started': {
     what: 'What to fill in first. The order matters: learners, for example, need streams.',
@@ -18,6 +30,13 @@ export const articles = [
     keywords: 'search find ctrl k shortcut keyboard learner student page receipt quick',
     what: 'The search box at the top works on every page.',
     steps: ['Press Ctrl K, or the search box.', 'Type a part of a name, an admission number or the name of a page.', 'Press Enter to open the first result, or choose another.'],
+  },
+  {
+    id: 'one-learner', title: 'See everything about one learner',
+    keywords: 'learner student page profile details balance marks results average attendance guardian phone whole everything one',
+    what: 'Every learner has a page with their marks, attendance and fees together. You see the parts that belong to your work.',
+    steps: ['Press Ctrl K, or the search box.', 'Type a part of the name, or the admission number.', 'Press Enter to open the first learner, or choose another.'],
+    tips: ['Or press the name in Learners. In Fee balances, press the learner, then Open the learner’s page.'],
   },
   {
     id: 'lock', title: 'The app asks for my password again',

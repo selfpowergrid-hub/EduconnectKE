@@ -1,7 +1,5 @@
 import { supabase } from '../../lib/supabase';
-
-const nameOf = (learner) => (learner ? `${learner.first_name || ''} ${learner.last_name || ''}`.trim() : '');
-const kes = (amount) => `KES ${Number(amount).toLocaleString('en-KE')}`;
+import { kes, nameOf } from '../../lib/format';
 
 // Fee payments, by any part of the receipt number or of the reference, such as an M-PESA code.
 export default {

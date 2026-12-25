@@ -5,6 +5,7 @@
 //   (nothing)                                                      as the browser left it: whoever signed in last, or the sign-in page.
 //                                                                  Any address in school.js or phone number of theirs, password "sample"
 //   &fail=exams  &slow=exams  &empty=exams                        that table gives an error, takes 4 seconds, or has nothing in it
+//   &missing=get_registers                                         the database does not have that function yet
 //   &capture                                                       stop the clock and catch printouts instead of opening them
 //   &early                                                         answers come late, and buttons are pressed the moment they work
 import { StrictMode } from 'react';
@@ -51,7 +52,7 @@ if (as) { localStorage.clear(); sessionStorage.clear(); }
 // Opening this page turns the clock back to 9:30, so the last use may lie ahead.
 if (as || Number(localStorage.getItem('taaluma-used')) > now()) startUse();
 params.getAll('empty').forEach((name) => { tables[name] = []; });
-const backend = createBackend(tables, USERS, { fail, slow: params.getAll('slow'), late: early, child: parentSession.children[0] });
+const backend = createBackend(tables, USERS, { fail, slow: params.getAll('slow'), missing: params.getAll('missing'), late: early, child: parentSession.children[0] });
 if (params.has('job')) tables.staff.find((s) => s.auth_user_id === USERS[as].id).app_role = params.get('job');
 if (USERS[as]) backend.signIn(USERS[as]);
 if (as === 'parent') sessionStorage.setItem('parent_session', JSON.stringify(parentSession));

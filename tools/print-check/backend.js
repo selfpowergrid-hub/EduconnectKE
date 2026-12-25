@@ -5,6 +5,7 @@
 // database are refused, so the print check can never touch real records.
 
 import { createAccounts } from './accounts.js';
+import { createFigures } from './figures.js';
 import { hasFunction, runFunction } from './functions.js';
 
 export const HOST = 'sample.supabase.co';
@@ -82,8 +83,9 @@ function matches(value, test) {
 // fail: tables and server functions that give an error (the list may change at any time).
 // slow: tables that take 4 seconds. late: every answer takes up to 1.5 seconds, and
 // they come back in a different order from the questions.
+// missing: functions that this database does not have yet, as before a migration.
 // child: the one learner whose fees the parent portal can show.
-export function createBackend(tables, users, { fail = [], slow = [], late = false, child = null } = {}) {
+export function createBackend(tables, users, { fail = [], slow = [], late = false, missing = [], child = null } = {}) {
   const log = { requests: 0, busy: 0, saves: [], problems: [], emails: [] };
   const accounts = createAccounts(users);
   const line = { cut: false }; // cut: nothing gets through
@@ -129,6 +131,21 @@ export function createBackend(tables, users, { fail = [], slow = [], late = fals
     const found = link && related(name, row, link);
     return !!found && matches(found[column], test);
   }));
+
+  // The access rules of the real database, for the two tables where they change what a page
+  // shows. A teacher gets the learners of their classes and the marks of their own subjects
+  // in those classes; finance staff get every learner and no marks.
+  function maySee(name, person) {
+    const me = tables.staff.find(s => s.auth_user_id && s.auth_user_id === person?.id);
+    if (!me || !['students', 'marks'].includes(name)) return () => true;
+    if (['accountant', 'bursar', 'auditor'].includes(me.app_role)) return () => name === 'students';
+    const given = tables.teacher_assignments.filter(a => a.teacher_staff_id === me.id);
+    const covers = (learner, subject) => given.some(a => a.level_id === learner?.level_id
+      && (!a.stream_id || a.stream_id === learner.stream_id) && (!subject || a.subject_id === subject));
+    if (name === 'students') return (row) => covers(row);
+    const learners = new Map(tables.students.map(s => [s.id, s]));
+    return (row) => covers(learners.get(row.student_id), row.subject_id);
+  }
 
   function sort(rows, order) {
     if (!order) return rows;
@@ -240,6 +257,7 @@ export function createBackend(tables, users, { fail = [], slow = [], late = fals
         return { kind, label, due: Math.round(amount * 100) / 100, paid, balance: Math.round((amount - paid) * 100) / 100 };
       });
     },
+    ...createFigures(tables),
     get_next_receipt_no: () => tables.fee_receipts.length + 1,
     resolve_school_by_code: ({ p }) => tables.school_registrations.find(s => s.school_code === p.toUpperCase())?.id,
     get_student_fee_summary: ({ p_student_id, p_year }) => (child?.id === p_student_id && child.fees.year === p_year ? child.fees : null),
@@ -268,8 +286,14 @@ export function createBackend(tables, users, { fail = [], slow = [], late = fals
       const name = path.split('/').pop();
       if (late) await wait(300 + spread(name + JSON.stringify(body)) % 1200);
       if (fail.includes(name)) return json({ message: `The sample answer for "${name}" is set to fail` }, 500);
+      if (missing.includes(name)) return json({ code: 'PGRST202', message: `Could not find the function public.${name}` }, 404);
       if (!functions[name]) { problem(`No sample answer for "${name}"`); return json({ code: 'PGRST202', message: `No sample answer for ${name}` }, 404); }
-      return json(functions[name](body || {}) ?? null);
+      try {
+        return json(functions[name](body || {}, accounts.who(request)) ?? null);
+      } catch (err) {
+        if (err.code !== 'P0001') throw err; // P0001: the function itself refuses
+        return json({ code: err.code, message: err.message }, 400);
+      }
     }
 
     if (!path.startsWith('/rest/v1/')) { problem(`Unknown address ${path}`); return json({ message: 'Unknown address' }, 404); }
@@ -285,7 +309,7 @@ export function createBackend(tables, users, { fail = [], slow = [], late = fals
     let range = '';
 
     if (['GET', 'HEAD'].includes(request.method)) {
-      rows = sort(find(name, params), params.get('order'));
+      rows = sort(find(name, params).filter(maySee(name, accounts.who(request))), params.get('order'));
       const count = rows.length;
       const from = Number(params.get('offset') || 0);
       // The real server never sends more than 1,000 rows at a time.

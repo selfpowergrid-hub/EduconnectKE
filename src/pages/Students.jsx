@@ -1,17 +1,20 @@
 import React, { useState, useMemo, useEffect } from 'react';
+import { useLocation, useNavigate } from 'react-router';
 import { getClassesByType } from '../data/mockData';
 import { supabase } from '../lib/supabase';
 import { getPlanLimits } from '../lib/planConfig';
 import BulkImportWizard from '../components/students/BulkImportWizard';
 import PhotoUpload, { StudentAvatar } from '../components/students/PhotoUpload';
 import { uploadStudentPhoto, deleteStudentPhoto, getStudentPhotoUrl } from '../lib/imageProcessing';
-import { GRADE_NAME_TO_CODE, GRADE_CODE_TO_NAME, gradesByLevelForSchool } from '../lib/schoolLevels';
+import { GRADE_NAME_TO_CODE, GRADE_CODE_TO_NAME, firstClassFor, gradesByLevelForSchool, levelOfClass } from '../lib/schoolLevels';
 import { answer, useLoad } from '../lib/useLoad';
 import { useWanted } from '../lib/useWanted';
 import { LoadButton, LoadNotice } from '../components/common/Loading';
+import { addressOf } from '../modules';
+import { PageLink } from '../shell/Menus';
 import { Notice } from '../ui';
 
-const Students = ({ schoolConfig, currentPlan, role, teacherInfo }) => {
+const Students = ({ schoolConfig, currentPlan, role, teacherInfo, access, onNavigateTo }) => {
   const isTeacher = role === 'teacher';
   // Levels/grades scoped to what this school actually teaches.
   const GRADES_BY_LEVEL = useMemo(
@@ -22,8 +25,8 @@ const Students = ({ schoolConfig, currentPlan, role, teacherInfo }) => {
   const [searchTerm, setSearchTerm] = useState("");
   const [boardingFilter, setBoardingFilter] = useState("all"); // all | day | boarder
   const [selectedStream, setSelectedStream] = useState("all"); // "all" or a stream id
-  const [selectedLevel, setSelectedLevel] = useState(() => Object.keys(gradesByLevelForSchool(schoolConfig?.schoolType))[0]);
-  const [selectedGrade, setSelectedGrade] = useState(() => Object.values(gradesByLevelForSchool(schoolConfig?.schoolType))[0][0]);
+  const [selectedLevel, setSelectedLevel] = useState(() => levelOfClass(firstClassFor(schoolConfig?.schoolType, teacherInfo)));
+  const [selectedGrade, setSelectedGrade] = useState(() => GRADE_CODE_TO_NAME[firstClassFor(schoolConfig?.schoolType, teacherInfo)]);
   const [currentPage, setCurrentPage] = useState(1);
   const [streams, setStreams] = useState([]);
   const [dorms, setDorms] = useState([]);
@@ -119,31 +122,13 @@ const Students = ({ schoolConfig, currentPlan, role, teacherInfo }) => {
     return rows;
   }, [searchTerm, selectedLevel, selectedGrade, boardingFilter, selectedStream, studentsList, sortKey, sortDir]);
 
+  const [notListed, setNotListed] = useState(false); // the learner that the address asks for
   const chooseLevel = (level) => {
     setSelectedLevel(level);
     setSelectedGrade((GRADES_BY_LEVEL[level] || [])[0]);
     setCurrentPage(1);
     setNotListed(false);
   };
-
-  // A learner opened from search: show only them, whatever was chosen before.
-  const [wanted, opened] = useWanted('learner');
-  const [notListed, setNotListed] = useState(false);
-  if (wanted && studentsLoad.status === 'ready') {
-    const learner = studentsList.find(s => s.id === wanted.learner);
-    const grade = GRADE_CODE_TO_NAME[learner?.level_id];
-    const level = Object.keys(GRADES_BY_LEVEL).find(l => GRADES_BY_LEVEL[l].includes(grade));
-    opened();
-    setNotListed(!level);
-    if (level) {
-      setSelectedLevel(level);
-      setSelectedGrade(grade);
-      setSelectedStream("all");
-      setBoardingFilter("all");
-      setSearchTerm(learner.adm_no || learner.full_name || "");
-      setCurrentPage(1);
-    }
-  }
 
   const totalPages = Math.ceil(filteredStudents.length / itemsPerPage);
   const currentStudents = filteredStudents.slice((currentPage - 1) * itemsPerPage, currentPage * itemsPerPage);
@@ -211,7 +196,7 @@ const Students = ({ schoolConfig, currentPlan, role, teacherInfo }) => {
     setRemoveExistingPhoto(false);
   };
 
-  const handleEditClick = async (student) => {
+  const handleEditClick = (student) => {
     setNewStudent({
       // Full name lives in first_name (single-field convention). Merge any
       // legacy last_name so older records show their whole name in the field.
@@ -236,35 +221,79 @@ const Students = ({ schoolConfig, currentPlan, role, teacherInfo }) => {
     setPendingPhotoBlob(null);
     setRemoveExistingPhoto(false);
     setShowModal(true);
+  };
 
-    // Load this student's guardians. Falls back to a single row seeded from the
-    // legacy parent_phone if none exist yet (or the table isn't installed).
-    try {
-      const { data, error } = await supabase
-        .from('student_guardians')
-        .select('*')
-        .eq('student_id', student.id)
-        .order('is_primary', { ascending: false });
-      if (error) throw error;
-      if (data && data.length) {
-        setGuardians(data.map(g => ({
-          relationship: g.relationship || 'guardian',
-          full_name: g.full_name || '',
-          phone: g.phone || '',
-          email: g.email || '',
-          id_number: g.id_number || '',
-        })));
-      } else if (student.parent_phone) {
-        setGuardians([{ relationship: 'guardian', full_name: '', phone: student.parent_phone, email: '', id_number: '' }]);
-      } else {
-        setGuardians(emptyGuardians());
-      }
-    } catch {
-      // Table not installed yet — keep the legacy single-phone view.
-      setGuardians(student.parent_phone
-        ? [{ relationship: 'guardian', full_name: '', phone: student.parent_phone, email: '', id_number: '' }]
-        : emptyGuardians());
+  // The guardians of the learner in the window. Saving replaces them all, so it waits until
+  // they are here: on a slow connection they used to be lost.
+  const [guardianIds, setGuardianIds] = useState([]); // as they are in the database now
+  const guardiansAsked = useLoad(editingStudentId, () => answer(
+    supabase.from('student_guardians').select('*').eq('student_id', editingStudentId).order('is_primary', { ascending: false })
+  ), (rows) => {
+    setGuardianIds((rows || []).map(g => g.id));
+    if (rows?.length) {
+      setGuardians(rows.map(g => ({
+        relationship: g.relationship || 'guardian',
+        full_name: g.full_name || '',
+        phone: g.phone || '',
+        email: g.email || '',
+        id_number: g.id_number || '',
+      })));
+    } else if (newStudent.parent_phone) {
+      setGuardians([{ relationship: 'guardian', full_name: '', phone: newStudent.parent_phone, email: '', id_number: '' }]);
+    } else {
+      setGuardians(emptyGuardians());
     }
+  });
+  const guardiansLoad = editingStudentId ? guardiansAsked : { status: 'ready' };
+
+  // What the address asks for: one learner, one learner to edit, or the list as it was when
+  // someone went on from it to the page of a learner.
+  const { key: visit } = useLocation();
+  const navigate = useNavigate();
+  const [wanted, opened] = useWanted('learner', 'edit', 'class', 'level');
+  const [editedFrom, setEditedFrom] = useState(null); // the learner whose page opened the window
+  if (wanted && studentsLoad.status === 'ready') {
+    const id = wanted.learner || wanted.edit;
+    const learner = id && studentsList.find(s => s.id === id);
+    const grade = GRADE_CODE_TO_NAME[id ? learner?.level_id : wanted.class];
+    const level = Object.keys(GRADES_BY_LEVEL).find(l => (grade ? GRADES_BY_LEVEL[l].includes(grade) : !id && l === wanted.level));
+    opened();
+    setNotListed(!!id && !level);
+    if (level) {
+      const [by, direction] = (wanted.sort || 'adm asc').split(' ');
+      setSelectedLevel(level);
+      setSelectedGrade(grade || 'all');
+      setSelectedStream((!id && wanted.stream) || 'all');
+      setBoardingFilter((!id && wanted.boarding) || 'all');
+      setSearchTerm(id ? learner.adm_no || learner.full_name || '' : wanted.find || '');
+      setCurrentPage(Number(wanted.at) || 1);
+      setSortKey(by);
+      setSortDir(direction);
+      if (wanted.edit && !isTeacher) {
+        handleEditClick(learner);
+        setEditedFrom(learner.id);
+      }
+    }
+  }
+
+  // The address that shows this list again.
+  const thisList = addressOf(access.find('students'), {
+    level: selectedLevel,
+    class: selectedGrade === 'all' ? null : GRADE_NAME_TO_CODE[selectedGrade],
+    stream: selectedStream === 'all' ? null : selectedStream,
+    boarding: boardingFilter === 'all' ? null : boardingFilter,
+    find: searchTerm || null,
+    sort: `${sortKey} ${sortDir}`,
+    at: currentPage > 1 ? currentPage : null,
+  });
+
+  const closeModal = () => {
+    setShowModal(false);
+    resetForm();
+    if (!editedFrom) return;
+    setEditedFrom(null);
+    if (visit === 'default') onNavigateTo('learner', { learner: editedFrom }); // opened in a new tab
+    else navigate(-1);
   };
 
   const handleDeleteStudent = async (id) => {
@@ -362,28 +391,31 @@ const Students = ({ schoolConfig, currentPlan, role, teacherInfo }) => {
         studentId = data[0].id;
       }
 
-      // Guardians — replace-all: clear existing rows, insert the filled ones.
-      // Wrapped so a missing table (migration not yet applied) never blocks the
-      // student save; the mirrored parent_phone still keeps parent login working.
+      // Guardians: the ones in the window take the place of the ones that were there. The old
+      // rows go last, so nobody is lost when the connection drops in between. A database
+      // without this table has the phone number with the learner.
       if (studentId) {
         try {
-          await supabase.from('student_guardians').delete().eq('student_id', studentId);
-          if (cleanGuardians.length) {
-            const rows = cleanGuardians.map((g, i) => ({
-              school_id: schoolConfig.id,
-              student_id: studentId,
-              relationship: g.relationship,
-              full_name: g.full_name || null,
-              phone: g.phone || null,
-              email: g.email || null,
-              id_number: g.id_number || null,
-              is_primary: i === 0,
-            }));
-            const { error: gErr } = await supabase.from('student_guardians').insert(rows);
-            if (gErr) throw gErr;
+          const rows = cleanGuardians.map((g, i) => ({
+            school_id: schoolConfig.id,
+            student_id: studentId,
+            relationship: g.relationship,
+            full_name: g.full_name || null,
+            phone: g.phone || null,
+            email: g.email || null,
+            id_number: g.id_number || null,
+            is_primary: i === 0,
+          }));
+          const { error } = rows.length ? await supabase.from('student_guardians').insert(rows) : {};
+          const hasNoTable = ['42P01', 'PGRST205'].includes(error?.code);
+          if (error && !hasNoTable) throw error;
+          if (editingStudentId && guardianIds.length && !hasNoTable) {
+            const { error: stays } = await supabase.from('student_guardians').delete().eq('student_id', editingStudentId).in('id', guardianIds);
+            if (stays) throw stays;
           }
         } catch (e) {
-          console.error('Guardian save skipped:', e);
+          console.error('The guardians were not saved:', e);
+          alert('The learner is saved, but the guardians are not. Open the learner again and check them.\n\n' + e.message);
         }
       }
 
@@ -409,8 +441,7 @@ const Students = ({ schoolConfig, currentPlan, role, teacherInfo }) => {
       }
 
       await fetchStudents();
-      setShowModal(false);
-      resetForm();
+      closeModal();
     } catch (err) {
       alert('Failed to save student: ' + err.message);
     } finally {
@@ -686,7 +717,11 @@ const Students = ({ schoolConfig, currentPlan, role, teacherInfo }) => {
                           />
                           <div>
                             <div style={{ fontWeight: 700, color: "#1A1A2E", display: "flex", alignItems: "center", gap: 8 }}>
-                              {s.full_name}
+                              <PageLink
+                                page={access.find('learner')} open={{ learner: s.id }} state={{ list: thisList }}
+                                onClick={() => navigate(thisList, { replace: true })}
+                                style={{ color: "#1A1A2E", textDecoration: "underline", textDecorationColor: "#B9C6D3", textUnderlineOffset: 3 }}
+                              >{s.full_name}</PageLink>
                               {s.boarding_status === 'boarder' && (
                                 <span style={{ padding: "1px 8px", borderRadius: 999, fontSize: 10, fontWeight: 800, background: "#EAF2FA", color: "#1A5F9C" }}>🛏 Boarder</span>
                               )}
@@ -808,7 +843,7 @@ const Students = ({ schoolConfig, currentPlan, role, teacherInfo }) => {
               <h3 style={{ margin: 0, fontSize: 18, fontWeight: 800, color: "#2a2421" }}>
                 {editingStudentId ? "📝 Edit Student Details" : "🎓 New Student Admission"}
               </h3>
-              <button onClick={() => setShowModal(false)} style={{ background: "none", border: "none", fontSize: 24, cursor: "pointer", color: "#8a8fa8" }}>&times;</button>
+              <button onClick={closeModal} aria-label="Close" style={{ background: "none", border: "none", fontSize: 24, cursor: "pointer", color: "#8a8fa8" }}>&times;</button>
             </div>
             
             <div style={{ padding: "20px 28px", display: "grid", gridTemplateColumns: "1fr 1fr", gap: "16px 20px", overflowY: "auto", flex: "1 1 auto", minHeight: 0 }}>
@@ -1008,7 +1043,7 @@ const Students = ({ schoolConfig, currentPlan, role, teacherInfo }) => {
                 <div style={{ fontSize: 11.5, color: "#8a8fa8", marginBottom: 10, lineHeight: 1.5 }}>
                   Either parent can sign in to the parent portal with their own phone number and the student's admission number.
                 </div>
-                {guardians.map((g, i) => {
+                {guardiansLoad.status !== 'ready' ? <LoadNotice load={guardiansLoad} /> : guardians.map((g, i) => {
                   const fieldStyle = { width: "100%", padding: "9px 12px", borderRadius: 8, border: "1.5px solid #e6dfd8", fontSize: 13, boxSizing: "border-box", background: "#ffffff", outline: "none" };
                   return (
                     <div key={i} style={{ border: "1px solid #e6dfd8", borderRadius: 10, padding: 12, marginBottom: 10, background: "#faf8f3" }}>
@@ -1041,28 +1076,31 @@ const Students = ({ schoolConfig, currentPlan, role, teacherInfo }) => {
                     </div>
                   );
                 })}
-                <button
-                  type="button"
-                  onClick={addGuardian}
-                  style={{ padding: "8px 14px", borderRadius: 8, border: "1.5px dashed #1B6B3A", background: "#fff", color: "#1B6B3A", fontSize: 12.5, fontWeight: 700, cursor: "pointer" }}
-                >+ Add another guardian</button>
+                {guardiansLoad.status === 'ready' && (
+                  <button
+                    type="button"
+                    onClick={addGuardian}
+                    style={{ padding: "8px 14px", borderRadius: 8, border: "1.5px dashed #1B6B3A", background: "#fff", color: "#1B6B3A", fontSize: 12.5, fontWeight: 700, cursor: "pointer" }}
+                  >+ Add another guardian</button>
+                )}
               </div>
             </div>
 
             <div style={{ padding: "20px 24px", background: "#f5f2eb", borderTop: "1px solid #E8EAF0", display: "flex", justifyContent: "flex-end", gap: 12, flexShrink: 0 }}>
               <button 
-                onClick={() => setShowModal(false)}
+                onClick={closeModal}
                 style={{ padding: "10px 20px", borderRadius: 8, border: "1px solid #e6dfd8", background: "#fff", color: "#2a2421", fontSize: 13, fontWeight: 600, cursor: "pointer" }}
               >
                 Cancel
               </button>
-              <button 
+              <LoadButton
+                load={guardiansLoad}
                 onClick={handleSaveStudent}
                 disabled={isSaving}
                 style={{ padding: "10px 20px", borderRadius: 8, border: "none", background: isSaving ? "#8a8fa8" : "#1B6B3A", color: "#fff", fontSize: 13, fontWeight: 600, cursor: isSaving ? "not-allowed" : "pointer" }}
               >
                 {isSaving ? "Saving..." : editingStudentId ? "Update Student" : "Admit Student"}
-              </button>
+              </LoadButton>
             </div>
           </div>
         </div>

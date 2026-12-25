@@ -1,7 +1,12 @@
 export const pages = {
   academics: {
-    what: 'The exams set up for each class this term, and links to the jobs you do most.',
-    tips: ['A class whose exams do not add up to 100% is marked. Its results would be wrong.'],
+    what: 'Which registers and marks are in, and how each class is doing. Press a class or a list to open it.',
+    tips: [
+      'Registers that are not in yet come first.',
+      'The lists without marks are those of exams that have begun.',
+      'A class whose exams do not add up to 100% is marked. Its results would be wrong.',
+      'A list without marks counts as nothing in the mean of a term. The mean is too low until the marks are in.',
+    ],
   },
   'exam-entries': {
     what: 'Where marks are typed, for one class and subject at a time. Report cards and marksheets are made from them.',

@@ -1,4 +1,5 @@
 import { ChartColumn, Receipt, Scale, Wallet } from 'lucide-react';
+import home from './home';
 import receipts from './search';
 
 const FINANCE = ['accountant', 'bursar', 'auditor'];
@@ -140,6 +141,8 @@ export default {
       ],
     },
   ],
+  home,
+  learner: { roles: FINANCE, load: () => import('./learner') },
   search: [receipts],
   setup: [
     { id: 'fee-structure', page: 'fees-structure', table: 'fee_structures', only: { status: 'published' }, title: 'Build your fee structure', why: 'Invoices and balances are worked out from it. Publish it when the amounts are right.' },

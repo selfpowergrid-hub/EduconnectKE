@@ -1,0 +1,121 @@
+import { supabase } from '../../lib/supabase';
+import { answer } from '../../lib/useLoad';
+import { NOT_YET } from '../../lib/useParts';
+import { count, dayAfter, kes, longDate, nameOf, percent, shortKes } from '../../lib/format';
+
+const FINANCE = ['accountant', 'bursar', 'auditor'];
+
+/* ---- What came in, and what is still owed ---- */
+
+function feeNeeds({ term, invoices_used: used, term_invoices: invoices, owing_before: owing, owed_before: owed }) {
+  return [
+    ...(owing ? [{
+      id: 'arrears', title: `${count(owing, 'learner owes', 'learners owe')} for an earlier term`, note: `${kes(owed)} in all`,
+      // The list has one term or all of them, so before Term 3 it can only show them all.
+      button: 'Review', page: 'fee-reports', open: { report: 'arrears', term: term === 2 ? 1 : 'all' },
+    }] : []),
+    ...(used && !invoices ? [{
+      id: 'invoices', title: `Term ${term} has no invoices yet`, note: 'Its fees do not count as owed until they are made', button: 'Open', page: 'fee-invoices',
+    }] : []),
+  ];
+}
+
+const fees = {
+  id: 'fees',
+  roles: FINANCE,
+  tiles: [
+    { id: 'today', label: 'Received today', page: 'fee-payments' },
+    { id: 'owed', label: 'Still owed', page: 'fee-reports', open: { report: 'arrears' } },
+    { id: 'term', label: 'Fees this term', main: true, page: 'finance' },
+  ],
+  async ask({ schoolId, today }) {
+    const figures = await answer(supabase.rpc('get_fee_position', { p_school_id: schoolId, p_today: today }));
+    if (!figures) return { tiles: { today: NOT_YET, owed: NOT_YET, term: NOT_YET } };
+    const { term, today_amount: amount, today_receipts: receipts } = figures;
+    return {
+      tiles: {
+        today: { value: shortKes(amount), note: receipts ? `on ${count(receipts, 'receipt')}` : 'no payments yet' },
+        // Without invoices the app does not know who owes: Fee balances works that out by itself.
+        owed: figures.invoices_used
+          ? { value: shortKes(figures.owed), note: `by ${count(figures.owing, 'learner')}` }
+          : { value: null, note: 'Known once you make invoices', page: 'fee-invoices', open: undefined },
+        term: figures.term_invoices
+          ? { value: percent(figures.term_settled, figures.term_billed), note: `of Term ${term} fees received` }
+          : { value: null, note: `Term ${term} has no invoices yet` },
+      },
+      needs: feeNeeds(figures),
+    };
+  },
+};
+
+const payments = {
+  id: 'payments',
+  roles: FINANCE,
+  async ask({ schoolId, weekAgo }) {
+    const rows = await answer(supabase.from('fee_payments')
+      .select('id, year, amount, created_at, students(first_name, last_name)')
+      .eq('school_id', schoolId).eq('status', 'active').gte('created_at', weekAgo)
+      .order('created_at', { ascending: false }).limit(6));
+    return {
+      needs: [],
+      news: (rows || []).map((row) => ({
+        id: row.id, at: row.created_at, title: `${kes(row.amount)} received for ${nameOf(row.students)}`,
+        page: 'fee-payments', open: { receipt: row.id, year: row.year },
+      })),
+    };
+  },
+};
+
+/* ---- What the school has to pay ---- */
+
+const openBills = { page: 'suppliers', open: { show: 'bills' } };
+const bills = {
+  id: 'bills',
+  roles: FINANCE,
+  tiles: [{ id: 'bills', label: 'Bills this week', ...openBills }],
+  async ask({ schoolId, today }) {
+    const rows = await answer(supabase.from('supplier_invoices')
+      .select('id, due_date, total, supplier_payment_allocations(amount)')
+      .eq('school_id', schoolId).in('status', ['posted', 'part_paid']).lte('due_date', dayAfter(today, 7))
+      .order('due_date'));
+    if (!rows) return { tiles: { bills: NOT_YET }, needs: [] };
+    const left = (some) => some.reduce((sum, bill) => sum + Number(bill.total) - bill.supplier_payment_allocations.reduce((paid, part) => paid + Number(part.amount), 0), 0);
+    const late = rows.filter((bill) => bill.due_date < today);
+    const soon = rows.filter((bill) => bill.due_date >= today);
+    const need = (id, some, what, when) => (some.length
+      ? [{ id, title: `${count(some.length, 'supplier bill')} ${what}`, note: `${kes(left(some))} in all, ${when} ${longDate(some[0].due_date)}`, button: 'Open', ...openBills }]
+      : []);
+    return {
+      tiles: { bills: rows.length ? { value: count(rows.length, 'bill'), note: `worth ${kes(left(rows))}` } : { value: 'None', note: 'due within a week' } },
+      needs: [
+        ...need('late', late, late.length === 1 ? 'is overdue' : 'are overdue', 'since'),
+        ...need('soon', soon, soon.length === 1 ? 'falls due within a week' : 'fall due within a week', 'the first on'),
+      ],
+    };
+  },
+};
+
+/* ---- Salaries, in a school that pays them here ---- */
+
+const nameOfMonth = (month) => new Date(2000, month - 1, 1).toLocaleDateString('en-GB', { month: 'long' });
+const payroll = {
+  id: 'payroll',
+  roles: ['bursar'],
+  async ask({ schoolId, today }) {
+    const runs = await answer(supabase.from('payroll_runs').select('year, month, status')
+      .eq('school_id', schoolId).order('year', { ascending: false }).order('month', { ascending: false }).limit(3));
+    if (!runs) return { needs: [] };
+    const [year, month, day] = today.split('-').map(Number);
+    const age = (run) => (year - run.year) * 12 + month - run.month; // in months
+    const recent = runs.filter((run) => age(run) >= 0 && age(run) < 3);
+    const need = (title, note) => ({ needs: [{ id: 'payroll', title, note, button: 'Open', page: 'payroll', open: { show: 'run' } }] });
+
+    const unpaid = recent.filter((run) => run.status !== 'paid').at(-1); // the oldest one first
+    if (unpaid?.status === 'draft') return need(`Payroll for ${nameOfMonth(unpaid.month)} is ready to check`, 'Approve it when the figures are right');
+    if (unpaid) return need(`Payroll for ${nameOfMonth(unpaid.month)} is approved, but not paid`, 'Mark it as paid when the salaries have gone out');
+    if (recent.length && age(recent[0]) > 0 && day >= 20) return need(`Payroll for ${nameOfMonth(month)} is not started yet`, `The last one was for ${nameOfMonth(recent[0].month)}`);
+    return { needs: [] };
+  },
+};
+
+export default [fees, payments, bills, payroll];
