@@ -1,0 +1,33 @@
+/* The parent portal. Made for a phone first. */
+
+.pp { min-height: 100dvh; background: var(--ui-surface); }
+.pp-head { display: flex; align-items: center; gap: 12px; padding: 12px max(16px, calc((100% - 860px) / 2)); background: var(--ui-deep); color: #C9D5E0; font-size: 14px; }
+.pp-head > div { flex: 1; min-width: 0; }
+.pp-school { font-size: 18px; font-weight: 700; line-height: 1.25; color: #FFFFFF; overflow-wrap: anywhere; }
+.pp-mark { display: flex; flex: none; align-items: center; justify-content: center; width: 44px; height: 44px; border-radius: 12px; background: var(--ui-surface); color: var(--ui-primary); font-size: 16px; font-weight: 700; object-fit: contain; }
+.pp-head > .ui-button { flex: none; border-color: #8FA6BC; background: transparent; color: #FFFFFF; }
+.pp-head > .ui-button:hover { background: rgba(255, 255, 255, 0.14); }
+
+.pp-main { display: flex; flex-direction: column; gap: 22px; max-width: 892px; margin: 0 auto; padding: 16px 16px 48px; }
+.pp-children, .pp-children > div { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
+.pp-children > .ui-button { margin-left: auto; }
+.pp-children .ui-tab[aria-pressed='true'] { border-color: var(--ui-primary); background: var(--ui-primary); color: #FFFFFF; }
+
+.pp-child { display: flex; align-items: center; gap: 16px; }
+.pp-child > div { min-width: 0; }
+.ui .pp-child h1 { font-size: 26px; overflow-wrap: anywhere; }
+.pp-child p { color: var(--ui-muted); }
+.pp-photo { display: flex; flex: none; align-items: center; justify-content: center; width: 68px; height: 68px; border-radius: 18px; background: var(--ui-primary); color: #FFFFFF; font-size: 24px; font-weight: 700; object-fit: cover; }
+.pp-tiles { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 14px; }
+
+.pp-time { display: flex; flex-wrap: wrap; align-items: center; gap: 4px; }
+.pp-contact { display: flex; gap: 10px; padding-top: 18px; border-top: 1px solid var(--ui-line); color: var(--ui-text); }
+.pp-contact > svg { margin-top: 2px; color: var(--ui-link); }
+.pp-contact a { color: var(--ui-link); font-weight: 600; overflow-wrap: anywhere; }
+
+@media (max-width: 640px) {
+  .ui .pp-child h1 { font-size: 22px; }
+  .pp-photo { width: 56px; height: 56px; border-radius: 16px; font-size: 20px; }
+  .pp-tiles { grid-template-columns: minmax(0, 1fr); gap: 10px; }
+  .pp-tiles > .ui-stat { min-height: 0; gap: 6px; }
+}

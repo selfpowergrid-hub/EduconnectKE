@@ -91,8 +91,7 @@ function matches(value, test) {
 // they come back in a different order from the questions.
 // missing: functions that this database does not have yet, as before a migration.
 // max: the most rows for one request, as the real server has it.
-// child: the one learner whose fees the parent portal can show.
-export function createBackend(tables, users, { fail = [], slow = [], late = false, missing = [], max = 1000, child = null } = {}) {
+export function createBackend(tables, users, { fail = [], slow = [], late = false, missing = [], max = 1000 } = {}) {
   const log = { requests: 0, busy: 0, saves: [], problems: [], emails: [] };
   const accounts = createAccounts(users);
   Object.assign(tables, { access_levels: ACCESS_LEVELS, role_levels: ROLE_LEVELS });
@@ -100,6 +99,8 @@ export function createBackend(tables, users, { fail = [], slow = [], late = fals
   const books = createBooks(tables, access);
   const line = { cut: false }; // cut: nothing gets through
   const problem = (text) => { if (!log.problems.includes(text)) log.problems.push(text); };
+  let tries = 0;
+  Object.assign(tables, { parent_tries: [] });
   const table = (name) => {
     if (!tables[name]) { problem(`No sample table "${name}"`); tables[name] = []; }
     return tables[name];
@@ -232,7 +233,15 @@ export function createBackend(tables, users, { fail = [], slow = [], late = fals
     ...books.functions,
     ...createMoneyOut(tables, access, books),
     resolve_school_by_code: ({ p }) => tables.school_registrations.find(s => s.school_code === p.toUpperCase())?.id,
-    get_student_fee_summary: ({ p_student_id, p_year }) => (child?.id === p_student_id && child.fees.year === p_year ? child.fees : null),
+    // supabase/migrations/20261226140000_parent_tries.sql
+    start_parent_try: ({ p_school_id, p_phone, p_adm_no }) => {
+      const adm_no = p_adm_no.trim().toUpperCase();
+      const recent = table('parent_tries').filter((t) => t.school_id === p_school_id && Date.now() - new Date(t.tried_at) < 15 * 60000);
+      if (recent.filter((t) => t.phone === p_phone).length >= 10 || recent.filter((t) => t.adm_no === adm_no).length >= 20) return null;
+      const id = (tries += 1);
+      table('parent_tries').push({ id, school_id: p_school_id, phone: p_phone, adm_no, tried_at: new Date().toISOString() });
+      return id;
+    },
   };
 
   const json = (body, status = 200, headers = {}) => new Response(body === null ? null : JSON.stringify(body), { status, headers: { 'content-type': 'application/json', ...headers } });
@@ -353,7 +362,11 @@ export function createBackend(tables, users, { fail = [], slow = [], late = fals
     return response;
   };
 
+  // Asks a server function before the app is there.
+  const ask = async (name, body) => (await window.fetch(`https://${HOST}/functions/v1/${name}`, { method: 'POST', body: JSON.stringify(body) })).json();
+
   return {
+    ask,
     log,
     accounts,
     line,

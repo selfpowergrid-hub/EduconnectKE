@@ -7,6 +7,7 @@ import { levelNamesForSchool } from '../lib/schoolLevels';
 import { supabase } from '../lib/supabase';
 import { useLoad } from '../lib/useLoad';
 import { useUnsaved } from '../lib/useUnsaved';
+import { linkForParents } from '../signin/device';
 import { Button, Choice, Field, Notice, Section, useToast, Waiting } from '../ui';
 import './SchoolProfile.css';
 
@@ -114,7 +115,7 @@ function Profile({ school, information }) {
           <Notice tone="warn">The classes of this level will be missing from every list. Nothing is deleted: it all comes back when you choose the level again.</Notice>
         )}
       </Section>
-      <Section title="School code" description="Parents type it when they sign in. It never changes.">
+      <Section title="School code" description="It never changes. Parents type it when they sign in, or open the link, which has it already.">
         <SchoolCode code={school.schoolCode} />
       </Section>
       {(changed.length > 0 || wrong.save) && (
@@ -159,14 +160,20 @@ function Logo({ value, onChange }) {
 
 function SchoolCode({ code }) {
   const say = useToast();
-  const copy = async () => {
+  const copy = async (text) => {
     try {
-      await navigator.clipboard.writeText(code);
+      await navigator.clipboard.writeText(text);
       say('Copied.');
     } catch {
       say('It could not be copied. Select it and copy it yourself.', 'bad');
     }
   };
   if (!code) return <Notice tone="warn">This school has no code yet.</Notice>;
-  return <div className="sp-code"><strong>{code}</strong><Button small icon={Copy} onClick={copy}>Copy</Button></div>;
+  const link = linkForParents(code);
+  return (
+    <>
+      <div className="sp-code"><strong>{code}</strong><Button small icon={Copy} onClick={() => copy(code)}>Copy</Button></div>
+      <div className="sp-code"><span className="ui-breaks">{link}</span><Button small icon={Copy} onClick={() => copy(link)}>Copy the link for parents</Button></div>
+    </>
+  );
 }

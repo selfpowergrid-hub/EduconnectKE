@@ -63,6 +63,7 @@
 .ui-section .ui-section .ui-section-title { font-size: 17px; }
 .ui .ui-lead { margin-top: 4px; color: var(--ui-muted); }
 .ui-lead a { color: var(--ui-link); }
+.ui-note { font-size: 15px; color: var(--ui-muted); }
 .ui-actions { display: flex; flex-wrap: wrap; gap: 10px; }
 .ui-place { scroll-margin-top: 16px; } /* part of a page that a link can open */
 .ui-place:focus { outline: none; }

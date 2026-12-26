@@ -56,14 +56,14 @@ export const articles = [
     id: 'parent-login', title: 'How parents sign in',
     keywords: 'parent portal login sign in phone admission number school code guardian',
     what: 'Parents see results and fees without an account.',
-    steps: ['On the sign-in page they choose Parent or guardian.', 'They type the school code, their phone number and the learner’s admission number.'],
-    tips: ['The school code is asked only the first time on each phone or computer.', 'Either parent’s phone works if both are on the learner’s record.', 'A parent signs in separately for each child.'],
+    steps: ['Send them the link for parents: it is in School profile, under Settings.', 'They open it, and type their phone number and the learner’s admission number.', 'For a second child at the school they press Another child, and type its admission number.'],
+    tips: ['Without the link they choose Parent or guardian on the sign-in page, and type the school code the first time.', 'Either parent’s phone works if both are on the learner’s record.', 'After ten wrong tries they have to wait for a quarter of an hour.'],
   },
   {
     id: 'parent-receipts', title: 'How parents print receipts and statements',
     keywords: 'parent receipt statement print pdf fees year download',
     what: 'Any receipt, and a full statement for any year.',
-    steps: ['In the parent portal they open Fees.', 'They choose the year.', 'They press Receipt beside a payment, or Download Statement.'],
+    steps: ['In the parent portal they open Fees.', 'They choose the year.', 'They press Receipt beside a payment, or Statement for the whole year.'],
   },
   {
     id: 'popups', title: 'Printing does nothing',

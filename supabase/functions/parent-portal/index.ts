@@ -1,32 +1,34 @@
 // Edge Function: parent-portal
 //
-// Public lookup used by the parent/guardian login page. Given a school
-// code + parent phone + a child's admission number, it verifies the triple and
-// returns, for the single student whose admission number was entered:
-//   - basic profile (name, grade, stream, photo)
-//   - exam results (per exam, per subject, with totals)
-//   - a fee summary (billed / paid / balance + payment history)
+// What a parent or guardian sees. They have no account: the code of the school, their phone
+// number and the admission number of their child are the key.
 //
-// Strict by design: siblings are NOT auto-loaded by matching phone number. A
-// parent with more than one child signs in separately for each (school code +
-// phone + that child's admission number), so a shared or mistyped phone can
-// never surface another family's student.
+//   { school_code, phone, adm_no, year? }
+//       Gives the child with that admission number, if the phone number is that of one of its
+//       parents or guardians: results of all years, and the fees of one year. Without a year
+//       it is the year that the school works in (Finance settings).
 //
-// NO Supabase session is created. The (school_code + adm_no + phone) triple is
-// the gate. All reads run with the service role, so the underlying tables keep
-// their admin-only RLS — anonymous users never get broad table access.
+// Only ever that one child. Other children with the same phone number are not looked up, so a
+// shared or mistyped number never shows a child of another family. For a second child a parent
+// gives its admission number too.
 //
-// Security notes:
-//   - adm_no is unique per school, so it anchors a single-row lookup; the phone
-//     is the verifier. A mismatch returns a generic 401 (no field disclosure).
-//   - This endpoint is read-only and should be rate-limited at the edge/gateway
-//     to blunt enumeration. An SMS-OTP step can be layered on later without
-//     changing this contract.
+// What goes wrong is one of these codes:
+//   no_school (404)   there is no school with this code
+//   no_child (401)    the details do not match. It never says which of them is wrong
+//   too_many (429)    too many wrong tries (migration 20261226140000_parent_tries.sql)
+// With anything else (500) something did not load. Nothing is left out without saying so: a
+// parent would take it for "no marks" or "no fees".
+//
+// All of it is read with the service role, so the tables stay closed to people who are not
+// signed in.
+//
+// The results go out as marks, exams, grades and counting rules. The page makes the scores from
+// them with the same calculation as the pages of the school (src/lib/termResults.js).
 //
 // Deploy:
 //   supabase functions deploy parent-portal --no-verify-jwt
 //
-// (--no-verify-jwt is required: parents are anonymous on the login page.)
+// (--no-verify-jwt is required: parents are never signed in.)
 
 import { createClient } from "https://esm.sh/@supabase/supabase-js@2";
 
@@ -46,19 +48,28 @@ function json(body: unknown, status = 200) {
   });
 }
 
-// Mirrors public.normalize_phone(): canonical Kenyan form so 0712…, +254712…,
-// 254712… and 712… all compare equal.
-function normalizePhone(p: string | null | undefined): string | null {
-  if (!p) return null;
-  let digits = p.replace(/[^0-9]/g, "");
-  if (digits === "") return null;
-  if (digits.length === 12 && digits.startsWith("254")) {
-    digits = "0" + digits.slice(3);
-  } else if (digits.length === 9) {
-    digits = "0" + digits;
-  }
-  return digits;
+const admin = createClient(SUPABASE_URL, SUPABASE_SERVICE_ROLE_KEY, {
+  auth: { autoRefreshToken: false, persistSession: false },
+});
+
+// Wait for one question to the database, and give back its rows. Throws when it failed.
+// deno-lint-ignore no-explicit-any
+async function rows(question: PromiseLike<{ data: any; error: any }>) {
+  const { data, error } = await question;
+  if (error) throw error;
+  return data;
 }
+
+// Mirrors public.normalize_phone(): 0712…, +254712…, 254712… and 712… are the same number.
+function normalizePhone(text: string): string {
+  const digits = text.replace(/\D/g, "");
+  if (digits.length === 12 && digits.startsWith("254")) return "0" + digits.slice(3);
+  return digits.length === 9 ? "0" + digits : digits;
+}
+
+// A phone box is free text and may hold two numbers: "0700 555 100 / 0711 555 100".
+const hasPhone = (text: string | null, phone: string) =>
+  (text || "").split(/[,;/|&]|\bor\b|\band\b/i).some((part) => normalizePhone(part) === phone);
 
 const GRADE_LABEL: Record<string, string> = {
   pp1: "PP1", pp2: "PP2",
@@ -68,166 +79,198 @@ const GRADE_LABEL: Record<string, string> = {
   f3: "Form 3", f4: "Form 4",
 };
 
-Deno.serve(async (req) => {
-  if (req.method === "OPTIONS") return new Response(null, { headers: corsHeaders });
-  if (req.method !== "POST") return json({ error: "Method not allowed" }, 405);
-
-  let payload: { school_code?: string; phone?: string; adm_no?: string; year?: number };
-  try {
-    payload = await req.json();
-  } catch {
-    return json({ error: "Invalid JSON" }, 400);
+class Refused extends Error {
+  constructor(public code: string, public status: number) {
+    super(code);
   }
+}
 
-  const code = payload.school_code?.trim();
-  const admNo = payload.adm_no?.trim();
-  const phoneInput = normalizePhone(payload.phone);
-  const year = Number.isInteger(payload.year) ? payload.year! : new Date().getFullYear();
+type Asked = { code: string; phone: string; admNo: string; year: number | null };
 
-  if (!code) return json({ error: "school_code is required" }, 400);
-  if (!admNo) return json({ error: "adm_no is required" }, 400);
-  if (!phoneInput) return json({ error: "A valid phone number is required" }, 400);
-  if (code.length > 32) return json({ error: "school_code too long" }, 400);
-
-  const admin = createClient(SUPABASE_URL, SUPABASE_SERVICE_ROLE_KEY, {
-    auth: { autoRefreshToken: false, persistSession: false },
-  });
-
-  // 1. Resolve the school from its SCH-### code (or the legacy login_code).
-  const { data: schoolId, error: resolveErr } = await admin
-    .rpc("resolve_school_by_code", { p: code });
-  if (resolveErr) return json({ error: resolveErr.message }, 500);
-  if (!schoolId) return json({ error: "School code not recognised" }, 404);
-
-  const { data: school, error: schoolErr } = await admin
-    .from("school_registrations")
-    .select("id, school_name, school_code, login_code")
-    .eq("id", schoolId)
-    .single();
-  if (schoolErr || !school) return json({ error: "School code not recognised" }, 404);
-
-  // 2. Anchor on (school_id, adm_no) — unique per school — then verify the phone
-  //    against ANY guardian on file (father or mother), so either parent can
-  //    sign in. Falls back to the legacy single parent_phone for students not
-  //    yet given guardian rows.
-  const { data: matched, error: matchErr } = await admin
-    .from("students")
-    .select("id, parent_phone")
-    .eq("school_id", school.id)
-    .eq("adm_no", admNo)
-    .maybeSingle();
-
-  if (matchErr || !matched) {
-    return json({ error: "Those details don't match our records. Check the phone number and admission number." }, 401);
+// The number of this try, null when there is no limit yet, or a refusal.
+async function startTry(schoolId: string, phone: string, admNo: string): Promise<number | null> {
+  const { data, error } = await admin.rpc("start_parent_try", { p_school_id: schoolId, p_phone: phone, p_adm_no: admNo });
+  if (error?.code === "PGRST202") {
+    console.warn("No limit on tries: run the migration 20261226140000_parent_tries.sql");
+    return null;
   }
+  if (error) throw error;
+  if (data === null) throw new Refused("too_many", 429);
+  return data;
+}
 
-  const { data: guardianRows } = await admin
-    .from("student_guardians")
-    .select("full_name, relationship, phone_normalized")
-    .eq("student_id", matched.id);
-
-  const matchedGuardian = (guardianRows || []).find(
-    (g: { phone_normalized: string | null }) => g.phone_normalized === phoneInput,
+// The child and the guardian that these details belong to.
+async function findChild(schoolId: string, phone: string, admNo: string) {
+  const tried = await startTry(schoolId, phone, admNo);
+  const found = await rows(
+    admin.from("students")
+      .select("id, adm_no, first_name, last_name, gender, level_id, stream_id, photo_path, parent_phone")
+      .eq("school_id", schoolId)
+      .in("adm_no", [...new Set([admNo, admNo.toUpperCase(), admNo.toLowerCase()])]),
   );
-  const phoneOnFile = !!matchedGuardian || normalizePhone(matched.parent_phone) === phoneInput;
+  // Admission numbers are the same in small letters, unless the school has both.
+  const child = found.find((one: { adm_no: string }) => one.adm_no === admNo) || (found.length === 1 ? found[0] : null);
+  if (!child) throw new Refused("no_child", 401);
 
-  // Generic failure: never reveal which of the two fields was wrong.
-  if (!phoneOnFile) {
-    return json({ error: "Those details don't match our records. Check the phone number and admission number." }, 401);
-  }
+  const guardians = await rows(admin.from("student_guardians").select("full_name, relationship, phone").eq("student_id", child.id));
+  const guardian = guardians.find((one: { phone: string | null }) => hasPhone(one.phone, phone));
+  // Learners who were added long ago have one phone number on their own record.
+  if (!guardian && !hasPhone(child.parent_phone, phone)) throw new Refused("no_child", 401);
 
-  // Who is signing in (for a friendly greeting). Null when matched only via the
-  // legacy parent_phone with no guardian record.
-  const guardian = matchedGuardian
-    ? { name: matchedGuardian.full_name || null, relationship: matchedGuardian.relationship || null }
-    : null;
+  // It was right, so it does not count as a try.
+  if (tried !== null) await rows(admin.from("parent_tries").delete().eq("id", tried));
+  return { child, guardian: guardian && { name: guardian.full_name || null, relationship: guardian.relationship || null } };
+}
 
-  // 3. Strict: only the student whose admission number was entered. Siblings
-  //    are NOT auto-loaded by phone — a parent signs in per child.
-  const { data: child, error: childErr } = await admin
-    .from("students")
-    .select("id, adm_no, first_name, last_name, gender, level_id, stream_id, photo_path")
-    .eq("id", matched.id)
-    .single();
-  if (childErr) return json({ error: childErr.message }, 500);
+type Mark = { exam_id: string; subject_id: string; score: number | null; status: string | null; year: number; term: string; level_id: string };
+type Exam = { id: string; name: string; term: string; level_id: string; total_marks: number | null; display_order: number | null };
 
-  const kids = child ? [child] : [];
-
-  // 4. School-wide reference maps (one fetch, reused for every child).
-  const [examsRes, subjectsRes, streamsRes] = await Promise.all([
-    admin.from("exams").select("id, name, term, total_marks, level_id, display_order").eq("school_id", school.id),
-    admin.from("subjects").select("id, name").eq("school_id", school.id),
-    admin.from("streams").select("id, name").eq("school_id", school.id),
+// The marks of a child, and what it takes to make results of them.
+async function resultsOf(schoolId: string, child: { id: string; level_id: string }) {
+  const marks: Mark[] = await rows(
+    admin.from("marks").select("exam_id, subject_id, score, status, year, term, level_id")
+      .eq("student_id", child.id).order("year", { ascending: false }),
+  );
+  if (!marks.length) return { marks, exams: [], subjects: [], grades: [], policies: [], begun: [] };
+  const levels = [...new Set(marks.map((m) => m.level_id))];
+  const [exams, subjects, grades, policies] = await Promise.all([
+    rows(admin.from("exams").select("id, name, term, level_id, total_marks, weight, display_order").eq("school_id", schoolId).in("level_id", levels)
+      .order("display_order", { ascending: true, nullsFirst: false }).order("created_at", { ascending: true })),
+    rows(admin.from("subjects").select("id, name, subject_group").in("id", [...new Set(marks.map((m) => m.subject_id))])),
+    rows(admin.from("grading_systems").select("*").eq("school_id", schoolId)),
+    rows(admin.from("aggregation_policies").select("*").eq("school_id", schoolId).in("level_category", levels)),
   ]);
-  if (examsRes.error) return json({ error: examsRes.error.message }, 500);
-  if (subjectsRes.error) return json({ error: subjectsRes.error.message }, 500);
 
-  const examMap = new Map((examsRes.data || []).map((e) => [e.id, e]));
-  const subjectMap = new Map((subjectsRes.data || []).map((s) => [s.id, s.name]));
-  const streamMap = new Map((streamsRes.data || []).map((s) => [s.id, s.name]));
+  // The exams of the class that have begun, also those that this child has no mark in. A term
+  // score goes by all of them.
+  const terms = [...new Set(marks.filter((m) => m.level_id === child.level_id).map((m) => `${m.year} ${m.term}`))];
+  const asked = terms.flatMap((id) => {
+    const year = Number(id.split(" ")[0]);
+    const term = id.slice(id.indexOf(" ") + 1);
+    return exams.filter((e: Exam) => e.level_id === child.level_id && e.term === term).map((e: Exam) => ({ year, term, level_id: e.level_id, exam_id: e.id }));
+  });
+  const has = await Promise.all(asked.map(({ year, term, level_id, exam_id }) =>
+    rows(admin.from("marks").select("exam_id").eq("exam_id", exam_id).eq("year", year).eq("term", term).eq("level_id", level_id)
+      .not("score", "is", null).limit(1))
+  ));
+  return { marks, exams, subjects, grades, policies, begun: asked.filter((_, i) => has[i].length) };
+}
 
-  // 5. Build each child's results + fee summary.
-  const result = [];
-  for (const child of kids) {
-    const { data: marks } = await admin
-      .from("marks")
-      .select("exam_id, subject_id, score")
-      .eq("student_id", child.id);
+// For the app as it was before the new portal, which shows a list of exams. It can go once
+// nobody has that version open any more.
+// deno-lint-ignore no-explicit-any
+function listOfExams({ marks, exams, subjects }: { marks: Mark[]; exams: Exam[]; subjects: any[] }) {
+  const lists = new Map();
+  const isOneYear = new Set(marks.map((m) => m.year)).size < 2;
+  marks.forEach((mark) => {
+    const exam = exams.find((e) => e.id === mark.exam_id);
+    if (!exam || mark.score === null) return;
+    const id = `${exam.id} ${mark.year}`;
+    if (!lists.has(id)) {
+      lists.set(id, {
+        exam_id: id, exam_name: exam.name, term: isOneYear ? exam.term : `${exam.term} ${mark.year}`,
+        display_order: exam.display_order ?? 0, subjects: [], total_score: 0, total_possible: 0, year: mark.year,
+      });
+    }
+    const list = lists.get(id);
+    const outOf = exam.total_marks || 100;
+    list.subjects.push({ subject: subjects.find((s) => s.id === mark.subject_id)?.name || "—", score: mark.score, total_marks: outOf });
+    list.total_score += Number(mark.score);
+    list.total_possible += outOf;
+  });
+  lists.forEach((list) => list.subjects.sort((a: { subject: string }, b: { subject: string }) => a.subject.localeCompare(b.subject)));
+  return [...lists.values()].sort((a, b) => b.year - a.year || a.term.localeCompare(b.term) || a.display_order - b.display_order);
+}
 
-    // Group marks by exam.
-    const byExam = new Map<string, { score: number; total: number; entries: any[] }>();
-    (marks || []).forEach((m) => {
-      const exam = examMap.get(m.exam_id);
-      if (!exam) return;
-      if (!byExam.has(m.exam_id)) byExam.set(m.exam_id, { score: 0, total: 0, entries: [] });
-      const bucket = byExam.get(m.exam_id)!;
-      const subjName = subjectMap.get(m.subject_id) || "—";
-      const max = exam.total_marks || 100;
-      bucket.entries.push({ subject: subjName, score: m.score, total_marks: max });
-      bucket.score += Number(m.score) || 0;
-      bucket.total += max;
-    });
+async function feesOf(childId: string, year: number) {
+  const [fees, payers] = await Promise.all([
+    rows(admin.rpc("get_student_fee_summary", { p_student_id: childId, p_year: year })),
+    rows(admin.from("fee_payments").select("id, payer_name").eq("student_id", childId).eq("year", year)),
+  ]);
+  if (!fees) throw new Error("The fees did not come");
+  const payerOf = new Map(payers.map((p: { id: string; payer_name: string | null }) => [p.id, p.payer_name]));
+  return { ...fees, payments: (fees.payments || []).map((p: { id: string }) => ({ ...p, payer_name: payerOf.get(p.id) || null })) };
+}
 
-    const results = [...byExam.entries()]
-      .map(([examId, b]) => {
-        const exam = examMap.get(examId)!;
-        return {
-          exam_id: examId,
-          exam_name: exam.name,
-          term: exam.term,
-          display_order: exam.display_order ?? 0,
-          subjects: b.entries.sort((a, z) => a.subject.localeCompare(z.subject)),
-          total_score: b.score,
-          total_possible: b.total,
-        };
-      })
-      .sort((a, z) => (a.term || "").localeCompare(z.term || "") || a.display_order - z.display_order);
+async function answer({ code, phone, admNo, year: wanted }: Asked) {
+  const schoolId = await rows(admin.rpc("resolve_school_by_code", { p: code }));
+  if (!schoolId) throw new Refused("no_school", 404);
 
-    // Fee summary via the shared SECURITY DEFINER function (service role = authorized).
-    const { data: fees } = await admin.rpc("get_student_fee_summary", {
-      p_student_id: child.id,
-      p_year: year,
-    });
+  const { child, guardian } = await findChild(schoolId, phone, admNo);
 
-    result.push({
+  const [school, info, settings] = await Promise.all([
+    rows(admin.from("school_registrations").select("school_name, school_code, phone, email, address, county").eq("id", schoolId).single()),
+    rows(admin.from("school_information").select("logo_url, motto").eq("school_id", schoolId).limit(1)),
+    rows(admin.from("fee_settings").select("working_year, current_term").eq("school_id", schoolId).maybeSingle()),
+  ]);
+  const today = new Date(Date.now() + 3 * 3600_000); // in Kenya
+  const workingYear = settings?.working_year || today.getUTCFullYear();
+  const year = wanted || workingYear;
+  const byCalendar = year < today.getUTCFullYear() ? 3 : year > today.getUTCFullYear() ? 1 : Math.floor(today.getUTCMonth() / 4) + 1;
+
+  const [results, fees, stream] = await Promise.all([
+    resultsOf(schoolId, child),
+    feesOf(child.id, year),
+    child.stream_id ? rows(admin.from("streams").select("name").eq("id", child.stream_id).maybeSingle()) : null,
+  ]);
+
+  return {
+    school: {
+      name: school.school_name, school_code: school.school_code, phone: school.phone, email: school.email,
+      address: school.address, county: school.county, logo_url: info[0]?.logo_url || null, motto: info[0]?.motto || null,
+    },
+    guardian: guardian || null,
+    year,
+    // The term that the fees of this year are due up to by now.
+    term: year === workingYear && settings?.current_term ? settings.current_term : byCalendar,
+    working_year: workingYear,
+    children: [{
       id: child.id,
       adm_no: child.adm_no,
       name: `${child.first_name || ""} ${child.last_name || ""}`.trim(),
       gender: child.gender,
+      level_id: child.level_id,
       grade: GRADE_LABEL[child.level_id] || child.level_id,
-      stream: child.stream_id ? streamMap.get(child.stream_id) || null : null,
-      photo_url: child.photo_path
-        ? `${SUPABASE_URL}/storage/v1/object/public/student-photos/${child.photo_path}`
-        : null,
-      results,
-      fees: fees || null,
-    });
-  }
+      stream: stream?.name || null,
+      photo_url: child.photo_path ? `${SUPABASE_URL}/storage/v1/object/public/student-photos/${child.photo_path}` : null,
+      facts: results,
+      fees,
+      results: listOfExams(results),
+    }],
+  };
+}
 
-  return json({
-    school: { id: school.id, name: school.school_name, school_code: school.school_code, login_code: school.login_code },
-    guardian,
-    year,
-    children: result,
-  });
+Deno.serve(async (req) => {
+  if (req.method === "OPTIONS") return new Response(null, { headers: corsHeaders });
+  if (req.method !== "POST") return json({ code: "method_not_allowed", error: "Method not allowed" }, 405);
+
+  const body = await req.json().catch(() => null);
+  const text = (name: string, longest: number) => {
+    const value = body?.[name];
+    return typeof value === "string" && value.length <= longest ? value.trim() : "";
+  };
+  const asked: Asked = {
+    code: text("school_code", 32),
+    phone: normalizePhone(text("phone", 40)),
+    admNo: text("adm_no", 40),
+    year: Number.isInteger(body?.year) && body.year >= 2000 && body.year <= 2100 ? body.year : null,
+  };
+
+  // error: a sentence, for the app as it was before.
+  if (!asked.code) return json({ code: "no_school", error: "School code not recognised" }, 404);
+  if (!asked.admNo || asked.phone.length < 9) return json({ code: "no_child", error: "Check the phone number and the admission number." }, 401);
+  try {
+    return json(await answer(asked));
+  } catch (err) {
+    if (err instanceof Refused) {
+      const words: Record<string, string> = {
+        no_school: "School code not recognised",
+        no_child: "Those details don't match our records. Check the phone number and admission number.",
+        too_many: "Too many wrong tries. Try again later, or ask the school office.",
+      };
+      return json({ code: err.code, error: words[err.code] }, err.status);
+    }
+    console.error("parent-portal:", err);
+    return json({ code: "unexpected_failure", error: "Something went wrong. Try again in a moment." }, 500);
+  }
 });

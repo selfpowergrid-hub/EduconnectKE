@@ -5,7 +5,7 @@ import Shell from './shell/Shell';
 import { useAuth } from './contexts/AuthContext';
 import { supabase } from './lib/supabase';
 import { accessFor } from './modules';
-import { lockNow } from './signin/device';
+import { PARENTS, lockNow } from './signin/device';
 import Lock from './signin/Lock';
 import SignIn from './signin/SignIn';
 import { useParent } from './signin/useParent';
@@ -43,11 +43,24 @@ function Screens() {
     tryAgain();
   };
 
+  // The address then says so, and a link to it opens the right form the next time.
+  const signInParent = async (creds) => {
+    await parent.signIn(creds);
+    navigate(PARENTS, { replace: true });
+  };
+  const leaveParent = () => {
+    navigate(PARENTS, { replace: true });
+    parent.signOut();
+  };
+
   // Parents have no account, so they never wait for one.
-  if (parent.data) return <PageLoader load={parentPortal} data={parent.data} onSignOut={parent.signOut} onReloadYear={parent.openYear} />;
+  if (parent.kept) return <FeedbackProvider><PageLoader load={parentPortal} parent={parent} onSignOut={leaveParent} /></FeedbackProvider>;
+  // The link that schools give to parents. It also works for a parent who is on the staff and
+  // signed in: the tab for staff takes them back to the app.
+  if (pathname === PARENTS) return <SignIn onParent={signInParent} />;
   if (pathname === '/new-password') return <PageLoader load={newPassword} />;
   if (leaving) return <Waiting />;
-  if (person === null) return <SignIn ended={ended} onParent={parent.signIn} />;
+  if (person === null) return <SignIn ended={ended} onParent={signInParent} />;
 
   const actions = { onTryAgain: tryAgain, onLeave: () => leave() };
   const screens = {

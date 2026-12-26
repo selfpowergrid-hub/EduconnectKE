@@ -11,7 +11,7 @@ export const pages = {
   'school-info': {
     what: 'The school’s name, logo and contacts. They are printed on report cards, receipts and statements.',
     steps: ['Fill in the name and motto, and add the logo.', 'Fill in the contacts, and the day the next term begins.', 'Choose the levels you teach.', 'Press Save at the foot of the page.'],
-    tips: ['The levels decide which grades appear in the app. If a grade is missing somewhere, look here first.', 'Your school code is on this page. Parents need it to sign in.'],
+    tips: ['The levels decide which grades appear in the app. If a grade is missing somewhere, look here first.', 'Your school code is on this page, and a link for parents that has it already.'],
   },
 };
 
@@ -78,7 +78,7 @@ export const articles = [
     id: 'school-code', page: 'school-info', title: 'Find your school code',
     keywords: 'school code sch login teacher parent share sign in where',
     what: 'Parents type it before their own details when they sign in.',
-    steps: ['Press the round button at the top right. The code is there, and in School profile.', 'Send it to the parents.'],
+    steps: ['Press the round button at the top right. The code is there, and in School profile.', 'Or send the parents the link for parents, which has the code already. It is in School profile.'],
     tips: ['It never changes.', 'Staff do not need it.'],
   },
 ];

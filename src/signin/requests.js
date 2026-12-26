@@ -3,7 +3,13 @@ import { keepSignedIn, knownSchool, startUse } from './device';
 
 // Everything the sign-in pages ask of the server. When it does not work, each throws a
 // Problem, with a message that can be shown to the person as it is.
-export class Problem extends Error {}
+// code says which, for a page that does something about it.
+export class Problem extends Error {
+  constructor(text, code) {
+    super(text);
+    this.code = code;
+  }
+}
 
 export const SUPPORT = 'support@logiq.co.ke';
 
@@ -19,18 +25,25 @@ const WORDS = {
   otp_expired: 'This link has been used already, or it is too old.',
   busy: 'Many people are signing in with a phone number right now. Use your email address, or wait five minutes.',
   no_child: 'These do not match the school’s records. Check the phone number and the admission number, or ask the school office.',
+  too_many: 'Too many wrong tries with this phone number or admission number. Try again later, or ask the school office.',
   no_school: 'There is no school with this code. Check it, or ask the school office.',
   email_address_not_authorized: 'This email address does not work. Check it, or use another one.',
   not_set_up: `Links by email are not switched on yet. Ask your school’s admin for a new password. If you are the admin, write to ${SUPPORT}.`,
 };
 WORDS.email_exists = WORDS.user_already_exists;
 
+// On a bad line an answer may never come. If it does after all, what was asked for still
+// happens: the app opens, for example.
+export const inTime = (work) => Promise.race([
+  work, new Promise((_, reject) => { setTimeout(() => reject(new Problem(NO_ANSWER)), 30000); }),
+]);
+
 function problem({ code, status, name }, words) {
   const text = { ...WORDS, ...words }[code]
     || (status === 429 && 'Too many tries in a short time. Wait five minutes, then try again.')
     || ((!status || name === 'AuthRetryableFetchError') && NO_ANSWER)
     || UNKNOWN;
-  return new Problem(text);
+  return new Problem(text, code);
 }
 
 // Give back the data, or throw what went wrong.
@@ -129,7 +142,8 @@ export async function addSchool(row) {
 
 // ---- Parents ----
 
-// what: { school_code, phone, adm_no }, and the year when it is not this one.
+// what: { school_code, phone, adm_no }, and the year of the fees when it is not the one that
+// the school works in.
 export async function findChild(what) {
   const found = await callFunction('parent-portal', what, { 400: 'no_child', 401: 'no_child', 404: 'no_school' });
   if (!found?.children?.length) throw problem({ code: 'no_child' });

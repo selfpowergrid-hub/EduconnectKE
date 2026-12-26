@@ -87,5 +87,17 @@ export function rememberSchool(school) {
   write('parent_school_code', null);
 }
 
+// Where parents sign in. A school gives them this address with its own code in it.
+export const PARENTS = '/parents';
+export const linkForParents = (code) => `${window.location.origin}${PARENTS}?school=${encodeURIComponent(code)}`;
+
+// The school that such a link is for: as knownSchool().
+export function schoolInLink(search) {
+  const code = (new URLSearchParams(search).get('school') || '').trim().toUpperCase();
+  if (!/^[A-Z0-9-]{3,32}$/.test(code)) return null;
+  const known = knownSchool();
+  return known?.code.toUpperCase() === code ? known : { code, name: '' };
+}
+
 export const lastTab = () => (read(TAB) === 'parent' ? 'parent' : 'staff');
 export const rememberTab = (tab) => write(TAB, tab);

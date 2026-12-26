@@ -505,21 +505,7 @@ export const tables = {
 
 // ---------------------------------------------------------- parent portal
 
+// The parent who is signed in with ?as=parent: what they typed. Everything else is asked of the
+// server function, as in the real app.
 const child = inClass('f3')[6];
-const childPays = fee_payments.filter(p => p.student_id === child.id && p.status === 'active');
-const childBill = [1, 2, 3].map(t => termBill(child, t).reduce((a, b) => a + b.amount, 0));
-const childAid = fee_bursary_awards.filter(b => b.student_id === child.id);
-const total = (rows) => rows.reduce((a, r) => a + r.amount, 0);
-
-export const parentSession = {
-  school: { name: 'Mwanga Academy' }, guardian: { name: 'Naomi Kamau', relationship: 'mother' }, year: YEAR,
-  children: [{
-    id: child.id, name: child.full_name, adm_no: child.adm_no, grade: 'Form 3', stream: 'East', results: [],
-    fees: {
-      year: YEAR, is_boarder: true, billed: childBill[0] + childBill[1] + childBill[2], billed_t1: childBill[0], billed_t2: childBill[1], billed_t3: childBill[2],
-      paid: total(childPays), concessions: total(childAid), balance: childBill[0] + childBill[1] + childBill[2] - total(childPays) - total(childAid),
-      concession_items: childAid.map(b => ({ date: b.created_at, label: `Bursary — ${fee_sponsors.find(s => s.id === b.sponsor_id).name}`, amount: b.amount })),
-      payments: childPays.map(p => ({ id: p.id, paid_at: p.paid_at, amount: p.amount, method: p.method, reference: p.reference, receipt_no: fee_receipts.find(r => r.payment_id === p.id).receipt_no })),
-    },
-  }],
-};
+export const PARENT = { school_code: school_registrations[0].school_code, phone: '+254 700 555 ' + student_guardians.find((g) => g.student_id === child.id).phone.slice(-3), adm_no: child.adm_no };

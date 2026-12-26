@@ -20,7 +20,6 @@
 .lr-panel .ui-section-head > :first-child { flex-basis: 110px; }
 .lr-panel .ui-table th, .lr-panel .ui-table td { padding: 9px 12px; }
 .lr-line, .lr a[href^='tel:'] { white-space: nowrap; }
-.lr .lr-note { font-size: 15px; color: var(--ui-muted); }
 
 .lr-facts { display: flex; flex-direction: column; margin: 0; }
 .lr-facts > div { display: flex; justify-content: space-between; gap: 16px; padding: 8px 0; border-top: 1px solid var(--ui-line); }

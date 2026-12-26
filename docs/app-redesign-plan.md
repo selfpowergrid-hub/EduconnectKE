@@ -1,6 +1,6 @@
 # Plan: new look and layout for the whole app (LogiQ-Taaluma)
 
-**Status:** Phases 1 to 5 are done on branch `facelift/phase-1-clean-start` (26 December 2026). The browser-tab freeze, early printing and mark entry were fixed after Phase 1, and lists cut off at 1,000 rows after Phase 4. Nothing is pushed or deployed. Phase 6 has begun: see "Phase 6: what is done, and what is left". Phase 7 has not started. What to do at the release is under "Releasing phases 1 to 5". **One migration there should not wait for the release.**
+**Status:** Phases 1 to 6 are done on branch `facelift/phase-1-clean-start` (26 December 2026). The browser-tab freeze, early printing and mark entry were fixed after Phase 1, and lists cut off at 1,000 rows after Phase 4. Nothing is pushed or deployed. What Phase 6 changed is under "Phase 6: what is done, and what is left". Phase 7, the Library, has not started. What to do at the release is under "Releasing phases 1 to 5". **One migration there should not wait for the release.**
 **Goal:** one clear layout, from sign-in onwards, that Library, Stores, Transport and later modules can join without another redesign.
 **Audience:** whoever builds the next phase, including someone who has not seen the earlier discussion.
 **Preview:** https://claude.ai/artifact/J6RtgMhAeurvu8GRXqLXzd (private, sample data; Library, Stores and Transport are drawings only).
@@ -163,9 +163,9 @@ Everything about signing in is in `src/signin`. Who is signed in, their school a
 - **Gone:** `LoginPage.jsx`, `Registration.jsx`, and the server functions `list-school-teachers` and `check-school-code`.
 - **The made-up school signs in for real.** It has accounts with passwords and runs the server functions (see `print-baseline/README.md`).
 
-Still open:
+Since then:
 
-- The parent portal keeps its old look until Phase 6. A link such as `/parents?school=SCH-014`, with the code filled in, would spare parents the typing.
+- The new parent portal and the link for parents came with Phase 6, step 7.
 
 ### Phase 4: what changed
 
@@ -257,7 +257,7 @@ Make a backup first. At the end it shows a small table. If it says "NOT CLOSED Y
 
 **The release,** in this order. The version that is live uses the four old server functions, so they go last.
 
-1. Run the other seven migrations, with a backup first: `20261225100000_home_and_learner_figures.sql`, `20261225110000_class_marks_and_fee_lines.sql`, `20261225130000_roles_and_departments.sql`, `20261226100000_class_staff_names.sql`, `20261226110000_fee_amounts.sql`, `20261226120000_money_out.sql`, `20261226130000_close_year.sql`. Keep to this order. The third must be run again if one of the first two is run again. The version that is live goes on working. At the end the third shows a small table: nothing in it may say "LOOK AT THESE" or "NOT DONE". Check that "Schools without Academics" is what you expect.
+1. Run the other eight migrations, with a backup first: `20261225100000_home_and_learner_figures.sql`, `20261225110000_class_marks_and_fee_lines.sql`, `20261225130000_roles_and_departments.sql`, `20261226100000_class_staff_names.sql`, `20261226110000_fee_amounts.sql`, `20261226120000_money_out.sql`, `20261226130000_close_year.sql`, `20261226140000_parent_tries.sql`. Keep to this order. The third must be run again if one of the first two is run again. The version that is live goes on working. At the end the third shows a small table: nothing in it may say "LOOK AT THESE" or "NOT DONE". Check that "Schools without Academics" is what you expect.
    The fifth changes figures, so tell the bursar before it runs:
    - Money on invoices that were cancelled earlier goes to the learner's other invoices, or waits for the next one. Receipts stay as they are.
    - A balance from before goes on the next invoice that is made. In the books it then counts as billed in this year, under its votehead.
@@ -269,12 +269,14 @@ Make a backup first. At the end it shows a small table. If it says "NOT CLOSED Y
 
    The seventh changes no figure. It makes closing a year and locking the books work: until now the database refused both (mistake 89). After it, an auditor no longer sees salaries in the audit log.
    The new Fee reports take off what was paid before the year, so arrears can be lower than before, and they list learners who have paid ahead. Tell the bursar that as well.
+
+   The eighth limits wrong tries at the parent portal (mistake 100). It changes nothing by itself: the server function of step 3 uses it.
 2. Run the database access checks again. They were written for the old rules: a bursar, for example, may no longer change a payment directly.
-3. Deploy two functions: `supabase functions deploy staff-sign-in --no-verify-jwt` and `supabase functions deploy staff-account`.
+3. Deploy three functions: `supabase functions deploy staff-sign-in --no-verify-jwt`, `supabase functions deploy staff-account` and `supabase functions deploy parent-portal --no-verify-jwt`. The version of the app that is live works with the new `parent-portal`. The new app does not work with the old one: it then says "This did not load."
 4. In the Supabase project, under Authentication, URL Configuration, check that the Site URL is the address of the app. The links in the emails go there.
 5. Check the function secrets `RESEND_API_KEY` and `REPORT_FROM_EMAIL`, the same as for emailing report cards. The domain of the address must be verified in Resend, or emails reach only the owner of the Resend account. Without the key, "Forgot it?" says that it is not switched on.
 6. Release the app. Without the third migration it only says "The app is being updated".
-7. Try it: sign in with a phone number, then press "Forgot it?" and open the link in the email. In Roles and access, give someone a sign-in, sign in as them, and take it away. On Home, no figure may say "Waits for a database update". Compare a class mean on the Academics overview with "Class Mean Trend" in Analysis, and what a learner owes on their page with Fee balances. In a large school, totals can be higher than before the release. The earlier ones left rows out.
+7. Try it: sign in with a phone number, then press "Forgot it?" and open the link in the email. In Roles and access, give someone a sign-in, sign in as them, and take it away. On Home, no figure may say "Waits for a database update". Compare a class mean on the Academics overview with "Class Mean Trend" in Analysis, and what a learner owes on their page with Fee balances. In a large school, totals can be higher than before the release. The earlier ones left rows out. Open the link for parents (School profile), sign in as a parent of a learner, and compare the average and the fees with the page of that learner. A receipt must open too.
 8. Tell the staff that they need no school code any more: their email or phone number is enough. The first time, everyone has to give their password. Tell the administrators to look through Roles and access, and to take away the sign-ins of people who have left.
 9. Delete the four old functions: `supabase functions delete` with `list-school-teachers`, `check-school-code`, `create-teacher-user` and `reset-teacher-password`. Until then anyone with a school code can still list its teachers (mistake 4).
 
@@ -382,7 +384,7 @@ The app and the database now work out the same amounts. The migration is `202612
 | Making invoices | `generate_invoices`, `MakeInvoices.jsx` | The amounts are those of Fee balances. A balance from before is a line of its own on the first invoice, and only once. The database stops after 4 seconds and says that there are more, and the page goes on. See mistakes 30 and 74 |
 | Cancelling an invoice | `cancel_fee_invoice`, `InvoiceWindow.jsx` | Money on it goes to the learner's other invoices, or waits for the next one. With a discount on it, it is refused until the discount is void. See mistakes 33 and 39 |
 | A charge added by hand | `add_invoice_item`, `feeSums.js` | It counts in what the learner owes, everywhere. See mistake 67 |
-| Parent portal, fees | `get_student_fee_summary`, `ParentFees.jsx` | The same balance as the school sees, with charges added by hand and what was paid ahead before. The server function `parent-portal` needs no change |
+| Parent portal, fees | `get_student_fee_summary`, `ParentFees.jsx` | The same balance as the school sees, with charges added by hand and what was paid ahead before. The server function itself changed with step 7 |
 | Overview | `FinanceDashboard.jsx` | The database adds it up (`get_fee_overview`), so the page no longer loads every invoice and payment. New: how far each term is settled, and what is owed by class |
 | Fee structure | `FeeStructure.jsx`, `src/components/finance`, `src/lib/feeSheets.js`, `src/lib/printFeeStructure.js` | All voteheads of a class on one sheet, to type in and save together. A class can be a draft. A votehead that is used anywhere is kept, and can be charged again. See mistakes 76 to 78 |
 | Finance settings | `FinanceSettings.jsx`, `ChartOfAccounts.jsx` | Two tabs. Each choice is saved by itself, and goes back when it was not saved. See mistake 75 |
@@ -420,7 +422,26 @@ Fifteen saved prints are new on purpose: the name of the school on the four stat
 
 Removed because nothing used them any more: `MoreRows.jsx`, `StatCard.jsx`, `ProgressBar.jsx`, `Loading.jsx`, `useReport`, the old controls in `PrintSizer.jsx`, and the `narrow-` rules and other leftovers in `src/index.css`.
 
-**Left:** step 7, the parent portal.
+**Step 7, done: the parent portal.** With it, Phase 6 is done.
+
+| Part | File | What is different, apart from the look |
+|---|---|---|
+| What parents see | `src/pages/parent` | The average of the latest term, and what is owed by now. Results show the latest term first, with grades, the average and the year. Fees are one sum: billed, paid, taken off, still to pay. The phone number of the school is at the foot. See mistakes 22 and 101 to 104 |
+| Same figures as the school | `src/lib/termResults.js`, `feeTile` in `src/modules/finance/amounts.js` | The page of a learner and the portal now make their figures in one place. Parents do not get the class mean |
+| More than one child | `src/signin/useParent.js`, `AddChild.jsx` | "Another child" asks for its admission number, and the server checks it like the first. Children are still never looked up by phone number alone |
+| A link for parents | `/parents?school=SCH-014`, School profile | It opens the right form with the code filled in. School profile has it, with a button that copies it |
+| The server function | `supabase/functions/parent-portal/index.ts` | It sends the marks, exams, grades and counting rules, and the page works out the results. When anything does not load it says so. It keeps what the version that is live needs (`listOfExams`): take that out some weeks after the release |
+| Limit on tries | `20261226140000_parent_tries.sql` | See mistake 100. Tried on a throwaway database: 95 checks |
+| Receipt and statement | `src/lib/printParent.js` | See mistake 105 |
+
+Two saved prints are new on purpose: the receipt and the statement for parents. The other 66 are the same. The made-up parent now goes through the real server function.
+
+Questions for the schools, not built:
+
+- Parents see a mark as soon as a teacher has typed it. Should the school release the results of an exam first?
+- The portal does not say how to pay. There is no box for a paybill or a bank account in the app yet.
+
+**Left:** nothing of Phase 6.
 
 Release the parts of Finance together, after the last three migrations have run. What to know about it is under "Releasing phases 1 to 5".
 
@@ -466,7 +487,7 @@ These were there before the redesign. Those that are fixed say so. Open: 15, 22,
 | 19 | **Fixed in Phase 3.** If the connection dropped while someone signed in, the app showed them the School Registration form. In the same way, a teacher whose allocations did not load was told that no classes had been given to them | `AuthContext.jsx` did not tell "none" from "no answer" | Seen, for the admin and a teacher. Now both get "We cannot reach your school's records" |
 | 20 | **Fixed in Phase 6 for changes from now on.** Changing the class or term of an exam left its marks under the old one, and a mark typed again was stored beside it. Marks that were left behind before are still there. Since Phase 4, Analysis, Marksheets and Report cards use the one typed again. Mark entry can still show the old one when it is open for a single learner | `Exams.jsx`. Now the marks get the new term too, and the class of an exam with marks cannot be changed | Seen |
 | 21 | **Fixed in Phase 6.** On a phone, X and Y could not be typed in Mark entry: the number pad has no letters | Two buttons above the box, in `MarkTable.jsx` | Seen in a browser that acts as a phone |
-| 22 | The parent portal shows results without their year, and counts a missed exam as 0 in the total | `supabase/functions/parent-portal/index.ts:172` | In the code; live version not checked |
+| 22 | **Fixed in Phase 6.** The parent portal showed results without their year, mixed the marks of two years in one exam, and counted a missed exam as 0 in the total | `supabase/functions/parent-portal/index.ts` | In the code |
 | 23 | **Fixed in Phase 6.** The year lists on Marksheets, Report cards and Analysis stopped at 2027 | Now `src/lib/years.js` | In the code |
 | 24 | **Fixed in Phase 3.** Opening the app in a second tab, from a bookmark or a typed address, signed the first tab out. The first tab did not say so, and stopped saving | `src/main.jsx` forgot the sign-in, which all tabs share | Seen. Now both tabs are signed in |
 | 25 | **Fixed in Phase 5.** An exams officer could open Exams, Subjects, Grading, Report comments and Teacher allocation, but the database let only the admin save there | The access rules, now in `20261225130000` | Seen on a throwaway database |
@@ -544,3 +565,9 @@ These were there before the redesign. Those that are fixed say so. Open: 15, 22,
 | 97 | **Fixed in Phase 6.** The list of discounts said "All" for the term of every discount and waiver | `FinanceReports.jsx` | Seen |
 | 98 | **Fixed in Phase 6.** The audit log had only the latest 400 changes, and its search looked only through those | `FeeAuditLog.jsx` | In the code |
 | 99 | **Fixed in Phase 6.** What was done to the books themselves was not in the audit log: entries by hand, money moved between accounts, and closings | New trigger `gl_journals_audit` | Seen on a throwaway database |
+| 100 | **Fixed in Phase 6.** Anyone could try as many phone and admission numbers at the parent portal as they liked. Now a phone number has 10 wrong tries in 15 minutes and 40 in a day, and an admission number 20 in 15 minutes | `parent-portal/index.ts` only said that there should be a limit | Seen on a throwaway database |
+| 101 | **Fixed in Phase 6.** When the marks or the fees did not load, parents read "No results have been published yet" or "No fee record" | `parent-portal/index.ts` | In the code |
+| 102 | **Fixed in Phase 6.** When another year did not load, its number stood above the fees of the year before | `ParentPortal.jsx` | In the code |
+| 103 | **Fixed in Phase 6.** The portal opened at the year of the calendar, not at the one in Finance settings, and showed only the balance of the whole year, not what was due by now | `parent-portal/index.ts` | In the code |
+| 104 | **Fixed in Phase 6.** A parent could not sign in when the school had typed two phone numbers in one box, or typed the admission number in small letters | `parent-portal/index.ts` | Seen with the new function |
+| 105 | **Fixed in Phase 6.** The receipt in the portal said "Received from" with the name of whoever was looking at it, not of who had paid. Dates could be read as another day (03/08/2026), and names went in as HTML | `ParentFees.jsx`. Now `printParent.js` | Seen |

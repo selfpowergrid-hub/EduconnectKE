@@ -87,7 +87,31 @@ export function createMoney(tables, access) {
   const receiptFrom = {}; // year -> the number that Finance settings says
   const nextReceipt = (year) => Math.max(receiptFrom[year] || 1, ...tables.fee_receipts.filter((row) => row.receipt_no?.startsWith(`RCT-${year}-`)).map((row) => Number(row.receipt_no.slice(-6)) + 1));
 
+  // For the parent portal: what one learner was billed, has paid and still owes in a year.
+  function get_student_fee_summary({ p_student_id, p_year }) {
+    const learner = by('students', p_student_id, 'Student');
+    const own = (name, isGood) => ofYear(name, p_year).filter((row) => row.student_id === learner.id && (!isGood || isGood(row)));
+    const latest = (rows, when) => [...rows].sort((a, b) => (a[when] < b[when] ? 1 : -1));
+    const isGood = (row) => row.status !== 'voided';
+    const extra_items = latest(own('fee_invoices', (one) => one.status !== 'cancelled')
+      .flatMap((invoice) => itemsOf(invoice).filter((item) => !item.votehead_id).map((item) => ({ term: invoice.term, label: item.description, amount: item.amount, date: item.created_at }))), 'date');
+    const amountOf = amounts(p_year);
+    const billed = [1, 2, 3].map((term) => cents(total(amountOf(learner, term)) + total(extra_items.filter((item) => item.term === term))));
+    const payments = latest(own('fee_payments', isGood), 'paid_at');
+    const concession_items = latest([
+      ...own('fee_adjustments', isGood).map((row) => ({ kind: row.kind, label: `${row.kind.replace(/^.|(?<=_)./g, (letter) => letter.toUpperCase())} — ${row.reason}`, amount: row.amount, date: row.created_at })),
+      ...own('fee_bursary_awards', isGood).map((row) => ({ kind: 'bursary', label: `Bursary — ${by('fee_sponsors', row.sponsor_id, 'Sponsor').name}${row.reference ? ` (${row.reference})` : ''}`, amount: row.amount, date: row.created_at })),
+    ], 'date');
+    const [all, paid, concessions, credit] = [cents(billed[0] + billed[1] + billed[2]), total(payments), total(concession_items), total(own('student_opening_credits'))];
+    return {
+      year: p_year, fee_level: learner.level_id, is_boarder: learner.boarding_status === 'boarder', billed: all, billed_t1: billed[0], billed_t2: billed[1], billed_t3: billed[2],
+      extra: total(extra_items), extra_items, credit, paid, concessions, concession_items, balance: cents(all - paid - concessions - credit),
+      payments: payments.map(({ id, amount, term, method, reference, paid_at }) => ({ id, amount, term, method, reference, paid_at, receipt_no: tables.fee_receipts.find((row) => row.payment_id === id && !row.is_void)?.receipt_no ?? null })),
+    };
+  }
+
   return {
+    get_student_fee_summary,
     record_fee_payment: ({ p_school_id, p_student_id, p_amount, p_year, p_method, p_reference, p_payer_name, p_term = null, p_paid_on, p_allocation_mode }, person) => {
       if (!(p_amount > 0)) refuse('Payment amount must be greater than zero');
       allow(person, 'record payments');

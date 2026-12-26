@@ -1,9 +1,5 @@
 import { useState } from 'react';
-import { NO_ANSWER, Problem, UNKNOWN } from './requests';
-
-// On a bad line an answer may never come. If it does after all, what was asked for still
-// happens: the app opens, for example.
-const tooLate = () => new Promise((_, reject) => { setTimeout(() => reject(new Problem(NO_ANSWER)), 30000); });
+import { Problem, UNKNOWN, inTime } from './requests';
 
 // A form that is sent to the server. send(boxes, data) gets what is in the boxes by their
 // names (data: the browser's FormData, for several ticks under one name) and throws a
@@ -20,7 +16,7 @@ export function useForm(send) {
     setBusy(true);
     setProblem('');
     try {
-      await Promise.race([send(Object.fromEntries(data), data), tooLate()]);
+      await inTime(send(Object.fromEntries(data), data));
     } catch (error) {
       if (!(error instanceof Problem)) console.error(error);
       setProblem(error instanceof Problem ? error.message : UNKNOWN);

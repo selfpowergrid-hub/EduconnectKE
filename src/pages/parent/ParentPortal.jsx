@@ -1,146 +1,170 @@
-import React, { useState } from 'react';
-import logo from '../../assets/logo.jpg';
-import ParentResults from './ParentResults';
+import { useCallback, useEffect, useRef, useState } from 'react';
+import { ClipboardList, LogOut, Phone, Plus, RefreshCw, UserRoundX, Wallet } from 'lucide-react';
+import { useSearchParams } from 'react-router';
+import { termNow } from '../../lib/format';
+import { isMark, resultsOf, termsWith, tileOf } from '../../lib/termResults';
+import { dueBy, feeTile } from '../../modules/finance/amounts';
+import { initials } from '../../shell/words';
+import { childIn } from '../../signin/useParent';
+import { Button, EmptyState, Notice, StatTile, Tabs, Waiting } from '../../ui';
+import AddChild from './AddChild';
 import ParentFees from './ParentFees';
+import ParentResults from './ParentResults';
+import './parent.css';
 
-// Standalone shell shown to a parent/guardian after a successful lookup.
-// `data` is the parent-portal edge function response; there is no Supabase
-// session behind it. State is held in memory (App persists it to sessionStorage).
-const ParentPortal = ({ data, onSignOut, onReloadYear }) => {
-  const children = data?.children || [];
-  const [childIdx, setChildIdx] = useState(0);
-  const [tab, setTab] = useState('results'); // 'results' | 'fees'
-  const [year, setYear] = useState(data?.year || new Date().getFullYear());
-  const [reloading, setReloading] = useState(false);
+const OLD = 10 * 60 * 1000; // after ten minutes the figures are asked for again
+const TABS = [{ id: 'results', label: 'Results' }, { id: 'fees', label: 'Fees' }];
 
-  const child = children[childIdx];
-  const guardianName = data?.guardian?.name;
-  const guardianRel = data?.guardian?.relationship;
+// What a parent or guardian sees: the results and the fees of each of their children.
+// parent: from signin/useParent.js.
+export default function ParentPortal({ parent, onSignOut }) {
+  const { kept, show, addChild } = parent;
+  const [adding, setAdding] = useState(false);
+  const one = kept.children[kept.shown];
+  const { school } = (kept.children.find((each) => each.found) || {}).found || { school: null };
 
-  // Re-query the portal for a different fee year (App swaps the whole session).
-  const changeYear = async (nextYear) => {
-    if (nextYear === year || reloading) return;
-    setYear(nextYear);
-    setReloading(true);
-    try { await onReloadYear?.(nextYear); }
-    finally { setReloading(false); }
-  };
+  useEffect(() => {
+    document.title = school ? `${school.name} | For parents` : 'For parents | LogiQ-Taaluma';
+    return () => { document.title = 'LogiQ-Taaluma'; };
+  }, [school]);
 
   return (
-    <div style={{ minHeight: '100vh', background: '#f5f2eb', fontFamily: "'Inter', sans-serif" }}>
-      {/* Top bar */}
-      <div style={{
-        padding: '12px 16px', display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: 10,
-        borderBottom: '1px solid #e6dfd8', background: '#fff', position: 'sticky', top: 0, zIndex: 10,
-      }}>
-        <div style={{ display: 'flex', alignItems: 'center', gap: 10, minWidth: 0 }}>
-          <img src={logo} alt="LogiQ-Taaluma" style={{ width: 38, height: 38, borderRadius: 8, objectFit: 'contain', background: '#fff', border: '1px solid #ece5db', padding: 3, boxSizing: 'border-box', flexShrink: 0 }} />
-          <div style={{ minWidth: 0 }}>
-            <div style={{ fontSize: 10.5, fontWeight: 800, color: '#D4AF37', letterSpacing: '0.05em' }}>LogiQ-Taaluma · PARENT PORTAL</div>
-            <div style={{ fontSize: 14, fontWeight: 700, color: '#2a2421', whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>
-              {data?.school?.name || 'School'}
-            </div>
-          </div>
+    <div className="ui pp">
+      <header className="pp-head">
+        {school?.logo_url ? <img src={school.logo_url} alt="" className="pp-mark" /> : <span className="pp-mark" aria-hidden="true">{initials(school?.name)}</span>}
+        <div>
+          <p className="pp-school">{school?.name || 'LogiQ-Taaluma'}</p>
+          <p>For parents</p>
         </div>
-        <button onClick={onSignOut} style={{
-          padding: '8px 14px', background: 'none', border: '1px solid #e6dfd8', borderRadius: 8,
-          fontSize: 13, fontWeight: 600, color: '#8a8fa8', cursor: 'pointer', whiteSpace: 'nowrap', flexShrink: 0,
-        }}>Sign Out</button>
-      </div>
+        <Button small icon={LogOut} onClick={onSignOut}>Sign out</Button>
+      </header>
 
-      <div style={{ maxWidth: 760, margin: '0 auto', padding: '16px 14px 60px' }}>
-        {/* Greeting */}
-        <div style={{
-          display: 'flex', alignItems: 'center', gap: 10, marginBottom: 14,
-          background: 'linear-gradient(135deg,#1B6B3A,#14532b)', color: '#fff',
-          borderRadius: 14, padding: '14px 18px', boxShadow: '0 4px 14px rgba(27,107,58,0.2)',
-        }}>
-          <span style={{ fontSize: 22 }}>👋</span>
-          <div style={{ minWidth: 0 }}>
-            <div style={{ fontSize: 12, opacity: 0.85, fontWeight: 600 }}>Welcome</div>
-            <div style={{ fontSize: 16, fontWeight: 800, whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>
-              {guardianName || 'Parent / Guardian'}
-              {guardianRel ? <span style={{ fontSize: 12, fontWeight: 600, opacity: 0.8, textTransform: 'capitalize' }}> · {guardianRel}</span> : null}
-            </div>
-          </div>
-        </div>
-
-        {/* Child switcher */}
-        {children.length > 1 && (
-          <div style={{ display: 'flex', gap: 8, marginBottom: 16, flexWrap: 'wrap' }}>
-            {children.map((c, i) => (
-              <button
-                key={c.id}
-                onClick={() => setChildIdx(i)}
-                style={{
-                  display: 'flex', alignItems: 'center', gap: 8, padding: '8px 12px', borderRadius: 999,
-                  border: `1.5px solid ${i === childIdx ? '#1A5F9C' : '#e6dfd8'}`,
-                  background: i === childIdx ? '#eaf2fa' : '#fff', cursor: 'pointer',
-                  fontSize: 13, fontWeight: 700, color: i === childIdx ? '#1A5F9C' : '#4A4A6A',
-                }}
-              >
-                {c.photo_url
-                  ? <img src={c.photo_url} alt="" style={{ width: 24, height: 24, borderRadius: '50%', objectFit: 'cover' }} />
-                  : <span style={{ width: 24, height: 24, borderRadius: '50%', background: '#e6dfd8', display: 'inline-flex', alignItems: 'center', justifyContent: 'center', fontSize: 11 }}>👦</span>}
-                {c.name}
-              </button>
-            ))}
-          </div>
-        )}
-
-        {!child ? (
-          <div style={{ padding: 40, textAlign: 'center', color: '#8a8fa8' }}>No child records found.</div>
-        ) : (
-          <>
-            {/* Child header card */}
-            <div style={{
-              background: '#fff', borderRadius: 16, border: '1px solid #ece5db', padding: 18,
-              display: 'flex', alignItems: 'center', gap: 16, marginBottom: 16,
-            }}>
-              {child.photo_url
-                ? <img src={child.photo_url} alt={child.name} style={{ width: 60, height: 60, borderRadius: 12, objectFit: 'cover', flexShrink: 0 }} />
-                : <div style={{ width: 60, height: 60, borderRadius: 12, background: '#f0ece3', display: 'flex', alignItems: 'center', justifyContent: 'center', fontSize: 26, flexShrink: 0 }}>🎓</div>}
-              <div style={{ minWidth: 0 }}>
-                <div style={{ fontSize: 18, fontWeight: 800, color: '#2a2421', overflow: 'hidden', textOverflow: 'ellipsis' }}>{child.name}</div>
-                <div style={{ fontSize: 13, color: '#8a8fa8', marginTop: 2 }}>
-                  ADM {child.adm_no} · {child.grade}{child.stream ? ` · ${child.stream}` : ''}
-                </div>
-              </div>
-            </div>
-
-            {/* Tabs */}
-            <div style={{ display: 'flex', gap: 8, marginBottom: 16 }}>
-              {[['results', '📊 Results'], ['fees', '💰 Fees']].map(([id, label]) => (
-                <button
-                  key={id}
-                  onClick={() => setTab(id)}
-                  style={{
-                    flex: 1, padding: '12px', borderRadius: 10, border: 'none', cursor: 'pointer',
-                    fontSize: 14, fontWeight: 700,
-                    background: tab === id ? '#1B6B3A' : '#fff',
-                    color: tab === id ? '#fff' : '#8a8fa8',
-                    boxShadow: tab === id ? '0 2px 8px rgba(27,107,58,0.25)' : 'inset 0 0 0 1px #ece5db',
-                  }}
-                >{label}</button>
+      <main className="pp-main">
+        <div className="pp-children">
+          {kept.children.length > 1 && (
+            <div role="group" aria-label="Your children">
+              {kept.children.map((each, i) => (
+                <button key={each.creds.adm_no} type="button" className="ui-tab" aria-pressed={i === kept.shown} onClick={() => show(i)}>
+                  {childIn(each)?.name || each.creds.adm_no}
+                </button>
               ))}
             </div>
+          )}
+          <Button small variant="quiet" icon={Plus} onClick={() => setAdding(true)}>Another child</Button>
+        </div>
+        {one.found
+          ? <Child key={one.creds.adm_no} one={one} refresh={parent.refresh} />
+          : (
+            <EmptyState icon={UserRoundX} title={`Nothing to show for ${one.creds.adm_no}`} action={<Button onClick={onSignOut}>Sign out</Button>}>
+              The school’s records no longer have your phone number for this child. Ask the school office, then sign in again.
+            </EmptyState>
+          )}
+        {school && <Contact school={school} />}
+      </main>
+      <AddChild open={adding} phone={kept.children[0].creds.phone} onAdd={addChild} onClose={() => setAdding(false)} />
+    </div>
+  );
+}
 
-            {tab === 'results'
-              ? <ParentResults results={child.results || []} />
-              : <ParentFees
-                  fees={child.fees}
-                  year={year}
-                  school={data?.school}
-                  child={child}
-                  guardianName={guardianName}
-                  onChangeYear={changeYear}
-                  reloading={reloading}
-                />}
-          </>
-        )}
+function Child({ one: { creds, at, found }, refresh }) {
+  const [params, setParams] = useSearchParams();
+  const [busy, setBusy] = useState(false);
+  const [problem, setProblem] = useState(''); // why the last question brought nothing
+  const running = useRef(false);
+  const child = childIn({ found });
+  const tab = params.get('show') === 'fees' ? 'fees' : 'results';
+
+  // year: the fees of another year. The figures that are there stay until the new ones are.
+  const ask = useCallback(async (year) => {
+    if (running.current) return;
+    running.current = true;
+    setBusy(true);
+    setProblem('');
+    try {
+      await refresh(creds, year);
+    } catch (error) {
+      setProblem(year === found.year ? error.message : `The fees of ${year} did not load. ${error.message}`);
+    }
+    running.current = false;
+    setBusy(false);
+  }, [creds, found.year, refresh]);
+
+  // Someone who comes back to this page later gets the figures of that moment.
+  const isWhole = !!child.facts; // what an earlier version of the app kept is not enough
+  useEffect(() => {
+    const look = () => { if (document.visibilityState === 'visible' && (Date.now() - at > OLD || !isWhole)) ask(found.year); };
+    const first = setTimeout(look);
+    document.addEventListener('visibilitychange', look);
+    window.addEventListener('online', look);
+    return () => {
+      clearTimeout(first);
+      document.removeEventListener('visibilitychange', look);
+      window.removeEventListener('online', look);
+    };
+  }, [ask, at, found.year, isWhole]);
+
+  const head = (
+    <div className="pp-child">
+      {child.photo_url ? <img src={child.photo_url} alt="" className="pp-photo" /> : <span className="pp-photo" aria-hidden="true">{initials(child.name)}</span>}
+      <div>
+        <h1>{child.name}</h1>
+        <p>{[child.grade, child.stream].filter(Boolean).join(' ')}, <span className="ui-nowrap">admission number {child.adm_no}</span></p>
       </div>
     </div>
   );
-};
+  if (!isWhole) return <>{head}<Waiting label="Loading results and fees" rows={5} failed={!!problem} onRetry={() => ask(found.year)} /></>;
 
-export default ParentPortal;
+  const now = { year: new Date().getFullYear(), term: termNow() };
+  const { facts, fees } = child;
+  const marks = facts.marks.filter(isMark);
+  // Which exams the class has begun. The means of the class are not for parents.
+  const means = {};
+  facts.begun.forEach((exam) => { (means[`${exam.year} ${exam.level_id}`] ??= { classes: [], subjects: [] }).classes.push(exam); });
+  const results = resultsOf(termsWith(marks), { ...facts, marks, means });
+
+  const billed = [fees.billed_t1, fees.billed_t2, fees.billed_t3].map(Number);
+  const settled = Number(fees.paid) + Number(fees.concessions) + Number(fees.credit || 0);
+  const due = dueBy(found.term, billed, settled);
+
+  return (
+    <>
+      {head}
+      {problem && <Notice tone="warn">{problem} What you see is from {timeOf(at)}.</Notice>}
+      <div className="pp-tiles">
+        <StatTile data-department="academics" icon={ClipboardList} label="Results" {...(results.length ? tileOf(results[0], now) : { value: null, note: 'No marks yet' })} />
+        <StatTile data-department="finance" icon={Wallet} label="Fees" {...feeTile({ year: found.year, term: found.term, owed: Number(fees.billed), paid: Number(fees.paid), balance: Number(fees.balance), due })} />
+      </div>
+      <Tabs label="What to see" tabs={TABS} value={tab} onChange={(id) => setParams((was) => { const next = new URLSearchParams(was); next.set('show', id); return next; })}>
+        {tab === 'results'
+          ? <ParentResults results={results} levelNow={child.level_id} yearNow={now.year} />
+          : <ParentFees fees={fees} found={found} child={child} due={due} busy={busy} onYear={ask} />}
+      </Tabs>
+      <p className="pp-time ui-note">
+        From {timeOf(at)}
+        <Button small variant="quiet" icon={RefreshCw} busy={busy} onClick={() => ask(found.year)}>Look again</Button>
+      </p>
+    </>
+  );
+}
+
+// "9:30", or the day too when it was not today.
+function timeOf(at) {
+  const time = new Date(at);
+  const isToday = time.toDateString() === new Date().toDateString();
+  return time.toLocaleString('en-GB', { hour: 'numeric', minute: '2-digit', ...(isToday ? {} : { day: 'numeric', month: 'long' }) });
+}
+
+function Contact({ school: { phone, email } }) {
+  if (!phone && !email) return null;
+  return (
+    <p className="pp-contact">
+      <Phone size={18} />
+      <span>
+        Something not right? Ask the school:{' '}
+        {phone && <a href={`tel:${phone.split(/[,;/]/)[0].replace(/[^\d+]/g, '')}`}>{phone}</a>}
+        {phone && email && ' or '}
+        {email && <a href={`mailto:${email}`}>{email}</a>}
+      </span>
+    </p>
+  );
+}

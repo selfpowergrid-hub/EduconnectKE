@@ -12,7 +12,7 @@
 //   &early                                                         answers come late, and buttons are pressed the moment they work
 import { StrictMode } from 'react';
 import { createRoot } from 'react-dom/client';
-import { tables, USERS, TODAY, parentSession, seeded } from './school.js';
+import { tables, USERS, TODAY, PARENT, seeded } from './school.js';
 import { createBackend } from './backend.js';
 import { createDriver, SCENES } from './printouts.js';
 import { secrets } from './functions.js';
@@ -54,11 +54,14 @@ if (as) { localStorage.clear(); sessionStorage.clear(); }
 // Opening this page turns the clock back to 9:30, so the last use may lie ahead.
 if (as || Number(localStorage.getItem('taaluma-used')) > now()) startUse();
 params.getAll('empty').forEach((name) => { tables[name] = []; });
-const backend = createBackend(tables, USERS, { fail, slow: params.getAll('slow'), missing: params.getAll('missing'), max: Number(params.get('max')) || undefined, late: early, child: parentSession.children[0] });
+const backend = createBackend(tables, USERS, { fail, slow: params.getAll('slow'), missing: params.getAll('missing'), max: Number(params.get('max')) || undefined, late: early });
 if (params.has('job')) tables.staff.find((s) => s.auth_user_id === USERS[as].id).app_roles = params.get('job').split(',').filter(Boolean);
 params.getAll('off').forEach((name) => { const [school] = tables.school_registrations; school.departments = school.departments.filter((d) => d !== name); });
 if (USERS[as]) backend.signIn(USERS[as]);
-if (as === 'parent') sessionStorage.setItem('parent_session', JSON.stringify(parentSession));
+// They signed in before anything was set to fail.
+const failing = fail.splice(0);
+if (as === 'parent') sessionStorage.setItem('parent_session', JSON.stringify({ shown: 0, children: [{ creds: PARENT, at: now(), found: await backend.ask('parent-portal', PARENT) }] }));
+fail.push(...failing);
 
 if (capture) {
   window.alert = (text) => { backend.log.problems.push(`The app showed a message: ${text}`); };
