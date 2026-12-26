@@ -3,7 +3,7 @@
 
 import { className, genderOf, nameOf } from './format';
 
-const safe = (text) => String(text ?? '').replaceAll('&', '&amp;').replaceAll('<', '&lt;').replaceAll('"', '&quot;'); // what someone typed is no HTML
+export const safe = (text) => String(text ?? '').replace(/&(?=[#\w])/g, '&amp;').replaceAll('<', '&lt;').replaceAll('"', '&quot;'); // what someone typed is no HTML
 
 // The window prints when its pictures are there.
 const PRINTS_ITSELF = `<script>

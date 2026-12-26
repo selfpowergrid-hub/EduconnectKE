@@ -5,21 +5,38 @@ export const pages = {
   },
   fees: {
     what: 'What each learner was charged, has paid and still owes. Press a learner to see how it is made up.',
-    steps: ['Choose the level, grade and stream, or type a name.', 'Press the learner.', 'Record a payment, or print a statement.'],
-    tips: ['Parents see their receipts in the parent portal.'],
+    steps: ['Choose a class, or type a name.', 'Press Pay to record a payment.', 'Press the name to see the fees term by term, or to print a statement.'],
+    tips: ['“Most owed” puts those who owe the most first.', 'Parents see their receipts in the parent portal.'],
   },
   'fee-invoices': {
     what: 'Every bill of the year. An invoice is made from the fee structure.',
-    steps: ['Press Generate Invoices.', 'Choose the term, and the whole school, a grade or a stream.', 'Check the numbers and confirm.'],
+    steps: ['Press Make invoices.', 'Choose the term, and the whole school or a class.', 'Look at how many learners are billed and how much, then make them.', 'Press a name to add a charge, give a discount or cancel the invoice.'],
+    tips: ['Nobody is billed twice for the same term.'],
   },
   'fee-payments': {
     what: 'Every fee payment of the year, the latest first.',
     steps: ['Find the payment by name, admission number or reference.', 'Press Receipt to see it or print it again.'],
-    tips: ['To record a payment, press the learner in Fee balances.'],
+    tips: ['To record a payment, press Pay beside the learner in Fee balances.', 'To take back a payment that was typed wrong, press Receipt, then Void the payment. It stays in the list.'],
   },
   'fee-discounts': {
     what: 'Discounts, waivers and bursaries, and the sponsors who give them.',
     steps: ['Add a sponsor once.', 'Give a bursary to a learner.', 'It goes on the statement and lowers the balance.'],
+    tips: ['A discount is taken off an invoice, so the learner needs one first.'],
+  },
+  'fee-student-charges': {
+    what: 'Learners who pay something else than their class: more, less or nothing for a votehead.',
+    steps: ['Press Change the fees of a learner, and find them.', 'Type the amounts for each term. 0 means that they do not pay it.', 'Save.'],
+    tips: ['What you leave as it is goes along when the fee structure changes.'],
+  },
+  'fee-categories': {
+    what: 'Who pays the ordinary fees of their class, and who the fees of a special category.',
+    steps: ['Find the learner, or show a class.', 'Press the pencil, or Change all for everyone in the list.', 'Choose the category and save.'],
+    tips: ['Categories and their prices are made in Fee structure.'],
+  },
+  'fee-opening-balances': {
+    what: 'What learners owed, or had paid ahead, before the school used this app.',
+    steps: ['Choose the votehead, and how the balances count.', 'Type the amounts, or bring them in from Excel.', 'Press Save the balances.'],
+    tips: ['Type a minus for what was paid ahead, such as -1500.', 'You can go from class to class before you save.'],
   },
   'pocket-money': {
     what: 'Money kept for learners. It never mixes with school fees.',
@@ -67,7 +84,7 @@ export const articles = [
     id: 'record-payment', page: 'fees', title: 'Record a payment and print the receipt',
     keywords: 'payment receipt record receive pay mpesa cash bank fees paid print',
     what: 'It lowers what the learner owes, and makes a receipt.',
-    steps: ['Open Fee balances, under Finance, and press the learner.', 'Press + Record Payment and fill in the amount, how it was paid, and the reference.', 'Save, then print the receipt.'],
+    steps: ['Open Fee balances, under Finance, and find the learner.', 'Press Pay, and fill in the amount, how it was paid, and the reference.', 'Save, then print the receipt.'],
     tips: ['Faster: search for the learner at the top of the page, and press Record a payment on their page.', 'Parents can print their own receipts in the parent portal.'],
   },
   {
@@ -80,7 +97,7 @@ export const articles = [
     id: 'invoicing', page: 'fee-invoices', title: 'Send invoices for a term',
     keywords: 'invoice bill generate students term charge fees management invoices',
     what: 'Learners have a balance once they are invoiced.',
-    steps: ['Open Invoices, under Finance, and press Generate Invoices.', 'Choose the term, and the whole school, a grade or a stream.', 'Check the numbers and confirm.'],
+    steps: ['Open Invoices, under Finance, and press Make invoices.', 'Choose the term, and the whole school or a class.', 'Look at how many learners are billed and how much, then make them.'],
     tips: ['Publish the fee structure first.'],
   },
   {

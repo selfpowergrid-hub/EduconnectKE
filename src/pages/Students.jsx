@@ -2,6 +2,7 @@ import { useMemo, useState } from 'react';
 import { useLocation, useNavigate } from 'react-router';
 import { FileUp, Pencil, Plus, Printer, SearchX, Users } from 'lucide-react';
 import ClassSelect from '../components/common/ClassSelect';
+import Pager from '../components/common/Pager';
 import Face from '../components/students/Face';
 import ImportLearners from '../components/students/ImportLearners';
 import LearnerForm from '../components/students/LearnerForm';
@@ -188,15 +189,7 @@ export default function Students({ school, currentPlan, access, onNavigateTo }) 
             ) : (
               <>
                 <Table label="Learners" columns={columns} rows={rows.slice(from, from + AT_ONCE)} />
-                {pages > 1 && (
-                  <nav className="ln-pages" aria-label="Pages of the list">
-                    <span>{from + 1} to {Math.min(from + AT_ONCE, rows.length)} of {rows.length.toLocaleString('en-KE')}</span>
-                    <span className="ui-actions">
-                      <Button small disabled={page === 1} onClick={() => change({ page: page - 1 })}>Previous</Button>
-                      <Button small disabled={page === pages} onClick={() => change({ page: page + 1 })}>Next</Button>
-                    </span>
-                  </nav>
-                )}
+                <Pager page={page} atOnce={AT_ONCE} of={rows.length} onPage={(next) => change({ page: next })} />
               </>
             )}
           </Section>

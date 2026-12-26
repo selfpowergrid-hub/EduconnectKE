@@ -23,7 +23,12 @@ export function Dialog({ open, title, onClose, onSubmit, footer, children, class
   }, [open]);
 
   const Frame = onSubmit ? 'form' : 'div';
-  const submit = (event) => { event.preventDefault(); onSubmit(); };
+  // The first box that something is wrong with gets the keyboard.
+  const submit = (event) => {
+    event.preventDefault();
+    onSubmit();
+    requestAnimationFrame(() => box.current?.querySelector('[aria-invalid]')?.focus());
+  };
 
   // A file box inside the window sends its own "cancel": only listen to ours.
   const isOurs = (event) => event.target === event.currentTarget;

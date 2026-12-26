@@ -8,6 +8,7 @@ import { ACCESS_LEVELS, createAccess, ROLE_LEVELS } from './access.js';
 import { createAccounts } from './accounts.js';
 import { createFigures } from './figures.js';
 import { hasFunction, runFunction } from './functions.js';
+import { createMoney } from './money.js';
 
 export const HOST = 'sample.supabase.co';
 
@@ -249,6 +250,7 @@ export function createBackend(tables, users, { fail = [], slow = [], late = fals
     },
     ...createFigures(tables, access),
     ...access.functions,
+    ...createMoney(tables, access),
     get_next_receipt_no: () => tables.fee_receipts.length + 1,
     resolve_school_by_code: ({ p }) => tables.school_registrations.find(s => s.school_code === p.toUpperCase())?.id,
     get_student_fee_summary: ({ p_student_id, p_year }) => (child?.id === p_student_id && child.fees.year === p_year ? child.fees : null),

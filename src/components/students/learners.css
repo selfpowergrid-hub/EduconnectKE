@@ -15,9 +15,6 @@
 .ln-guardian-head > .ui-field { flex: 0 1 200px; }
 .ln-guardian-head > span { display: flex; align-items: center; gap: 6px; min-height: 48px; white-space: nowrap; }
 
-/* The list, a page at a time. */
-.ln-pages { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 12px; color: var(--ui-muted); }
-
 @media (max-width: 640px) {
   .ln-guardian { padding: 12px; }
 }

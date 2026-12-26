@@ -1,35 +1,17 @@
+import YearTable from '../../components/fees/YearTable';
+import { METHODS } from '../../lib/feeWork';
 import { count, longDate, money } from '../../lib/format';
 import { PageLink } from '../../shell/Menus';
 import { Section, Table } from '../../ui';
-import { isMore, sum } from './amounts';
 
 // What the page of a learner shows for Finance. The figures come from learner.js.
 
 const LATEST = 5; // payments
-const METHODS = { mpesa: 'M-PESA', cash: 'Cash', bank: 'Bank', cheque: 'Cheque' };
-
-const owed = (amount) => (isMore(-amount) ? `${money(-amount)} ahead` : money(isMore(amount) ? amount : 0));
 
 export default function Fees({ figures, about, find }) {
   const { year, term, terms, all, payments } = figures;
   const { learner, can } = about;
   const balances = find('fees');
-  const list = [1, 2, 3].map((n) => ({ id: n, name: `Term ${n}`, isLater: n > term, ...terms[n] }));
-  // What is not used for a term, so that the lines add up to the total.
-  const paid = all.paid - sum(list, (row) => row.paid);
-  const concession = all.concession - sum(list, (row) => row.concession);
-  const rows = [
-    ...list,
-    ...(isMore(all.credit) ? [{ id: 'credit', name: 'From before', owed: 0, paid: all.credit, concession: 0, balance: -all.credit }] : []),
-    ...(isMore(paid) || isMore(concession) ? [{ id: 'ahead', name: 'Not used yet', owed: 0, paid, concession, balance: -paid - concession }] : []),
-  ];
-  const columns = [
-    { key: 'name', label: String(year), render: (row) => <>{row.name}{row.isLater && isMore(row.owed) && <span className="ui-small">Still to come</span>}</> },
-    { key: 'owed', label: 'Billed', align: 'right', render: (row) => money(row.owed) },
-    { key: 'paid', label: 'Paid', align: 'right', render: (row) => money(row.paid) },
-    ...(isMore(all.concession) ? [{ key: 'concession', label: 'Taken off', align: 'right', render: (row) => money(row.concession) }] : []),
-    { key: 'balance', label: 'Still owed', align: 'right', render: (row) => owed(row.balance) },
-  ];
   const button = 'ui-button ui-button-small ui-button-';
   return (
     <Section
@@ -41,7 +23,7 @@ export default function Fees({ figures, about, find }) {
         </>
       )}
     >
-      <Table label={`Fees of ${year}`} columns={columns} rows={rows} total={{ id: 'all', name: 'Whole year', owed: all.owed, paid: all.paid + all.credit, concession: all.concession, balance: all.balance }} />
+      <YearTable year={year} term={term} breakdown={{ terms, year: all }} />
       <Payments payments={payments} year={year} page={find('fee-payments')} />
     </Section>
   );

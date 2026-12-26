@@ -95,7 +95,7 @@
 .ui .ui-field-box:has(> .ui-icon-button) > .ui-input { padding-right: 52px; }
 .ui-field-aside { position: absolute; top: 0; right: 0; font-size: 15px; }
 /* A button that reads as a link, in a line of text or beside a label. */
-.ui-link { padding: 0; border: 0; background: none; color: var(--ui-link); font: inherit; font-weight: 600; text-decoration: underline; text-underline-offset: 2px; cursor: pointer; }
+.ui-link { padding: 0; border: 0; background: none; color: var(--ui-link); font: inherit; font-weight: 600; text-align: inherit; text-decoration: underline; text-underline-offset: 2px; cursor: pointer; }
 .ui-link:hover { color: var(--ui-primary); }
 .ui .ui-input { width: 100%; min-height: 48px; padding: 0 14px; border: 1px solid var(--ui-edge); border-radius: 10px; background: var(--ui-surface); color: var(--ui-ink); font-size: 16px; }
 .ui textarea.ui-input { min-height: 96px; padding-block: 12px; line-height: 1.4; resize: vertical; }
@@ -134,6 +134,8 @@
 .ui-switch:disabled { opacity: 0.55; cursor: progress; }
 
 /* ---- Tables ---- */
+/* Under a list that is shown a page at a time (components/common/Pager). */
+.ui-pages { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 12px; color: var(--ui-muted); }
 .ui-table-scroll { overflow-x: auto; }
 .ui-table-long > .ui-button { margin-top: 8px; }
 .ui-table a { color: var(--ui-link); }
@@ -206,12 +208,14 @@ button.ui-stat:hover, a.ui-stat:hover, button.ui-link-tile:hover { box-shadow: 0
 .ui-dialog-head { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 20px 16px 0 24px; }
 .ui-dialog-title { font-size: 22px; }
 .ui-dialog-body { position: relative; display: flex; flex: 1; flex-direction: column; gap: 18px; min-height: 0; padding: 16px 24px; overflow-y: auto; }
+.ui-dialog-body > * { flex-shrink: 0; } /* a table would lose its height in a full window */
 .ui-dialog-foot { display: flex; flex-wrap: wrap; gap: 10px; padding: 8px 24px 24px; }
 .ui-drawer .ui-dialog-foot { padding-top: 16px; border-top: 1px solid var(--ui-line); }
 .ui-drawer .ui-dialog-foot > :first-child { flex: 1; }
 
 /* ---- Short messages at the foot of the screen ---- */
 .ui-toasts { position: fixed; z-index: 3000; left: 50%; bottom: 24px; display: flex; flex-direction: column; gap: 10px; width: min(560px, calc(100vw - 32px)); transform: translateX(-50%); pointer-events: none; }
+body:has(.ui-savebar) .ui-toasts { bottom: 170px; } /* the buttons to save stay in reach */
 .ui-toasts > div { display: flex; flex-direction: column; gap: 10px; }
 .ui-toast { display: flex; align-items: center; gap: 12px; padding: 10px 10px 10px 16px; border-radius: 12px; background: var(--ui-deep); color: #FFFFFF; pointer-events: auto; }
 .ui-toast > span { flex: 1; }

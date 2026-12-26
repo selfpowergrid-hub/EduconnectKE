@@ -55,22 +55,27 @@ export default {
           words: 'deposits withdrawals',
           needs: 'finance.see', edits: 'finance.edit', load: () => import('../../pages/PocketMoney'),
         },
-        // Opened from the tabs at the top of the fee pages.
+      ],
+    },
+    {
+      label: 'Special cases',
+      pages: [
         {
-          id: 'fee-student-charges', path: '/finance/student-charges', label: 'Student charges', hidden: true,
-          about: 'Extra charges for one learner, such as transport or a lost book.',
+          id: 'fee-student-charges', path: '/finance/student-charges', label: 'Fees for one learner',
+          about: 'Learners who pay something else than their class, such as transport.',
+          words: 'student charges extra waive own fees',
           needs: 'finance.see', edits: 'finance.edit', load: fees, tab: 'student_charges',
         },
         {
-          id: 'fee-categories', path: '/finance/fee-categories', label: 'Fee categories', hidden: true,
+          id: 'fee-categories', path: '/finance/fee-categories', label: 'Fee categories',
           about: 'Learners who pay a different fee structure.',
           words: 'special categories',
           needs: 'finance.see', edits: 'finance.edit', load: fees, tab: 'categories',
         },
         {
-          id: 'fee-opening-balances', path: '/finance/opening-balances', label: 'Opening balances', hidden: true,
+          id: 'fee-opening-balances', path: '/finance/opening-balances', label: 'Opening balances',
           about: 'What learners owed, or had paid ahead, before the school used this app.',
-          words: 'student balances brought forward credit prepayment',
+          words: 'student balances brought forward credit prepayment arrears import',
           needs: 'finance.see', edits: 'finance.edit', load: fees, tab: 'student_balances',
         },
       ],

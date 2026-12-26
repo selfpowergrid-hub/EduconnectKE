@@ -284,27 +284,29 @@ export const SCENES = {
     },
     async (ui) => {
       await ui.open('Finance', 'Fee balances');
-      const listWith = (text) => () => [...ui.page().querySelectorAll('select')].find(s => [...s.options].some(o => o.text.includes(text)));
-      await ui.pick(listWith('Senior Secondary'), 'Senior Secondary');
-      await ui.pick(listWith('Form 3'), 'Form 3');
-      await ui.pick(listWith('2025'), '2025');
-      await ui.pick(listWith('2025'), '2026');
+      await ui.pick('Year', '2025');
+      await ui.pick('Year', '2026');
       for (const [adm, name] of [['1002', 'paid-by-instalments'], ['1005', 'overpaid'], ['1007', 'with-bursary']]) {
-        await ui.clickText(adm);
-        await ui.print(`finance-fee-statement-${name}`, () => ui.click('Statement (PDF)'));
+        await ui.set(await ui.until(() => ui.field('Find'), 'the box to find a learner'), adm);
+        (await ui.until(() => ui.page().querySelector('tbody .ui-link'), `learner ${adm}`)).click();
+        await ui.settle();
+        await ui.print(`finance-fee-statement-${name}`, () => ui.click('Statement'));
         await ui.click('Close');
       }
-      await ui.clickText('Payments', ui.page());
-      const receipts = () => [...ui.page().querySelectorAll('button')].filter(b => b.textContent.includes('Receipt') && b.closest('tr'));
+    },
+    async (ui) => {
+      await ui.open('Finance', 'Payments');
+      const receipts = () => [...ui.page().querySelectorAll('tbody button')].filter((b) => b.textContent.includes('Receipt'));
       await ui.until(() => receipts().length, 'the payments list');
-      const row = (test) => receipts().find(b => test(b.closest('tr').textContent));
+      const row = (test) => receipts().find((b) => test(b.closest('tr').textContent));
       ui.failing('fee_payment_allocations');
       await ui.refuse('finance-receipt', () => receipts()[0].click(), 'The receipt did not load');
       ui.failing();
-      for (const [name, test] of [['finance-receipt', t => t.includes('SMP') && !t.includes('VOID')], ['finance-receipt-void', t => t.includes('VOID')]]) {
+      await ui.click('Close');
+      for (const [name, test] of [['finance-receipt', (t) => t.includes('SMP') && !t.includes('Void')], ['finance-receipt-void', (t) => t.includes('Void')]]) {
         row(test).click();
         await ui.settle();
-        await ui.print(name, () => ui.click('🖨 Print'));
+        await ui.print(name, () => ui.click('Print'));
         await ui.click('Close');
       }
     },
