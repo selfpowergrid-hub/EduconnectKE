@@ -3,14 +3,14 @@ import { Button } from './Button';
 
 // columns: [{ key, label, align: 'right', width, render: (row) => ..., isWide }]
 // The first column names the row, so screen readers say it with every cell.
-// isWide: a column that a phone has no room for.
+// isWide: a column that a phone has no room for. isPhone: one that only a phone has.
 // total: one more row, at the foot of the table.
 // most: about how many rows to show at first. The others come with a button.
 export default function Table({ label, columns, rows, rowKey = (row) => row.id, total, most = Infinity }) {
   const [isAll, setIsAll] = useState(false);
   const isLong = rows.length > most + 2; // a button for one or two more rows saves nothing
   const shown = isLong && !isAll ? rows.slice(0, most) : rows;
-  const side = (column) => [column.align === 'right' && 'ui-right', column.isWide && 'ui-wide-only'].filter(Boolean).join(' ') || undefined;
+  const side = (column) => [column.align === 'right' && 'ui-right', column.isWide && 'ui-wide-only', column.isPhone && 'ui-phone-only'].filter(Boolean).join(' ') || undefined;
   const cells = (row) => columns.map((column, i) => {
     const Cell = i === 0 ? 'th' : 'td';
     return (

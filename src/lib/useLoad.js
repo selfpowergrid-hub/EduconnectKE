@@ -4,8 +4,8 @@ import { useCallback, useEffect, useRef, useState } from 'react';
 //
 // Pages used to start loading and leave the Print button on. Pressed a moment too
 // early, it printed zeros, or the class that was chosen before. So a page asks for
-// its figures here and gives the result to its print and download buttons (see
-// components/common/Loading), which stay off until the figures are there.
+// its figures here and keeps its print and download buttons off until they
+// are there.
 
 // Errors where the database did answer and asking again changes nothing: no such row,
 // table, column or permission for this person. The page goes on without that part.
@@ -89,26 +89,6 @@ export function useLoad(key, ask, show) {
   }, [failed, reload]);
 
   return { status: state.key === key ? state.status : 'loading', error: state.error, reload };
-}
-
-// A report that is made when Run is pressed: run({ from, to }) clears the last result
-// and asks again. What it was run for stays with the figures, in asked. Use that for
-// titles and file names, not the boxes on the page: those may have been changed since.
-export function useReport(ask) {
-  const [state, setState] = useState({ status: 'idle', asked: null, figures: null });
-  const turn = useRef(0);
-  const run = async (asked) => {
-    turn.current += 1;
-    const mine = turn.current;
-    const put = (now) => { if (mine === turn.current) setState({ asked, figures: null, ...now }); };
-    put({ status: 'loading' });
-    try {
-      put({ status: 'ready', figures: await ask(asked) });
-    } catch {
-      put({ status: 'failed' }); // ask has already said why on the page
-    }
-  };
-  return { ...state, run };
 }
 
 // Several loads as one: ready when all of them are, failed as soon as one is.

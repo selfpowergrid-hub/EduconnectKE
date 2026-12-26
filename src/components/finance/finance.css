@@ -18,6 +18,7 @@
 /* What the terms and the classes still owe. */
 .fi-two { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(400px, 100%), 1fr)); gap: 22px 28px; align-items: start; }
 .fi-moves { display: inline-flex; }
+.fi-under-each { display: flex; flex-direction: column; gap: 22px; min-width: 0; }
 
 @media (max-width: 760px) {
   .fi-sheet > li, .fi-sheet.is-plain > li { grid-template-columns: repeat(3, minmax(0, 1fr)); padding: 12px 0; }
@@ -49,6 +50,7 @@
 .fi-lines { display: flex; flex-direction: column; gap: 12px; }
 .fi-lines ol { display: flex; flex-direction: column; margin: 0; padding: 0; list-style: none; }
 .fi-lines li { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)) 44px; align-items: end; gap: 10px; padding: 14px 0; border-top: 1px solid var(--ui-line); }
+.fi-entry li { grid-template-columns: repeat(2, minmax(0, 1fr)) 44px; }
 .fi-lines li:has(.ui-field-error) { align-items: start; }
 .fi-line-what, .fi-line-head { grid-column: 1 / -1; }
 .fi-lines li > .ui-icon-button { min-height: 48px; }
@@ -58,6 +60,7 @@
   .fi-line-what { grid-column: 1 / 4; }
   .fi-line-head { grid-column: 4 / 7; }
   .fi-lines li > .ui-field { grid-column: span 2; }
+  .fi-entry li > .ui-field { grid-column: span 3; }
 }
 
 /* The accounts of the school. */

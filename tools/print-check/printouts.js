@@ -177,18 +177,6 @@ export function createDriver({ tables, log, captured, early = false, fail = [] }
   return { results, until: ready, settle, page, button, click, clickText, field, set, pick, open, print, refuse, refuseButton, change, leaveAndReturn, failing };
 }
 
-// Run a report for something else first, then as wanted, and then change the box again:
-// what is printed must be what was run last, under its own name and dates.
-async function runAmidChanges(ui, root, label, other) {
-  const box = () => ui.field(label, root);
-  const wanted = (await ui.until(box, `the "${label}" box`)).value;
-  await ui.set(box(), other);
-  await ui.click('Run', root);
-  await ui.set(box(), wanted);
-  await ui.click('Run', root);
-  await ui.set(box(), other);
-}
-
 const dialog = () => document.querySelector('dialog[open]');
 // Open what stands in a row of a list, in its window.
 const openRow = async (ui, label) => {
@@ -320,14 +308,18 @@ export const SCENES = {
     },
     async (ui) => {
       await ui.open('Finance', 'Fee reports');
-      const years = () => [...ui.page().querySelectorAll('select')].find(s => [...s.options].some(o => o.text === '2025'));
-      await ui.pick(years, '2025');
-      await ui.pick(years, '2026');
-      for (const [label, name] of [['Collection Summary', 'collection-summary'], ['Aged Balances', 'aged-balances'], ['Arrears', 'arrears'], ['Defaulters & Reminders', 'defaulters'],
-        ['Overpayments', 'overpayments'], ['Fee Clearance', 'fee-clearance'], ['Daily Collections', 'daily-collections'], ['Receipts Register', 'receipts-register'],
-        ['Cashier Summary', 'cashier-summary'], ['Votehead Collections', 'votehead-collections'], ['Concessions Register', 'concessions']]) {
-        await ui.click(label);
-        await ui.print(`finance-${name}`, () => ui.click('🖨 Print'));
+      await ui.until(() => ui.field('Year'), 'the reports');
+      ui.failing('fee_adjustments');
+      await ui.pick('Year', '2025');
+      await ui.refuseButton('finance-arrears', 'Print');
+      ui.failing();
+      await ui.click('Try again', ui.page());
+      await ui.pick('Year', '2026');
+      for (const [label, name] of [['Billed and received', 'collection-summary'], ['Arrears, term by term', 'aged-balances'], ['Arrears', 'arrears'],
+        ['Arrears, with phone numbers', 'defaulters'], ['Paid ahead', 'overpayments'], ['Fully paid', 'fee-clearance'], ['Payments of a day', 'daily-collections'],
+        ['Receipts of the year', 'receipts-register'], ['Who recorded the payments', 'cashier-summary'], ['By votehead', 'votehead-collections'], ['Discounts and bursaries', 'concessions']]) {
+        await ui.pick('Report', label);
+        await ui.print(`finance-${name}`, () => ui.click('Print', ui.page()));
       }
     },
     async (ui) => {
@@ -411,21 +403,25 @@ export const SCENES = {
     },
     async (ui) => {
       await ui.open('Finance', 'Final accounts');
-      const print = (name) => ui.print(`finance-${name}`, () => ui.click('🖨 Print', ui.page()));
-      await ui.click('Trial Balance', ui.page());
-      await runAmidChanges(ui, ui.page(), 'As at', '2026-03-31');
-      await print('trial-balance');
-      await ui.click('Income & Expenditure', ui.page());
-      await runAmidChanges(ui, ui.page(), 'To', '2026-03-31');
-      await print('income-and-expenditure');
-      await ui.click('Balance Sheet', ui.page());
-      await runAmidChanges(ui, ui.page(), 'As at', '2026-03-31');
-      await print('balance-sheet');
-      await ui.click('Account Detail', ui.page());
+      // Each is asked for other days first, and once it does not load.
+      const print = async (name, label, last) => {
+        await ui.click(label, ui.page());
+        ui.failing('get_gl_trial_balance', 'get_gl_account_detail');
+        await ui.pick(last, last === 'Time' ? 'Other days' : 'Another day');
+        await ui.set(ui.field(last === 'Time' ? 'To' : 'Day'), '2026-03-31');
+        await ui.refuseButton(`finance-${name}`, 'Print');
+        ui.failing();
+        await ui.click('Try again', ui.page());
+        await ui.pick(last, last === 'Time' ? '2026' : 'Today');
+        await ui.print(`finance-${name}`, () => ui.click('Print', ui.page()));
+      };
+      await print('trial-balance', 'Trial balance', 'At the end of');
+      await print('income-and-expenditure', 'Income and expenditure', 'Time');
+      await print('balance-sheet', 'Balance sheet', 'At the end of');
+      await ui.click('One account', ui.page());
+      await ui.pick('Account', '1010');
       await ui.pick('Account', 'Fees Receivable');
-      const another = [...ui.field('Account').options].find(o => o.text.startsWith('1010')).value;
-      await runAmidChanges(ui, ui.page(), 'Account', another);
-      await print('account-detail');
+      await print('account-detail', 'One account', 'Time');
     },
   ],
 

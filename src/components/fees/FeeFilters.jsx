@@ -22,6 +22,7 @@ export function TermSelect({ label = 'Term', every = 'Whole year', ...box }) {
   );
 }
 
+// book: the years to choose from. Without it, the page itself has that box.
 export default function FeeFilters({ school, book, list, orders, children }) {
   const { show, change } = list;
   return (
@@ -43,7 +44,7 @@ export default function FeeFilters({ school, book, list, orders, children }) {
           {Object.entries(orders).map(([key, name]) => <option key={key} value={key}>{name}</option>)}
         </Field>
       )}
-      <YearSelect book={book} />
+      {book && <YearSelect book={book} />}
     </div>
   );
 }

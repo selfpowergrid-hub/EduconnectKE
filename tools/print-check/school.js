@@ -486,9 +486,13 @@ const statutory_payments = [['paye', 4], ['nssf', 4]].map(([kind, period_month],
 
 // Number the ledger entries by date, as the database does.
 const gl_journals = journal.map((j, i) => ({ ...j, i })).sort((a, b) => (a.entry_date < b.entry_date ? -1 : a.entry_date > b.entry_date ? 1 : a.i - b.i)).map((j, n) => ({
-  journal_no: `JV-${YEAR}-${String(n + 1).padStart(6, '0')}`, entry_date: j.entry_date, source_type: j.source_type, narration: j.narration,
-  lines: j.lines.map(([code, debit, credit]) => ({ account_id: account[code], debit, credit })).filter(l => l.debit || l.credit),
+  id: uuid('jrn', n + 1), school_id, journal_no: `JV-${YEAR}-${String(n + 1).padStart(6, '0')}`, entry_date: j.entry_date, source_type: j.source_type, source_id: null, memo: j.narration,
+  posted_by: USERS.bursar.id, created_at: at(j.entry_date), lines: j.lines,
 }));
+const gl_journal_lines = gl_journals.flatMap((j) => j.lines.filter(([, debit, credit]) => debit || credit).map(([code, debit, credit], i) => ({
+  id: `${j.id}-${i}`, school_id, journal_id: j.id, account_id: account[code], debit, credit, narration: null, created_at: j.created_at,
+})));
+gl_journals.forEach((j) => { delete j.lines; });
 
 export const tables = {
   school_registrations, school_information, streams, dorms, staff, students, student_guardians, subjects, exams, marks, grading_systems, aggregation_policies,
@@ -496,7 +500,7 @@ export const tables = {
   student_opening_balances, student_opening_credits, fee_invoices, fee_invoice_items, fee_payments, fee_receipts, fee_payment_allocations, fee_adjustments,
   fee_bursary_awards, fee_sponsors, fee_settings, fee_audit_logs, pocket_money_txns, gl_accounts, bank_accounts, suppliers, supplier_invoices, supplier_invoice_items,
   supplier_payments, supplier_payment_allocations, purchase_orders, purchase_order_items, expense_vouchers, staff_payroll_profiles, payroll_runs, payslips, payslip_lines,
-  statutory_payments, fiscal_locks: [], help_requests: [], gl_journals,
+  statutory_payments, fiscal_locks: [], help_requests: [], gl_journals, gl_journal_lines,
 };
 
 // ---------------------------------------------------------- parent portal

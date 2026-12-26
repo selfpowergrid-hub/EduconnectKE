@@ -3,7 +3,7 @@ import { Plus } from 'lucide-react';
 import { count, kes } from '../lib/format';
 import { get, saveProblem } from '../lib/saving';
 import { supabase } from '../lib/supabase';
-import { answer, answers, useLoad } from '../lib/useLoad';
+import { answers, useLoad } from '../lib/useLoad';
 import { sum } from '../modules/finance/amounts';
 import { Badge, Button, Choice, Dialog, Field, Notice, Section, Table, useAsk, useToast, Waiting } from '../ui';
 

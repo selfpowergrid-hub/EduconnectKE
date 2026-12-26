@@ -60,16 +60,18 @@ export const pages = {
   },
   'fee-reports': {
     what: 'Collections, arrears, receipts and more for one year.',
-    steps: ['Choose the year and a report.', 'Print it, or download it for Excel.'],
+    steps: ['Choose a report and the year.', 'Choose a class or a term, if you want less.', 'Press Print, or Excel for a file.'],
+    tips: ['Press the name of a learner to see their fees. Back brings you to the same report.', 'Payments of a day has every payment of that day, also those for another year.'],
   },
   'final-accounts': {
     what: 'The books of the whole school. Every fee, bill, salary and voucher is in them.',
-    steps: ['Choose a statement and its dates, and press Run.', 'Print it.', 'When everything of a year is in, close the year.'],
-    tips: ['Only an administrator can close a year. After that, nothing in it can change.'],
+    steps: ['Choose a statement and its year, or other days.', 'Press the name of an account to see its entries.', 'When everything of a year is in, close it under End of the year.'],
+    tips: ['Only an administrator can close a year or lock the books. A closed year can be opened again for a correction.', 'Entries by hand are for what the app does not record by itself. A wrong one is taken back with a second one.'],
   },
   'fee-audit': {
     what: 'Every change to a money record: who made it, and what was there before.',
-    tips: ['Nothing can be changed or removed here.'],
+    steps: ['Choose what kind of record, who made the change, or the days.', 'Press a line to see what was there before and after.'],
+    tips: ['Nothing can be changed or removed here.', 'What is about salaries shows only to those who may open Payroll.'],
   },
   'fees-structure': {
     what: 'What each class pays each term, item by item. Invoices and balances are worked out from it.',

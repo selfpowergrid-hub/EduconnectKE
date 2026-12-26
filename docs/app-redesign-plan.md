@@ -29,12 +29,12 @@ With the new secret key, `staff-sign-in` can also pass on the address of the per
 - Before finishing: `npx vite build` passes. `npm run check:prints`, and the same with `-- --early` and with `-- --cut`, each report 68 the same and the typed marks saved. `npx eslint .` is no worse than 26 errors and 2 warnings.
 - Try every page you change at 360 dots wide. The page must not move sideways, and nothing may be cut off.
 - Calculations and printouts do not change unless that is the purpose of the work. When it is, look at the difference first and save new copies (see `print-baseline/README.md`).
-- Nothing prints, downloads or saves before its figures have arrived. A page asks for them with `useLoad`, or `useReport` when there is a Run button (`src/lib/useLoad.js`; use `answerFor` for a long list of ids), and gives the result to `LoadButton`, `RunButton` and `LoadNotice` (`src/components/common/Loading.jsx`). Do not add separate `isLoading` switches.
+- Nothing prints, downloads or saves before its figures have arrived. A page asks for them with `useLoad` (`src/lib/useLoad.js`; use `answerFor` for a long list of ids), shows `Waiting` (`src/ui`) until then or when they did not arrive, and keeps its buttons off. Do not add separate `isLoading` switches.
 - Never wait for a Supabase request inside `onAuthStateChange` (`src/contexts/AuthContext.jsx`). It freezes the whole app.
 - "Nothing found" and "no answer" are two different things. Never show the first when it may be the second (`findAccount` in `src/signin/account.js`). A figure that is not known is a dash, never a 0.
 - Supabase sends at most 1,000 rows for one request and does not say when it leaves some out. `src/lib/everyRow.js` gets the rest, so a page always has the whole list. A request that wants only a part says `limit()` or `range()`. A new table that can get long needs a random `uuid` as its `id`.
 - A total over a long list is still better worked out in the database, by a function that checks who asks and sends one answer. A page can ask for all the rows, but in a large school that takes seconds. "What makes a request slow" below tells how to keep both quick.
-- A list that shows only its first rows says so, with `MoreRows` (`src/components/common/MoreRows.jsx`).
+- A long list has pages (`src/components/common/Pager.jsx`) or a button for the rest (`most` of `Table`). It never ends early without a word.
 - Open a page by its id, with `go('fees')` or `PageLink`, never by its address. An address is then written in one place only, `src/modules`.
 - Build pages from the shared parts in `src/ui`. To see them all, run `npm run dev` and open http://localhost:5173/tools/ui-gallery/.
 - Test with the made-up school, never with real learners.
@@ -110,7 +110,7 @@ For who may do what in it:
 - **Users & Roles:** removed from the menu, Settings, help and plan lists. It never saved anything. Real access is set in Teacher Allocations.
 - **Made-up learners, staff, fees and payments:** removed from `src/data/mockData.js`. That file now holds only real lists (classes, subjects, default grades) and could be renamed.
 - **New:** `src/ui` (shared parts), `tools/ui-gallery` (shows them), `tools/print-check` (sample school and print check), `docs/print-baseline` (68 saved printouts).
-- **Now unused, left in place:** `StatCard.jsx` and `ProgressBar.jsx` in `src/components/common`. `src/App.css` and `src/pages/PlanSelection.jsx` were already unused.
+- **Now unused, left in place:** `StatCard.jsx` and `ProgressBar.jsx` in `src/components/common` (removed in Phase 6). `src/App.css` and `src/pages/PlanSelection.jsx` were already unused.
 
 ### After Phase 1: the freeze and early printing
 
@@ -257,7 +257,7 @@ Make a backup first. At the end it shows a small table. If it says "NOT CLOSED Y
 
 **The release,** in this order. The version that is live uses the four old server functions, so they go last.
 
-1. Run the other six migrations, with a backup first: `20261225100000_home_and_learner_figures.sql`, `20261225110000_class_marks_and_fee_lines.sql`, `20261225130000_roles_and_departments.sql`, `20261226100000_class_staff_names.sql`, `20261226110000_fee_amounts.sql`, `20261226120000_money_out.sql`. Keep to this order. The third must be run again if one of the first two is run again. The version that is live goes on working. At the end the third shows a small table: nothing in it may say "LOOK AT THESE" or "NOT DONE". Check that "Schools without Academics" is what you expect.
+1. Run the other seven migrations, with a backup first: `20261225100000_home_and_learner_figures.sql`, `20261225110000_class_marks_and_fee_lines.sql`, `20261225130000_roles_and_departments.sql`, `20261226100000_class_staff_names.sql`, `20261226110000_fee_amounts.sql`, `20261226120000_money_out.sql`, `20261226130000_close_year.sql`. Keep to this order. The third must be run again if one of the first two is run again. The version that is live goes on working. At the end the third shows a small table: nothing in it may say "LOOK AT THESE" or "NOT DONE". Check that "Schools without Academics" is what you expect.
    The fifth changes figures, so tell the bursar before it runs:
    - Money on invoices that were cancelled earlier goes to the learner's other invoices, or waits for the next one. Receipts stay as they are.
    - A balance from before goes on the next invoice that is made. In the books it then counts as billed in this year, under its votehead.
@@ -266,6 +266,9 @@ Make a backup first. At the end it shows a small table. If it says "NOT CLOSED Y
    The sixth is about money that goes out. Tell the bursar this too:
    - NSSF is worked out on pay up to 108,000 a month for payrolls from February 2026, not 72,000. Payrolls that are approved stay as they are, so the school may owe NSSF for those months (mistake 82). Have the accountant confirm it. Work out every draft again before it is approved.
    - What was paid ahead to a supplier is used for the bills that are open now. Such bills then show as paid or part paid.
+
+   The seventh changes no figure. It makes closing a year and locking the books work: until now the database refused both (mistake 89). After it, an auditor no longer sees salaries in the audit log.
+   The new Fee reports take off what was paid before the year, so arrears can be lower than before, and they list learners who have paid ahead. Tell the bursar that as well.
 2. Run the database access checks again. They were written for the old rules: a bursar, for example, may no longer change a payment directly.
 3. Deploy two functions: `supabase functions deploy staff-sign-in --no-verify-jwt` and `supabase functions deploy staff-account`.
 4. In the Supabase project, under Authentication, URL Configuration, check that the Site URL is the address of the app. The links in the emails go there.
@@ -403,18 +406,27 @@ Left as it was, and worth knowing: salaries are always booked as paid on the day
 
 Other parts that the next steps can use: `Listing.jsx` (a long list with a search, a choice and pages), `Paper.jsx` (a window with one record and its Print button), `SheetButtons.jsx` (Print and Excel for a report that is one table), `useVoid.js` (asks why, and makes it void) and `useWindow.js` (a window with boxes that is saved once). The made-up school does what the database does with this money: `tools/print-check/moneyOut.js`.
 
-**Left, in this order:**
+**Step 6, part 4, done: Fee reports, Final accounts and Audit log.** With it, Finance is done.
 
-6. Finance, the last part:
-   - **Part 4.** Fee reports, Final accounts, Audit log. The arrears report does not yet take off what was paid ahead before the year.
-7. The parent portal.
+| Page | File | What is different, apart from the look |
+|---|---|---|
+| Fee reports | `FinanceReports.jsx`, `src/components/reports`, `src/lib/useFeeReports.js` | One list of reports, with names that say what is in them. Every list has totals, and a real Excel file in place of CSV. A credit from before the year is taken off the arrears, so Home, the overview and the reports agree. The name of a learner opens their fees, and Back returns to the same report. See mistakes 9 and 95 to 97 |
+| Final accounts | `FinalAccounts.jsx`, `src/components/books`, `src/lib/books.js` | No Run button: a statement follows the year or the days that are chosen. The name of an account opens its entries. New: a list of the entries by hand, and one can be taken back. New: closing a year shows first what goes to the fund and what is still a draft, and the books can be locked up to a day. See mistakes 89 to 93 and 99 |
+| Audit log | `FeeAuditLog.jsx`, `src/lib/auditLog.js` | Every change in words, with what was there before and after. The database searches the whole log and sends 50 lines at a time. See mistakes 40, 94 and 98 |
 
-Release the parts of Finance together, after `20261226110000_fee_amounts.sql` and `20261226120000_money_out.sql` have run. What to know about it is under "Releasing phases 1 to 5".
+The migration is `20261226130000_close_year.sql`. It was tried on a throwaway database: 59 checks, among them that closing always failed before it.
+
+Fifteen saved prints are new on purpose: the name of the school on the four statements (mistake 6), the sources in words, total rows, the credit from before taken off, learners who paid ahead, and the names of guardians in place of "Kamau Family" in the list with phone numbers. The other 53 are the same.
+
+Removed because nothing used them any more: `MoreRows.jsx`, `StatCard.jsx`, `ProgressBar.jsx`, `Loading.jsx`, `useReport`, the old controls in `PrintSizer.jsx`, and the `narrow-` rules and other leftovers in `src/index.css`.
+
+**Left:** step 7, the parent portal.
+
+Release the parts of Finance together, after the last three migrations have run. What to know about it is under "Releasing phases 1 to 5".
 
 ### Phase 6: starting points
 
 - The fee pages load all invoices, payments and lines of the year: 9 to 12 MB, before compression, in a school of 1,500 learners. Fetch long lists page by page. The overview no longer does this.
-- The code for Excel files (139 KB compressed) comes with Fee reports, although only exporting needs it. The other pages fetch it when someone needs it (`src/lib/excel.js`). Do the same there.
 
 ## Traps
 
@@ -422,7 +434,6 @@ Release the parts of Finance together, after `20261226110000_fee_amounts.sql` an
 - **Report card download:** `html2canvas` cannot read `oklch` or `color-mix` colours. Keep the colours in `ReportCardPaper.jsx` as plain hex. The card is drawn on an empty page of its own (`cardPdf` in `printCards.js`), so the screen does not matter any more. The card exists twice: that file for the screen and the PDF, and as text in `printCards.js` for the class set. Change both.
 - **Older pages stay outside class `ui`.** That class changes fonts and colours, and so the paper. A page gets it when it is restyled. The frame's own parts carry it themselves.
 - **Older pop-up windows cover the frame** only because `main` has no `z-index`, `transform` or container size of its own. Do not give it one.
-- **Older pages on a narrow screen** are helped by the `narrow-` rules in `src/index.css`. They do nothing on a wide screen, and can go when the last older page is restyled.
 - **Colours joined with a transparency code** (`${accent}26`) stop working if the colour becomes a CSS variable. They are in the plan lock screen (`PlanGate.jsx`).
 - **Do not tell browsers to keep the files in `/assets` for a year** in `vercel.json`. Vercel does not say whether that is also sent with a "not found" answer. If it is, a page that was missing once, during an update, stays missing in that browser.
 - **Bulk import** puts a learner's full name in `first_name` and leaves `last_name` empty on purpose.
@@ -430,7 +441,7 @@ Release the parts of Finance together, after `20261226110000_fee_amounts.sql` an
 
 ## Mistakes found in the app
 
-These were there before the redesign. 1, 2, 3, 5, 7, 8, 10, 11, 12, 14, 16 to 21, 23 to 29, 31, 32, 34, 37, 38 and 41 to 66 and 68 to 88 are fixed, and 4 is once the old functions are deleted. The rest are open. Start with 30 and 39: wrong money, and "saved" where nothing is saved. "Seen" means it shows in the saved printouts or on screen with the sample school.
+These were there before the redesign. Those that are fixed say so. Open: 15, 22, 35 and 36. Mistake 4 is fixed once the old functions are deleted, and 42 once its migration has run. "Seen" means it shows in the saved printouts or on screen with the sample school.
 
 | | What happens | Where | Checked |
 |---|---|---|---|
@@ -439,14 +450,14 @@ These were there before the redesign. 1, 2, 3, 5, 7, 8, 10, 11, 12, 14, 16 to 21
 | 3 | **Fixed after Phase 1.** After a person came back from another browser tab, nothing loaded or saved for about 15 seconds, sometimes longer | `AuthContext.jsx`: the sign-in listener waited for a database request, and that request waited for the listener | Seen: after coming back twice, a page took 26.6 seconds to open. Now it takes 0.1 |
 | 4 | **Fixed in Phase 3, once the old function is deleted from the server.** Anyone with a school code can list teachers' names and emails, and codes are easy to guess | The server function `list-school-teachers`. The new sign-in does not use it | In the code; live version not checked |
 | 5 | **Fixed in Phase 2.** Teachers saw admin pages in their menu, such as Exam Settings and Teacher Allocations. The access rules in the migrations let only admins save there | Who may open a page is now in `src/modules/academics/index.js` | Seen; live rules not checked |
-| 6 | **Fixed in Phase 6, except in Final accounts.** 16 printouts are headed "School" instead of the school's name: cashbook, final accounts, payslip, payroll register, P9, vouchers, orders, supplier reports | `schoolConfig.school_name` should be `schoolConfig.schoolName`, 14 places in `Banking`, `FinalAccounts`, `Payroll`, `Suppliers` | Seen |
+| 6 | **Fixed in Phase 6.** 16 printouts are headed "School" instead of the school's name: cashbook, final accounts, payslip, payroll register, P9, vouchers, orders, supplier reports | `schoolConfig.school_name` should be `schoolConfig.schoolName`, 14 places in `Banking`, `FinalAccounts`, `Payroll`, `Suppliers` | Seen |
 | 7 | **Fixed in Phase 6.** The daily attendance register printed with an empty Status column | `Attendance.jsx` copied the screen and hid the buttons, and the status was a button. Now `AttendancePaper.jsx` | Seen. `exams-attendance-register.html` in `print-baseline` is the new version |
 | 8 | **Fixed in Phase 6.** The enrolment report always showed 0 boarders | `SchoolReports.jsx` looked for "boarding"; the database stores "boarder" | Seen |
-| 9 | The overpayments report leaves out a learner who has overpaid | `perStudent` in `FinanceReports.jsx` counts only money tied to an invoice; extra money is kept apart as credit | Seen |
+| 9 | **Fixed in Phase 6.** The overpayments report left out a learner who has overpaid | `perStudent` in `FinanceReports.jsx` counted only money tied to an invoice; extra money is kept apart as credit. Now `reportFacts` in `useFeeReports.js` | Seen |
 | 10 | **Fixed in Phase 6.** The student list printed "undefined" for any single class, showed a blank gender as Female, never showed the logo, and always said "Page 1 of 1" | `Students.jsx`. Now `printPeople.js` | Seen |
 | 11 | **Fixed in Phase 6.** Beside the trend chart on report cards, the grade letters stood a grade or more too low, on paper as well as in the file. A bar that reached B+ read as an A | `ReportCardPaper.jsx`, `printCards.js` | Seen |
 | 12 | **Fixed in Phase 2.** The finance dashboard showed "f3" and "f4" instead of Form 3 and Form 4 | `FinanceDashboard.jsx` had its own list of classes | Seen |
-| 13 | **Fixed in Phase 6, except in Final accounts and Fee reports.** Before 3 am, a new bill, order, supplier payment, voucher, transfer, journal entry or salary payment gets yesterday's date, and reports end on yesterday. Fixed in Attendance in Phase 4, and in School reports and Learners in Phase 6 | `toISOString()` gives the date in London, in `Banking`, `FinalAccounts`, `FinanceReports`, `Payroll` and `Suppliers`. Use `dayOf()` in `src/lib/format.js` | In the code |
+| 13 | **Fixed in Phase 6.** Before 3 am, a new bill, order, supplier payment, voucher, transfer, journal entry or salary payment gets yesterday's date, and reports end on yesterday. Fixed in Attendance in Phase 4, and in School reports and Learners in Phase 6 | `toISOString()` gives the date in London, in `Banking`, `FinalAccounts`, `FinanceReports`, `Payroll` and `Suppliers`. Use `dayOf()` in `src/lib/format.js` | In the code |
 | 14 | **Fixed in Phase 3.** Registration offered a Library module without saying that it does not exist yet | `src/signin/SchoolForm.jsx` now says so | Seen |
 | 15 | Prices disagree: per term in the plan list, per learner in the account box and registration | `planConfig.js`. The price per learner is worked out in one place since Phase 3, `yearlyCost`. The plan list is on a page that nobody can open (`PlanSelection.jsx`) | In the code |
 | 16 | **Fixed in Phase 3.** Two support addresses | Now one, `SUPPORT` in `src/signin/requests.js` | In the code |
@@ -473,7 +484,7 @@ These were there before the redesign. 1, 2, 3, 5, 7, 8, 10, 11, 12, 14, 16 to 21
 | 37 | **Fixed in Phase 6.** On School profile, many boxes could be typed in, and the page then said "saved successfully", but they were never saved, and some showed made-up text. Name, registration number, phone, postal address, county, sub-county and website are saved now. The boxes for the paybill, the bank account, the location, the term and the year are gone, because nothing in the app reads them | `SchoolProfile.jsx` | Seen with the sample school |
 | 38 | **Fixed in Phase 6.** Suppliers shows only the latest 300 bills, payments, orders and vouchers, and Payroll the latest 36 months and 100 payments to the tax office and funds. Neither says so, and an older one cannot be found | The requests with `limit()` in `Suppliers.jsx:257` and `Payroll.jsx:185`. Totals do not use these lists | In the code |
 | 39 | **Fixed in Phase 6.** An invoice can be cancelled although money was paid on it. The money stays tied to it: the next invoice for that term looks unpaid, and the votehead report counts the money as "Custom charges". See also 33 | The database function `cancel_fee_invoice`. It should refuse, or move the money to the learner's other invoices. It moves the money now | In the code |
-| 40 | **Fixed in Phase 6, except in the audit log.** When an answer does not arrive, some pages show an empty list: "0 of 0 entries" in the audit log, "No voteheads yet" on Fee structure. Suppliers and Payroll show the error, but also "No suppliers yet" and "No staff records yet" | `FeeAuditLog.jsx`, `FeeStructure.jsx`, `Suppliers.jsx`, `Payroll.jsx`. Use `LoadNotice` | Seen, with requests made to fail |
+| 40 | **Fixed in Phase 6.** When an answer does not arrive, some pages show an empty list: "0 of 0 entries" in the audit log, "No voteheads yet" on Fee structure. Suppliers and Payroll show the error, but also "No suppliers yet" and "No staff records yet" | `FeeAuditLog.jsx`, `FeeStructure.jsx`, `Suppliers.jsx`, `Payroll.jsx`. They use `Waiting` now | Seen, with requests made to fail |
 | 41 | **Fixed in Phase 6.** "Apply to all shown" on Fee categories put the ids of all learners into one address. For several hundred learners it may be too long | `Fees.jsx`. Now `saveCategory` in `feeWork.js` sends them in parts of 100 | In the code |
 | 42 | **Closed by `20261225120000`.** Outsiders could read a school's fee totals, and register a school under someone else's address. The rules for photos may be open to every signed-in person | See "Releasing phases 1 to 5" | Seen on a throwaway database; live rules not checked |
 | 43 | **Fixed in Phase 5.** Everyone with a sign-in could read and change the registers of the whole school, and finance staff could change payments and invoices directly, past the app | The older access rules | Seen on a throwaway database |
@@ -522,3 +533,14 @@ These were there before the redesign. 1, 2, 3, 5, 7, 8, 10, 11, 12, 14, 16 to 21
 | 86 | **Fixed in Phase 6.** When only the amount of a line was typed, its price was printed as 0 | `Suppliers.jsx`. Now `purchases.js` | In the code |
 | 87 | **Fixed in Phase 6.** Names and notes that someone typed went into the printouts as HTML. Pressing Save again after the line dropped could record a bill, a payment, a transfer or pocket money twice | `Suppliers.jsx`, `Payroll.jsx`, `Banking.jsx`, `PocketMoney.jsx`. Now `safe` and `sendOnce` | In the code |
 | 88 | **Fixed in Phase 6.** A bank account could not be added or renamed anywhere, although Help told people to. Petty cash and bills could be booked on a bank account, as if moving money were a cost | `Banking.jsx`. Now `save_bank_account` | Seen |
+| 89 | **Fixed in Phase 6.** No school could ever close a year or lock its books. The database refused both, with `record "new" has no field "id"` | The trigger function `fee_audit_row` expected a column that `fiscal_locks` does not have | Seen on a throwaway database |
+| 90 | **Fixed in Phase 6.** A year that was opened again could not have been closed again | `close_fiscal_year` looked at any earlier closing, also at one that was taken back | Seen on a throwaway database |
+| 91 | **Fixed in Phase 6.** The income and expenditure of a closed year would have come out empty, because the closing entry counted in it | `get_gl_trial_balance`. Now `withoutClosings` in `books.js`, also for the overview and "What the money was spent on" | In the code |
+| 92 | **Fixed in Phase 6.** A year that was not over, or still to come, could have been closed, and the books locked up to a day in the future. Then nothing could be recorded until that day | `close_fiscal_year`, `set_fiscal_lock` | In the code |
+| 93 | **Fixed in Phase 6.** Nowhere was there a list of what was put in the books by hand. Pressing Post again after the line dropped could record an entry twice | `FinalAccounts.jsx`. Now `ByHand.jsx` and `EntryWindow.jsx` | In the code |
+| 94 | **Fixed in Phase 6.** An auditor, who may not open Payroll, could read everyone's salary in the audit log | The access rule `fee_audit_logs_read` | Seen on a throwaway database |
+| 95 | **Fixed in Phase 6.** The arrears reports did not take off a credit from before the year, so they showed more than the learner owes | `perStudent` in `FinanceReports.jsx` | Seen |
+| 96 | **Fixed in Phase 6.** Daily Collections left out what was paid that day for another year, so it did not agree with the cash in the drawer | `FinanceReports.jsx` looked at the payments of the chosen year only. Now `paidBetween` | In the code |
+| 97 | **Fixed in Phase 6.** The list of discounts said "All" for the term of every discount and waiver | `FinanceReports.jsx` | Seen |
+| 98 | **Fixed in Phase 6.** The audit log had only the latest 400 changes, and its search looked only through those | `FeeAuditLog.jsx` | In the code |
+| 99 | **Fixed in Phase 6.** What was done to the books themselves was not in the audit log: entries by hand, money moved between accounts, and closings | New trigger `gl_journals_audit` | Seen on a throwaway database |

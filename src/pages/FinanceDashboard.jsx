@@ -3,6 +3,7 @@ import { BadgePercent, FileText, Receipt, Scale, Wallet } from 'lucide-react';
 import { Bars } from '../components/Bars';
 import '../components/finance/finance.css';
 import { YearSelect } from '../components/fees/FeeFilters';
+import { closingsQuery, resultOf, withoutClosings } from '../lib/books';
 import { receiptOf } from '../lib/feeBalance';
 import { METHODS } from '../lib/feeWork';
 import { className, count, kes, longDate, money, nameOf, percent, shortKes } from '../lib/format';
@@ -15,13 +16,6 @@ import { Badge, EmptyState, Notice, Section, StatTile, Table, Waiting } from '..
 
 const ACCOUNTS = { AR: 'Owed by learners', FEE_INCOME: 'Fees billed', CASH: 'Money received', CONCESSION: 'Discounts and waivers', BURSARY: 'Bursaries' };
 const LATEST = 8;
-
-// What the school earned and spent, from the general ledger.
-function resultOf(accounts) {
-  const net = (type) => sum(accounts.filter((one) => one.type === type), (one) => Number(one.debits) - Number(one.credits));
-  const [income, expense] = [-net('income'), net('expense')];
-  return { income, expense, left: income - expense };
-}
 
 // Finance, Overview: money in, money out and what is still owed. The database adds it up.
 export default function FinanceDashboard({ school, access }) {
@@ -38,6 +32,7 @@ export default function FinanceDashboard({ school, access }) {
         .eq('school_id', id).eq('year', year).eq('status', 'active').order('paid_at', { ascending: false }).order('created_at', { ascending: false }).limit(LATEST),
       ledger: supabase.rpc('get_fee_ledger_totals', inYear),
       books: supabase.rpc('get_gl_trial_balance', inYear),
+      closings: closingsQuery(id),
     }) };
   }, setGot);
   const year = chosen || got.year || thisYear;
@@ -47,8 +42,8 @@ export default function FinanceDashboard({ school, access }) {
   const { fees } = got; // null: the database does not have this function yet
   const payments = got.payments || [];
   const ledger = got.ledger || [];
-  const books = Array.isArray(got.books) ? got.books : [];
-  const { income, expense, left } = resultOf(books);
+  const books = withoutClosings(Array.isArray(got.books) ? got.books : [], got.closings || [], `${year}-01-01`, `${year}-12-31`);
+  const { earned, spent, left } = resultOf(books);
   const [debits, credits] = ['debits', 'credits'].map((side) => sum(ledger, (one) => Number(one[side])));
   const isEven = Math.abs(debits - credits) < 0.01;
   const page = (name) => access.find(name);
@@ -94,7 +89,7 @@ export default function FinanceDashboard({ school, access }) {
       <Section title={`The books of ${year}`} description="Every invoice, payment, bill, salary and voucher is in them.">
         {!books.length && !ledger.length ? <p>There is nothing in the books of {year} yet.</p> : (
           <>
-            {(income !== 0 || expense !== 0) && <p>Earned <strong>{kes(income)}</strong> and spent <strong>{kes(expense)}</strong>: <strong>{kes(Math.abs(left))}</strong> {left < 0 ? 'short' : 'left over'}. More of this is in <PageLink page={page('final-accounts')}>Final accounts</PageLink>.</p>}
+            {(earned !== 0 || spent !== 0) && <p>Earned <strong>{kes(earned)}</strong> and spent <strong>{kes(spent)}</strong>: <strong>{kes(Math.abs(left))}</strong> {left < 0 ? 'short' : 'left over'}. More of this is in <PageLink page={page('final-accounts')}>Final accounts</PageLink>.</p>}
             {ledger.length > 0 && (
               <>
                 <p>{isEven ? <Badge tone="good">The fee books balance</Badge> : <Badge tone="bad">The fee books do not balance: ask for help before you close the year</Badge>}</p>

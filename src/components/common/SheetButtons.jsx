@@ -4,16 +4,17 @@ import { saveExcel } from '../../lib/excel';
 import { printTable } from '../../lib/printBooks';
 import { Button, useToast } from '../../ui';
 
-const exact = (value) => (typeof value === 'number' ? value.toLocaleString('en-KE', { minimumFractionDigits: 2, maximumFractionDigits: 2 }) : value);
+const exact = (value) => value.toLocaleString('en-KE', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
 
 // Print and Excel, for a report that is one table.
-//   sheet  () => { title, name, headings, rows }. Amounts are numbers there, and null is empty
+//   sheet  () => { title, name, headings, rows, write }. Amounts are numbers there, and null is
+//          empty. write: how a number stands on paper, when it is not 12,500.00
 export default function SheetButtons({ school, sheet, disabled }) {
   const say = useToast();
   const [busy, setBusy] = useState(false);
   const print = () => {
-    const { title, headings, rows } = sheet();
-    if (!printTable({ school, title, headings, rows: rows.map((row) => row.map(exact)) })) say('The browser did not open the window to print. Allow pop-up windows for this page, then press Print again.', 'bad');
+    const { title, headings, rows, write = exact } = sheet();
+    if (!printTable({ school, title, headings, rows: rows.map((row) => row.map((value) => (typeof value === 'number' ? write(value) : value))) })) say('The browser did not open the window to print. Allow pop-up windows for this page, then press Print again.', 'bad');
   };
   const excel = async () => {
     setBusy(true);

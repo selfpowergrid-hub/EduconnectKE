@@ -18,6 +18,7 @@ const USUAL = {
 export const ROLE_LEVELS = Object.entries(USUAL).flatMap(([role, levels]) => ['people', 'academics', 'finance']
   .map((department, i) => ({ school_id: null, role, department, level: levels[i] })));
 
+const PAYROLL = ['staff_payroll_profiles', 'payroll_runs', 'payslips', 'payslip_lines', 'statutory_payments'];
 const refuse = (message, code = '42501') => { throw Object.assign(new Error(message), { code }); };
 
 // person: who asks, as in accounts.js. Nobody: the server itself.
@@ -51,7 +52,7 @@ export function createAccess(tables, accounts) {
   const NEEDS = {
     students: ['people.see', 'academics.see', 'finance.see'], marks: ['academics.see'], attendance_records: ['academics.see'], teacher_assignments: ['academics.see'],
     student_guardians: ['people.see'], fee_audit_logs: ['finance.audit'], access_levels: [], role_levels: [],
-    ...Object.fromEntries(['staff_payroll_profiles', 'payroll_runs', 'payslips', 'payslip_lines', 'statutory_payments'].map((name) => [name, ['finance.payroll']])),
+    ...Object.fromEntries(PAYROLL.map((name) => [name, ['finance.payroll']])),
     ...Object.fromEntries(['exams', 'subjects', 'grading_systems', 'aggregation_policies', 'report_comments', 'class_teachers', 'streams', 'dorms', 'staff',
       'school_information', 'school_registrations'].map((name) => [name, ['member']])),
   };
@@ -61,6 +62,7 @@ export function createAccess(tables, accounts) {
     if (person === null || person === undefined || name === 'help_requests') return () => true; // the server, or a page before anyone signs in
     const able = abilitiesOf(person);
     if (!NEEDS[name]?.length && NEEDS[name]) return () => true;
+    if (name === 'fee_audit_logs' && able.includes('finance.audit') && !able.includes('finance.payroll')) return (row) => !PAYROLL.includes(row.entity);
     if ((NEEDS[name] || ['finance.see']).some((ability) => able.includes(ability))) return () => true;
     if (name === 'staff') return (row) => row.auth_user_id === person.id;
     if (name === 'teacher_assignments') return (row) => row.teacher_staff_id === staffOf(person)?.id;

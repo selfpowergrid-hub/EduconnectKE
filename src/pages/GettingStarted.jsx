@@ -1,11 +1,10 @@
 import { Check, Circle } from 'lucide-react';
-import { LoadNotice } from '../components/common/Loading';
-import { Badge, Button, Notice, Section } from '../ui';
+import { Badge, Button, Notice, Section, Waiting } from '../ui';
 
 // The setup guide. Its steps come from the departments (src/modules), and a step is done
 // when the school has something in its table.
 const GettingStarted = ({ setup, access, schoolConfig, go }) => {
-  if (!setup.known) return <LoadNotice load={setup.load} />;
+  if (!setup.known) return <div className="ui"><Waiting label="Looking at what is done" rows={8} failed={setup.load.status === 'failed'} onRetry={setup.load.reload} /></div>;
   const isDone = !setup.unfinished;
   return (
     <div className="ui sh-steps">

@@ -6,6 +6,7 @@
 
 import { ACCESS_LEVELS, createAccess, ROLE_LEVELS } from './access.js';
 import { createAccounts } from './accounts.js';
+import { createBooks } from './books.js';
 import { createFigures } from './figures.js';
 import { hasFunction, runFunction } from './functions.js';
 import { createMoney } from './money.js';
@@ -36,6 +37,7 @@ const LINKS = {
   purchase_orders: { suppliers: ['suppliers', 'supplier_id', 'id'] },
   expense_vouchers: { bank_accounts: ['bank_accounts', 'bank_account_id', 'id'], gl_accounts: ['gl_accounts', 'gl_account_id', 'id'] },
   statutory_payments: { bank_accounts: ['bank_accounts', 'bank_account_id', 'id'] },
+  gl_journals: { gl_journal_lines: ['gl_journal_lines', 'id', 'journal_id', 'many'] },
 };
 
 // "a, b, c(d, e)" -> ['a', 'b', 'c(d, e)']. What stands in quotes is not split.
@@ -95,6 +97,7 @@ export function createBackend(tables, users, { fail = [], slow = [], late = fals
   const accounts = createAccounts(users);
   Object.assign(tables, { access_levels: ACCESS_LEVELS, role_levels: ROLE_LEVELS });
   const access = createAccess(tables, accounts);
+  const books = createBooks(tables, access);
   const line = { cut: false }; // cut: nothing gets through
   const problem = (text) => { if (!log.problems.includes(text)) log.problems.push(text); };
   const table = (name) => {
@@ -158,36 +161,10 @@ export function createBackend(tables, users, { fail = [], slow = [], late = fals
   }
 
   // ---- reports the real database works out ----
-  const lines = (args) => tables.gl_journals.flatMap(j => j.lines.map(l => ({ ...l, ...j, lines: undefined })))
-    .filter(l => (!args.p_from || l.entry_date >= args.p_from) && (!args.p_to || l.entry_date <= args.p_to));
-  const running = (accountId, args, names) => {
-    const before = tables.gl_journals.filter(j => args.p_from && j.entry_date < args.p_from).flatMap(j => j.lines).filter(l => l.account_id === accountId);
-    let balance = before.reduce((a, l) => a + l.debit - l.credit, 0);
-    const opening_balance = balance;
-    const entries = lines(args).filter(l => l.account_id === accountId).map((l, i) => {
-      balance = Math.round((balance + l.debit - l.credit) * 100) / 100;
-      return { seq: i + 1, entry_date: l.entry_date, journal_no: l.journal_no, source_type: l.source_type, narration: l.narration, [names[0]]: l.debit, [names[1]]: l.credit, balance };
-    });
-    return { opening_balance, entries };
-  };
   const paidOn = (bill) => tables.supplier_payment_allocations.filter(a => a.invoice_id === bill.id).reduce((a, r) => a + r.amount, 0);
   const isOwed = (b) => ['posted', 'part_paid'].includes(b.status);
 
   const functions = {
-    get_gl_trial_balance: (args) => {
-      const totals = new Map();
-      lines(args).forEach(l => {
-        const t = totals.get(l.account_id) || { debits: 0, credits: 0 };
-        t.debits += l.debit; t.credits += l.credit;
-        totals.set(l.account_id, t);
-      });
-      return tables.gl_accounts.filter(a => totals.has(a.id)).map(a => ({
-        account_id: a.id, code: a.code, name: a.name, type: a.type,
-        debits: Math.round(totals.get(a.id).debits * 100) / 100, credits: Math.round(totals.get(a.id).credits * 100) / 100,
-      }));
-    },
-    get_gl_account_detail: (args) => running(args.p_account_id, args, ['debit', 'credit']),
-    get_cashbook: (args) => running(tables.bank_accounts.find(b => b.id === args.p_bank_account_id)?.gl_account_id, args, ['money_in', 'money_out']),
     get_fee_ledger_totals: () => {
       const sum = (rows) => rows.reduce((a, r) => a + Number(r.total ?? r.amount), 0);
       const active = (rows) => rows.filter(r => r.status === 'active');
@@ -252,7 +229,8 @@ export function createBackend(tables, users, { fail = [], slow = [], late = fals
     ...createFigures(tables, access),
     ...access.functions,
     ...createMoney(tables, access),
-    ...createMoneyOut(tables, access),
+    ...books.functions,
+    ...createMoneyOut(tables, access, books),
     resolve_school_by_code: ({ p }) => tables.school_registrations.find(s => s.school_code === p.toUpperCase())?.id,
     get_student_fee_summary: ({ p_student_id, p_year }) => (child?.id === p_student_id && child.fees.year === p_year ? child.fees : null),
   };

@@ -13,18 +13,14 @@ const add = (rows, key = 'amount') => cents(rows.reduce((sum, row) => sum + Numb
 const by = (key) => (a, b) => (a[key] === b[key] ? (a.created_at < b.created_at ? -1 : 1) : a[key] < b[key] ? -1 : 1);
 const PAYABLE = { paye: '2110', nssf: '2120', shif: '2130', housing_levy: '2140' };
 
-export function createMoneyOut(tables, access) {
+export function createMoneyOut(tables, access, books) {
   const allow = (person, what) => { if (!access.can(person, 'finance.edit')) refuse(`Not authorized to ${what}`); };
   const reasonFor = (text) => trim(text) || refuse('A reason is required');
   const put = (name, row) => { const added = { id: crypto.randomUUID(), created_at: new Date().toISOString(), ...row }; tables[name].push(added); return added; };
   const number = (prefix, name, column, day) => { const start = `${prefix}-${day.slice(0, 4)}-`; return start + String(tables[name].filter((row) => row[column]?.startsWith(start)).length + 1).padStart(6, '0'); };
   const account = (code) => tables.gl_accounts.find((one) => one.code === code).id;
   const ledgerOf = (bankId) => tables.bank_accounts.find((one) => one.id === bankId && one.is_active)?.gl_account_id || refuse('Unknown or inactive paying account');
-  const post = (entry_date, source_type, narration, lines) => {
-    const journal_no = number('JRN', 'gl_journals', 'journal_no', entry_date);
-    tables.gl_journals.push({ journal_no, entry_date, source_type, narration, lines: lines.map(([account_id, debit, credit]) => ({ account_id, debit: cents(debit), credit: cents(credit) })).filter((one) => one.debit || one.credit) });
-    return journal_no;
-  };
+  const post = (entry_date, source_type, memo, lines, person) => books.post({ entry_date, source_type, memo, person, lines: lines.map(([account_id, debit, credit]) => ({ account_id, debit, credit })) }).journal_no;
   const cancel = (row, status, reason, more) => Object.assign(row, { status, void_reason: reason, voided_at: new Date().toISOString(), ...more });
 
   /* ---- Suppliers ---- */
@@ -189,7 +185,7 @@ export function createMoneyOut(tables, access) {
       if (args.p_from_id === args.p_to_id) refuse('Choose two different accounts');
       const [from, to] = [args.p_from_id, args.p_to_id].map((id) => tables.bank_accounts.find((one) => one.id === id) || refuse('Unknown account for this school'));
       if (!from.is_active || !to.is_active) refuse('Both accounts must be active');
-      return { ok: true, journal_no: post(args.p_date || dayOf(), 'bank_transfer', trim(args.p_memo) || `${from.name} to ${to.name}`, [[to.gl_account_id, args.p_amount, 0], [from.gl_account_id, 0, args.p_amount]]) };
+      return { ok: true, journal_no: post(args.p_date || dayOf(), 'bank_transfer', trim(args.p_memo) || `${from.name} to ${to.name}`, [[to.gl_account_id, args.p_amount, 0], [from.gl_account_id, 0, args.p_amount]], person) };
     },
     save_bank_account: (args, person) => {
       if (!access.can(person, 'finance.edit')) refuse('Not authorized to change the accounts of this school', '42501');
@@ -200,7 +196,7 @@ export function createMoneyOut(tables, access) {
       let row = tables.bank_accounts.find((one) => one.id === args.p_id);
       if (row && !args.p_is_active) {
         if (isDefault) refuse('Fees go to this account. Let them go to another one first');
-        const left = cents(tables.gl_journals.flatMap((one) => one.lines).filter((one) => one.account_id === row.gl_account_id).reduce((sum, one) => sum + one.debit - one.credit, 0));
+        const left = books.balanceOf(row.gl_account_id);
         if (left) refuse(`There is still KES ${left} in this account. Move it to another one first`);
       }
       if (!row) {

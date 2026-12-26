@@ -1,0 +1,102 @@
+// What the audit log says, in words. The database writes a line for every change to a money
+// record, with the whole row before and after (fee_audit_row() in supabase/migrations
+// 20261226130000), and for every change to who may do what (20261225130000).
+
+import { DEPARTMENTS } from '../modules';
+import { LEVELS, roleNames } from '../modules/roles';
+import { className, kes, longDate, money, nameOf } from './format';
+
+// The records, by kind: [one of them, all of them]. isPart: a line of something else. There are
+// thousands of those, so they are left out unless someone asks for them.
+const part = (one, many) => ({ one, many, isPart: true });
+const record = (one, many = `${one}s`) => ({ one, many });
+export const GROUPS = {
+  Fees: {
+    fee_payments: record('Payment'), fee_receipts: part('Receipt', 'Receipts'), fee_payment_allocations: part('Part of a payment', 'Parts of payments'),
+    fee_invoices: record('Invoice'), fee_invoice_items: part('Line of an invoice', 'Lines of invoices'), fee_adjustments: record('Discount'), fee_bursary_awards: record('Bursary', 'Bursaries'), fee_sponsors: record('Sponsor'),
+    fee_structures: record('Price of a class', 'Prices of classes'), voteheads: record('Votehead'), fee_categories: record('Fee category', 'Fee categories'), student_votehead_charges: record('Own fee of a learner', 'Own fees of learners'), pocket_money_txns: record('Pocket money', 'Pocket money'),
+  },
+  'What the school pays': {
+    suppliers: record('Supplier'), supplier_invoices: record('Bill'), supplier_invoice_items: part('Line of a bill', 'Lines of bills'), supplier_payments: record('Payment to a supplier', 'Payments to suppliers'), supplier_payment_allocations: part('Part of a payment to a supplier', 'Parts of payments to suppliers'),
+    purchase_orders: record('Order'), purchase_order_items: part('Line of an order', 'Lines of orders'), expense_vouchers: record('Petty cash voucher'),
+    staff_payroll_profiles: record('Pay of an employee', 'Pay of employees'), payroll_runs: record('Payroll of a month', 'Payrolls'), payslips: part('Payslip', 'Payslips'), statutory_payments: record('Payment of tax or funds', 'Payments of tax and funds'),
+  },
+  'The books': { gl_journals: record('Entry in the books', 'Entries in the books'), gl_accounts: record('Account in the books', 'Accounts in the books'), bank_accounts: record('Bank or cash account'), fiscal_locks: record('Lock of the books', 'Locks of the books') },
+  'Who may do what': { staff_roles: record('Roles of a person', 'Roles of people'), role_levels: record('What a role can open', 'What roles can open'), departments: record('Departments', 'Departments') },
+};
+const RECORDS = Object.assign({}, ...Object.values(GROUPS));
+export const PARTS = Object.keys(RECORDS).filter((key) => RECORDS[key].isPart);
+
+const HIDDEN = new Set(['id', 'school_id', 'created_at', 'updated_at', 'gl_journal_id', 'txn_group', 'source_id', 'invoice_id', 'invoice_item_id', 'payment_id', 'adjustment_id', 'bursary_id', 'run_id', 'po_id', 'purchase_order_id', 'allocated_by', 'created_by', 'set_at', 'sys_key', 'is_system']);
+const FIELDS = {
+  t1: 'Term 1', t2: 'Term 2', t3: 'Term 3', level: 'Can', departments: 'Switched on', app_roles: 'Roles', full_name: 'Name', paid_at: 'Paid on', void_reason: 'Why it is void', voided_at: 'Made void at', voided_by: 'Made void by', recorded_by: 'Recorded by',
+  posted_by: 'Put in by', approved_by: 'Approved by', method: 'How', applies_to: 'For', fee_level: 'Class', level_id: 'Class', student_id: 'Learner', supplier_id: 'Supplier', staff_id: 'Employee', votehead_id: 'Votehead', category_id: 'Fee category', sponsor_id: 'Sponsor',
+  gl_account_id: 'Account in the books', bank_account_id: 'Paid from', supplier_ref: 'Number of the supplier', lpo_no: 'Order', is_active: 'In use', is_default: 'Fees go here', locked_through: 'Locked up to', set_by: 'By', source_type: 'Kind', txn_at: 'On', terms_days: 'Days to pay', paye: 'PAYE', shif: 'SHIF',
+};
+const PLAIN = new Set(['year', 'month', 'term', 'period_year', 'period_month', 'priority', 'display_order', 'terms_days', 'sort_order']); // numbers that are no amount
+
+const inOrder = (key) => key.replace(/_/g, ' ').replace(/\b(kra|nssf|shif|mpesa|id)\b/g, (word) => word.toUpperCase());
+const capital = (text) => text && text[0].toUpperCase() + text.slice(1);
+const fieldName = (key) => FIELDS[key] || capital(inOrder(key.replace(/_no$/, ' number').replace(/_id$/, '')));
+const departmentName = (key) => DEPARTMENTS.find((one) => one.key === key)?.label || key;
+export const timeOf = (at) => `${longDate(at)}, ${new Date(at).toLocaleTimeString('en-GB', { hour: '2-digit', minute: '2-digit' })}`;
+
+// names: (key, id) => the name of what stands behind an id, or nothing.
+function valueOf(key, value, row, names) {
+  if (value === null || value === undefined || value === '') return '–';
+  if (key === 'app_roles') return roleNames(value) || 'None: the sign-in is switched off';
+  if (key === 'departments') return value.map(departmentName).join(', ') || 'None';
+  if (key === 'department') return departmentName(value);
+  if (key === 'role' && row.department) return roleNames([value]);
+  if (key === 'level' && row.department) return LEVELS[row.department]?.find((one) => one.id === value)?.name || value;
+  if (key === 'fee_level' || key === 'level_id') return className(value);
+  if (/_(id|by)$/.test(key)) return names(key, value) || 'Not known';
+  if (typeof value === 'boolean') return value ? 'Yes' : 'No';
+  if (typeof value === 'number') return PLAIN.has(key) ? String(value) : money(value);
+  if (Array.isArray(value) && value.every((one) => typeof one !== 'object')) return value.join(', ') || 'None';
+  if (typeof value === 'object') return JSON.stringify(value);
+  if (/^\d{4}-\d\d-\d\dT\d\d:/.test(value)) return timeOf(value);
+  if (/^\d{4}-\d\d-\d\d$/.test(value)) return longDate(value);
+  return ['status', 'kind', 'method', 'source_type', 'applies_to', 'mode', 'calc'].includes(key) ? capital(value === 'mpesa' ? 'M-PESA' : inOrder(value)) : value;
+}
+
+const WORDS = { voided: 'made void', void: 'made void', cancelled: 'cancelled', approved: 'approved', posted: 'put in the books' };
+const DONE = { insert: 'added', update: 'changed', delete: 'removed' };
+export const ACTIONS = { insert: 'Added', update: 'Changed', delete: 'Removed' };
+
+// One line of the log: { title, about, isChange, changes: [{ key, name, from, to }] }. changes: what
+// is not the same any more; for something new or removed, all that it had.
+export function readEntry(entry, names) {
+  const { action, entity, before, after } = entry;
+  const row = after || before || {};
+  const isChange = action === 'update' && before && after;
+  const keys = [...new Set([...Object.keys(before || {}), ...Object.keys(after || {})])].filter((key) => !HIDDEN.has(key));
+  const isSame = (key) => JSON.stringify(before[key]) === JSON.stringify(after[key]);
+  const changes = keys.filter((key) => (isChange ? !isSame(key) : row[key] !== null && row[key] !== '')).map((key) => ({
+    key, name: fieldName(key), from: valueOf(key, before?.[key], before || row, names), to: valueOf(key, after?.[key], after || row, names),
+  }));
+  const status = isChange && before.status !== after.status && WORDS[after.status];
+  const isVoid = isChange && !before.is_void && after.is_void;
+  const of = (key) => row[key] && names(key, row[key]);
+  const about = [
+    row.invoice_no || row.receipt_no || row.voucher_no || row.bill_no || row.lpo_no || row.journal_no,
+    row.role && row.department ? `${roleNames([row.role])}, ${departmentName(row.department)}` : row.full_name || row.name || row.staff_name || row.payee || row.description || row.memo || row.code,
+    of('student_id') || of('supplier_id') || of('staff_id'), (row.fee_level || row.level_id) && className(row.fee_level || row.level_id), entity === 'fee_structures' && of('votehead_id'),
+    row.locked_through && longDate(row.locked_through), ['amount', 'total'].map((key) => row[key]).find((value) => typeof value === 'number' && value !== 0),
+  ].filter(Boolean).map((one) => (typeof one === 'number' ? kes(one) : one));
+  return {
+    title: `${RECORDS[entity]?.one || capital(inOrder(entity))} ${status || (isVoid ? 'made void' : DONE[action] || action)}`, about: [...new Set(about)].join(', '),
+    isChange, changes,
+  };
+}
+
+// (key, id) => name, from the lists that this person may see.
+export function namesFrom({ staff, students, ...lists }) {
+  const of = (rows, name, id = 'id') => new Map((rows || []).map((one) => [one[id], typeof name === 'function' ? name(one) : one[name]]));
+  const [people, accounts] = [of(staff, 'full_name', 'auth_user_id'), of(lists.accounts, 'name')];
+  const byKey = {
+    staff_id: of(staff, 'full_name'), student_id: of(students, nameOf), supplier_id: of(lists.suppliers, 'name'), votehead_id: of(lists.voteheads, 'description'), sponsor_id: of(lists.sponsors, 'name'),
+    category_id: of(lists.categories, 'name'), bank_account_id: of(lists.banks, 'name'), gl_account_id: accounts, account_id: accounts,
+  };
+  return (key, id) => (key.endsWith('_by') ? people : byKey[key])?.get(id);
+}

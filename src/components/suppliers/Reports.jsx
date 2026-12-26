@@ -1,5 +1,6 @@
 import { useState } from 'react';
 import { ChartColumn } from 'lucide-react';
+import { movedBetween } from '../../lib/books';
 import { count, dayOf, longDate, money } from '../../lib/format';
 import { get } from '../../lib/saving';
 import { supabase } from '../../lib/supabase';
@@ -82,7 +83,7 @@ function Overdue({ book, school, form: { day } }) {
 
 function Spending({ school, form: { since: from, to } }) {
   const [rows, setRows] = useState([]);
-  const load = useLoad([from, to].join(' '), () => get(supabase.rpc('get_gl_trial_balance', { p_school_id: school.id, p_from: from || null, p_to: to || null })), (all) => setRows((all || []).filter((row) => row.type === 'expense').map((row) => ({ ...row, net: Number(row.debits) - Number(row.credits) }))));
+  const load = useLoad([from, to].join(' '), () => movedBetween(school.id, from, to), (all) => setRows(all.filter((row) => row.type === 'expense').map((row) => ({ ...row, net: Number(row.debits) - Number(row.credits) }))));
   const isReady = load.status === 'ready';
   const total = sum(rows, (row) => row.net);
   const sheet = () => ({ title: `Expense Summary (${from || 'start'} to ${to || 'today'})`, name: 'Spending', headings: ['Code', 'Expense head', 'Amount (KES)'], rows: [...rows.map((row) => [row.code, row.name, row.net]), ['', 'TOTAL', total]] });

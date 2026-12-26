@@ -115,7 +115,7 @@ export default {
         {
           id: 'final-accounts', path: '/finance/accounts', label: 'Final accounts',
           about: 'Trial balance, income and expenditure, balance sheet and closing the year.',
-          words: 'ledger journal year end',
+          words: 'ledger journal year end close lock entry books',
           needs: 'finance.see', edits: 'finance.edit', load: () => import('../../pages/FinalAccounts'),
         },
         {
