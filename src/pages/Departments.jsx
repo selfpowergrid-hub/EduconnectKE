@@ -5,7 +5,7 @@ import { supabase } from '../lib/supabase';
 import { DEPARTMENTS } from '../modules';
 import { levelOf } from '../modules/roles';
 import { Switch, useAsk, useToast } from '../ui';
-import { get, saveProblem } from './accessData';
+import { get, saveProblem } from '../lib/saving';
 import './Access.css';
 
 const ALWAYS = ['people', 'settings']; // the rest of the app cannot do without them

@@ -43,13 +43,14 @@ export const pages = {
     steps: ['Choose the level, grade and term.', 'Add each exam: its name, what it is out of, and its weight.', 'Check that the weights of a term add up to 100%.'],
   },
   subjects: {
-    what: 'What is taught at each level. Exams and marks are kept for each subject.',
-    steps: ['Choose a level.', 'Add each subject with its name and code.'],
+    what: 'What each class is taught. Exams and marks are kept for each subject.',
+    steps: ['Choose a class.', 'Press Add the usual subjects, then change what is different at your school.', 'Under What counts in the total, choose whether every subject counts, or only the best ones.'],
+    tips: ['A subject that has marks cannot be removed.'],
   },
   grading: {
     what: 'The marks that make each grade. Report cards and marksheets use them.',
-    steps: ['Choose a level.', 'Set the marks, the grade, and the points where you use them.', 'Save.'],
-    tips: ['Senior secondary can use a scale like KCSE; the lower levels use the CBC levels.'],
+    steps: ['Choose a level, or one class.', 'Press Change them, then the pencil beside a grade.', 'Type the lowest mark of the grade. It reaches up to the next one.'],
+    tips: ['Until you change them, a class uses the grades that come with the app.', 'Grades of one class are used in place of those of its level.'],
   },
   'report-comments': {
     what: 'The remarks of the class teacher and the principal for each grade. Report cards choose from them.',
@@ -93,13 +94,13 @@ export const articles = [
     id: 'subjects', page: 'subjects', title: 'Set up subjects',
     keywords: 'subjects subject add level exam academics learning areas',
     what: 'Exams and marks are kept for each subject.',
-    steps: ['Open Subjects, under Academics.', 'Choose a level.', 'Add each subject with its name and code.'],
+    steps: ['Open Subjects, under Academics.', 'Choose a class.', 'Press Add the usual subjects, or Add a subject.'],
   },
   {
     id: 'grading', page: 'grading', title: 'Set up grading',
     keywords: 'grading grades bands marks to grade kcse cbc points scale report',
     what: 'It turns marks into grades on report cards and marksheets.',
-    steps: ['Open Grading, under Academics.', 'Choose a level.', 'Set the marks for each grade, and the points where you use them.', 'Save.'],
+    steps: ['Open Grading, under Academics.', 'Choose a level, or one class.', 'Press Change them, then the pencil beside a grade.', 'Type the lowest mark of the grade, its points and its remark.'],
   },
   {
     id: 'forms-3-4', page: 'school-info', title: 'Use Form 3 and Form 4',

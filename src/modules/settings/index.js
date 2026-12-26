@@ -27,10 +27,10 @@ export default {
         },
         {
           id: 'school-info', path: '/settings/school', label: 'School profile',
-          about: 'Name, logo, contacts, how parents pay, and the levels you teach.',
+          about: 'Name, logo and contacts, and the levels you teach.',
           needs: 'settings',
-          words: 'school information motto paybill bank account term year levels code',
-          load: () => import('../../pages/Settings'), tab: 'school',
+          words: 'school information motto principal next term levels code',
+          load: () => import('../../pages/SchoolProfile'),
         },
       ],
     },

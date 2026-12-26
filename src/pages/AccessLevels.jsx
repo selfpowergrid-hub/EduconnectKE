@@ -4,7 +4,7 @@ import { supabase } from '../lib/supabase';
 import { DEPARTMENTS } from '../modules';
 import { levelOf, LEVELS, ROLES } from '../modules/roles';
 import { Button, Choice, Dialog, Field, Notice, Section, useToast } from '../ui';
-import { get, saveProblem } from './accessData';
+import { get, saveProblem } from '../lib/saving';
 
 // Darker is more.
 const shade = (level) => ({ none: 'none', work: 'work', full: 'full' })[level.id] || 'see';

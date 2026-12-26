@@ -9,8 +9,8 @@ export const pages = {
     tips: ['Each person sees a change when they next open the app. What they may no longer do stops at once.', 'You cannot change your own roles. Another administrator can.'],
   },
   'school-info': {
-    what: 'The school’s name, logo, contacts and payment details. They are printed on report cards, receipts and statements.',
-    steps: ['Fill in the name and motto, and add the logo.', 'Fill in the contacts, and how parents pay: the paybill or bank account.', 'Choose the current term and year, and the levels you teach.', 'Press Save Changes.'],
+    what: 'The school’s name, logo and contacts. They are printed on report cards, receipts and statements.',
+    steps: ['Fill in the name and motto, and add the logo.', 'Fill in the contacts, and the day the next term begins.', 'Choose the levels you teach.', 'Press Save at the foot of the page.'],
     tips: ['The levels decide which grades appear in the app. If a grade is missing somewhere, look here first.', 'Your school code is on this page. Parents need it to sign in.'],
   },
 };
@@ -63,15 +63,15 @@ export const articles = [
   },
   {
     id: 'set-school-info', page: 'school-info', title: 'Fill in the school profile',
-    keywords: 'school information name logo motto contact paybill bank branding profile setup',
+    keywords: 'school information name logo motto contact phone address branding profile setup',
     what: 'It is printed on report cards, invoices, receipts and statements.',
-    steps: ['Open School profile, under Settings.', 'Fill in the name and motto, and add the logo.', 'Fill in the contacts, and the paybill or bank account.', 'Press Save Changes.'],
+    steps: ['Open School profile, under Settings.', 'Fill in the name and motto, and add the logo.', 'Fill in the contacts.', 'Press Save at the foot of the page.'],
   },
   {
     id: 'institutional-levels', page: 'school-info', title: 'Choose the grades your school teaches',
     keywords: 'levels grades primary jss senior secondary form 3 4 which grades missing hide show 844 cbc institutional',
     what: 'The levels decide which grades appear everywhere in the app.',
-    steps: ['Open School profile, under Settings, and go to Academic Configuration.', 'Choose Primary & JSS, Senior Secondary, or both.', 'Save.'],
+    steps: ['Open School profile, under Settings.', 'Under Terms and levels, choose primary and junior secondary, senior secondary, or both.', 'Press Save.'],
     tips: ['If a grade you expect is missing, this is almost always why.'],
   },
   {

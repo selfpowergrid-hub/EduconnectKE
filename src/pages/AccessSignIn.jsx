@@ -6,7 +6,7 @@ import { DEPARTMENTS } from '../modules';
 import { levelOf, ROLES } from '../modules/roles';
 import { Problem, staffAccount } from '../signin/requests';
 import { Button, Choice, Drawer, EmptyState, Field, Notice, PasswordField, Section, useAsk, useToast } from '../ui';
-import { get, saveProblem } from './accessData';
+import { get, saveProblem } from '../lib/saving';
 
 // What a window is doing: run(job) says when it is busy, and what went wrong.
 function useSave() {

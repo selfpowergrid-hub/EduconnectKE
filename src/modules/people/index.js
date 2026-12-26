@@ -2,7 +2,6 @@ import { BriefcaseBusiness, FileText, Users } from 'lucide-react';
 import home from './home';
 import learners from './search';
 
-const settings = () => import('../../pages/Settings');
 
 export default {
   key: 'people',
@@ -49,10 +48,10 @@ export default {
       pages: [
         {
           id: 'streams-dorms', path: '/people/classes', label: 'Streams and dorms',
-          about: 'The streams that classes are split into, and the boarding houses. What you add is saved at once.',
+          about: 'The streams that classes are split into, and the boarding houses.',
           words: 'classes dormitories boarding houses',
           needs: 'people.setup',
-          load: settings, tab: 'streams',
+          load: () => import('../../pages/Streams'),
         },
       ],
     },

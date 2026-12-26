@@ -5,7 +5,7 @@ import { supabase } from '../lib/supabase';
 import { useLoad } from '../lib/useLoad';
 import { roleNames } from '../modules/roles';
 import { Badge, Button, EmptyState, Section, Table, Waiting } from '../ui';
-import { get } from './accessData';
+import { get } from '../lib/saving';
 import { NewSignIn, SignIn } from './AccessSignIn';
 import AccessLevels from './AccessLevels';
 import './Access.css';

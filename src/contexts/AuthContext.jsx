@@ -130,11 +130,9 @@ export function AuthProvider({ children }) {
     if (found && latest.current.person === who) setAccount(found);
   }, []);
 
-  const updateSchoolConfig = useCallback((school) => setAccount((was) => ({ ...was, school })), []);
-
   const value = useMemo(
-    () => ({ person, account: known, locked, leaving, ended, tryAgain, refresh, signOut, updateSchoolConfig }),
-    [person, known, locked, leaving, ended, tryAgain, refresh, signOut, updateSchoolConfig],
+    () => ({ person, account: known, locked, leaving, ended, tryAgain, refresh, signOut }),
+    [person, known, locked, leaving, ended, tryAgain, refresh, signOut],
   );
   return <AuthContext.Provider value={value}>{children}</AuthContext.Provider>;
 }

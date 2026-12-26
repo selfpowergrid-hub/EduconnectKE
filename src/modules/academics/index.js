@@ -1,7 +1,6 @@
 import { CalendarCheck, FileText, GraduationCap, PenLine } from 'lucide-react';
 import home from './home';
 
-const settings = () => import('../../pages/Settings');
 
 export default {
   key: 'academics',
@@ -73,17 +72,17 @@ export default {
         },
         {
           id: 'subjects', path: '/academics/subjects', label: 'Subjects',
-          about: 'What is taught at each level.',
+          about: 'What each class is taught, and which subjects count in its total.',
           words: 'learning areas',
           needs: 'academics.setup',
-          load: settings, tab: 'subjects',
+          load: () => import('../../pages/Subjects'),
         },
         {
           id: 'grading', path: '/academics/grading', label: 'Grading',
-          about: 'The marks that make each grade. What you add is saved at once.',
+          about: 'The marks that make each grade, on report cards, marksheets and Analysis.',
           words: 'grading system grades bands scale points',
           needs: 'academics.setup',
-          load: settings, tab: 'grading',
+          load: () => import('../../pages/Grading'),
         },
         {
           id: 'report-comments', path: '/academics/comments', label: 'Report comments',

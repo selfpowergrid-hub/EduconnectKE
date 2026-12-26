@@ -1,6 +1,6 @@
 # Plan: new look and layout for the whole app (LogiQ-Taaluma)
 
-**Status:** Phases 1 to 5 are done on branch `facelift/phase-1-clean-start` (26 December 2026). The browser-tab freeze, early printing and mark entry were fixed after Phase 1, and lists cut off at 1,000 rows after Phase 4. Nothing is pushed or deployed. Phases 6 and 7 have not started. What to do at the release is under "Releasing phases 1 to 5". **One migration there should not wait for the release.**
+**Status:** Phases 1 to 5 are done on branch `facelift/phase-1-clean-start` (26 December 2026). The browser-tab freeze, early printing and mark entry were fixed after Phase 1, and lists cut off at 1,000 rows after Phase 4. Nothing is pushed or deployed. Phase 6 has begun: see "Phase 6: what is done, and what is left". Phase 7 has not started. What to do at the release is under "Releasing phases 1 to 5". **One migration there should not wait for the release.**
 **Goal:** one clear layout, from sign-in onwards, that Library, Stores, Transport and later modules can join without another redesign.
 **Audience:** whoever builds the next phase, including someone who has not seen the earlier discussion.
 **Preview:** https://claude.ai/artifact/J6RtgMhAeurvu8GRXqLXzd (private, sample data; Library, Stores and Transport are drawings only).
@@ -56,7 +56,7 @@ In place since Phase 4:
 
 Still to come:
 
-- **Our own windows and messages** in place of the browser's pop-ups. 156 lines use them today. Change them with each page that is restyled (Phase 6).
+- **Our own windows and messages** in place of the browser's pop-ups. About 135 lines still use them. Change them with each page that is restyled (Phase 6).
 
 ### The pages
 
@@ -101,7 +101,7 @@ For who may do what in it:
 | 3. Sign-in (done) | One staff form, a parent tab, forgot password. Stay signed in, with a lock. The staff list is no longer public | Deploy a server function: see "Releasing phases 1 to 5" |
 | 4. Home and learner page (done) | Real figures for each role. Class means worked out in the database. One page per learner | Run two migrations: see "Releasing phases 1 to 5" |
 | 5. Roles and departments (done) | A person can hold several roles. Departments switch on or off per school. The database enforces both | Run two migrations and deploy a server function: see "Releasing phases 1 to 5" |
-| 6. Restyle | Academics, then Finance. Split `Settings.jsx` and `Fees.jsx` | |
+| 6. Restyle (begun) | Academics, then People and Finance. Split `Settings.jsx` (done) and `Fees.jsx` | |
 | 7. New modules | Library, then Stores (linked to suppliers and orders), then Transport (fare added to the fee invoice) | One migration per module |
 
 ### Phase 1: what changed
@@ -281,10 +281,33 @@ The photos are in Storage, in the bucket `student-photos`. The migrations change
 
 The bucket is public: whoever has the full address of a photo can open it, without a sign-in. The address contains two long random ids, so it cannot be guessed, but it can be passed on. To close that too, make the bucket private and let the app ask for an address that works for an hour (`createSignedUrl`). That is not done yet.
 
+### Phase 6: what is done, and what is left
+
+**Step 1, done: `Settings.jsx` is gone.** It was five pages in one component of 3,260 lines, and opening one loaded the lists of the others. Now each is a file of its own.
+
+| Page | File | What is different, apart from the look |
+|---|---|---|
+| Streams and dorms | `Streams.jsx` | A name or size can be changed. A stream with learners in it cannot be removed |
+| Subjects | `Subjects.jsx`, `SubjectTotal.jsx` | "Add the usual subjects" adds only what is missing. The old button deleted the subjects of the class and made new ones, which cut them off from their marks and teachers. A subject with marks cannot be removed. "Fewest subjects to get a mean" also shows when every subject counts, because it also works then |
+| Grading | `Grading.jsx` | A grade can be changed. It has one number, the lowest mark, because that is all report cards look at. A school starts from the grades that come with the app, all at once: one grade alone used to take the place of the whole scale. See mistake 48 |
+| School profile | `SchoolProfile.jsx` | Everything on it is saved. See mistake 37 |
+| Fee structure | `FeeStructure.jsx` | Only moved. It gets its new look with Finance |
+
+Other parts that the next steps can use: `ClassSelect.jsx`, `src/lib/saving.js` (ask, and say what went wrong), and `ui-form`, `ui-filters`, `ui-savebar` and `ui-row-actions` in `ui.css`.
+
+**Left, in this order:**
+
+2. Exams, Report comments, Teacher allocation. `Exams.jsx` has a second editor for grades: take it out and link to Grading. Mistake 20 is in the same file.
+3. Mark entry and Attendance. Mistakes 7 and 21.
+4. Report cards, Marksheets, Analysis, School reports. These print what is on the screen: separate the two first. Mistakes 8, 23, 31 and 34.
+5. Learners and Staff. Mistake 10.
+6. Finance: split `Fees.jsx`, then the rest. The most mistakes about money are here.
+7. The parent portal.
+
 ### Phase 6: starting points
 
 - The finance overview and the fee pages load all invoices, payments and lines of the year: 9 to 12 MB, before compression, in a school of 1,500 learners. Let the database work out the overview, and fetch long lists page by page.
-- The code for Excel files (139 KB compressed) comes with Learners, the fee pages, Analysis, School reports and every page of `Settings.jsx`, although only importing and exporting need it. Fetch it with `import('xlsx')` at the first import or export.
+- The code for Excel files (139 KB compressed) comes with Learners, the fee pages, Analysis and School reports, although only importing and exporting need it. Fetch it with `import('xlsx')` at the first import or export.
 
 ## Traps
 
@@ -300,7 +323,7 @@ The bucket is public: whoever has the full address of a photo can open it, witho
 
 ## Mistakes found in the app
 
-These were there before the redesign. 1, 2, 3, 5, 12, 14, 16, 17, 18, 19, 24, 25, 26, 27, 28, 29 and 42 to 47 are fixed, and 4 is once the old functions are deleted. The rest are open. Start with 30, 31, 37 and 39: wrong money, and "saved" where nothing is saved. "Seen" means it shows in the saved printouts or on screen with the sample school.
+These were there before the redesign. 1, 2, 3, 5, 12, 14, 16, 17, 18, 19, 24, 25, 26, 27, 28, 29, 37 and 42 to 48 are fixed, and 4 is once the old functions are deleted. The rest are open. Start with 30, 31 and 39: wrong money, and "saved" where nothing is saved. "Seen" means it shows in the saved printouts or on screen with the sample school.
 
 | | What happens | Where | Checked |
 |---|---|---|---|
@@ -340,10 +363,10 @@ These were there before the redesign. 1, 2, 3, 5, 12, 14, 16, 17, 18, 19, 24, 25
 | 34 | A subject with the mark 0 is left out of the average on a report card. Analysis and a learner's page count it | `Reports.jsx:486` | In the code |
 | 35 | In the account box, the number of learners and the cost for a year stay as they were when the person signed in or refreshed the page | `fetchMetrics` in `App.jsx` | In the code |
 | 36 | The built-in CBC grades are written unevenly: "EE 1", but "EE2" | `mockData.js:117` | Seen |
-| 37 | On School profile, many boxes can be typed in, and the page then says "saved successfully", but they are never saved: phone, email, postal address, location, county, sub-county, website, M-PESA paybill, bank details, current term and academic year. Some show made-up text, such as "School Road, Main City" | `Settings.jsx:1615`, `1652`, `1679`. Save what has a place in `school_registrations` or `school_information`, and take the rest off the page. The year and the term are chosen in Finance settings | Seen: of 8 boxes changed, only the motto arrived |
+| 37 | **Fixed in Phase 6.** On School profile, many boxes could be typed in, and the page then said "saved successfully", but they were never saved, and some showed made-up text. Name, registration number, phone, postal address, county, sub-county and website are saved now. The boxes for the paybill, the bank account, the location, the term and the year are gone, because nothing in the app reads them | `SchoolProfile.jsx` | Seen with the sample school |
 | 38 | Suppliers shows only the latest 300 bills, payments, orders and vouchers, and Payroll the latest 36 months and 100 payments to the tax office and funds. Neither says so, and an older one cannot be found | The requests with `limit()` in `Suppliers.jsx:257` and `Payroll.jsx:185`. Totals do not use these lists | In the code |
 | 39 | An invoice can be cancelled although money was paid on it. The money stays tied to it: the next invoice for that term looks unpaid, and the votehead report counts the money as "Custom charges". See also 33 | The database function `cancel_fee_invoice`. It should refuse, or move the money to the learner's other invoices | In the code |
-| 40 | When an answer does not arrive, some pages show an empty list: "0 of 0 entries" in the audit log, "No voteheads yet" on Fee structure. Suppliers and Payroll show the error, but also "No suppliers yet" and "No staff records yet" | `FeeAuditLog.jsx`, `Settings.jsx:699`, `Suppliers.jsx`, `Payroll.jsx`. Use `LoadNotice` | Seen, with requests made to fail |
+| 40 | When an answer does not arrive, some pages show an empty list: "0 of 0 entries" in the audit log, "No voteheads yet" on Fee structure. Suppliers and Payroll show the error, but also "No suppliers yet" and "No staff records yet" | `FeeAuditLog.jsx`, `FeeStructure.jsx`, `Suppliers.jsx`, `Payroll.jsx`. Use `LoadNotice` | Seen, with requests made to fail |
 | 41 | "Apply to all shown" on Fee categories puts the ids of all learners into one address. For several hundred learners it may be too long, and then nothing is changed | `writeCategoryAssignment` in `Fees.jsx`. Send them in parts, as `answerFor` does | In the code; not tried |
 | 42 | **Closed by `20261225120000`.** Outsiders could read a school's fee totals, and register a school under someone else's address. The rules for photos may be open to every signed-in person | See "Releasing phases 1 to 5" | Seen on a throwaway database; live rules not checked |
 | 43 | **Fixed in Phase 5.** Everyone with a sign-in could read and change the registers of the whole school, and finance staff could change payments and invoices directly, past the app | The older access rules | Seen on a throwaway database |
@@ -351,3 +374,4 @@ These were there before the redesign. 1, 2, 3, 5, 12, 14, 16, 17, 18, 19, 24, 25
 | 45 | **Fixed in Phase 5.** Nobody could stop someone from signing in, for example after they had left | There was no page for it. Now Roles and access | In the code |
 | 46 | **Fixed in Phase 5.** For a bursar, "Back to the normal fees" left the learner's old category in place without a word | `Fees.jsx`. Now `clear_old_fee_category` | Seen on a throwaway database |
 | 47 | **Fixed in Phase 5.** In Teacher allocation, the list of streams was always empty, so a teacher could be given only whole grades. Problems while adding a subject were not shown | `TeacherAllocations.jsx` asked streams for a grade they do not have | In the code |
+| 48 | **Fixed in Phase 6 for what is saved from now on.** Grades that were set on the Grading page for one class were saved under its code (`f3`), but report cards look for its name (`Form 3`). They were ignored when the level had grades, and used for every class of the level when it had none. Exams saved them the right way | `Settings.jsx`. For grades saved before, Grading says what is wrong and offers to put it right. Nothing changes by itself, because it can change the grades on report cards | Seen with the sample school |

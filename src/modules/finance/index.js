@@ -128,7 +128,7 @@ export default {
           id: 'fees-structure', path: '/finance/fee-structure', label: 'Fee structure',
           about: 'What each class pays each term.',
           words: 'voteheads level pricing',
-          needs: 'finance.see', edits: 'finance.edit', load: () => import('../../pages/Settings'), tab: 'fees',
+          needs: 'finance.see', edits: 'finance.edit', load: () => import('../../pages/FeeStructure'),
         },
         {
           id: 'fee-settings', path: '/finance/settings', label: 'Finance settings',

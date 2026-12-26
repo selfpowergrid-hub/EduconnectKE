@@ -59,3 +59,24 @@ export function getStudentPhotoUrl(path, cacheKey) {
   if (!url) return null;
   return cacheKey ? `${url}?v=${cacheKey}` : url;
 }
+
+const LOGO_SIZE = 300;
+
+// The logo of a school, small enough to be kept as text in school_information.
+export async function smallLogo(file) {
+  if (!file.type.startsWith('image/')) throw new Error('File is not an image');
+  const address = URL.createObjectURL(file);
+  try {
+    const image = new Image();
+    image.src = address;
+    await image.decode();
+    const scale = Math.min(1, LOGO_SIZE / Math.max(image.width, image.height));
+    const canvas = document.createElement('canvas');
+    canvas.width = Math.max(1, Math.round(image.width * scale));
+    canvas.height = Math.max(1, Math.round(image.height * scale));
+    canvas.getContext('2d').drawImage(image, 0, 0, canvas.width, canvas.height);
+    return canvas.toDataURL('image/webp', WEBP_QUALITY);
+  } finally {
+    URL.revokeObjectURL(address);
+  }
+}

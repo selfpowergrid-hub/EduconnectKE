@@ -1,0 +1,10 @@
+/* Settings, School profile. */
+.sp-page { max-width: 860px; }
+.sp-logo { display: flex; flex-wrap: wrap; align-items: center; gap: 14px 20px; }
+.sp-logo > div { flex: 1 1 240px; }
+.sp-logo > img, .sp-no-logo { width: 104px; height: 104px; border: 1px solid var(--ui-line); border-radius: 14px; }
+.sp-logo > img { padding: 6px; object-fit: contain; }
+.sp-no-logo { display: flex; align-items: center; justify-content: center; background: var(--ui-soft); color: var(--ui-muted); }
+.sp-levels { max-width: 560px; }
+.sp-code { display: flex; flex-wrap: wrap; align-items: center; gap: 16px; }
+.sp-code > strong { font-size: 24px; letter-spacing: 0.04em; }

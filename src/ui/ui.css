@@ -100,6 +100,17 @@
 .ui .ui-input[aria-invalid='true'] { border-color: var(--ui-bad) !important; box-shadow: inset 0 0 0 1px var(--ui-bad); }
 .ui .ui-input:disabled { background: var(--ui-soft); color: var(--ui-muted); cursor: not-allowed; }
 
+/* Boxes beside each other, as many as there is room for. ui-form-wide takes the whole line. */
+.ui-form { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(280px, 100%), 1fr)); gap: 18px 20px; align-items: end; }
+.ui-form-wide { grid-column: 1 / -1; }
+/* What a page shows: a class, a term. Above the thing that it changes. */
+.ui-filters { display: flex; flex-wrap: wrap; align-items: end; gap: 14px; }
+.ui-filters > .ui-field { flex: 0 1 280px; }
+/* Save, in sight for as long as something on the page is not saved. */
+.ui-savebar { position: sticky; z-index: 5; bottom: 0; display: flex; flex-wrap: wrap; align-items: center; gap: 12px 16px; padding: 14px 0; border-top: 1px solid var(--ui-line); background: var(--ui-surface); }
+/* The page has room at its foot. Nothing shows through there. */
+.ui-savebar::after { content: ''; position: absolute; inset: 100% 0 auto; height: 80px; background: var(--ui-surface); pointer-events: none; }
+
 /* ---- To choose, and to switch ---- */
 .ui-choices { display: flex; flex-direction: column; gap: 10px; }
 .ui-choice { display: flex; align-items: center; gap: 12px; padding: 14px 16px; border: 1px solid var(--ui-edge); border-radius: 12px; cursor: pointer; }
@@ -128,6 +139,7 @@
 .ui-table > :last-child > tr:last-child > * { border-bottom: 0; }
 .ui-table tfoot > tr > * { background: var(--ui-soft); font-weight: 700; }
 .ui-table .ui-right { text-align: right; }
+.ui-row-actions { display: inline-flex; gap: 2px; margin: -8px 0; }
 .ui-table td.ui-right { white-space: nowrap; }
 .ui-table td > .ui-warn { white-space: normal; }
 
