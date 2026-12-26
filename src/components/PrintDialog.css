@@ -1,0 +1,8 @@
+/* The window before something is printed. */
+.pd-line { display: flex; align-items: center; justify-content: space-between; gap: 12px; font-weight: 600; }
+.pd-size { display: flex; align-items: center; gap: 4px; }
+.pd-size output { min-width: 56px; text-align: center; font-variant-numeric: tabular-nums; }
+/* What goes on paper, kept apart from what is on the screen. It has the width of a page, so
+   that its length can be measured, and takes no room. */
+.paper { position: absolute; width: 0; height: 0; overflow: hidden; visibility: hidden; }
+.paper > * { width: 1000px; }

@@ -6,8 +6,9 @@ import { dayOf, termNow } from '../lib/format';
 import { planMeetsRequirement } from '../lib/planConfig';
 import { gradeCodesForSchool } from '../lib/schoolLevels';
 import { useParts } from '../lib/useParts';
+import { isUnsaved, LEAVE } from '../lib/useUnsaved';
 import { addressOf, isAboutOne, setupSteps } from '../modules';
-import { Button, Drawer, EmptyState, PageHeader } from '../ui';
+import { Button, Drawer, EmptyState, PageHeader, useAsk } from '../ui';
 import Header from './Header';
 import { helpFor } from './helpLoader';
 import Home from './Home';
@@ -32,10 +33,23 @@ export default function Shell({ school, person, access, plan, studentCount, lock
   const page = access.at(pathname);
   const department = access.departments.find((d) => d.key === page?.department) || null;
 
+  // Something on this page may not be saved yet: ask first.
+  const ask = useAsk();
+  const leaveFor = async (address) => {
+    if (!isUnsaved() || await ask(LEAVE)) navigate(address);
+  };
+  const onLink = (event) => {
+    const link = event.target.closest('a[href]');
+    if (!link || !isUnsaved() || event.button || event.ctrlKey || event.metaKey || event.shiftKey || link.target || link.origin !== window.location.origin || link.hash) return;
+    event.preventDefault();
+    event.stopPropagation();
+    leaveFor(link.pathname + link.search);
+  };
+
   // go('fees', { learner: id }) opens a page by its id, at one learner.
   const go = (id, open) => {
     const target = access.find(id);
-    if (target) navigate(addressOf(target, open));
+    if (target) leaveFor(addressOf(target, open));
   };
 
   // A page can ask for the whole screen, as mark entry does. That ends when it is left.
@@ -124,7 +138,7 @@ export default function Shell({ school, person, access, plan, studentCount, lock
   }
 
   return (
-    <div className={`sh${focusMode ? ' sh-focus' : ''}`}>
+    <div className={`sh${focusMode ? ' sh-focus' : ''}`} onClickCapture={onLink}>
       <a href="#page" className="ui sh-skip" onClick={(event) => { event.preventDefault(); main.current.focus(); }}>Skip to the page</a>
       {!focusMode && access.works.length > 1 && <DepartmentBar {...{ access, department, page, school }} />}
       {!focusMode && <PageMenu {...{ access, department, page, school }} />}

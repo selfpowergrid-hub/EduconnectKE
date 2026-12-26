@@ -7,7 +7,8 @@ import { COMMENT_TOKENS, defaultCommentsForBands } from '../lib/reportComments';
 import { get, saveProblem } from '../lib/saving';
 import { supabase } from '../lib/supabase';
 import { useLoad } from '../lib/useLoad';
-import { Button, Field, IconButton, Notice, Section, useAsk, useToast, Waiting } from '../ui';
+import { useUnsaved } from '../lib/useUnsaved';
+import { Button, Field, IconButton, Notice, Section, useToast, Waiting } from '../ui';
 import './ReportComments.css';
 
 const ROLES = [{ key: 'class_teacher', label: 'Class teacher' }, { key: 'principal', label: 'Principal' }];
@@ -48,7 +49,6 @@ export default function ReportComments({ school }) {
 
 function Comments({ school, grades, rows, onSaved }) {
   const say = useToast();
-  const ask = useAsk();
   const [scope, setScope] = useState(EVERY);
   const [form, setForm] = useState({}); // what was changed: like textsOf()
   const [busy, setBusy] = useState(false);
@@ -60,13 +60,11 @@ function Comments({ school, grades, rows, onSaved }) {
   const bands = [...new Set(scales.flat())];
   const listOf = (key) => form[key] || saved[key] || [];
   const changed = Object.keys(form).filter((key) => !isSame(form[key], saved[key]));
+  const mayLeave = useUnsaved(changed.length > 0);
   const set = (key, list) => { setForm((was) => ({ ...was, [key]: list })); setProblem(''); };
 
   const choose = async (next) => {
-    if (changed.length) {
-      const sure = await ask({ title: 'Leave without saving?', action: 'Leave them', danger: true, body: 'What you typed here is not saved yet, and will be lost.' });
-      if (!sure) return;
-    }
+    if (!await mayLeave()) return;
     setForm({});
     setProblem('');
     setScope(next);

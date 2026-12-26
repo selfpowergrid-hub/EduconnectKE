@@ -12,7 +12,7 @@ const byName = (a, b) => a.localeCompare(b);
 export function streamsOf(level, { learners, streams }) {
   const used = new Set(learners.filter((one) => one.level_id === level).map((one) => one.stream_id));
   const own = streams.filter((stream) => used.has(stream.id));
-  return (own.length ? own : streams).toSorted((a, b) => byName(a.name, b.name));
+  return [...(own.length ? own : streams)].sort((a, b) => byName(a.name, b.name));
 }
 
 // A subject that was given for another class than the one it belongs to. The page allowed

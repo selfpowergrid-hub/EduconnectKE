@@ -56,7 +56,7 @@ In place since Phase 4:
 
 Still to come:
 
-- **Our own windows and messages** in place of the browser's pop-ups. About 120 lines still use them. Change them with each page that is restyled (Phase 6).
+- **Our own windows and messages** in place of the browser's pop-ups. About 115 lines still use them. Change them with each page that is restyled (Phase 6).
 
 ### The pages
 
@@ -303,9 +303,21 @@ Other parts that the next steps can use: `ClassSelect.jsx`, `src/lib/saving.js` 
 | Report comments | `ReportComments.jsx` | One page for all grades. Each grade can have as many wordings as the school wants. "Fill in ready-made remarks" leaves alone what is there. See mistakes 50 and 51 |
 | Teacher allocation | `TeacherAllocations.jsx`, `TeacherLessons.jsx`, `src/lib/allocations.js` | Several subjects at once, and only those of the class that is chosen. The page shows which subjects have no teacher. See mistake 49 |
 
+**Step 3, done: Mark entry and Attendance.**
+
+| Page | File | What is different, apart from the look |
+|---|---|---|
+| Mark entry | `ExamEntries.jsx`, `MarkTable.jsx` | On a phone, "Missed" and "Cheating" stand above the box (mistake 21). A mark above what the exam is out of still does not count, and now the page says so. The list goes by number or by name. How marks are kept and sent (`markDrafts.js`) is as it was. Gone: the slider for the height of the rows, the search box for one learner (the list of learners has the stream, and two buttons to go on), and the reversed order |
+| Attendance | `Attendance.jsx`, `AttendancePaper.jsx`, `src/lib/printAttendance.js` | "Mark the rest present" leaves alone who is marked already. Only what was changed is saved. The page asks before unsaved marks are lost. The paper is made apart from the screen, and has the statuses (mistake 7). A register that nobody has marked prints with empty places, to fill in by hand. Gone: "All Absent". Teachers see only their own classes in the list |
+
+Other parts that the next steps can use:
+
+- `PrintDialog.jsx` with `usePrintSettings.js`: size, text size, black and white, and the number of pages, in a window. It takes the place of the row of small buttons (`PrintSizer.jsx`).
+- Class `paper` (`PrintDialog.css`): what goes on paper, made out of sight. Attendance shows how.
+- `useUnsaved.js`: asks before something unsaved is lost, on the page itself, in the menus and search, and when the tab is closed. The browser's Back button does not ask. Report comments and School profile use it too.
+
 **Left, in this order:**
 
-3. Mark entry and Attendance. Mistakes 7 and 21.
 4. Report cards, Marksheets, Analysis, School reports. These print what is on the screen: separate the two first. Mistakes 8, 23, 31 and 34.
 5. Learners and Staff. Mistake 10.
 6. Finance: split `Fees.jsx`, then the rest. The most mistakes about money are here.
@@ -318,7 +330,7 @@ Other parts that the next steps can use: `ClassSelect.jsx`, `src/lib/saving.js` 
 
 ## Traps
 
-- **Some printouts copy the screen.** Analysis, Attendance, School Reports, Marksheets and Report Cards print whatever the page shows, so restyling those screens changes the paper. Separate the two first.
+- **Some printouts copy the screen.** Analysis, School Reports, Marksheets and Report Cards print whatever the page shows, so restyling those screens changes the paper. Separate the two first.
 - **Report card download:** `html2canvas` cannot read `oklch` or `color-mix` colours. Keep colours as plain hex. The picture also takes its width and position from the screen. That is why the menu is 217 dots wide and the lines of a page title are a whole number of dots high. On a screen up to 1100 dots wide the card is laid out as on one of 1366 (`buildCardPdf` in `Reports.jsx`).
 - **Older pages stay outside class `ui`.** That class changes fonts and colours, and so the paper. A page gets it when it is restyled. The frame's own parts carry it themselves.
 - **Older pop-up windows cover the frame** only because `main` has no `z-index`, `transform` or container size of its own. Do not give it one.
@@ -330,7 +342,7 @@ Other parts that the next steps can use: `ClassSelect.jsx`, `src/lib/saving.js` 
 
 ## Mistakes found in the app
 
-These were there before the redesign. 1, 2, 3, 5, 12, 14, 16, 17, 18, 19, 20, 24, 25, 26, 27, 28, 29, 37 and 42 to 52 are fixed, and 4 is once the old functions are deleted. The rest are open. Start with 30, 31 and 39: wrong money, and "saved" where nothing is saved. "Seen" means it shows in the saved printouts or on screen with the sample school.
+These were there before the redesign. 1, 2, 3, 5, 7, 12, 14, 16, 17, 18, 19, 20, 21, 24, 25, 26, 27, 28, 29, 37 and 42 to 54 are fixed, and 4 is once the old functions are deleted. The rest are open. Start with 30, 31 and 39: wrong money, and "saved" where nothing is saved. "Seen" means it shows in the saved printouts or on screen with the sample school.
 
 | | What happens | Where | Checked |
 |---|---|---|---|
@@ -340,7 +352,7 @@ These were there before the redesign. 1, 2, 3, 5, 12, 14, 16, 17, 18, 19, 20, 24
 | 4 | **Fixed in Phase 3, once the old function is deleted from the server.** Anyone with a school code can list teachers' names and emails, and codes are easy to guess | The server function `list-school-teachers`. The new sign-in does not use it | In the code; live version not checked |
 | 5 | **Fixed in Phase 2.** Teachers saw admin pages in their menu, such as Exam Settings and Teacher Allocations. The access rules in the migrations let only admins save there | Who may open a page is now in `src/modules/academics/index.js` | Seen; live rules not checked |
 | 6 | 16 printouts are headed "School" instead of the school's name: cashbook, final accounts, payslip, payroll register, P9, vouchers, orders, supplier reports | `schoolConfig.school_name` should be `schoolConfig.schoolName`, 14 places in `Banking`, `FinalAccounts`, `Payroll`, `Suppliers` | Seen |
-| 7 | The daily attendance register prints with an empty Status column | `Attendance.jsx:191` hides buttons, and the status is a button | Seen |
+| 7 | **Fixed in Phase 6.** The daily attendance register printed with an empty Status column | `Attendance.jsx` copied the screen and hid the buttons, and the status was a button. Now `AttendancePaper.jsx` | Seen. `exams-attendance-register.html` in `print-baseline` is the new version |
 | 8 | The enrolment report always shows 0 boarders | `SchoolReports.jsx:348` looks for "boarding"; the database stores "boarder" | Seen |
 | 9 | The overpayments report leaves out a learner who has overpaid | `perStudent` in `FinanceReports.jsx` counts only money tied to an invoice; extra money is kept apart as credit | Seen |
 | 10 | The student list prints "undefined" for any single class, shows a blank gender as Female, never shows the logo, and always says "Page 1 of 1" | `Students.jsx:454`, `482`, `511`, `519` | Seen |
@@ -354,7 +366,7 @@ These were there before the redesign. 1, 2, 3, 5, 12, 14, 16, 17, 18, 19, 20, 24
 | 18 | **Fixed after Phase 1.** In Exam Entries, a cleared mark came back although the page said "All Synced". An X (missed) or Y (cheating) was sent as if it were a score, and then none of the class was saved until someone pressed Sync to Cloud | `ExamEntries.jsx`, automatic save | Seen. The score column of the live database takes numbers only, so it refused the whole class |
 | 19 | **Fixed in Phase 3.** If the connection dropped while someone signed in, the app showed them the School Registration form. In the same way, a teacher whose allocations did not load was told that no classes had been given to them | `AuthContext.jsx` did not tell "none" from "no answer" | Seen, for the admin and a teacher. Now both get "We cannot reach your school's records" |
 | 20 | **Fixed in Phase 6 for changes from now on.** Changing the class or term of an exam left its marks under the old one, and a mark typed again was stored beside it. Marks that were left behind before are still there. Since Phase 4, Analysis, Marksheets and Report cards use the one typed again. Mark entry can still show the old one when it is open for a single learner | `Exams.jsx`. Now the marks get the new term too, and the class of an exam with marks cannot be changed | Seen |
-| 21 | On a phone, X and Y cannot be typed in Mark entry: the number pad has no letters | `ExamEntries.jsx:318`, `inputMode` | In the code |
+| 21 | **Fixed in Phase 6.** On a phone, X and Y could not be typed in Mark entry: the number pad has no letters | Two buttons above the box, in `MarkTable.jsx` | Seen in a browser that acts as a phone |
 | 22 | The parent portal shows results without their year, and counts a missed exam as 0 in the total | `supabase/functions/parent-portal/index.ts:172` | In the code; live version not checked |
 | 23 | The year lists on Marksheets, Report Cards and Analysis stop at 2027 | `Marksheets.jsx:435`, `Reports.jsx:1297`, `Analysis.jsx:950` | In the code |
 | 24 | **Fixed in Phase 3.** Opening the app in a second tab, from a bookmark or a typed address, signed the first tab out. The first tab did not say so, and stopped saving | `src/main.jsx` forgot the sign-in, which all tabs share | Seen. Now both tabs are signed in |
@@ -386,3 +398,5 @@ These were there before the redesign. 1, 2, 3, 5, 12, 14, 16, 17, 18, 19, 20, 24
 | 50 | **Fixed in Phase 6.** Report comments could be lost. Saving first deleted the old ones and then stored the new ones, so a dropped connection in between left none. A page that had not loaded looked empty, and could be saved like that | `ReportComments.jsx` | In the code. With failed saves, the new page keeps everything |
 | 51 | **Fixed in Phase 6 for what is filled in from now on.** In a school with more than one set of grades, the ready-made remarks went to the wrong grades: a good grade of one set could get the remark of a weak one | `ReportComments.jsx` put all sets in one row before it dealt out the remarks | In the code |
 | 52 | **Fixed in Phase 6.** Each key pressed in the weight of an exam was sent on its own, and nobody was told when that failed | `Exams.jsx` | In the code |
+| 53 | **Fixed in Phase 6.** In Attendance, choosing another class, stream or day threw away what was marked and not saved, without a word | `Attendance.jsx`. Now `useUnsaved.js` | Seen |
+| 54 | **Fixed in Phase 6.** Saving a register sent the marks of all learners again. A change that a colleague had made in the meantime was undone, and every mark got the name of the last person who saved | `saveRegister` in `Attendance.jsx`. Now only the changed ones are sent | In the code |

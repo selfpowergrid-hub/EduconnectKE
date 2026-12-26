@@ -242,15 +242,15 @@ export const SCENES = {
       await ui.print('exams-report-cards-grade-8', () => ui.click('Generate Bulk PDF'));
     },
     async (ui) => {
+      const print = async () => { await ui.click('Print', ui.page()); await ui.click('Print', document.querySelector('dialog[open]')); };
       await ui.open('Academics', 'Attendance');
-      await ui.pick('Level', 'Senior Secondary');
-      await ui.pick(() => ui.field('Class') || ui.field('Grade / Form'), 'Form 3');
+      await ui.pick('Class', 'Form 3');
       const today = ui.field('Date').value;
       await ui.set(ui.field('Date'), '2026-07-14');
       await ui.set(ui.field('Date'), today);
-      await ui.print('exams-attendance-register', () => ui.click('🖨️ Print'));
-      await ui.click('Attendance Summary');
-      await ui.print('exams-attendance-summary', () => ui.click('🖨️ Print'));
+      await ui.print('exams-attendance-register', print);
+      await ui.click('Summary');
+      await ui.print('exams-attendance-summary', print);
     },
     async (ui) => {
       await ui.open('People', 'School reports');
@@ -420,8 +420,7 @@ export const SCENES = {
       const type = async (adm, text) => ui.set(await ui.until(() => box(adm), `learner ${adm}`), text);
       await ui.change('marks-typed-by-a-teacher', async () => {
         await ui.open('Academics', 'Mark entry');
-        await ui.pick('Level', 'Senior Secondary');
-        await ui.pick('Grade', 'Form 3');
+        await ui.pick('Class', 'Form 3');
         await ui.pick('Term', 'Term 2');
         await ui.pick('Subject', 'Mathematics');
         const own = [...ui.field('Subject').options].map(o => o.text).join(', ');
@@ -434,7 +433,7 @@ export const SCENES = {
         // The connection drops, and the teacher goes on with another subject.
         ui.failing('marks');
         await ui.pick('Subject', 'Chemistry');
-        await ui.until(() => words(ui.page()).includes('unsaved'), 'the message about unsaved marks');
+        await ui.until(() => words(ui.page()).includes('kept on this device'), 'the message about unsaved marks');
         await type('1002', '12');
         ui.failing();
         window.dispatchEvent(new Event('online'));

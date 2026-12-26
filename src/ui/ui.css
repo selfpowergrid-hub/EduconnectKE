@@ -107,6 +107,8 @@
 /* What a page shows: a class, a term. Above the thing that it changes. */
 .ui-filters { display: flex; flex-wrap: wrap; align-items: end; gap: 14px; }
 .ui-filters > .ui-field { flex: 0 1 280px; }
+/* Four or more of them: all as wide, and two beside each other on a phone. */
+.ui-filters-many { display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); align-items: end; gap: 14px; }
 /* Save, in sight for as long as something on the page is not saved. */
 .ui-savebar { position: sticky; z-index: 5; bottom: 0; display: flex; flex-wrap: wrap; align-items: center; gap: 12px 16px; padding: 14px 0; border-top: 1px solid var(--ui-line); background: var(--ui-surface); }
 /* The page has room at its foot. Nothing shows through there. */
@@ -217,6 +219,7 @@ button.ui-stat:hover, a.ui-stat:hover, button.ui-link-tile:hover { box-shadow: 0
 
 @media (max-width: 640px) {
   .ui-page { gap: 24px; }
+  .ui-filters-many { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px 10px; }
   .ui .ui-page-title { font-size: 24px; line-height: 30px; }
   .ui-tiles { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; }
   .ui-table th, .ui-table td { padding: 10px; }

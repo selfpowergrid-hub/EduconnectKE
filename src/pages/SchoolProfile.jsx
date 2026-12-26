@@ -6,6 +6,7 @@ import { get, saveProblem } from '../lib/saving';
 import { levelNamesForSchool } from '../lib/schoolLevels';
 import { supabase } from '../lib/supabase';
 import { useLoad } from '../lib/useLoad';
+import { useUnsaved } from '../lib/useUnsaved';
 import { Button, Choice, Field, Notice, Section, useToast, Waiting } from '../ui';
 import './SchoolProfile.css';
 
@@ -44,6 +45,7 @@ function Profile({ school, information }) {
   const [busy, setBusy] = useState(false);
   const [wrong, setWrong] = useState({}); // schoolName, levels: beside the box. save: at the end
   const changed = Object.keys(form).filter((key) => form[key] !== saved[key]);
+  useUnsaved(changed.length > 0);
   const set = (key, value) => { setForm((was) => ({ ...was, [key]: value })); setWrong({}); };
   const box = (key) => ({ value: form[key], error: wrong[key], onChange: (event) => set(key, event.target.value) });
 

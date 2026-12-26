@@ -3,7 +3,7 @@
 // The Analysis page and the learner page use it, and the database function
 // get_class_means() (migration 20261225100000) follows it step by step, so that a class
 // mean on the overview is the class mean on the Analysis page. Change one, change both.
-// Marksheets, report cards and mark entry still have copies of their own.
+// Marksheets and report cards still have copies of their own.
 
 import { defaultGradesFor } from '../data/mockData';
 import { applyAggregationPolicy } from './aggregation';

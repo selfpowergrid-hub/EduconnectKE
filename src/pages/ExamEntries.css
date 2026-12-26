@@ -1,0 +1,46 @@
+/* Academics, Mark entry. */
+.me-top { display: flex; flex-direction: column; gap: 16px; }
+.me-learner { display: flex; align-items: end; gap: 4px; }
+.me-learner > .ui-field { flex: 0 1 420px; min-width: 0; margin-right: 6px; }
+.me-state { display: flex; align-items: center; justify-content: space-between; gap: 12px; min-height: 40px; }
+.me-state > span { display: flex; flex: 1; align-items: center; gap: 7px; font-size: 15px; }
+.me-good { font-weight: 600; color: var(--ui-good); }
+.me-quiet { font-size: 15px; font-weight: 400; color: var(--ui-muted); }
+
+.ui .me-table { width: auto; min-width: min(100%, 640px); }
+.ui .me-table th, .ui .me-table td { padding: 4px 14px; }
+.ui .me-table thead th { padding-block: 9px; vertical-align: bottom; }
+.me-table thead span { font-weight: 400; }
+.me-table thead span:not(.ui-wide-only) { display: block; }
+.me-table .me-number { width: 1%; color: var(--ui-muted); white-space: nowrap; }
+.me-table .me-name { position: sticky; z-index: 2; left: 0; min-width: 210px; background: var(--ui-surface); }
+.me-table thead .me-name { background: var(--ui-soft); }
+.me-name > span { font-size: 14px; font-weight: 400; color: var(--ui-muted); }
+.me-table .me-exam, .ui .me-table .me-cell { text-align: center; }
+.ui .me-table .me-cell { position: relative; padding: 4px 6px; }
+.me-cell:focus-within { z-index: 3; }
+.ui .me-cell .ui-input { width: 100%; min-width: 72px; max-width: 120px; min-height: 0; height: 36px; padding: 0 6px; border-radius: 8px; font-weight: 600; text-align: center; font-variant-numeric: tabular-nums; }
+.me-result { min-width: 92px; }
+
+/* Above the box, so that the next learner stays in reach. */
+.me-over, .me-letters { position: absolute; bottom: calc(100% - 2px); left: 50%; transform: translateX(-50%); }
+.me-over { padding: 7px 12px; border-radius: 8px; background: var(--ui-bad); color: #FFFFFF; font-size: 14px; font-weight: 600; white-space: nowrap; pointer-events: none; }
+.me-letters { display: none; gap: 2px; padding: 3px; border-radius: 11px; background: var(--ui-deep); }
+.me-letters button { min-width: 76px; height: 42px; border: 0; border-radius: 8px; background: none; color: #FFFFFF; font-size: 15px; font-weight: 600; }
+.me-letters button[aria-pressed='true'] { background: #FFFFFF; color: var(--ui-deep); }
+
+@media (pointer: coarse) {
+  .me-letters { display: flex; }
+  .ui .me-cell .ui-input { height: 44px; }
+}
+@media (max-width: 640px) {
+  .me-state { min-height: 48px; gap: 8px; }
+  .me-state .ui-button { padding: 0 10px; }
+  .ui .me-table { min-width: 100%; }
+  .ui .me-table th, .ui .me-table td { padding: 4px 8px; }
+  .me-table .me-name { min-width: 112px; max-width: 150px; line-height: 1.25; }
+  .me-name > .ui-phone-only { display: block; }
+  .ui .me-table .me-cell { padding: 4px 3px; }
+  .ui .me-cell .ui-input { min-width: 58px; }
+  .me-result { min-width: 0; }
+}

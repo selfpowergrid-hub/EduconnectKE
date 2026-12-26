@@ -11,20 +11,21 @@ export const pages = {
   'exam-entries': {
     what: 'Where marks are typed, for one class and subject at a time. Report cards and marksheets are made from them.',
     steps: [
-      'Choose the level, grade, stream, term, year and subject.',
-      'Type each score. Type X for a missed exam and Y for a cheating case.',
+      'Choose the class, stream, subject, term and year.',
+      'Type each score. Type X for a missed exam and Y for a cheating case. On a phone, press Missed or Cheating above the box.',
       'Go on to the next subject. Marks save by themselves.',
     ],
     tips: [
       'A teacher sees only the classes and subjects given to them.',
       'Without internet, marks stay on this device and are sent when the connection is back.',
-      'Focus Mode hides the menu, so more of the class fits on the screen.',
+      'Hide the menu makes room for more of the class on the screen.',
+      'Order puts the learners by number or by name, as on your own mark sheet.',
     ],
   },
   attendance: {
     what: 'The daily register of a class, and a summary for any dates.',
-    steps: ['Choose the class and the date.', 'Mark each learner.', 'Press Save Register.'],
-    tips: ['The summary counts the days for each learner between two dates.'],
+    steps: ['Choose the class and the date.', 'Mark who is absent or late, then press Mark the rest present.', 'Press Save the register.'],
+    tips: ['Summary counts the days of each learner between two dates.', 'A register that nobody has marked prints with empty places, to fill in by hand.'],
   },
   reports: {
     what: 'The report cards that parents receive at the end of a term.',
@@ -70,8 +71,8 @@ export const articles = [
     id: 'enter-marks', page: 'exam-entries', title: 'Enter marks',
     keywords: 'enter marks scores exam entries entry record type save results',
     what: 'Type the scores of a class for one subject.',
-    steps: ['Open Mark entry, under Academics.', 'Choose the level, grade, stream, term, year and subject.', 'Type each score. They save by themselves.'],
-    tips: ['Type X for a missed exam and Y for a cheating case.', 'A teacher sees only the classes and subjects given to them.'],
+    steps: ['Open Mark entry, under Academics.', 'Choose the class, stream, subject, term and year.', 'Type each score. They save by themselves.'],
+    tips: ['Type X for a missed exam and Y for a cheating case. On a phone, press Missed or Cheating above the box.', 'A teacher sees only the classes and subjects given to them.'],
   },
   {
     id: 'report-cards', page: 'reports', title: 'Print report cards',
