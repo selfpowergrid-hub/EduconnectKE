@@ -152,18 +152,44 @@ export function createFigures(tables, access) {
     });
   }
 
+  // The invoices of a year with what settled them, and what each learner still owes on them:
+  // what was paid ahead before the year is taken off.
+  const billsOf = (year) => tables.fee_invoices.filter((i) => i.year === year && i.status !== 'cancelled')
+    .map((i) => ({ ...i, settled: sum(tables.fee_payment_allocations.filter((a) => a.invoice_id === i.id && isActive(a)), (a) => a.amount) }));
+  function owedBy(rows, year) {
+    const each = new Map();
+    rows.forEach((b) => each.set(b.student_id, (each.get(b.student_id) || 0) + b.total - b.settled));
+    tables.student_opening_credits.filter((c) => c.year === year && each.has(c.student_id)).forEach((c) => each.set(c.student_id, Math.max(0, each.get(c.student_id) - c.amount)));
+    return each;
+  }
+
+  function get_fee_overview({ p_year }, person) {
+    maySeeFees(person);
+    const bills = billsOf(p_year);
+    const owed = owedBy(bills, p_year);
+    const received = tables.fee_payments.filter((p) => p.year === p_year && p.status === 'active');
+    const levelOf = new Map(tables.students.map((s) => [s.id, s.level_id]));
+    const part = (rows) => ({ invoices: rows.length, billed: sum(rows, (b) => b.total), settled: sum(rows, (b) => b.settled) });
+    const isDue = (id) => owed.get(id) > 0.005;
+    return {
+      year: p_year, ...part(bills), received: sum(received, (p) => p.amount), receipts: received.length,
+      taken_off: sum(tables.fee_payment_allocations.filter((a) => !a.payment_id && isActive(a) && bills.some((b) => b.id === a.invoice_id)), (a) => a.amount),
+      owed: sum([...owed.values()], (n) => n), owing: [...owed.keys()].filter(isDue).length,
+      terms: [1, 2, 3].map((term) => ({ term, ...part(bills.filter((b) => b.term === term)) })).filter((t) => t.invoices),
+      classes: [...new Set([...owed.keys()].map((id) => levelOf.get(id)))].map((level_id) => {
+        const here = [...owed.keys()].filter((id) => levelOf.get(id) === level_id);
+        return { level_id, learners: here.length, owing: here.filter(isDue).length, billed: sum(bills.filter((b) => here.includes(b.student_id)), (b) => b.total), owed: sum(here, (id) => owed.get(id)) };
+      }).sort((a, b) => b.owed - a.owed),
+    };
+  }
+
   function get_fee_position({ p_today, p_year, p_term }, person) {
     maySeeFees(person);
     const settings = tables.fee_settings[0];
     const year = p_year ?? settings?.working_year ?? Number(p_today.slice(0, 4));
     const term = p_term ?? settings?.current_term ?? Math.ceil(Number(p_today.slice(5, 7)) / 4);
-    const bills = tables.fee_invoices.filter((i) => i.year === year && i.status !== 'cancelled')
-      .map((i) => ({ ...i, settled: sum(tables.fee_payment_allocations.filter((a) => a.invoice_id === i.id && isActive(a)), (a) => a.amount) }));
-    const owing = (rows) => {
-      const each = new Map();
-      rows.forEach((b) => each.set(b.student_id, (each.get(b.student_id) || 0) + b.total - b.settled));
-      return { owed: sum([...each.values()], (n) => n), owing: [...each.values()].filter((n) => n > 0.005).length };
-    };
+    const bills = billsOf(year);
+    const owing = (rows) => { const each = [...owedBy(rows, year).values()]; return { owed: sum(each, (n) => n), owing: each.filter((n) => n > 0.005).length }; };
     const now = bills.filter((b) => b.term === term);
     const before = owing(bills.filter((b) => b.term < term));
     const day = (at) => new Date(new Date(at).getTime() + 3 * 3600 * 1000).toISOString().slice(0, 10); // in Nairobi
@@ -176,5 +202,5 @@ export function createFigures(tables, access) {
     };
   }
 
-  return { get_registers, get_mark_lists, get_class_means, get_class_marks, get_class_staff, get_fee_lines, get_fee_position };
+  return { get_registers, get_mark_lists, get_class_means, get_class_marks, get_class_staff, get_fee_lines, get_fee_position, get_fee_overview };
 }

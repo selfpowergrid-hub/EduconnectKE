@@ -1,0 +1,38 @@
+/* Parts of the Finance pages. */
+
+/* What a class pays: a votehead, its three terms and the year. */
+.fi-sheet { display: flex; flex-direction: column; margin: 0; padding: 0; list-style: none; }
+.fi-sheet > li { display: grid; grid-template-columns: minmax(0, 1fr) repeat(3, 116px) 104px 44px; align-items: center; gap: 6px 10px; padding: 9px 0; border-top: 1px solid var(--ui-line); }
+.fi-sheet > li.fi-heads { padding: 0 0 6px; border: 0; font-weight: 600; text-align: right; }
+.fi-heads > :first-child { text-align: left; }
+.fi-sheet.is-plain > li { grid-template-columns: minmax(0, 1fr) repeat(3, 116px) 104px; }
+.fi-sheet .ui-field label { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
+.ui .fi-sheet .ui-input { min-height: 42px; padding-inline: 10px; text-align: right; font-variant-numeric: tabular-nums; }
+.fi-sheet .ui-field-error { font-size: 14px; }
+.fi-year, .fi-total > span { text-align: right; font-weight: 600; font-variant-numeric: tabular-nums; }
+.fi-sheet > li.fi-total { background: var(--ui-soft); font-weight: 600; }
+.fi-sheet > li.fi-total > :first-child { padding-left: 12px; text-align: left; }
+.fi-sheet > li.fi-total > span:not(:first-child) { padding-right: 10px; }
+.fi-sheet > li.fi-total > .fi-year { padding-right: 0; }
+
+/* What the terms and the classes still owe. */
+.fi-two { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(400px, 100%), 1fr)); gap: 22px 28px; align-items: start; }
+.fi-moves { display: inline-flex; }
+
+@media (max-width: 760px) {
+  .fi-sheet > li, .fi-sheet.is-plain > li { grid-template-columns: repeat(3, minmax(0, 1fr)); padding: 12px 0; }
+  .fi-sheet > li.fi-heads { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
+  .fi-name { grid-row: 1; grid-column: 1 / 3; }
+  .fi-year { grid-row: 1; grid-column: 3; align-self: start; }
+  .fi-sheet > li > .ui-icon-button { grid-row: 3; grid-column: 1 / -1; justify-self: start; }
+  .fi-sheet > li > .fi-none { display: none; }
+  .fi-sheet .ui-field label { position: static; width: auto; height: auto; clip-path: none; font-size: 14px; font-weight: 500; }
+  .fi-sheet > li.fi-total { padding: 12px; }
+  .fi-sheet > li.fi-total > span:not(:first-child) { padding-right: 0; }
+  .fi-sheet > li.fi-total > :first-child { grid-column: 1 / 3; padding-left: 0; }
+}
+
+/* The box for the next receipt number, with its button. */
+.fi-next { display: flex; align-items: flex-end; gap: 10px; }
+.fi-next > .ui-field { flex: 0 1 230px; }
+.fi-next:has(.ui-field-error) { align-items: center; }

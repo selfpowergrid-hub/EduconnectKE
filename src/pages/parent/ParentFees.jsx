@@ -1,6 +1,7 @@
 import React from 'react';
 
 const kes = (n) => `KES ${Number(n || 0).toLocaleString()}`;
+const plain = (text) => String(text ?? '').replace(/[<>&"]/g, (sign) => `&#${sign.charCodeAt(0)};`); // what someone typed, in a printout
 
 // Read-only fee statement for one child. `fees` is the get_student_fee_summary()
 // JSON returned by the parent-portal edge function: billed (boarder/day aware),
@@ -12,6 +13,8 @@ const ParentFees = ({ fees, year, school, child, guardianName, onChangeYear, rel
 
   const balance = Number(fees?.balance || 0);
   const concessions = Number(fees?.concessions || 0);
+  const credit = Number(fees?.credit || 0); // paid ahead before this year
+  const extraItems = fees?.extra_items || []; // added to an invoice by hand; in "billed" too
   const payments = fees?.payments || [];
   const concessionItems = fees?.concession_items || [];
 
@@ -99,7 +102,7 @@ const ParentFees = ({ fees, year, school, child, guardianName, onChangeYear, rel
           <td class="num">${Number(fees.billed_t3).toLocaleString()}</td>
           <td class="num total">${Number(fees.billed).toLocaleString()}</td>
         </tr>
-      </table>
+      </table>${extraItems.length ? `<p style="font-size:11px;color:#555;margin:6px 0 0;">Of this, added to the invoice: ${extraItems.map(e => `${plain(e.label)} ${Number(e.amount).toLocaleString()} (Term ${e.term})`).join(', ')}</p>` : ''}
       ${concessionItems.length ? `<h4>Bursaries, Discounts & Waivers</h4>
       <table>
         <tr><th>Date</th><th colspan="2">Detail</th><th>Amount (KES)</th></tr>
@@ -115,7 +118,7 @@ const ParentFees = ({ fees, year, school, child, guardianName, onChangeYear, rel
       <h4>Closing Balance</h4>
       <table>
         <tr class="total">
-          <td>Billed ${Number(fees.billed).toLocaleString()} − Paid ${Number(fees.paid).toLocaleString()}${concessions ? ` − Concessions ${concessions.toLocaleString()}` : ''}</td>
+          <td>Billed ${Number(fees.billed).toLocaleString()} − Paid ${Number(fees.paid).toLocaleString()}${concessions ? ` − Concessions ${concessions.toLocaleString()}` : ''}${credit ? ` − Paid ahead ${credit.toLocaleString()}` : ''}</td>
           <td class="num" style="font-size:14px;">KES ${balance.toLocaleString()}</td>
         </tr>
       </table>
@@ -160,6 +163,7 @@ const ParentFees = ({ fees, year, school, child, guardianName, onChangeYear, rel
             <SummaryCard label="Billed" value={kes(fees.billed)} color="#4A4A6A" />
             <SummaryCard label="Paid" value={kes(fees.paid)} color="#1B6B3A" />
             {concessions > 0 && <SummaryCard label="Bursaries & Discounts" value={kes(concessions)} color="#6C3483" />}
+            {credit > 0 && <SummaryCard label="Paid ahead, from before" value={kes(credit)} color="#1B6B3A" />}
             <SummaryCard label="Balance" value={kes(balance)} color={balance > 0 ? '#C0392B' : '#1B6B3A'} highlight />
           </div>
 
@@ -186,6 +190,17 @@ const ParentFees = ({ fees, year, school, child, guardianName, onChangeYear, rel
               ))}
             </div>
           </div>
+
+          {extraItems.length > 0 && (
+            <div style={{ background: '#fff', borderRadius: 14, border: '1px solid #ece5db', padding: '14px 18px', fontSize: 13.5, color: '#2a2421' }}>
+              <strong>Added to the invoice</strong>
+              {extraItems.map((e, i) => (
+                <div key={i} style={{ display: 'flex', justifyContent: 'space-between', gap: 12, marginTop: 6 }}>
+                  <span>{e.label} <span style={{ color: '#8a8fa8' }}>· Term {e.term}</span></span><strong>{kes(e.amount)}</strong>
+                </div>
+              ))}
+            </div>
+          )}
 
           {/* Bursaries & discounts — distinct labelled lines */}
           {concessionItems.length > 0 && (

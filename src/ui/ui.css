@@ -50,6 +50,7 @@
 
 /* ---- Page ---- */
 .ui-page { display: flex; flex-direction: column; gap: 28px; }
+.ui-page[hidden] { display: none; }
 .ui-page-head, .ui-section-head { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 12px 16px; }
 .ui-page-head > :first-child, .ui-section-head > :first-child { flex: 1 1 260px; min-width: 0; }
 /* Heights in whole pixels: what stands below then starts on a whole pixel too, and the

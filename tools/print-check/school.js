@@ -352,6 +352,7 @@ events.sort(byDay).forEach(e => {
     const n = fee_adjustments.length + 1;
     fee_adjustments.push({ id: uuid('adj', n), ...base, kind: e.type, reason: e.reason });
     const settled = settle(e.s.id, e.amount, e.when, { adjustment_id: uuid('adj', n) });
+    fee_adjustments[n - 1].invoice_id = fee_payment_allocations.find(a => a.adjustment_id === uuid('adj', n))?.invoice_id;
     post(e.when, 'fees', `Fee ${e.type}`, [['4000', settled, 0], ['1100', 0, settled]]);
   }
 });

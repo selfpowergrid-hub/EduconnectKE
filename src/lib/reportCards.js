@@ -156,7 +156,7 @@ export function reportCards({ level, learners, shown, streams, subjects, allSubj
   // What is owed up to this term, and what the next one costs.
   function feesOf(learner) {
     const now = TERMS.indexOf(term) + 1;
-    const billed = (n) => fees.balances.effectiveRowsFor(learner).reduce((sum, row) => sum + Number(row[`t${n}`]), 0);
+    const billed = (n) => fees.balances.billedInTerm(learner, n);
     const later = [1, 2, 3].filter((n) => n > now).map(billed);
     const owed = fees.balances.balanceFor(learner) - later.reduce((sum, one) => sum + one, 0);
     return { owed, next: later[0] || 0, total: Math.max(0, owed + (later[0] || 0)) };

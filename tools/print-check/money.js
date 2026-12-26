@@ -1,10 +1,13 @@
 // What the database does with fees, for the made-up school: supabase/migrations/20260703110000
 // (invoices), …120000 and 20260704100000 (payments), …130000 (discounts and bursaries), and
-// 20260706000000 (making invoices).
+// 20261226110000 (what is billed, making and cancelling invoices, extra charges).
+
+import { feeBalances, feeFacts } from '../../src/lib/feeSums.js';
 
 const refuse = (message) => { throw Object.assign(new Error(message), { code: 'P0001' }); };
 const cents = (amount) => Math.round(Number(amount) * 100) / 100;
 const trim = (text) => String(text ?? '').trim() || null;
+const AT_ONCE = 20; // the database makes as many as it can in 4 seconds, and then says that there are more
 const BANDS = { pp: ['pp1', 'pp2'], lower_pri: ['g1', 'g2', 'g3'], upper_pri: ['g4', 'g5', 'g6'], jss: ['g7', 'g8', 'g9'] };
 
 export function createMoney(tables, access) {
@@ -62,6 +65,28 @@ export function createMoney(tables, access) {
     return { ok: true };
   };
 
+  // What is billed is worked out as in the app: that the real database makes the same of it is
+  // checked on a real Postgres (docs/app-redesign-plan.md, Phase 6).
+  const ofYear = (name, year) => tables[name].filter((row) => row.year === year);
+  const openingOf = (learnerId, year) => ofYear('student_opening_balances', year).filter((row) => row.student_id === learnerId);
+  function amounts(year) {
+    const facts = feeFacts({
+      structures: ofYear('fee_structures', year), voteheads: tables.voteheads, settings: tables.fee_settings[0], categories: tables.fee_categories, studentCharges: ofYear('student_votehead_charges', year),
+      studentCategories: ofYear('student_fee_categories', year), openingBalances: ofYear('student_opening_balances', year),
+    });
+    const [all, fees] = [facts, { ...facts, openingBalances: facts.openingBalances.map((row) => ({ ...row, amount: 0 })) }].map(feeBalances);
+    return (learner, term) => {
+      const ordinary = new Map(fees.effectiveRowsFor(learner).map((row) => [row.votehead_id, row[`t${term}`]]));
+      return all.effectiveRowsFor(learner).flatMap((row) => {
+        const fee = ordinary.get(row.votehead_id) || 0;
+        return [{ votehead_id: row.votehead_id, amount: cents(row[`t${term}`] - fee), isOpening: true }, { votehead_id: row.votehead_id, amount: fee }];
+      });
+    };
+  }
+
+  const receiptFrom = {}; // year -> the number that Finance settings says
+  const nextReceipt = (year) => Math.max(receiptFrom[year] || 1, ...tables.fee_receipts.filter((row) => row.receipt_no?.startsWith(`RCT-${year}-`)).map((row) => Number(row.receipt_no.slice(-6)) + 1));
+
   return {
     record_fee_payment: ({ p_school_id, p_student_id, p_amount, p_year, p_method, p_reference, p_payer_name, p_term = null, p_paid_on, p_allocation_mode }, person) => {
       if (!(p_amount > 0)) refuse('Payment amount must be greater than zero');
@@ -74,7 +99,7 @@ export function createMoney(tables, access) {
       });
       allocate(p_student_id);
       const lines = tables.fee_payment_allocations.filter((row) => row.payment_id === payment.id);
-      const receipt_no = `RCT-${p_year}-${String(next('fee_receipts', 'receipt_no', p_year)).padStart(6, '0')}`;
+      const receipt_no = `RCT-${p_year}-${String(nextReceipt(p_year)).padStart(6, '0')}`;
       put('fee_receipts', { school_id: p_school_id, payment_id: payment.id, receipt_no, is_void: false, issued_at: new Date().toISOString() });
       return {
         payment_id: payment.id, receipt_no, amount, allocated: total(lines), credit: cents(amount - total(lines)), mode: payment.allocation_mode,
@@ -88,30 +113,25 @@ export function createMoney(tables, access) {
     generate_invoices: ({ p_school_id, p_year, p_term, p_fee_level, p_level_id, p_stream_id, p_due_date = null }, person) => {
       if (![1, 2, 3].includes(p_term)) refuse('Term must be 1, 2 or 3');
       allow(person, 'generate invoices');
-      const made = { created: 0, skipped_existing: 0, skipped_no_structure: 0, total_billed: 0, credit_applied: 0 };
-      tables.students.filter((one) => (!p_level_id || one.level_id === p_level_id) && (!p_stream_id || one.stream_id === p_stream_id) && (!p_fee_level || BANDS[p_fee_level]?.includes(one.level_id))).forEach((learner) => {
-        if (billsOf(learner.id).some((one) => one.year === p_year && one.term === p_term)) { made.skipped_existing++; return; }
-        const isBoarder = learner.boarding_status === 'boarder';
-        // Mistake 30: only the category on the register counts, not the one for a year.
-        const category = learner.fee_category_id || tables.fee_categories.find((one) => one.kind === (isBoarder ? 'boarder' : 'day'))?.id;
-        const amounts = new Map();
-        const isOn = (id) => tables.voteheads.find((one) => one.id === id)?.is_active !== false;
-        [null, category].forEach((of) => tables.fee_structures.filter((row) => row.fee_level === learner.level_id && row.year === p_year && row.status === 'published' && row.category_id === of && isOn(row.votehead_id)).forEach((row) => {
-          const scope = tables.voteheads.find((one) => one.id === row.votehead_id).applies_to || 'all';
-          if (scope === 'all' || (scope === 'boarders') === isBoarder) amounts.set(row.votehead_id, Number(row[`t${p_term}`]) || 0);
+      const made = { created: 0, skipped_existing: 0, skipped_no_structure: 0, total_billed: 0, credit_applied: 0, more: false };
+      const lines = amounts(p_year);
+      for (const learner of tables.students.filter((one) => (!p_level_id || one.level_id === p_level_id) && (!p_stream_id || one.stream_id === p_stream_id) && (!p_fee_level || BANDS[p_fee_level]?.includes(one.level_id)))) {
+        if (made.created >= AT_ONCE) { made.more = true; break; }
+        if (billsOf(learner.id).some((one) => one.year === p_year && one.term === p_term)) { made.skipped_existing++; continue; }
+        const items = lines(learner, p_term).filter((one) => one.amount > 0).map(({ votehead_id, amount, isOpening }) => ({
+          school_id: p_school_id, votehead_id, amount, is_custom: false, description: `${by('voteheads', votehead_id, 'Votehead').description}${isOpening ? ' (balance from before)' : ''}`,
         }));
-        tables.student_votehead_charges.filter((row) => row.student_id === learner.id && row.year === p_year && isOn(row.votehead_id)).forEach((row) => amounts.set(row.votehead_id, Number(row[`t${p_term}`]) || 0));
-        const items = [...amounts].filter(([, amount]) => amount > 0).map(([votehead_id, amount]) => ({ school_id: p_school_id, votehead_id, amount, description: by('voteheads', votehead_id, 'Votehead').description, is_custom: false }));
-        if (!items.length) { made.skipped_no_structure++; return; }
+        if (!items.length) { made.skipped_no_structure++; continue; }
         const invoice = put('fee_invoices', {
           school_id: p_school_id, student_id: learner.id, invoice_no: `INV-${p_year}-T${p_term}-${String(next('fee_invoices', 'invoice_no', p_year)).padStart(6, '0')}`, year: p_year, term: p_term,
           fee_level: learner.level_id, issue_date: new Date().toISOString().slice(0, 10), due_date: p_due_date, status: 'issued', total: total(items),
         });
         inOrder(items).forEach((item) => put('fee_invoice_items', { ...item, invoice_id: invoice.id }));
+        openingOf(learner.id, p_year).filter((row) => !row.term && items.some((item) => item.votehead_id === row.votehead_id)).forEach((row) => { row.term = p_term; });
         made.credit_applied += allocate(learner.id);
         made.created++;
         made.total_billed += invoice.total;
-      });
+      }
       return made;
     },
     cancel_fee_invoice: ({ p_invoice_id, p_reason }, person) => {
@@ -119,8 +139,14 @@ export function createMoney(tables, access) {
       const invoice = by('fee_invoices', p_invoice_id, 'Invoice');
       allow(person, 'cancel invoices');
       if (invoice.status === 'cancelled') refuse('Invoice is already cancelled');
+      const discount = total(tables.fee_adjustments.filter((row) => row.invoice_id === invoice.id && row.status === 'active'));
+      if (discount) refuse(`KES ${discount.toLocaleString('en-KE', { minimumFractionDigits: 2 })} is taken off on this invoice. Void that discount first, then cancel the invoice.`);
+      const freed = tables.fee_payment_allocations.filter((row) => row.invoice_id === invoice.id && isActive(row));
+      tables.fee_payment_allocations = tables.fee_payment_allocations.filter((row) => !freed.includes(row));
       Object.assign(invoice, { status: 'cancelled', cancel_reason: reason, cancelled_at: new Date().toISOString() });
-      return { ok: true };
+      openingOf(invoice.student_id, invoice.year).filter((row) => row.term === invoice.term).forEach((row) => { row.term = null; });
+      allocate(invoice.student_id);
+      return { ok: true, moved: total(freed) };
     },
     add_invoice_item: ({ p_invoice_id, p_description, p_amount }, person) => {
       if (!trim(p_description)) refuse('A description is required');
@@ -130,7 +156,16 @@ export function createMoney(tables, access) {
       if (invoice.status === 'cancelled') refuse('Cannot add charges to a cancelled invoice');
       put('fee_invoice_items', { school_id: invoice.school_id, invoice_id: invoice.id, votehead_id: null, description: trim(p_description), amount: cents(p_amount), is_custom: true });
       invoice.total = cents(invoice.total + p_amount);
+      allocate(invoice.student_id);
       return { ok: true };
+    },
+    get_next_receipt_no: ({ p_year }) => nextReceipt(p_year),
+    set_receipt_counter: ({ p_year, p_next_no }, person) => {
+      allow(person, 'change receipt numbering');
+      if (!(p_next_no >= 1)) refuse('The next receipt number must be 1 or higher');
+      if (p_next_no < nextReceipt(p_year)) refuse(`Receipt numbering can only move FORWARD: ${nextReceipt(p_year) - 1} receipts already issued this year, so the next number must be at least ${nextReceipt(p_year)}`);
+      receiptFrom[p_year] = p_next_no;
+      return { ok: true, next_no: p_next_no };
     },
 
     apply_fee_adjustment: ({ p_invoice_id, p_kind, p_calc, p_value, p_reason }, person) => {

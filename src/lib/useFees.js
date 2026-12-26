@@ -15,7 +15,7 @@ import { answer, answers, useLoad } from './useLoad';
 // In a large school the fees of a year are some 10 MB, so a payment for one learner does not
 // load the whole school again.
 
-const OF_LEARNER = ['payments', 'adjustments', 'bursaries', 'studentCharges', 'studentCategories', 'openingBalances', 'openingCredits', 'invoices', 'lines'];
+const OF_LEARNER = ['payments', 'adjustments', 'bursaries', 'studentCharges', 'studentCategories', 'openingBalances', 'openingCredits', 'extras', 'invoices', 'lines'];
 const NOTHING = { students: [], streams: [], sponsors: [] };
 
 const everything = (schoolId, year, learnerId) => {

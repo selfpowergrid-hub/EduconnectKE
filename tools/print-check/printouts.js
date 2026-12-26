@@ -278,9 +278,8 @@ export const SCENES = {
     // --------------------------------------------------------------- Finance
     async (ui) => {
       await ui.open('Finance', 'Fee structure');
-      await ui.click('Level Pricing');
-      await ui.pick('Level', 'Senior');
-      await ui.print('finance-fee-structure', () => ui.click('🖨 Print / PDF'));
+      await ui.pick('Class', 'Grade 10');
+      await ui.print('finance-fee-structure', printWith(ui, 'Print'));
     },
     async (ui) => {
       await ui.open('Finance', 'Fee balances');

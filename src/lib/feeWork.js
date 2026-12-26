@@ -38,7 +38,7 @@ export const termsInWords = (terms) => (terms.length === 3 ? 'the whole year' : 
 //   rows  [{ id, label, term, isInvoiced, open, gets }]      ahead: what is left for next year
 export function sharePayment(amount, mode, breakdown, voteheads) {
   const rows = [1, 2, 3].flatMap((term) => breakdown.terms[term].rows.filter((row) => row.balance > CENT).map((row) => ({
-    id: `${term} ${row.vhId}`, label: `${row.code} ${row.description}`, term, isInvoiced: breakdown.terms[term].isReal,
+    id: `${term} ${row.vhId}`, label: `${row.code} ${row.description}`.trim(), term, isInvoiced: breakdown.terms[term].isReal,
     open: row.balance, priority: voteheads[row.vhId]?.priority ?? 999, gets: 0,
   }))).sort((a, b) => a.term - b.term || a.priority - b.priority);
   let left = amount;

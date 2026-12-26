@@ -24,6 +24,7 @@ export default function MakeInvoices({ open, school, book, onClose }) {
   const set = (values) => { setForm((was) => ({ ...was, ...values })); setResult(null); };
   const [result, setResult] = useState(null); // what the database made, or { problem }
   const [busy, setBusy] = useState(false);
+  const [done, setDone] = useState(0); // how many are made while it goes on
   const levels = levelNamesForSchool(school.schoolType);
   const bands = BANDS.filter((one) => levels.includes(one.level));
   const band = bands.find((one) => one.id === form.who);
@@ -40,16 +41,29 @@ export default function MakeInvoices({ open, school, book, onClose }) {
 
   const make = async () => {
     setBusy(true);
+    setResult(null);
+    let created = 0;
+    let billed = 0;
     try {
-      const made = await get(supabase.rpc('generate_invoices', {
-        p_school_id: school.id, p_year: year, p_term: term, ...(band && { p_fee_level: band.id }), ...(isClass && { p_level_id: form.who }), ...(stream && { p_stream_id: stream.id }), ...(form.due && { p_due_date: form.due }),
-      }));
-      setResult(made);
+      // The database makes as many as it can in one go, and says when there are more.
+      for (let more = true; more;) {
+        const made = await get(supabase.rpc('generate_invoices', {
+          p_school_id: school.id, p_year: year, p_term: term, ...(band && { p_fee_level: band.id }), ...(isClass && { p_level_id: form.who }), ...(stream && { p_stream_id: stream.id }), ...(form.due && { p_due_date: form.due }),
+        }));
+        const before = created;
+        created += made.created;
+        billed += Number(made.total_billed);
+        setDone(created);
+        more = made.more && made.created > 0;
+        if (!more) setResult({ created, billed, had: made.skipped_existing - before, nothing: made.skipped_no_structure });
+      }
     } catch (error) {
-      setResult({ problem: error.code ? saveProblem(error) : 'No answer came. Check your internet connection, then press the button again: whoever has an invoice for this term is left out.' });
+      const problem = error.code ? saveProblem(error) : 'No answer came. Check your internet connection.';
+      setResult({ problem: `${problem} ${created ? `${count(created, 'invoice')} ${created === 1 ? 'is' : 'are'} made. ` : ''}Press the button again to go on: whoever has an invoice for this term is left out.` });
     }
     await book.refresh();
     setBusy(false);
+    setDone(0);
   };
 
   const isDone = result && !result.problem;
@@ -63,12 +77,13 @@ export default function MakeInvoices({ open, school, book, onClose }) {
         </>
       )}
     >
+      {busy && done > 0 && <p role="status">{count(done, 'invoice')} made so far. Keep this window open.</p>}
       {result?.problem && <Notice tone="bad">{result.problem}</Notice>}
       {isDone ? (
         <>
-          <Notice tone="good">{count(result.created, 'invoice')} made for Term {term}, together {kes(result.total_billed)}.</Notice>
-          {result.skipped_existing > 0 && <p>{count(result.skipped_existing, 'learner')} had an invoice for this term already.</p>}
-          {result.skipped_no_structure > 0 && <p>{count(result.skipped_no_structure, 'learner')} got none, because there are no published fees for them in this term.</p>}
+          <Notice tone="good">{count(result.created, 'invoice')} made for Term {term}, together {kes(result.billed)}.</Notice>
+          {result.had > 0 && <p>{count(result.had, 'learner')} had an invoice for this term already.</p>}
+          {result.nothing > 0 && <p>{count(result.nothing, 'learner')} got none, because there are no published fees for them in this term.</p>}
         </>
       ) : (
         <>

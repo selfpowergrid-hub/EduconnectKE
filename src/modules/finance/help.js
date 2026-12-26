@@ -1,7 +1,7 @@
 export const pages = {
   finance: {
     what: 'What was charged, what came in and what is still owed this year.',
-    tips: ['The figures change as invoices, payments and discounts are recorded.'],
+    tips: ['Press a figure to see what it is made of.', '“Still owed” goes by invoices. Fee balances also has the terms that are still to come.'],
   },
   fees: {
     what: 'What each learner was charged, has paid and still owes. Press a learner to see how it is made up.',
@@ -11,7 +11,7 @@ export const pages = {
   'fee-invoices': {
     what: 'Every bill of the year. An invoice is made from the fee structure.',
     steps: ['Press Make invoices.', 'Choose the term, and the whole school or a class.', 'Look at how many learners are billed and how much, then make them.', 'Press a name to add a charge, give a discount or cancel the invoice.'],
-    tips: ['Nobody is billed twice for the same term.'],
+    tips: ['Nobody is billed twice for the same term.', 'A balance from before goes on the next invoice, once.', 'When you cancel an invoice, the money on it goes to the learner’s other invoices, or waits for the next one.'],
   },
   'fee-payments': {
     what: 'Every fee payment of the year, the latest first.',
@@ -70,12 +70,12 @@ export const pages = {
   },
   'fees-structure': {
     what: 'What each class pays each term, item by item. Invoices and balances are worked out from it.',
-    steps: ['Add the voteheads: tuition, boarding, lunch and so on.', 'Set the amount of each, for each class and term.', 'Publish it. Until then nobody is charged by it.'],
-    tips: ['A votehead for boarders only is charged only to boarders.'],
+    steps: ['Under Voteheads, add what you charge for: tuition, boarding, lunch and so on.', 'Choose a class, type the amounts of each term, and save.', 'Copy them to the classes that pay the same.'],
+    tips: ['Under What is paid by, set another price for some learners, such as staff children. Choose the learners in Fee categories.', 'Make a class a draft while you are not sure yet: nobody is charged by it until you publish it.', 'A votehead for boarders only is charged only to boarders.'],
   },
   'fee-settings': {
-    what: 'How a payment is shared out over what a learner owes, the working year and term, and the list of accounts.',
-    tips: ['Changes save by themselves and count from then on.'],
+    what: 'How a payment is shared out over what a learner owes, the working year and term, receipt numbers, and the list of accounts.',
+    tips: ['Each choice is saved at once, and counts from then on.', 'Set the term when a new one begins. A balance from before that is not on an invoice yet goes on the next one of that term.'],
   },
 };
 
@@ -104,7 +104,7 @@ export const articles = [
     id: 'fee-structure', page: 'fees-structure', title: 'Build the fee structure',
     keywords: 'fee structure votehead amount grade term publish set up fees tuition boarding',
     what: 'What each class pays each term. Invoices and balances come from it.',
-    steps: ['Open Fee structure, under Finance.', 'Add the voteheads: tuition, boarding, lunch and so on.', 'Set the amounts for each class and term.', 'Publish it.'],
+    steps: ['Open Fee structure, under Finance.', 'Under Voteheads, add what you charge for: tuition, boarding, lunch and so on.', 'Under What each class pays, choose a class, type the amounts, and save.', 'Copy them to the classes that pay the same.'],
     tips: ['A votehead for boarders only is charged only to boarders.'],
   },
   {

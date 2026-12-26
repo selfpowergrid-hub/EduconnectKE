@@ -5,6 +5,7 @@ import { get, saveProblem } from '../../lib/saving';
 import { supabase } from '../../lib/supabase';
 import { classOf } from '../../lib/useFeeList';
 import { useLoad } from '../../lib/useLoad';
+import { sum } from '../../modules/finance/amounts';
 import { Badge, Button, Dialog, Notice, Table, useAsk, useToast, Waiting } from '../../ui';
 import ChargeWindow from './ChargeWindow';
 import DiscountWindow from './DiscountWindow';
@@ -26,8 +27,11 @@ export default function InvoiceWindow({ open, invoice, book, mayEdit, onClose })
 
   const cancel = async () => {
     setProblem('');
-    if (sums.paid > 0.005) { setProblem(`${kes(sums.paid)} is settled on this invoice already, so it cannot be cancelled. Void that payment, bursary or discount first. To lower the invoice, give a discount.`); return; }
-    const reason = await ask({ title: `Cancel ${invoice.invoice_no}?`, action: 'Cancel the invoice', danger: true, input: { label: 'Why' }, body: 'It stays in the list, marked as cancelled. You can make a new one for this term afterwards.' });
+    // A discount was given on this invoice, so it cannot go to another one. Money can.
+    const discount = sum(book.facts.adjustments.filter((one) => one.invoice_id === invoice.id && one.status === 'active'), (one) => Number(one.amount));
+    if (discount > 0.005) { setProblem(`${kes(discount)} is taken off on this invoice. Void that discount first, in Discounts and bursaries. Then you can cancel the invoice.`); return; }
+    const stays = sums.paid > 0.005 && ` The ${kes(sums.paid)} that is settled on it stays with the learner: it goes to their other invoices, or waits for the next one. Receipts stay as they are.`;
+    const reason = await ask({ title: `Cancel ${invoice.invoice_no}?`, action: 'Cancel the invoice', danger: true, input: { label: 'Why' }, body: `It stays in the list, marked as cancelled. You can make a new one for this term afterwards.${stays || ''}` });
     if (!reason) return;
     try {
       await get(supabase.rpc('cancel_fee_invoice', { p_invoice_id: invoice.id, p_reason: reason }));

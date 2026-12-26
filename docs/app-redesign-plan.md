@@ -26,7 +26,7 @@ With the new secret key, `staff-sign-in` can also pass on the address of the per
 ## Rules for every phase
 
 - Work on a branch. Test on this computer. Push, deploy and run migrations only when the owner says so.
-- Before finishing: `npx vite build` passes. `npm run check:prints`, and the same with `-- --early` and with `-- --cut`, each report 68 the same and the typed marks saved. `npx eslint .` is no worse than 27 errors and 7 warnings.
+- Before finishing: `npx vite build` passes. `npm run check:prints`, and the same with `-- --early` and with `-- --cut`, each report 68 the same and the typed marks saved. `npx eslint .` is no worse than 26 errors and 2 warnings.
 - Try every page you change at 360 dots wide. The page must not move sideways, and nothing may be cut off.
 - Calculations and printouts do not change unless that is the purpose of the work. When it is, look at the difference first and save new copies (see `print-baseline/README.md`).
 - Nothing prints, downloads or saves before its figures have arrived. A page asks for them with `useLoad`, or `useReport` when there is a Run button (`src/lib/useLoad.js`; use `answerFor` for a long list of ids), and gives the result to `LoadButton`, `RunButton` and `LoadNotice` (`src/components/common/Loading.jsx`). Do not add separate `isLoading` switches.
@@ -257,7 +257,11 @@ Make a backup first. At the end it shows a small table. If it says "NOT CLOSED Y
 
 **The release,** in this order. The version that is live uses the four old server functions, so they go last.
 
-1. Run the other four migrations, with a backup first: `20261225100000_home_and_learner_figures.sql`, `20261225110000_class_marks_and_fee_lines.sql`, `20261225130000_roles_and_departments.sql`, `20261226100000_class_staff_names.sql`. Keep to this order. The third must be run again if one of the first two is run again. The version that is live goes on working. At the end the third shows a small table: nothing in it may say "LOOK AT THESE" or "NOT DONE". Check that "Schools without Academics" is what you expect.
+1. Run the other five migrations, with a backup first: `20261225100000_home_and_learner_figures.sql`, `20261225110000_class_marks_and_fee_lines.sql`, `20261225130000_roles_and_departments.sql`, `20261226100000_class_staff_names.sql`, `20261226110000_fee_amounts.sql`. Keep to this order. The third must be run again if one of the first two is run again. The version that is live goes on working. At the end the third shows a small table: nothing in it may say "LOOK AT THESE" or "NOT DONE". Check that "Schools without Academics" is what you expect.
+   The fifth changes figures, so tell the bursar before it runs:
+   - Money on invoices that were cancelled earlier goes to the learner's other invoices, or waits for the next one. Receipts stay as they are.
+   - A balance from before goes on the next invoice that is made. In the books it then counts as billed in this year, under its votehead.
+   - Parents may see another balance than the day before: the one that the school sees. Look at some learners with a balance from before, a fee category or an added charge.
 2. Run the database access checks again. They were written for the old rules: a bursar, for example, may no longer change a payment directly.
 3. Deploy two functions: `supabase functions deploy staff-sign-in --no-verify-jwt` and `supabase functions deploy staff-account`.
 4. In the Supabase project, under Authentication, URL Configuration, check that the Site URL is the address of the app. The links in the emails go there.
@@ -362,19 +366,34 @@ Other parts that the next steps can use: `sendOnce` in `feeWork.js` (money is ne
 
 The new way of saving was tried on a throwaway database: a bursar and an accountant can save, an auditor and a teacher are refused.
 
+**Step 6, part 2, done: the amounts in the database, the overview, Fee structure and Finance settings.**
+
+The app and the database now work out the same amounts. The migration is `20261226110000_fee_amounts.sql`, and `src/lib/feeSums.js` is the same calculation in the app. When one changes, the other must change with it. They were compared on a throwaway database with made-up schools of up to 300 learners: every learner, term and votehead, before and after invoices, payments, bursaries, discounts and cancelling.
+
+| Page or function | File | What is different, apart from the look |
+|---|---|---|
+| Making invoices | `generate_invoices`, `MakeInvoices.jsx` | The amounts are those of Fee balances. A balance from before is a line of its own on the first invoice, and only once. The database stops after 4 seconds and says that there are more, and the page goes on. See mistakes 30 and 74 |
+| Cancelling an invoice | `cancel_fee_invoice`, `InvoiceWindow.jsx` | Money on it goes to the learner's other invoices, or waits for the next one. With a discount on it, it is refused until the discount is void. See mistakes 33 and 39 |
+| A charge added by hand | `add_invoice_item`, `feeSums.js` | It counts in what the learner owes, everywhere. See mistake 67 |
+| Parent portal, fees | `get_student_fee_summary`, `ParentFees.jsx` | The same balance as the school sees, with charges added by hand and what was paid ahead before. The server function `parent-portal` needs no change |
+| Overview | `FinanceDashboard.jsx` | The database adds it up (`get_fee_overview`), so the page no longer loads every invoice and payment. New: how far each term is settled, and what is owed by class |
+| Fee structure | `FeeStructure.jsx`, `src/components/finance`, `src/lib/feeSheets.js`, `src/lib/printFeeStructure.js` | All voteheads of a class on one sheet, to type in and save together. A class can be a draft. A votehead that is used anywhere is kept, and can be charged again. See mistakes 76 to 78 |
+| Finance settings | `FinanceSettings.jsx`, `ChartOfAccounts.jsx` | Two tabs. Each choice is saved by itself, and goes back when it was not saved. See mistake 75 |
+
+One saved print is new on purpose: `finance-fee-structure` (mistake 78). The other 67 are the same.
+
 **Left, in this order:**
 
 6. Finance, the other parts:
-   - **Part 2, the amounts in the database.** Mistakes 30, 39 and 67: a migration for `get_student_fee_summary`, `generate_invoices` and `cancel_fee_invoice`, with `feeBalance.js` beside it. Then the overview, Fee structure and Finance settings.
    - **Part 3.** Suppliers, Payroll, Banking, Pocket money.
-   - **Part 4.** Fee reports, Final accounts, Audit log.
+   - **Part 4.** Fee reports, Final accounts, Audit log. The arrears report does not yet take off what was paid ahead before the year.
 7. The parent portal.
 
-Release part 1 together with part 2. Make invoices says beforehand how many learners are billed and how much, from the app's calculation. As long as mistake 30 is there, the database can make other amounts for learners with a category for one year or a balance from before.
+Release parts 1 and 2 together, after `20261226110000_fee_amounts.sql` has run. What to know about it is under "Releasing phases 1 to 5".
 
 ### Phase 6: starting points
 
-- The finance overview and the fee pages load all invoices, payments and lines of the year: 9 to 12 MB, before compression, in a school of 1,500 learners. Let the database work out the overview, and fetch long lists page by page.
+- The fee pages load all invoices, payments and lines of the year: 9 to 12 MB, before compression, in a school of 1,500 learners. Fetch long lists page by page. The overview no longer does this.
 - The code for Excel files (139 KB compressed) comes with Fee reports, although only exporting needs it. The other pages fetch it when someone needs it (`src/lib/excel.js`). Do the same there.
 
 ## Traps
@@ -424,17 +443,17 @@ These were there before the redesign. 1, 2, 3, 5, 7, 8, 10, 11, 12, 14, 16 to 21
 | 27 | **Fixed in Phase 5.** A class teacher who teaches no subject in that class did not see its learners. Home did ask them for its register | The rule went by `teacher_assignments` only. Now `my_classes()` | Seen on a throwaway database |
 | 28 | **Fixed in Phase 4.** On a slow connection, a learner's guardians were deleted when someone changed the learner's details. The window saved the guardians it showed, and they had not arrived yet | `Students.jsx`, `handleSaveStudent` | Seen: two guardians before, none after. Now both stay |
 | 29 | **Fixed in Phase 4.** Teachers' pages opened at a level where they have nobody. Mark entry, Marksheets, Exams and Report cards opened on Term 1, and Analysis on Term 2, at any time of the year | Now `firstClassFor` in `schoolLevels.js` and `termNow` in `format.js` | Seen |
-| 30 | Parents may see another balance than the school does, and an invoice may be made for another amount. The database works these out by itself. It does not know a fee category given for one term, a balance or a credit from before | The functions `get_student_fee_summary` and `generate_invoices`, last changed in `20260706000000_student_specific_charges.sql`. The app's own calculation is `src/lib/feeBalance.js` | In the code; live version not checked |
+| 30 | **Fixed in Phase 6.** Parents may see another balance than the school does, and an invoice may be made for another amount. The database works these out by itself. It does not know a fee category given for one term, a balance or a credit from before | The functions `get_student_fee_summary` and `generate_invoices`, last changed in `20260706000000_student_specific_charges.sql`. The app's own calculation is `src/lib/feeBalance.js`. Now `20261226110000_fee_amounts.sql` and `src/lib/feeSums.js` | In the code; live version not checked |
 | 31 | **Fixed in Phase 6.** The fees on a report card left out what is charged to one learner only, and a balance or a credit from before. Who had paid ahead got "Outstanding arrears KES -5,000" | `reportCards.js`. Now the figures come from `feeBalance.js` | Seen |
 | 32 | **Fixed in Phase 6.** The list of transactions on a printed fee statement left out a credit from before, so its last balance was not the balance at the top | `Fees.jsx`. Now `printFees.js` | In the code |
-| 33 | On the finance overview, Outstanding is too low after an invoice with payments is cancelled. The payments still count, and the invoice does not. Home leaves both out | `settled` in `FinanceDashboard.jsx:60` | In the code |
+| 33 | **Fixed in Phase 6.** On the finance overview, Outstanding is too low after an invoice with payments is cancelled. The payments still count, and the invoice does not. Home leaves both out | `settled` in `FinanceDashboard.jsx:60`. Now `get_fee_overview` | In the code |
 | 34 | **Fixed in Phase 6.** A subject with the mark 0 was left out of the average on a report card. Analysis and a learner's page count it | `reportCards.js` | Seen |
 | 35 | In the account box, the number of learners and the cost for a year stay as they were when the person signed in or refreshed the page | `fetchMetrics` in `App.jsx` | In the code |
 | 36 | The built-in CBC grades are written unevenly: "EE 1", but "EE2" | `mockData.js:117` | Seen |
 | 37 | **Fixed in Phase 6.** On School profile, many boxes could be typed in, and the page then said "saved successfully", but they were never saved, and some showed made-up text. Name, registration number, phone, postal address, county, sub-county and website are saved now. The boxes for the paybill, the bank account, the location, the term and the year are gone, because nothing in the app reads them | `SchoolProfile.jsx` | Seen with the sample school |
 | 38 | Suppliers shows only the latest 300 bills, payments, orders and vouchers, and Payroll the latest 36 months and 100 payments to the tax office and funds. Neither says so, and an older one cannot be found | The requests with `limit()` in `Suppliers.jsx:257` and `Payroll.jsx:185`. Totals do not use these lists | In the code |
-| 39 | An invoice can be cancelled although money was paid on it. The money stays tied to it: the next invoice for that term looks unpaid, and the votehead report counts the money as "Custom charges". See also 33 | The database function `cancel_fee_invoice`. It should refuse, or move the money to the learner's other invoices | In the code |
-| 40 | When an answer does not arrive, some pages show an empty list: "0 of 0 entries" in the audit log, "No voteheads yet" on Fee structure. Suppliers and Payroll show the error, but also "No suppliers yet" and "No staff records yet" | `FeeAuditLog.jsx`, `FeeStructure.jsx`, `Suppliers.jsx`, `Payroll.jsx`. Use `LoadNotice` | Seen, with requests made to fail |
+| 39 | **Fixed in Phase 6.** An invoice can be cancelled although money was paid on it. The money stays tied to it: the next invoice for that term looks unpaid, and the votehead report counts the money as "Custom charges". See also 33 | The database function `cancel_fee_invoice`. It should refuse, or move the money to the learner's other invoices. It moves the money now | In the code |
+| 40 | **Fixed for Fee structure in Phase 6.** When an answer does not arrive, some pages show an empty list: "0 of 0 entries" in the audit log, "No voteheads yet" on Fee structure. Suppliers and Payroll show the error, but also "No suppliers yet" and "No staff records yet" | `FeeAuditLog.jsx`, `FeeStructure.jsx`, `Suppliers.jsx`, `Payroll.jsx`. Use `LoadNotice` | Seen, with requests made to fail |
 | 41 | **Fixed in Phase 6.** "Apply to all shown" on Fee categories put the ids of all learners into one address. For several hundred learners it may be too long | `Fees.jsx`. Now `saveCategory` in `feeWork.js` sends them in parts of 100 | In the code |
 | 42 | **Closed by `20261225120000`.** Outsiders could read a school's fee totals, and register a school under someone else's address. The rules for photos may be open to every signed-in person | See "Releasing phases 1 to 5" | Seen on a throwaway database; live rules not checked |
 | 43 | **Fixed in Phase 5.** Everyone with a sign-in could read and change the registers of the whole school, and finance staff could change payments and invoices directly, past the app | The older access rules | Seen on a throwaway database |
@@ -461,10 +480,15 @@ These were there before the redesign. 1, 2, 3, 5, 7, 8, 10, 11, 12, 14, 16 to 21
 | 64 | **Fixed in Phase 6.** Saving a staff member kept only the first of their subjects, and set their status back to Active | `Staff.jsx` | In the code |
 | 65 | **Fixed in Phase 6.** The staff list by department was the same list with another title. An empty phone or email was printed as "null" | `Staff.jsx`. Now `printPeople.js` | Seen |
 | 66 | **Fixed in Phase 6.** When the answer to a payment, a bursary, a discount or a charge got lost, saving again recorded it twice | `Fees.jsx`. Now `sendOnce` in `feeWork.js` | Seen on the new page with answers that got lost |
-| 67 | A charge added to an invoice by hand, such as a lost book, is on the invoice, but not in what the learner owes: not in Fee balances, not on the statement, not in the parent portal | `feeBalance.js` and `get_student_fee_summary` leave out lines without a votehead | In the code |
+| 67 | **Fixed in Phase 6.** A charge added to an invoice by hand, such as a lost book, is on the invoice, but not in what the learner owes: not in Fee balances, not on the statement, not in the parent portal | `feeBalance.js` and `get_student_fee_summary` leave out lines without a votehead. Now both have them | In the code |
 | 68 | **Fixed in Phase 6.** "Edit fees" put a balance from before into the learner's own fees, so that it counted twice. Saving without any change was enough: 12,500 became 16,700. **Learners who were saved like that before the update still have it.** Look at them in Fees for one learner | `Fees.jsx`. Now `OwnFees.jsx` | Seen |
 | 69 | **Fixed in Phase 6.** Taking a votehead of the class off for one learner did nothing, and the window did not say so | The same | Seen |
 | 70 | **Fixed in Phase 6.** An opening balance typed for one class was lost when another class was saved. Saving one learner changed how the balances of all others in the class count: on top of the fees, or in place of them | `Fees.jsx`. Now `OpeningBalances.jsx` | Seen |
 | 71 | **Fixed in Phase 6.** The import of opening balances read "(1,500)" and "1,500 CR" as money owed, although it was paid ahead. It took only the class on the page | `Fees.jsx`. Now `balanceImport.js` | In the code |
 | 72 | **Fixed in Phase 6.** Changing a fee category took the old one away before the new one was in. When that was cut off, the learner had none | `Fees.jsx`. Now `saveCategory` | In the code |
 | 73 | **Fixed in Phase 6.** When the lines of an invoice did not load, the window said "Loading" for ever | `Fees.jsx`. Now `InvoiceWindow.jsx` | In the code |
+| 74 | **Fixed in Phase 6.** Invoices for a whole large school could not be made at once. The database gives a request 8 seconds, and 1,500 learners took about 40, so none were made | `generate_invoices`. Now it stops after 4 seconds, and the page goes on. 1,500 invoices took 28 seconds in all | Seen on a throwaway database |
+| 75 | **Fixed in Phase 6.** When Finance settings did not load, the page showed the usual settings as if they were the school's. The next Save put those in place of the real ones | `FinanceSettings.jsx` | In the code |
+| 76 | **Fixed in Phase 6.** Copying a fee structure emptied the other class first. When the line dropped then, that class had no fees | `FeeStructure.jsx`. Now `copyOf` and `savePrices` in `feeSheets.js` | In the code |
+| 77 | **Fixed in Phase 6.** Deleting a votehead that only some learners had, as an own charge or a balance from before, took those amounts along without a word | `FeeStructure.jsx`. Now `VoteheadWindow.jsx` looks first | In the code |
+| 78 | **Fixed in Phase 6.** The total on the printed fee structure and in its Excel file added boarding and day lunch together, although nobody pays both. In the made-up school the paper told a boarder in Form 3 87,600 for the year, and the invoices came to 77,100. It also added voteheads that were no longer charged | `FeeStructure.jsx`. Now a total for day scholars and one for boarders, from `totalsOf` in `feeSheets.js` | Seen |

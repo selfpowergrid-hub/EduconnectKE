@@ -251,7 +251,6 @@ export function createBackend(tables, users, { fail = [], slow = [], late = fals
     ...createFigures(tables, access),
     ...access.functions,
     ...createMoney(tables, access),
-    get_next_receipt_no: () => tables.fee_receipts.length + 1,
     resolve_school_by_code: ({ p }) => tables.school_registrations.find(s => s.school_code === p.toUpperCase())?.id,
     get_student_fee_summary: ({ p_student_id, p_year }) => (child?.id === p_student_id && child.fees.year === p_year ? child.fees : null),
   };

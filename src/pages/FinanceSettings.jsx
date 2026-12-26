@@ -1,244 +1,127 @@
-import React, { useState, useEffect } from 'react';
+import { useState } from 'react';
+import '../components/finance/finance.css';
+import { get, saveProblem } from '../lib/saving';
 import { supabase } from '../lib/supabase';
+import { answer, useLoad } from '../lib/useLoad';
+import { Button, Choice, Field, Notice, Section, Tabs, useAsk, useToast, Waiting } from '../ui';
 import ChartOfAccounts from './ChartOfAccounts';
 
-// Finance Settings — school-level configuration for the Accounting module, tabbed:
-//   · Defaults        — allocation mode, working year/term, receipt numbering
-//   · Chart of Accounts — the General Ledger account list (Final Accounts Phase A)
-const FinanceSettings = ({ schoolConfig }) => {
-  const thisYear = new Date().getFullYear();
+const TABS = [{ id: 'defaults', label: 'Year, receipts and payments' }, { id: 'accounts', label: 'Accounts' }];
+const MODES = [
+  { id: 'priority', label: 'The most important first', note: 'In the order of the voteheads in Fee structure. Tuition 2,000 and lunch 1,000 are owed: of 1,500, all goes to tuition.' },
+  { id: 'percentage', label: 'Each its part', note: 'Shared out over everything that is owed. Tuition 2,000 and lunch 1,000 are owed: of 1,500, tuition gets 1,000 and lunch 500.' },
+];
+const receiptNo = (year, n) => `RCT-${year}-${String(n).padStart(6, '0')}`;
+
+// Finance, Finance settings: what goes for the whole school, and the list of accounts.
+export default function FinanceSettings({ school }) {
   const [tab, setTab] = useState('defaults');
-  const [mode, setMode] = useState('priority');
-  const [workingYear, setWorkingYear] = useState('');   // '' = calendar year
-  const [currentTerm, setCurrentTerm] = useState('');   // '' = by calendar month
-  const [loaded, setLoaded] = useState(false);
-  const [saving, setSaving] = useState(false);
-  const [savedMsg, setSavedMsg] = useState('');
-
-  // Receipt numbering (per the effective working year)
-  const [nextReceipt, setNextReceipt] = useState(null);
-  const [newNext, setNewNext] = useState('');
-  const [rctMsg, setRctMsg] = useState('');
-  const [savingRct, setSavingRct] = useState(false);
-
-  const effectiveYear = workingYear ? parseInt(workingYear) : thisYear;
-
-  useEffect(() => {
-    if (!schoolConfig?.id) return;
-    (async () => {
-      const { data } = await supabase
-        .from('fee_settings').select('allocation_mode, working_year, current_term')
-        .eq('school_id', schoolConfig.id).maybeSingle();
-      if (data) {
-        if (data.allocation_mode) setMode(data.allocation_mode);
-        setWorkingYear(data.working_year ? String(data.working_year) : '');
-        setCurrentTerm(data.current_term ? String(data.current_term) : '');
-      }
-      setLoaded(true);
-    })();
-  }, [schoolConfig?.id]);
-
-  // Load the next receipt number whenever the effective year changes.
-  useEffect(() => {
-    if (!schoolConfig?.id || !loaded) return;
-    (async () => {
-      setNextReceipt(null);
-      const { data, error } = await supabase.rpc('get_next_receipt_no', {
-        p_school_id: schoolConfig.id, p_year: effectiveYear,
-      });
-      if (!error) setNextReceipt(data);
-    })();
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [schoolConfig?.id, loaded, effectiveYear]);
-
-  const saveSettings = async (patch) => {
-    setSaving(true);
-    setSavedMsg('');
-    try {
-      const { data: { user } } = await supabase.auth.getUser();
-      const next = {
-        allocation_mode: mode,
-        working_year: workingYear ? parseInt(workingYear) : null,
-        current_term: currentTerm ? parseInt(currentTerm) : null,
-        ...patch,
-      };
-      const { error } = await supabase.from('fee_settings').upsert({
-        school_id: schoolConfig.id,
-        ...next,
-        updated_at: new Date().toISOString(),
-        updated_by: user?.id || null,
-      }, { onConflict: 'school_id' });
-      if (error) throw error;
-      setSavedMsg('Saved.');
-    } catch (err) {
-      setSavedMsg('Failed to save: ' + err.message);
-    } finally {
-      setSaving(false);
-    }
-  };
-
-  const setModeAndSave = (m) => { setMode(m); saveSettings({ allocation_mode: m }); };
-  const setYearAndSave = (y) => { setWorkingYear(y); saveSettings({ working_year: y ? parseInt(y) : null }); };
-  const setTermAndSave = (t) => { setCurrentTerm(t); saveSettings({ current_term: t ? parseInt(t) : null }); };
-
-  const saveReceiptStart = async () => {
-    const n = parseInt(newNext);
-    if (!n || n < 1) { setRctMsg('Enter a valid number (1 or higher).'); return; }
-    if (!window.confirm(`Set the NEXT receipt number for ${effectiveYear} to ${n}?\n\nReceipts will continue from RCT-${effectiveYear}-${String(n).padStart(6, '0')}. This cannot be moved backwards.`)) return;
-    setSavingRct(true);
-    setRctMsg('');
-    try {
-      const { data, error } = await supabase.rpc('set_receipt_counter', {
-        p_school_id: schoolConfig.id, p_year: effectiveYear, p_next_no: n,
-      });
-      if (error) throw error;
-      setNextReceipt(data.next_no);
-      setNewNext('');
-      setRctMsg(`Done — the next receipt will be RCT-${effectiveYear}-${String(data.next_no).padStart(6, '0')}.`);
-    } catch (err) {
-      setRctMsg(err.message);
-    } finally {
-      setSavingRct(false);
-    }
-  };
-
-  const OPTIONS = [
-    {
-      id: 'priority',
-      title: 'Priority',
-      tag: 'Recommended',
-      blurb: 'A payment clears charges in the order voteheads are listed in Fee Structure — top first. Tuition before Lunch, and so on.',
-      example: 'Owed Tuition 2,000 + Lunch 1,000. Pay 1,500 → Tuition 1,500 (still owes 500), Lunch 0.',
-    },
-    {
-      id: 'percentage',
-      title: 'Percentage (pro-rata)',
-      tag: '',
-      blurb: 'A payment is split across all outstanding charges in proportion to what is owed on each.',
-      example: 'Owed Tuition 2,000 + Lunch 1,000. Pay 1,500 → Tuition 1,000, Lunch 500 (2:1 ratio).',
-    },
-  ];
-
-  const card = { background: '#fff', border: '1px solid #E8EAF0', borderRadius: 12, padding: 20, marginBottom: 16 };
-  const cardTitle = { fontSize: 13, fontWeight: 800, color: '#2a2421', marginBottom: 4 };
-  const cardSub = { fontSize: 12.5, color: '#8A8FA8', marginBottom: 16, lineHeight: 1.5 };
-  const selStyle = { width: '100%', padding: '10px 12px', borderRadius: 8, border: '1px solid #e6dfd8', fontSize: 13, fontWeight: 600, color: '#2a2421', background: '#fff', cursor: 'pointer', boxSizing: 'border-box' };
-  const lblStyle = { display: 'block', fontSize: 10, fontWeight: 800, color: '#8a8fa8', marginBottom: 6, textTransform: 'uppercase', letterSpacing: '0.05em' };
-
   return (
-    <div style={{ paddingBottom: 40, maxWidth: tab === 'coa' ? 980 : 780 }}>
-      {/* Tabs */}
-      <div style={{ display: 'flex', gap: 4, marginBottom: 20, borderBottom: '1px solid #E8EAF0' }}>
-        {[{ id: 'defaults', label: 'Defaults' }, { id: 'coa', label: 'Chart of Accounts' }].map(t => (
-          <button key={t.id} onClick={() => setTab(t.id)}
-            style={{
-              padding: '8px 16px', border: 'none', background: 'none', cursor: 'pointer',
-              fontSize: 13, fontWeight: 700,
-              color: tab === t.id ? '#1A5F9C' : '#8A8FA8',
-              borderBottom: tab === t.id ? '2px solid #1A5F9C' : '2px solid transparent',
-              marginBottom: -1,
-            }}>
-            {t.label}
-          </button>
-        ))}
-      </div>
-
-      {tab === 'coa' ? (
-        <ChartOfAccounts schoolConfig={schoolConfig} />
-      ) : !loaded ? (
-        <div style={{ color: '#8A8FA8', fontSize: 13 }}>Loading…</div>
-      ) : (
-        <>
-          {/* Working defaults */}
-          <div style={card}>
-            <div style={cardTitle}>Working defaults</div>
-            <div style={cardSub}>The year and term that finance screens and forms open on — set them once at the start of each term.</div>
-            <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 14 }}>
-              <div>
-                <label style={lblStyle}>Working year</label>
-                <select value={workingYear} onChange={(e) => setYearAndSave(e.target.value)} style={selStyle}>
-                  <option value="">Automatic — calendar year ({thisYear})</option>
-                  {[thisYear - 1, thisYear, thisYear + 1].map(y => <option key={y} value={y}>{y}</option>)}
-                </select>
-              </div>
-              <div>
-                <label style={lblStyle}>Current term</label>
-                <select value={currentTerm} onChange={(e) => setTermAndSave(e.target.value)} style={selStyle}>
-                  <option value="">Automatic — by calendar month</option>
-                  <option value="1">Term 1</option>
-                  <option value="2">Term 2</option>
-                  <option value="3">Term 3</option>
-                </select>
-              </div>
-            </div>
-          </div>
-
-          {/* Receipt numbering */}
-          <div style={card}>
-            <div style={cardTitle}>Receipt numbering · {effectiveYear}</div>
-            <div style={cardSub}>
-              Every payment automatically takes the next number and prints it on the receipt.
-              Set the starting point here (e.g. to continue from your paper receipt book). Numbering can only move forward.
-            </div>
-            <div style={{ display: 'flex', gap: 14, alignItems: 'flex-end', flexWrap: 'wrap' }}>
-              <div style={{ flex: 1, minWidth: 200, padding: '12px 16px', background: '#F8FAFC', border: '1px solid #E8EAF0', borderRadius: 10 }}>
-                <div style={lblStyle}>Next receipt number</div>
-                <div style={{ fontFamily: 'monospace', fontSize: 17, fontWeight: 800, color: '#1A5F9C' }}>
-                  {nextReceipt === null ? '…' : `RCT-${effectiveYear}-${String(nextReceipt).padStart(6, '0')}`}
-                </div>
-              </div>
-              <div style={{ minWidth: 160 }}>
-                <label style={lblStyle}>Change next number to</label>
-                <input type="number" min="1" value={newNext} placeholder={nextReceipt ? String(nextReceipt) : ''}
-                  onChange={(e) => setNewNext(e.target.value)}
-                  style={{ ...selStyle, cursor: 'text', fontFamily: 'monospace', textAlign: 'right' }} />
-              </div>
-              <button onClick={saveReceiptStart} disabled={savingRct || !newNext}
-                style={{ padding: '10px 18px', background: savingRct || !newNext ? '#8a8fa8' : '#1A5F9C', border: 'none', borderRadius: 8, fontSize: 13, color: '#fff', fontWeight: 700, cursor: savingRct || !newNext ? 'default' : 'pointer' }}>
-                {savingRct ? 'Saving…' : 'Set'}
-              </button>
-            </div>
-            {rctMsg && (
-              <div style={{ marginTop: 10, fontSize: 12.5, fontWeight: 600, color: rctMsg.startsWith('Done') ? '#1B6B3A' : '#C0392B' }}>{rctMsg}</div>
-            )}
-          </div>
-
-          {/* Allocation mode */}
-          <div style={card}>
-            <div style={cardTitle}>Default payment allocation</div>
-            <div style={cardSub}>When a payment doesn’t cover everything a student owes, how should it be spread across the voteheads? The bursar can override per payment.</div>
-            <div className="narrow-stack" style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 14 }}>
-              {OPTIONS.map(o => {
-                const active = mode === o.id;
-                return (
-                  <button key={o.id} onClick={() => setModeAndSave(o.id)} disabled={saving}
-                    style={{
-                      textAlign: 'left', cursor: 'pointer', padding: 16, borderRadius: 12,
-                      border: active ? '2px solid #1A5F9C' : '1.5px solid #E8EAF0',
-                      background: active ? '#F4F9FE' : '#fff',
-                    }}>
-                    <div style={{ display: 'flex', alignItems: 'center', gap: 8, marginBottom: 6 }}>
-                      <span style={{ width: 16, height: 16, borderRadius: '50%', flexShrink: 0, border: active ? '5px solid #1A5F9C' : '2px solid #c9c2b8' }} />
-                      <span style={{ fontWeight: 800, color: '#2a2421' }}>{o.title}</span>
-                      {o.tag && <span style={{ fontSize: 10, fontWeight: 800, color: '#1B6B3A', background: '#E8F5EE', padding: '2px 8px', borderRadius: 999 }}>{o.tag}</span>}
-                    </div>
-                    <div style={{ fontSize: 12.5, color: '#4A4A6A', lineHeight: 1.5, marginBottom: 8 }}>{o.blurb}</div>
-                    <div style={{ fontSize: 11.5, color: '#8A8FA8', fontStyle: 'italic', lineHeight: 1.5 }}>{o.example}</div>
-                  </button>
-                );
-              })}
-            </div>
-            {savedMsg && (
-              <div style={{ marginTop: 12, fontSize: 12.5, fontWeight: 600, color: savedMsg.startsWith('Failed') ? '#C0392B' : '#1B6B3A' }}>{savedMsg}</div>
-            )}
-            <div style={{ marginTop: 14, padding: '10px 14px', background: '#F8FAFC', borderRadius: 10, fontSize: 12, color: '#8A8FA8', lineHeight: 1.5 }}>
-              💡 Priority order is the votehead order in <strong>Fee Structure → Voteheads</strong>. Move a votehead up to make it clear first.
-            </div>
-          </div>
-        </>
-      )}
+    <div className="ui ui-page" data-department="finance">
+      <Tabs label="Finance settings" tabs={TABS} value={tab} onChange={setTab}>
+        {tab === 'accounts' ? <ChartOfAccounts school={school} /> : <Defaults school={school} />}
+      </Tabs>
     </div>
   );
-};
+}
 
-export default FinanceSettings;
+// Each choice is saved by itself, at once.
+function Defaults({ school }) {
+  const say = useToast();
+  const thisYear = new Date().getFullYear();
+  const [settings, setSettings] = useState({ allocation_mode: 'priority', working_year: null, current_term: null });
+  const [saving, setSaving] = useState(false);
+  const [problem, setProblem] = useState('');
+  const load = useLoad(school.id, () => answer(supabase.from('fee_settings').select('allocation_mode, working_year, current_term').eq('school_id', school.id).maybeSingle()), (found) => { if (found) setSettings(found); });
+  if (load.status !== 'ready') return <Waiting label="Loading the settings" rows={6} failed={load.status === 'failed'} onRetry={load.reload}>The settings did not load.</Waiting>;
+
+  // Only what was changed is sent, so that it never puts back something that someone else chose.
+  const save = async (values, done) => {
+    const before = settings;
+    setSettings({ ...settings, ...values });
+    setSaving(true);
+    setProblem('');
+    try {
+      const userId = (await supabase.auth.getSession()).data.session?.user.id || null;
+      await get(supabase.from('fee_settings').upsert({ school_id: school.id, ...values, updated_at: new Date().toISOString(), updated_by: userId }, { onConflict: 'school_id' }));
+      say(done);
+    } catch (error) {
+      setSettings(before);
+      setProblem(saveProblem(error));
+    }
+    setSaving(false);
+  };
+  const number = (text) => (text ? Number(text) : null);
+  const year = settings.working_year || thisYear;
+  const years = [...new Set([thisYear + 1, thisYear, thisYear - 1, year])].sort((a, b) => b - a);
+
+  return (
+    <div className="ui-page">
+      {problem && <Notice tone="bad">{problem}</Notice>}
+      <Section title="The year and term you work in" description="The Finance pages open with them. Set the term when a new one begins.">
+        <div className="ui-filters">
+          <Field as="select" label="Year" disabled={saving} value={settings.working_year || ''} onChange={(event) => save({ working_year: number(event.target.value) }, event.target.value ? `The Finance pages open with ${event.target.value} now.` : 'The year follows the calendar now.')}>
+            <option value="">By the calendar: {thisYear}</option>
+            {years.map((one) => <option key={one} value={one}>{one}</option>)}
+          </Field>
+          <Field as="select" label="Term" disabled={saving} value={settings.current_term || ''} onChange={(event) => save({ current_term: number(event.target.value) }, event.target.value ? `Term ${event.target.value} is the working term now.` : 'The term follows the calendar now.')}>
+            <option value="">By the calendar</option>
+            {[1, 2, 3].map((term) => <option key={term} value={term}>Term {term}</option>)}
+          </Field>
+        </div>
+      </Section>
+      <Section title="When a payment does not cover everything" description="Which voteheads it clears. You can choose otherwise for one payment.">
+        <div className="ui-choices" role="group" aria-label="When a payment does not cover everything">
+          {MODES.map(({ id, ...one }) => <Choice key={id} type="radio" name="mode" {...one} disabled={saving} checked={settings.allocation_mode === id} onChange={() => save({ allocation_mode: id }, 'New payments are shared out like that.')} />)}
+        </div>
+      </Section>
+      <ReceiptNumbers key={year} school={school} year={year} />
+    </div>
+  );
+}
+
+function ReceiptNumbers({ school, year }) {
+  const say = useToast();
+  const ask = useAsk();
+  const [next, setNext] = useState(null);
+  const [text, setText] = useState('');
+  const [busy, setBusy] = useState(false);
+  const [wrong, setWrong] = useState('');
+  const [problem, setProblem] = useState('');
+  const load = useLoad(`${school.id} ${year}`, () => answer(supabase.rpc('get_next_receipt_no', { p_school_id: school.id, p_year: year })), setNext);
+
+  const save = async (event) => {
+    event.preventDefault();
+    const typed = text.trim();
+    const to = Number(typed);
+    if (!/^\d{1,6}$/.test(typed) || to < 1) { setWrong('Type a whole number, such as 251'); return; }
+    if (next && to < next) { setWrong(`It can only go up: ${receiptNo(year, next)} is the next one`); return; }
+    if (!await ask({ title: `Go on from ${receiptNo(year, to)}?`, action: 'Go on from there', body: 'The next receipt gets this number. It cannot go back to a lower one afterwards.' })) return;
+    setBusy(true);
+    setProblem('');
+    try {
+      const done = await get(supabase.rpc('set_receipt_counter', { p_school_id: school.id, p_year: year, p_next_no: to }));
+      setNext(done.next_no);
+      setText('');
+      say(`The next receipt is ${receiptNo(year, done.next_no)}.`);
+    } catch (error) {
+      setProblem(saveProblem(error));
+    }
+    setBusy(false);
+  };
+
+  return (
+    <Section title={`Receipt numbers of ${year}`} description="Each payment gets the next number by itself. To go on from a paper receipt book, set where to start.">
+      {problem && <Notice tone="bad">{problem}</Notice>}
+      {load.status !== 'ready' ? <Waiting label="Loading the next number" rows={1} failed={load.status === 'failed'} onRetry={load.reload}>The next number did not load.</Waiting> : (
+        <>
+          <p>The next receipt is <strong className="ui-nowrap">{next ? receiptNo(year, next) : '–'}</strong>.</p>
+          <form className="fi-next" noValidate onSubmit={save}>
+            <Field label="Go on from number" inputMode="numeric" autoComplete="off" error={wrong || undefined} disabled={busy} value={text} onChange={(event) => { setText(event.target.value); setWrong(''); }} />
+            <Button type="submit" busy={busy} disabled={!text.trim()}>Set</Button>
+          </form>
+        </>
+      )}
+    </Section>
+  );
+}
