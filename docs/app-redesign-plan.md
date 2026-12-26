@@ -1,6 +1,6 @@
 # Plan: new look and layout for the whole app (LogiQ-Taaluma)
 
-**Status:** Phases 1 to 6 are done on branch `facelift/phase-1-clean-start` (26 December 2026). The browser-tab freeze, early printing and mark entry were fixed after Phase 1, and lists cut off at 1,000 rows after Phase 4. Nothing is pushed or deployed. What Phase 6 changed is under "Phase 6: what is done, and what is left". Phase 7, the Library, has not started. What to do at the release is under "Releasing phases 1 to 5". **One migration there should not wait for the release.**
+**Status:** Phases 1 to 6 are done on branch `facelift/phase-1-clean-start` (26 December 2026). The browser-tab freeze, early printing and mark entry were fixed after Phase 1, and lists cut off at 1,000 rows after Phase 4. Nothing is pushed or deployed. What Phase 6 changed is under "Phase 6: what is done, and what is left". Phase 7, the Library, has a plan: [library-module-plan.md](library-module-plan.md). It is not built. What to do at the release is under "Releasing phases 1 to 5". **One migration there should not wait for the release.**
 **Goal:** one clear layout, from sign-in onwards, that Library, Stores, Transport and later modules can join without another redesign.
 **Audience:** whoever builds the next phase, including someone who has not seen the earlier discussion.
 **Preview:** https://claude.ai/artifact/J6RtgMhAeurvu8GRXqLXzd (private, sample data; Library, Stores and Transport are drawings only).
@@ -101,8 +101,8 @@ For who may do what in it:
 | 3. Sign-in (done) | One staff form, a parent tab, forgot password. Stay signed in, with a lock. The staff list is no longer public | Deploy a server function: see "Releasing phases 1 to 5" |
 | 4. Home and learner page (done) | Real figures for each role. Class means worked out in the database. One page per learner | Run two migrations: see "Releasing phases 1 to 5" |
 | 5. Roles and departments (done) | A person can hold several roles. Departments switch on or off per school. The database enforces both | Run two migrations and deploy a server function: see "Releasing phases 1 to 5" |
-| 6. Restyle (begun) | Academics, then People and Finance. Split `Settings.jsx` (done) and `Fees.jsx` | |
-| 7. New modules | Library, then Stores (linked to suppliers and orders), then Transport (fare added to the fee invoice) | One migration per module |
+| 6. Restyle (done) | Academics, then People and Finance. Split `Settings.jsx` (done) and `Fees.jsx` | |
+| 7. New modules | Library ([plan](library-module-plan.md)), then Stores (linked to suppliers and orders), then Transport (fare added to the fee invoice) | One migration per module |
 
 ### Phase 1: what changed
 
