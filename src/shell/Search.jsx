@@ -1,6 +1,7 @@
 import { useEffect, useId, useRef, useState } from 'react';
 import { isAboutOne } from '../modules';
 import { Button, Notice } from '../ui';
+import { searchWords } from './words';
 
 // Pages by their name, by the name they had before, or by department. Every word typed
 // has to begin a word there. The nearest name comes first, then the open department.
@@ -26,7 +27,7 @@ function findPages(access, department, text) {
     }));
 }
 
-// The window that finds a learner, a receipt or a page (Ctrl K).
+// The window that finds a learner, a receipt, a book or a page (Ctrl K).
 export default function Search({ open, onClose, access, department, schoolId, go }) {
   const box = useRef(null);
   useEffect(() => {
@@ -49,13 +50,14 @@ function Finder({ access, department, schoolId, go, onClose }) {
   const list = useRef(null);
   const id = useId();
 
+  const words = searchWords(access.sources);
   const wanted = text.trim();
   const pages = findPages(access, department, wanted).slice(0, wanted ? 6 : undefined);
   const answered = answer.text === wanted && answer.attempt === attempt;
   const rows = answered ? [...pages, ...answer.rows] : pages;
   const chosen = Math.min(active, rows.length - 1);
 
-  // Learners and receipts come from the database, once the typing has paused.
+  // Learners, receipts and books come from the database, once the typing has paused.
   useEffect(() => {
     if (wanted.length < 2) return undefined;
     let isWanted = true;
@@ -93,7 +95,7 @@ function Finder({ access, department, schoolId, go, onClose }) {
           type="text" role="combobox" autoFocus autoComplete="off" spellCheck={false} enterKeyHint="go"
           aria-label="Search" aria-expanded={rows.length > 0} aria-controls={id} aria-autocomplete="list"
           aria-activedescendant={rows[chosen] && `${id}-${chosen}`}
-          placeholder={access.sources.length > 1 ? 'Type a name, a receipt number or a page' : 'Type a name or a page'}
+          placeholder={words.type}
           value={text} onKeyDown={press}
           onChange={(event) => { setText(event.target.value); setActive(0); }}
         />
@@ -112,7 +114,7 @@ function Finder({ access, department, schoolId, go, onClose }) {
       </div>
       {answered && answer.failed && wanted && (
         <Notice tone="bad" action={<Button small onClick={() => setAttempt(attempt + 1)}>Try again</Button>}>
-          {access.sources.length > 1 ? 'Learners and receipts' : 'Learners'} could not be searched. Check your internet connection.
+          {words.all} could not be searched. Check your internet connection.
         </Notice>
       )}
       <p className="sh-search-status" role="status">{status}</p>

@@ -146,10 +146,10 @@ export function createDriver({ tables, log, captured, early = false, fail = [] }
     }
   }
   // The same for a button that has to be off, on a page that offers to try again.
-  const refuseButton = (name, label) => refuse(name, async () => {
+  const refuseButton = (name, label, reason = 'This did not load') => refuse(name, async () => {
     await ready(() => button('Try again'), 'the "Try again" button');
     button(label)?.click();
-  }, 'This did not load');
+  }, reason);
 
   // Every mark in the sample school as a line of text, such as "1002 Mathematics CAT 1 Term 2 2026: 20".
   function marks() {
@@ -183,6 +183,12 @@ const openRow = async (ui, label) => {
   const row = await ui.until(() => [...ui.page().querySelectorAll('tr')].find((one) => one.textContent.includes(label)), label);
   row.querySelector('.ui-link').click();
   await ui.until(dialog, `the window of ${label}`);
+  await ui.settle();
+};
+
+// Open the page of what stands in a list.
+const openLink = async (ui, label) => {
+  (await ui.until(() => [...ui.page().querySelectorAll('table a')].find((one) => one.textContent === label), label)).click();
   await ui.settle();
 };
 
@@ -455,6 +461,49 @@ export const SCENES = {
         '- 1004 Mathematics CAT 1 Term 2 2026',
         '- 1002 Chemistry CAT 1 Term 2 2026', '+ 1002 Chemistry CAT 1 Term 2 2026: 12',
       ]);
+    },
+  ],
+
+  // The bursar's sign-in, as the librarian; the Library is switched on for this scene only.
+  librarian: [
+    async (ui) => {
+      await ui.open('Library', 'Titles');
+      await ui.pick('Class', 'Form 3');
+      await ui.pick('Class', 'All');
+      await ui.print('library-titles', () => ui.click('Print', ui.page()));
+      ui.failing('get_library_history');
+      await openLink(ui, 'Sample Biology, Book 3');
+      await ui.refuseButton('library-books-of-a-title', 'Print', 'did not load');
+      ui.failing();
+      await ui.click('Try again', ui.page());
+      await ui.pick('Show', 'Lost or taken out');
+      await ui.pick('Show', 'All that ever came');
+      await ui.print('library-books-of-a-title', () => ui.click('Print', ui.page()));
+
+      await ui.open('Library', 'Books received');
+      for (const [name, number] of [['delivery', 'BR-2026-0002'], ['delivery-void', 'BR-2026-0004']]) {
+        await openRow(ui, number);
+        await ui.print(`library-${name}`, () => ui.click('Print', dialog()));
+        await ui.click('Close', dialog());
+      }
+    },
+    async (ui) => {
+      await ui.open('Library', 'Library reports');
+      // Each is asked for other days first, and once it does not load.
+      for (const [name, label, reads] of [['stock', 'Stock of each title', 'get_library_stock'], ['received', 'Books received'], ['left', 'Books that left', 'library_moves'], ['register', 'Accession register', 'get_library_register'], ['textbooks-by-class', 'Textbooks by class', 'get_library_stock']]) {
+        const last = name === 'textbooks-by-class' ? 'At the end of' : 'Time';
+        await ui.pick('Report', label);
+        if (reads) {
+          ui.failing(reads);
+          await ui.pick(last, last === 'Time' ? 'Other days' : 'Another day');
+          await ui.set(ui.field(last === 'Time' ? 'To' : 'Day'), '2026-02-28');
+          await ui.refuseButton(`library-${name}`, 'Print', 'did not load');
+          ui.failing();
+          await ui.click('Try again', ui.page());
+        }
+        await ui.pick(last, last === 'Time' ? '2026' : 'Today');
+        await ui.print(`library-${name}`, () => ui.click('Print', ui.page()));
+      }
     },
   ],
 

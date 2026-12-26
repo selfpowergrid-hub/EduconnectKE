@@ -18,7 +18,7 @@ export const pages = {
 export const articles = [
   {
     id: 'staff-logins', page: 'access', title: 'Give a member of staff a sign-in',
-    keywords: 'staff teacher login create account password add employee sign in credentials bursar accountant auditor secretary',
+    keywords: 'staff teacher login create account password add employee sign in credentials bursar accountant auditor secretary librarian',
     what: 'Everyone signs in with their own password, and sees what belongs to their work.',
     steps: [
       'Add the person in Staff, under People, if they are not there yet.',
@@ -56,7 +56,7 @@ export const articles = [
   },
   {
     id: 'switch-departments', page: 'departments', title: 'Switch a department on or off',
-    keywords: 'department module on off enable disable hide finance academics menu missing',
+    keywords: 'department module on off enable disable hide finance academics library menu missing',
     what: 'Your menu then has only what your school uses.',
     steps: ['Open Departments, under Settings.', 'Press the switch beside the department.'],
     tips: ['Nothing is deleted when it is off.'],

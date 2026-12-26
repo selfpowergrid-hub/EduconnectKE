@@ -5,6 +5,8 @@ import { className, nameOf } from '../../lib/format';
 // teacher only the learners in their own classes.
 export default {
   needs: ['people.see', 'academics.own', 'finance.see'],
+  finds: 'learner',
+  type: 'a name',
   async find(text, { schoolId }) {
     // Taken out: signs that mean something to the database in a search.
     const words = text.replace(/[%*"\\]/g, ' ').split(/\s+/).filter(Boolean);

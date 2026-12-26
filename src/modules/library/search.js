@@ -1,0 +1,37 @@
+import { STATES, placeOf } from '../../lib/library';
+import { supabase } from '../../lib/supabase';
+
+// Signs that mean something to the database in a search are taken out.
+const wordsIn = (text) => text.replace(/[%*"\\]/g, ' ').split(/\s+/).filter(Boolean);
+
+// Titles, by any part of their name, author or ISBN.
+export const titles = {
+  needs: 'library.see',
+  finds: 'book',
+  type: 'a title',
+  async find(text, { schoolId }) {
+    const words = wordsIn(text);
+    if (words.join('').length < 2) return [];
+    let query = supabase.from('library_titles').select('id, name, author, subject, level_ids').eq('school_id', schoolId);
+    words.forEach((word) => {
+      const digits = word.replace(/-/g, ''); // an ISBN is kept without its lines
+      query = query.or(['name', 'author', 'isbn'].map((column) => `${column}.ilike."%${column === 'isbn' ? digits || word : word}%"`).join(','));
+    });
+    const { data, error } = await query.order('name').limit(6);
+    if (error) throw error;
+    return data.map((one) => ({ key: `title ${one.id}`, label: one.name, hint: [one.author, placeOf(one)].filter(Boolean).join(', '), page: 'library-title', open: { title: one.id } }));
+  },
+};
+
+// One book, by the number in it. A scanner types that number.
+export const copies = {
+  needs: 'library.see',
+  async find(text, { schoolId }) {
+    const [number, ...more] = wordsIn(text);
+    if (!number || more.length || !/\d/.test(number)) return [];
+    const { data, error } = await supabase.from('library_copies').select('id, number, state, title_id, library_titles(name)')
+      .eq('school_id', schoolId).ilike('number', `%${number.replaceAll('_', '\\_')}`).order('number').limit(5);
+    if (error) throw error;
+    return data.map((one) => ({ key: `copy ${one.id}`, label: `${one.number}: ${one.library_titles.name}`, hint: STATES[one.state].name, page: 'library-title', open: { title: one.title_id, copy: one.number } }));
+  },
+};

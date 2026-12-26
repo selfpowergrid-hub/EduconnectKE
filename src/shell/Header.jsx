@@ -4,13 +4,12 @@ import { yearlyCost } from '../lib/planConfig';
 import { Button } from '../ui';
 import { roleNames } from '../modules/roles';
 import { PageLink, SchoolMark } from './Menus';
-import { initials } from './words';
+import { initials, searchWords } from './words';
 
 const isMac = /Mac|iPhone|iPad/.test(navigator.platform);
 
 // The bar at the top. On a phone it also says where you are, and the search box is a button.
 export default function Header({ title, access, setup, page, school, person, studentCount, onFind, onHelp, onLock, onSignOut }) {
-  const receipts = access.sources.length > 1;
   return (
     <header className="ui sh-head">
       <div className="sh-head-place">
@@ -23,7 +22,7 @@ export default function Header({ title, access, setup, page, school, person, stu
 
       <button type="button" className="sh-find" onClick={onFind} aria-keyshortcuts={isMac ? 'Meta+K' : 'Control+K'}>
         <Search size={20} />
-        <span className="sh-find-text">{receipts ? 'Find a learner, receipt or page' : 'Find a learner or a page'}</span>
+        <span className="sh-find-text">{searchWords(access.sources).box}</span>
         <kbd aria-hidden="true">{isMac ? '⌘ K' : 'Ctrl K'}</kbd>
       </button>
 

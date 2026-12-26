@@ -1,8 +1,9 @@
 // Opens the real app on the made-up school.
 //
 //   ?as=admin | teacher | bursar | auditor | newschool | parent   who is signed in
+//   ?as=librarian                                                  the bursar's sign-in, as a librarian. The Library is switched on
 //   &job=accountant | secretary | bursar,teacher | ...             the same person, with another role or several. &job= and nothing: their sign-in was taken away
-//   &off=finance                                                   that department is switched off
+//   &off=finance  &on=library                                      that department is switched off or on. The Library is off otherwise
 //   (nothing)                                                      as the browser left it: whoever signed in last, or the sign-in page.
 //                                                                  Any address in school.js or phone number of theirs, password "sample"
 //   &fail=exams  &slow=exams  &empty=exams                        that table gives an error, takes 4 seconds, or has nothing in it
@@ -19,7 +20,9 @@ import { secrets } from './functions.js';
 import { startUse } from '../../src/signin/device.js';
 
 const params = new URLSearchParams(location.search);
-const as = params.get('as');
+const isLibrarian = params.get('as') === 'librarian';
+const as = isLibrarian ? 'bursar' : params.get('as');
+if (isLibrarian) { params.set('job', params.get('job') || 'librarian'); params.append('on', 'library'); }
 const capture = params.has('capture');
 const early = params.has('early');
 const fail = params.getAll('fail');
@@ -57,6 +60,7 @@ params.getAll('empty').forEach((name) => { tables[name] = []; });
 const backend = createBackend(tables, USERS, { fail, slow: params.getAll('slow'), missing: params.getAll('missing'), max: Number(params.get('max')) || undefined, late: early });
 if (params.has('job')) tables.staff.find((s) => s.auth_user_id === USERS[as].id).app_roles = params.get('job').split(',').filter(Boolean);
 params.getAll('off').forEach((name) => { const [school] = tables.school_registrations; school.departments = school.departments.filter((d) => d !== name); });
+new Set(params.getAll('on')).forEach((name) => tables.school_registrations[0].departments.push(name));
 if (USERS[as]) backend.signIn(USERS[as]);
 // They signed in before anything was set to fail.
 const failing = fail.splice(0);
@@ -72,15 +76,15 @@ if (capture) {
 const driver = createDriver({ tables, log: backend.log, captured, early, fail });
 window.sampleSchool = {
   tables, log: backend.log, driver, accounts: backend.accounts, line: backend.line, secrets,
-  scenes: SCENES[as]?.length || 0,
+  scenes: SCENES[params.get('as')]?.length || 0,
   async run(i) {
     Math.random = seeded(7);
     driver.results.length = 0;
     driver.failing(...params.getAll('fail'));
     try {
       driver.leaveAndReturn();
-      await SCENES[as][i](driver);
-    } catch (err) { driver.results.push({ name: `step ${i + 1} of ${as}`, error: err.message }); }
+      await SCENES[params.get('as')][i](driver);
+    } catch (err) { driver.results.push({ name: `step ${i + 1} of ${params.get('as')}`, error: err.message }); }
     return driver.results;
   },
 };

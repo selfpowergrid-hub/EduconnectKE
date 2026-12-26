@@ -1,6 +1,6 @@
 # Plan: the Library (Phase 7, first module)
 
-**Status:** a plan, 26 December 2026. Nothing is built. Each step below waits for the owner's yes.
+**Status:** step 1, Books, is built (26 December 2026): see "Step 1: what is done". Nothing is pushed, and the migration has not run on the live database. The other steps are a plan. Each waits for the owner's yes.
 **For:** the owner, who decides, and whoever builds it.
 **Belongs to:** [app-redesign-plan.md](app-redesign-plan.md). Its rules for every phase, and "How a module plugs in", hold here too.
 **Made from:** the school's own textbook report for 2021 to 2026, an Excel file with one sheet for each year. It is a real school's record, so this plan has its figures but not its name.
@@ -13,7 +13,7 @@
 - A lost book is on the learner's name until it is found, replaced, charged or excused. The bursar gets it on a list to charge.
 - Built in six steps. The textbook report is ready after step 3.
 
-**Three answers are needed before step 1.** They are under "Questions".
+**Three answers are still open.** Step 1 went on with the recommended ones, and nothing in it has to change if the answers are different. Step 3 needs them. They are under "Questions".
 
 ## What the school's report shows
 
@@ -70,8 +70,9 @@ All of them on screen, on paper and in Excel. Those of a class can also be made 
 
 ### Titles and copies
 
-- A **title** is a book: name, kind (textbook, set book, teacher's guide, library book), subject, classes, author, price and shelf.
-- Copies can be **counted or numbered**. With counting, the app knows that Amina has a Form 3 Biology book. With numbers it knows that she has number 147, so a book that turns up can be traced. A school can begin with counting and add the number when it gives a book out.
+- A **title** is a book: name, kind (textbook, set book, teacher's guide, library book, reference book), subject, classes, author, publisher, ISBN, price and shelf.
+- **Every copy is a record of its own, with its own number** (accession number). The app gives the numbers, or the school types the ones that are in the books. The plan first had copies that were only counted. This is better: stock is a count of real books and cannot be typed wrong, and a book that turns up can be traced to the learner who had it.
+- A school does not have to write the numbers in at once. The app knows of each copy whether its number is in it yet, and shows how many are still to do.
 - For numbers, a barcode scanner that plugs in works from the start, because it types like a keyboard. Scanning with the camera of a phone would need a new library. It is not in this plan.
 
 ### Giving textbooks to a class
@@ -109,19 +110,19 @@ One item in the department bar, purple, as in the preview. Every page works on a
 
 | Menu | Page | What it is for |
 |---|---|---|
-| | Overview | Books, on the shelf, with learners, late, lost this year. What needs someone now |
+| | Overview (done) | Books, on the shelf, with learners, late, lost this year. What needs someone now. *Learners and late books join in steps 2 and 5* |
 | Textbooks | Give to a class | |
 | | Take back | |
 | | Who takes what | The learners of each optional subject |
 | Library books | Lend and return | |
-| Books | Titles | Every title with its stock, history and who has it. Add, change, or bring in from Excel |
-| | Books received | A delivery with several titles |
+| Books | Titles (done) | Every title with its stock, history and who has it. Add, change, or bring in from Excel |
+| | Books received (done) | A delivery with several titles |
 | | Stock count | |
 | Follow up | Not returned | |
 | | Lost books | |
 | | Clearance | |
-| Reports | Reports | The 13 above on one page, as in Finance |
-| | Library settings | Days for a loan, most books for one learner, order of the subjects |
+| Reports | Library reports (begun) | The 13 above on one page, as in Finance. *There now: 5, 6, and three that were not in the plan* |
+| Set up | Library settings (begun) | How copies are numbered. *Later: days for a loan, most books for one learner, order of the subjects* |
 
 It also adds to pages that exist:
 
@@ -136,8 +137,8 @@ It also adds to pages that exist:
 |---|---|
 | No access | |
 | View | See titles, who has which book, and the reports |
-| Work in it | Also receive, give out, take back, lend, mark as lost, count |
-| Full control | Also settings, change stock without a count, excuse a lost book, close or open a year |
+| Work in it | Also add titles, receive, write in numbers. *Later:* give out, take back, lend, mark a learner's book as lost, count |
+| Full control | Also take books out of the stock, take back a delivery that was typed wrong, settings. *Later:* excuse a lost book, close or open a year |
 
 - **New role: Librarian,** usually with full control of the Library and no access to other departments. The names, classes and guardians' phones of learners come with the Library, as they do for the bursar.
 - Bursar and accountant see only the lost books that are to be charged. Auditor: View. Secretary, exams officer and teacher: no access. A school can change all of this in Roles and access.
@@ -154,21 +155,24 @@ It also adds to pages that exist:
 
 ## Under the hood
 
-For the builder. One migration, `<date>_library.sql`, for all tables, rules and functions of step 1. Later steps may add one each. They run in order at the release, after the eight that wait.
+For the builder. One migration, `<date>_library.sql`, for all tables, rules and functions of step 1. Later steps may add one each. They run in order at the release, after the eight that wait. The one of step 1 is `20261226150000_library.sql`.
 
 **Tables,** all with `school_id`, a random `uuid` as `id`, and access rules:
 
 | Table | Holds |
 |---|---|
-| `library_titles` | name, kind, `subject_id`, `level_ids`, author, price, shelf, numbered or not, archived |
-| `library_copies` | only for numbered titles: number (once in a school), state |
-| `library_moves` | every change of stock: title, day, kind, plus or minus, source, delivery note, reason, who |
+| `library_titles` (done) | name, kind, `subject`, `level_ids`, author, publisher, edition, year, ISBN, call number, shelf, price, in use or not |
+| `library_receipts`, `library_receipt_lines` (done) | a delivery: number, day, source, from whom, delivery note; and its titles, how many, price, first and last number |
+| `library_copies` (done) | every copy: number (once in a school), which delivery it came with, how it is, where it is, whether the number is written in it |
+| `library_moves` (done) | every time a copy came in or went out for good: day, kind, plus or minus, reason, who. The stock of any day is the sum of these |
 | `library_loans` | title, copy, learner or staff member, **year, class and stream at that time**, given, due, ended, how it ended, who |
 | `library_sharers` | who else uses the book of a loan |
 | `library_losses` | loan, price, outcome, reason, invoice line |
 | `library_years` | one row for each year, class, stream and subject: roll, takers, received, issued, returned, lost, remarks, and whether it was closed here or brought in |
-| `library_settings` | one row for each school |
+| `library_settings` (done) | one row for each school: letters before the number, next number |
 | `learner_subjects` | learner, subject, year. Without the prefix, because Academics will use it too |
+
+The subject of a title is text, not a link. The table `subjects` has a row for each class, so a book for Forms 3 and 4 would need two, and a book for Form 1 has none. The text is the same as `subjects.name`, and the page offers only those. Step 2 joins on it.
 
 **Rules that the database keeps,** not only the page:
 
@@ -180,7 +184,7 @@ For the builder. One migration, `<date>_library.sql`, for all tables, rules and 
 - A title, copy or learner with history cannot be deleted without a warning. Titles are archived.
 - The reports are counted by functions that send one answer. A school of 1,500 learners with 12 books each has 18,000 loans a year, too many to send to a phone.
 
-**Access:** abilities `library.see`, `library.edit` and `library.setup`. `students_read` gets `library.see` added. `library_losses` can also be read with `finance.edit`. Rows for `access_levels` and `role_levels`, names in `src/modules/roles.js`, and in `PARTS` in `SchoolForm.jsx` the Library becomes a real choice. A school that exists switches it on in School profile. Until then nobody sees it.
+**Access:** abilities `library.see`, `library.edit` and `library.setup`. `students_read` gets `library.see` added. `library_losses` can also be read with `finance.edit`. Rows for `access_levels` and `role_levels`, names in `src/modules/roles.js`, and in `PARTS` in `SchoolForm.jsx` the Library becomes a real choice. A school that exists switches it on in Settings, Departments. Until then nobody sees it. Schools that ticked Library when they registered have it at once: the form promised them that.
 
 **Excel:** files are written with the library that is there, `xlsx`. It writes no colours or borders. Columns, order, headings and widths will be the same as in the school's file, but it will look plainer. The printed report has the full look. The import reads the layout of the school's file, which is also the layout the app writes.
 
@@ -190,7 +194,7 @@ Each step is one commit on the branch, after the owner has seen it. Nothing is p
 
 | Step | What | Can be used for |
 |---|---|---|
-| 1. Books | Migration, department, Librarian role. Titles, books received, stock of each title. Titles and first stock from Excel | Reports 5 and 6 |
+| 1. Books (done) | Migration, department, Librarian role. Titles, books received, stock of each title. Titles and first stock from Excel | Reports 5 and 6 |
 | 2. Class textbooks | Who takes what. Give to a class, take back, lost, share. Class issue list | A new school year |
 | 3. **The textbook report** | Reports 1 to 4, remarks, closing a year, bringing in 2021 to 2026 | The report of the school |
 | 4. Follow up | Not returned, lost books with charging, clearance. Learner's page, Home, search | End of term, leavers |
@@ -203,18 +207,45 @@ Each step is one commit on the branch, after the owner has seen it. Nothing is p
 - **Step 3 against the school's own file:** on this computer only, bring in the six years. The summaries must show the same issued, returned and lost as the Excel file. The file and its figures by class do not go into the project. A made-up file in the same layout is used for the saved checks.
 - A second calculation in the test, apart from the app's, for a made-up school with 1,500 learners. The reports must agree with it.
 - Export and import again: the same figures.
-- The new prints join the print check. The 68 that exist stay the same.
+- The new prints join the print check. Those that exist stay the same: 68 before step 1, 77 after it.
 - Every page at 360 wide. Build passes, lint no worse.
 - After the release: the access checks on the live database.
 
 **Not in this plan:** fines, reserving a book, camera scanning, printing barcode labels, digital books, books in the parent portal, and orders to suppliers from the Library. That last one fits better with Stores.
 
+## Step 1: what is done
+
+**For the school**
+
+- **The Library is a department** with the role Librarian. It is off until someone switches it on.
+- **Titles:** one by one, or from Excel. The import reads the school's own lists too: it finds the columns by their headings, knows short names such as CRE, leaves out rows with totals, and shows what it understood before anything is saved. Doing it twice adds nothing twice.
+- **Books received:** a delivery with several titles, from the Ministry, bought or donated. Also for counting what is there already ("They were here before"), which does not count as received this year. A paper to sign comes out of it.
+- **One title:** every copy with its number, where it came from, how it is and where it is, and everything that came in or left. A box for a number, where a barcode scanner works too.
+- **Books leave** as worn out, lost or given away, each with a reason, and can be put back. A delivery that was typed wrong can be taken back.
+- **Reports:** stock of each title (6), books received (5), and three that were not in the plan: textbooks by class and subject with where they came from, books that left with what they are worth, and the **accession register**, which has a line for every single book. All on screen, on paper with the school's letterhead and room to sign, and in Excel.
+- Titles and numbers are in search. The audit log has the Library, with titles, deliveries and settings.
+
+**For the builder**
+
+- Pages in `src/pages/library`, windows and reports in `src/components/library`, words and rules in `src/lib/library.js`, the import in `src/lib/bookImport.js`, the papers in `src/lib/printLibrary.js`. `printList` there is meant for the reports of the next steps too.
+- `src/lib/listFile.js` is new and reads any Excel or CSV list. The import of learners uses it as well.
+- `library_copies.state` already has "out", so step 2 does not have to change the tables of step 1.
+- When step 6 adds the stock count, books that are "missing" need a column of their own in the stock report. The figures are there (`get_library_stock`), and so far always 0.
+
+**How it was checked**
+
+- The migration on a throwaway database: 600 checks. Every role, two people at once, lost answers, running it twice, 3,000 books in one go. Also the way back (`supabase/undo`) and forward again: the books survive it.
+- Every page and window by clicking through it on that database: 207 checks. As librarian, auditor, administrator and teacher, with a dead line, and at 360 wide.
+- The import with 54 checks, the print check in its three modes, and the older suites for menus, sign-ins, roles, learners, fees and reports.
+
+**Not checked:** the live database, a real scanner, a real printer.
+
 ## Questions
 
-**Before step 1**
+**Before step 3**
 
 1. **What does "Textbooks received from MoE" mean in the report: the books of the whole form, or of that stream?** The plan takes it as the whole form, because the number is the same in every stream. But then more books were given out than there were, in every year. Did learners share, or did the school have more books than it wrote down? *If nobody knows: count the books once before starting, and begin with that number.*
-2. **Do the books have a number written in them?** *Recommended: start with counting, and write numbers in new books as they arrive.* News reports say that the law asks for a stamp and a serial number in every copy. That could not be checked at the source, so ask the sub-county office.
+2. **Do the books have a number written in them?** *Now: the app gives every book a number, or takes the one that is in it. The numbers can be written in later, and best before a book is given out.* News reports say that the law asks for a stamp and a serial number in every copy. That could not be checked at the source, so ask the sub-county office.
 3. **Who receives the report, and must the layout stay exactly the same?** *Recommended: the same columns in the same order, with "Not yet returned" in place of the check, and each form's books counted once in the total.* The total for "received" will then be much lower than in earlier reports. Whoever receives it should be told why.
 
 **Later, each with what happens without an answer**

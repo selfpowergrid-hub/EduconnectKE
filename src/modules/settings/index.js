@@ -14,14 +14,14 @@ export default {
         {
           id: 'departments', path: '/settings/departments', label: 'Departments',
           about: 'Switch on what your school uses. It joins the menu straight away.',
-          words: 'modules switch on off academics finance',
+          words: 'modules switch on off academics finance library',
           needs: 'settings',
           load: () => import('../../pages/Departments'),
         },
         {
           id: 'access', path: '/settings/access', label: 'Roles and access',
           about: 'Who can sign in, and what they can open. A person can hold more than one role.',
-          words: 'staff sign-in signin login logins accounts passwords permissions users administrator secretary bursar accountant auditor teacher',
+          words: 'staff sign-in signin login logins accounts passwords permissions users administrator secretary bursar accountant auditor teacher librarian',
           needs: 'settings',
           load: () => import('../../pages/Access'),
         },

@@ -14,7 +14,7 @@ const LEVELS = [
 const PARTS = [
   { value: 'Examinations', department: 'academics', label: 'Academics', note: 'Marks, report cards and attendance' },
   { value: 'Accounts', department: 'finance', label: 'Finance', note: 'Fees, receipts, payroll and accounts' },
-  { value: 'Library', label: 'Library', note: 'Not ready yet. Tick it, and you get it when it is' },
+  { value: 'Library', department: 'library', label: 'Library', note: 'Textbooks, library books and their stock' },
 ];
 
 // A new school's details, for the person who has just made the admin's sign-in.
@@ -23,8 +23,8 @@ export default function SchoolForm({ user, onDone, onLeave }) {
   const [learners, setLearners] = useState(0);
   const { busy, problem, submit } = useForm(async (boxes, data) => {
     const parts = data.getAll('parts');
-    const departments = PARTS.filter((part) => parts.includes(part.value) && part.department).map((part) => part.department);
-    if (!departments.length) throw new Problem('Choose Academics, Finance or both. You can switch the other on later.');
+    const departments = PARTS.filter((part) => parts.includes(part.value)).map((part) => part.department);
+    if (!departments.length) throw new Problem('Choose at least one part. You can switch the others on later.');
     await addSchool({
       school_name: boxes.name.trim(),
       reg_number: boxes.number.trim(),

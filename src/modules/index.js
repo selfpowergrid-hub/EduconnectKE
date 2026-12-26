@@ -11,7 +11,8 @@
 //   groups    the menu: [{ label, pages }]
 //   home      what it adds to Home: parts, see below
 //   learner   what it adds to the page of a learner: { needs, load }, see pages/Learner.jsx
-//   search    what the search window finds besides pages: [{ needs, find(text, { schoolId }) }]
+//   search    what the search window finds besides pages: [{ needs, finds, type, find(text,
+//             { schoolId }) }]. finds: what it is, such as 'learner'. type: what to type for it
 //   setup     steps of the setup guide: the page that does it, and the table that is no
 //             longer empty when it is done (only: counting just the rows with these values)
 //   help      fetches its help texts
@@ -23,7 +24,7 @@
 //   words     what else people may type to find it, such as its name before the redesign
 //   needs     the ability to open it, such as 'finance.see', or several of which one is
 //             enough. The database gives everyone their abilities, and they are listed in
-//             supabase/migrations/20261225130000
+//             supabase/migrations/20261225130000, and for a later department in its own
 //   edits     the ability to change something there. Without it, the page says so
 //   load      fetches the page when it is first opened. Pages that are parts of one file
 //             share one load, so what was chosen on one is still there on the next
@@ -54,9 +55,10 @@ import { withParts } from '../shell/pageFiles';
 import people from './people';
 import academics from './academics';
 import finance from './finance';
+import library from './library';
 import settings from './settings';
 
-export const DEPARTMENTS = [people, academics, finance, settings];
+export const DEPARTMENTS = [people, academics, finance, library, settings];
 
 // Pages of no department.
 const HOME = { id: 'home', path: '/', label: 'Home' };

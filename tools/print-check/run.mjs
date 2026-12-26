@@ -147,6 +147,7 @@ try {
     ...Array.from({ length: TABS }, () => runTab(browser, port, `${base}admin`, queue)),
     runTab(browser, port, `${base}parent`, { next: 0 }),
     runTab(browser, port, `${base}teacher`, { next: 0 }),
+    runTab(browser, port, `${base}librarian`, { next: 0 }),
   ]);
   const results = tabs.flatMap(t => t.results).sort((a, b) => (a.name < b.name ? -1 : 1));
   // A page that could not load says so in the console; the check makes that happen.

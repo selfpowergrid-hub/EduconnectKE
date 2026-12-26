@@ -1,0 +1,93 @@
+import { useState } from 'react';
+import { dayOf, longDate } from '../../lib/format';
+import { CONDITIONS, MOVES, SOURCES, STATES } from '../../lib/library';
+import { get } from '../../lib/saving';
+import { supabase } from '../../lib/supabase';
+import { useLoad } from '../../lib/useLoad';
+import { useWindow } from '../../lib/useWindow';
+import { Badge, Button, Choice, Dialog, Field, Notice, useToast, Waiting } from '../../ui';
+
+// The window with one book of a title: its number, how it is, and what happened to it.
+export default function CopyWindow({ open, title, copy, access, onTakeOut, onPutBack, onClose, onSaved }) {
+  const say = useToast();
+  const [past, setPast] = useState(null);
+  const load = useLoad(copy.id, async () => {
+    const [[came], moves] = await Promise.all([
+      get(supabase.from('library_receipts').select('id, receipt_no, received_on, source, is_opening, from_whom').eq('id', copy.receipt_id)),
+      get(supabase.from('library_moves').select('id, day, kind, change, reason, created_at').eq('copy_id', copy.id).order('created_at', { ascending: false })),
+    ]);
+    return { came, moves };
+  }, setPast);
+  const mayEdit = access.can('library.edit');
+  const maySetUp = access.can('library.setup');
+  const isHere = copy.state === 'in' || copy.state === 'out';
+  const { form, box, set, wrong, busy, close, save } = useWindow({ open, onClose, start: { number: copy.number, condition: copy.condition, isMarked: copy.is_marked } });
+  const isChanged = form.number.trim() !== copy.number || form.condition !== copy.condition || form.isMarked !== copy.is_marked;
+  const send = () => save({
+    found: { ...(!form.number.trim() && { number: 'Type the number.' }) },
+    send: async () => {
+      if (form.number.trim() !== copy.number) await get(supabase.rpc('renumber_library_copy', { p_copy_id: copy.id, p_number: form.number }));
+      if (form.condition !== copy.condition || form.isMarked !== copy.is_marked) await get(supabase.rpc('change_library_copies', { p_title_id: title.id, p_copy_ids: [copy.id], p_is_marked: form.isMarked, p_condition: form.condition }));
+    },
+    done: async () => { await onSaved(); say('Saved.'); onClose(); },
+  });
+  return (
+    <Dialog
+      open={open} title={`Book ${copy.number}`} onClose={close} onSubmit={mayEdit && isHere ? send : undefined}
+      footer={(
+        <>
+          {mayEdit && isHere && <Button type="submit" variant="primary" busy={busy} disabled={!isChanged}>Save</Button>}
+          {maySetUp && !isHere && <Button variant="primary" onClick={onPutBack}>Put it back</Button>}
+          <Button disabled={busy} onClick={close}>Close</Button>
+          {maySetUp && copy.state === 'in' && <Button variant="quiet" disabled={busy || isChanged} onClick={onTakeOut}>Take it out</Button>}
+        </>
+      )}
+    >
+      {wrong.save && <Notice tone="bad">{wrong.save}</Notice>}
+      <p>{title.name} <Badge tone={STATES[copy.state].tone}>{STATES[copy.state].name}</Badge></p>
+      {mayEdit && isHere && (
+        <>
+          <Field label="Its number" hint="As it is written in the book" {...box('number')} />
+          <Field as="select" label="How it is" {...box('condition')}>{Object.entries(CONDITIONS).map(([key, name]) => <option key={key} value={key}>{name}</option>)}</Field>
+          <Choice type="checkbox" label="The number is written in the book" checked={form.isMarked} onChange={(event) => set({ isMarked: event.target.checked })} />
+        </>
+      )}
+      {load.status !== 'ready' ? <Waiting label="Loading what happened to it" rows={2} failed={load.status === 'failed'} onRetry={load.reload}>What happened to it did not load.</Waiting> : (
+        <ul className="lb-past" aria-label="What happened to it">
+          {past.moves.map((move) => {
+            const isFirst = move.kind === 'received';
+            const more = isFirst ? [past.came.receipt_no, past.came.from_whom || SOURCES[past.came.source]].join(', ') : move.reason;
+            return <li key={move.id}><span>{longDate(move.day)}</span><span>{isFirst && past.came.is_opening ? 'Here before the app' : MOVES[move.kind]}{more && <span className="ui-small">{more}</span>}</span></li>;
+          })}
+        </ul>
+      )}
+    </Dialog>
+  );
+}
+
+// The window for a book that is back: found again, or taken out by mistake.
+export function PutBackWindow({ open, title, copy, onClose, onSaved }) {
+  const say = useToast();
+  const [id] = useState(() => crypto.randomUUID());
+  const { form, box, set, wrong, busy, isOpen, close, save } = useWindow({ open, onClose, start: { kind: 'found', day: dayOf(), why: '' } });
+  const send = () => save({
+    found: { ...((!form.day || form.day > dayOf()) && { day: form.day ? 'This day is still to come.' : 'Choose the day.' }) },
+    send: () => get(supabase.rpc('put_back_library_books', { p_id: id, p_title_id: title.id, p_copy_ids: [copy.id], p_kind: form.kind, p_day: form.day, p_reason: form.why.trim() || null })),
+    find: async () => (await get(supabase.from('library_moves').select('id').eq('batch_id', id).limit(1)))[0],
+    done: async () => { await onSaved(); say(`Book ${copy.number} is on the shelf again.`); onClose(); },
+  });
+  return (
+    <Dialog
+      open={open} title={`Put back book ${copy.number}`} onClose={close} onSubmit={send}
+      footer={<><Button type="submit" variant="primary" busy={busy}>{isOpen ? 'Save again' : 'Put it back'}</Button><Button disabled={busy} onClick={close}>Cancel</Button></>}
+    >
+      {wrong.save && <Notice tone="bad">{wrong.save}</Notice>}
+      <div className="ui-choices" role="group" aria-label="Why it is back">
+        <Choice type="radio" name="kind" label="It was found" checked={form.kind === 'found'} onChange={() => set({ kind: 'found' })} />
+        <Choice type="radio" name="kind" label="It was taken out by mistake" checked={form.kind === 'corrected'} onChange={() => set({ kind: 'corrected' })} />
+      </div>
+      <Field label="Day" type="date" max={dayOf()} {...box('day')} />
+      <Field label="More about it, if you want" placeholder="Such as in the science lab" {...box('why')} />
+    </Dialog>
+  );
+}

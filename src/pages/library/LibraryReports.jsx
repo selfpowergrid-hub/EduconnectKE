@@ -1,0 +1,45 @@
+import { useState } from 'react';
+import '../../components/finance/finance.css';
+import '../../components/library/library.css';
+import Period from '../../components/books/Period';
+import { Accessions, Classes, Deliveries, Left, Stock } from '../../components/library/Reports';
+import { dayOf } from '../../lib/format';
+import { useTitles } from '../../lib/useTitles';
+import { useWanted } from '../../lib/useWanted';
+import { Field, Waiting } from '../../ui';
+
+const REPORTS = {
+  stock: { name: 'Stock of each title', Part: Stock },
+  classes: { name: 'Textbooks by class and subject', Part: Classes, isDay: true },
+  received: { name: 'Books received', Part: Deliveries },
+  left: { name: 'Books that left', Part: Left },
+  register: { name: 'Accession register', Part: Accessions },
+};
+
+// Library, Library reports: lists to look at, print, or open in Excel.
+export default function LibraryReports({ school, access }) {
+  const list = useTitles(school.id, { receipts: true, logo: true });
+  const [report, setReport] = useState('stock');
+  const today = dayOf();
+  const thisYear = Number(today.slice(0, 4));
+  const [period, setPeriod] = useState({ year: String(thisYear), from: `${thisYear}-01-01`, to: today });
+  const [wanted, opened] = useWanted('report');
+  if (wanted) { opened(); if (REPORTS[wanted.report]) setReport(wanted.report); }
+
+  const first = Math.min(thisYear, ...list.receipts.map((one) => Number(one.received_on.slice(0, 4))));
+  const years = Array.from({ length: thisYear - first + 1 }, (_, i) => thisYear - i);
+  const { Part, isDay } = REPORTS[report];
+  const isWrong = !period.to || (!isDay && (!period.from || period.from > period.to));
+  return (
+    <div className="ui ui-page" data-department="library">
+      <div className="ui-filters">
+        <Field as="select" label="Report" value={report} onChange={(event) => setReport(event.target.value)}>
+          {Object.entries(REPORTS).map(([id, { name }]) => <option key={id} value={id}>{name}</option>)}
+        </Field>
+        <Period {...{ years, period, isDay }} onChange={setPeriod} />
+      </div>
+      {!list.titles ? <Waiting label="Loading the figures" rows={8} failed={list.load.status === 'failed'} onRetry={list.refresh}>The figures did not load.</Waiting>
+        : isWrong ? <p>Choose the days first.</p> : <Part key={`${report} ${period.from} ${period.to}`} {...{ school, access, list, period }} />}
+    </div>
+  );
+}

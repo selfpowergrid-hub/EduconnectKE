@@ -9,12 +9,13 @@ const exact = (value) => value.toLocaleString('en-KE', { minimumFractionDigits: 
 // Print and Excel, for a report that is one table.
 //   sheet  () => { title, name, headings, rows, write }. Amounts are numbers there, and null is
 //          empty. write: how a number stands on paper, when it is not 12,500.00
+//          onPrint: () => did the window open, for a report that has a paper of its own
 export default function SheetButtons({ school, sheet, disabled }) {
   const say = useToast();
   const [busy, setBusy] = useState(false);
   const print = () => {
-    const { title, headings, rows, write = exact } = sheet();
-    if (!printTable({ school, title, headings, rows: rows.map((row) => row.map((value) => (typeof value === 'number' ? write(value) : value))) })) say('The browser did not open the window to print. Allow pop-up windows for this page, then press Print again.', 'bad');
+    const { title, headings, rows, write = exact, onPrint = () => printTable({ school, title, headings, rows: rows.map((row) => row.map((value) => (typeof value === 'number' ? write(value) : value))) }) } = sheet();
+    if (!onPrint()) say('The browser did not open the window to print. Allow pop-up windows for this page, then press Print again.', 'bad');
   };
   const excel = async () => {
     setBusy(true);

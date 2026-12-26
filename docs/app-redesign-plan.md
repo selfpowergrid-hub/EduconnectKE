@@ -1,6 +1,6 @@
 # Plan: new look and layout for the whole app (LogiQ-Taaluma)
 
-**Status:** Phases 1 to 6 are done on branch `facelift/phase-1-clean-start` (26 December 2026). The browser-tab freeze, early printing and mark entry were fixed after Phase 1, and lists cut off at 1,000 rows after Phase 4. Nothing is pushed or deployed. What Phase 6 changed is under "Phase 6: what is done, and what is left". Phase 7, the Library, has a plan: [library-module-plan.md](library-module-plan.md). It is not built. What to do at the release is under "Releasing phases 1 to 5". **One migration there should not wait for the release.**
+**Status:** Phases 1 to 6 are done on branch `facelift/phase-1-clean-start` (26 December 2026). The browser-tab freeze, early printing and mark entry were fixed after Phase 1, and lists cut off at 1,000 rows after Phase 4. Nothing is pushed or deployed. What Phase 6 changed is under "Phase 6: what is done, and what is left". Of Phase 7, step 1 of the Library (titles, books received, stock and its reports) is built: [library-module-plan.md](library-module-plan.md). Five steps are left there. What to do at the release is under "Releasing phases 1 to 5". **One migration there should not wait for the release.**
 **Goal:** one clear layout, from sign-in onwards, that Library, Stores, Transport and later modules can join without another redesign.
 **Audience:** whoever builds the next phase, including someone who has not seen the earlier discussion.
 **Preview:** https://claude.ai/artifact/J6RtgMhAeurvu8GRXqLXzd (private, sample data; Library, Stores and Transport are drawings only).
@@ -26,7 +26,7 @@ With the new secret key, `staff-sign-in` can also pass on the address of the per
 ## Rules for every phase
 
 - Work on a branch. Test on this computer. Push, deploy and run migrations only when the owner says so.
-- Before finishing: `npx vite build` passes. `npm run check:prints`, and the same with `-- --early` and with `-- --cut`, each report 68 the same and the typed marks saved. `npx eslint .` is no worse than 26 errors and 2 warnings.
+- Before finishing: `npx vite build` passes. `npm run check:prints`, and the same with `-- --early` and with `-- --cut`, each report 77 the same and the typed marks saved. `npx eslint .` is no worse than 26 errors and 2 warnings.
 - Try every page you change at 360 dots wide. The page must not move sideways, and nothing may be cut off.
 - Calculations and printouts do not change unless that is the purpose of the work. When it is, look at the difference first and save new copies (see `print-baseline/README.md`).
 - Nothing prints, downloads or saves before its figures have arrived. A page asks for them with `useLoad` (`src/lib/useLoad.js`; use `answerFor` for a long list of ids), shows `Waiting` (`src/ui`) until then or when they did not arrive, and keeps its buttons off. Do not add separate `isLoading` switches.
@@ -102,7 +102,7 @@ For who may do what in it:
 | 4. Home and learner page (done) | Real figures for each role. Class means worked out in the database. One page per learner | Run two migrations: see "Releasing phases 1 to 5" |
 | 5. Roles and departments (done) | A person can hold several roles. Departments switch on or off per school. The database enforces both | Run two migrations and deploy a server function: see "Releasing phases 1 to 5" |
 | 6. Restyle (done) | Academics, then People and Finance. Split `Settings.jsx` (done) and `Fees.jsx` | |
-| 7. New modules | Library ([plan](library-module-plan.md)), then Stores (linked to suppliers and orders), then Transport (fare added to the fee invoice) | One migration per module |
+| 7. New modules (begun) | Library ([plan](library-module-plan.md), step 1 of 6 is done), then Stores (linked to suppliers and orders), then Transport (fare added to the fee invoice) | One migration per module |
 
 ### Phase 1: what changed
 
@@ -257,7 +257,7 @@ Make a backup first. At the end it shows a small table. If it says "NOT CLOSED Y
 
 **The release,** in this order. The version that is live uses the four old server functions, so they go last.
 
-1. Run the other eight migrations, with a backup first: `20261225100000_home_and_learner_figures.sql`, `20261225110000_class_marks_and_fee_lines.sql`, `20261225130000_roles_and_departments.sql`, `20261226100000_class_staff_names.sql`, `20261226110000_fee_amounts.sql`, `20261226120000_money_out.sql`, `20261226130000_close_year.sql`, `20261226140000_parent_tries.sql`. Keep to this order. The third must be run again if one of the first two is run again. The version that is live goes on working. At the end the third shows a small table: nothing in it may say "LOOK AT THESE" or "NOT DONE". Check that "Schools without Academics" is what you expect.
+1. Run the other nine migrations, with a backup first: `20261225100000_home_and_learner_figures.sql`, `20261225110000_class_marks_and_fee_lines.sql`, `20261225130000_roles_and_departments.sql`, `20261226100000_class_staff_names.sql`, `20261226110000_fee_amounts.sql`, `20261226120000_money_out.sql`, `20261226130000_close_year.sql`, `20261226140000_parent_tries.sql`, `20261226150000_library.sql`. Keep to this order. The third must be run again if one of the first two is run again. The version that is live goes on working. At the end the third shows a small table: nothing in it may say "LOOK AT THESE" or "NOT DONE". Check that "Schools without Academics" is what you expect.
    The fifth changes figures, so tell the bursar before it runs:
    - Money on invoices that were cancelled earlier goes to the learner's other invoices, or waits for the next one. Receipts stay as they are.
    - A balance from before goes on the next invoice that is made. In the books it then counts as billed in this year, under its votehead.
@@ -271,6 +271,8 @@ Make a backup first. At the end it shows a small table. If it says "NOT CLOSED Y
    The new Fee reports take off what was paid before the year, so arrears can be lower than before, and they list learners who have paid ahead. Tell the bursar that as well.
 
    The eighth limits wrong tries at the parent portal (mistake 100). It changes nothing by itself: the server function of step 3 uses it.
+
+   The ninth is the Library. It only adds. The Library is off until an administrator switches it on in Settings, Departments, except for schools that ticked it when they registered.
 2. Run the database access checks again. They were written for the old rules: a bursar, for example, may no longer change a payment directly.
 3. Deploy three functions: `supabase functions deploy staff-sign-in --no-verify-jwt`, `supabase functions deploy staff-account` and `supabase functions deploy parent-portal --no-verify-jwt`. The version of the app that is live works with the new `parent-portal`. The new app does not work with the old one: it then says "This did not load."
 4. In the Supabase project, under Authentication, URL Configuration, check that the Site URL is the address of the app. The links in the emails go there.
@@ -280,7 +282,7 @@ Make a backup first. At the end it shows a small table. If it says "NOT CLOSED Y
 8. Tell the staff that they need no school code any more: their email or phone number is enough. The first time, everyone has to give their password. Tell the administrators to look through Roles and access, and to take away the sign-ins of people who have left.
 9. Delete the four old functions: `supabase functions delete` with `list-school-teachers`, `check-school-code`, `create-teacher-user` and `reset-teacher-password`. Until then anyone with a school code can still list its teachers (mistake 4).
 
-**If something is badly wrong after step 1,** `supabase/undo/20261225130000_roles_and_departments.sql` puts back the access rules from before. Its first lines say what is lost. The new version of the app does not work without the migration, so go back to the earlier version too.
+**If something is badly wrong after step 1,** `supabase/undo/20261225130000_roles_and_departments.sql` puts back the access rules from before. Its first lines say what is lost. The new version of the app does not work without the migration, so go back to the earlier version too. To go forward again, run the third migration and every one after it, also the Library. No books are lost: it was tried on a throwaway database.
 
 ### Photos of learners
 

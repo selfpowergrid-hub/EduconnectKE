@@ -71,7 +71,7 @@ export function BottomBar({ access, department, page }) {
   const middle = access.works.length > 1
     ? access.departments.slice(0, 3).map((d) => ({ ...d.pages.find((item) => item.path === d.path), label: d.label, icon: d.icon, isOpen: d.key === department?.key }))
     : (access.works[0]?.pages || []).filter((item) => item.main).slice(0, 3);
-  const items = [home, ...middle, more].map((item) => ({ ...item, isOpen: item.isOpen ?? item.id === page?.id }));
+  const items = [home, ...middle, more].map((item) => ({ ...item, isOpen: item.isOpen ?? [page?.id, page?.under].includes(item.id) }));
   // A page that has no place of its own down here was opened from More.
   if (page && !items.some((item) => item.isOpen)) items.at(-1).isOpen = true;
 

@@ -1,6 +1,7 @@
 // What the audit log says, in words. The database writes a line for every change to a money
 // record, with the whole row before and after (fee_audit_row() in supabase/migrations
-// 20261226130000), and for every change to who may do what (20261225130000).
+// 20261226130000), to the titles and deliveries of the library (20261226150000), and to who
+// may do what (20261225130000).
 
 import { DEPARTMENTS } from '../modules';
 import { LEVELS, roleNames } from '../modules/roles';
@@ -22,6 +23,7 @@ export const GROUPS = {
     staff_payroll_profiles: record('Pay of an employee', 'Pay of employees'), payroll_runs: record('Payroll of a month', 'Payrolls'), payslips: part('Payslip', 'Payslips'), statutory_payments: record('Payment of tax or funds', 'Payments of tax and funds'),
   },
   'The books': { gl_journals: record('Entry in the books', 'Entries in the books'), gl_accounts: record('Account in the books', 'Accounts in the books'), bank_accounts: record('Bank or cash account'), fiscal_locks: record('Lock of the books', 'Locks of the books') },
+  'The library': { library_titles: record('Title in the library', 'Titles in the library'), library_receipts: record('Delivery of books', 'Deliveries of books'), library_settings: record('Numbers of the books', 'Numbers of the books') },
   'Who may do what': { staff_roles: record('Roles of a person', 'Roles of people'), role_levels: record('What a role can open', 'What roles can open'), departments: record('Departments', 'Departments') },
 };
 const RECORDS = Object.assign({}, ...Object.values(GROUPS));
@@ -31,9 +33,9 @@ const HIDDEN = new Set(['id', 'school_id', 'created_at', 'updated_at', 'gl_journ
 const FIELDS = {
   t1: 'Term 1', t2: 'Term 2', t3: 'Term 3', level: 'Can', departments: 'Switched on', app_roles: 'Roles', full_name: 'Name', paid_at: 'Paid on', void_reason: 'Why it is void', voided_at: 'Made void at', voided_by: 'Made void by', recorded_by: 'Recorded by',
   posted_by: 'Put in by', approved_by: 'Approved by', method: 'How', applies_to: 'For', fee_level: 'Class', level_id: 'Class', student_id: 'Learner', supplier_id: 'Supplier', staff_id: 'Employee', votehead_id: 'Votehead', category_id: 'Fee category', sponsor_id: 'Sponsor',
-  gl_account_id: 'Account in the books', bank_account_id: 'Paid from', supplier_ref: 'Number of the supplier', lpo_no: 'Order', is_active: 'In use', is_default: 'Fees go here', locked_through: 'Locked up to', set_by: 'By', source_type: 'Kind', txn_at: 'On', terms_days: 'Days to pay', paye: 'PAYE', shif: 'SHIF',
+  gl_account_id: 'Account in the books', bank_account_id: 'Paid from', supplier_ref: 'Number of the supplier', lpo_no: 'Order', is_active: 'In use', is_default: 'Fees go here', locked_through: 'Locked up to', set_by: 'By', source_type: 'Kind', txn_at: 'On', terms_days: 'Days to pay', level_ids: 'Classes', isbn: 'ISBN', received_on: 'Came on', source: 'Where from', is_opening: 'Here before the app', from_whom: 'By', reference: 'Delivery note', number_prefix: 'Letters before the number', next_number: 'Next number', paye: 'PAYE', shif: 'SHIF',
 };
-const PLAIN = new Set(['year', 'month', 'term', 'period_year', 'period_month', 'priority', 'display_order', 'terms_days', 'sort_order']); // numbers that are no amount
+const PLAIN = new Set(['year', 'published_year', 'next_number', 'month', 'term', 'period_year', 'period_month', 'priority', 'display_order', 'terms_days', 'sort_order']); // numbers that are no amount
 
 const inOrder = (key) => key.replace(/_/g, ' ').replace(/\b(kra|nssf|shif|mpesa|id)\b/g, (word) => word.toUpperCase());
 const capital = (text) => text && text[0].toUpperCase() + text.slice(1);
@@ -51,13 +53,14 @@ function valueOf(key, value, row, names) {
   if (key === 'level' && row.department) return LEVELS[row.department]?.find((one) => one.id === value)?.name || value;
   if (key === 'fee_level' || key === 'level_id') return className(value);
   if (/_(id|by)$/.test(key)) return names(key, value) || 'Not known';
+  if (key === 'level_ids') return value.map((code) => className(code)).join(', ') || 'Everyone';
   if (typeof value === 'boolean') return value ? 'Yes' : 'No';
   if (typeof value === 'number') return PLAIN.has(key) ? String(value) : money(value);
   if (Array.isArray(value) && value.every((one) => typeof one !== 'object')) return value.join(', ') || 'None';
   if (typeof value === 'object') return JSON.stringify(value);
   if (/^\d{4}-\d\d-\d\dT\d\d:/.test(value)) return timeOf(value);
   if (/^\d{4}-\d\d-\d\d$/.test(value)) return longDate(value);
-  return ['status', 'kind', 'method', 'source_type', 'applies_to', 'mode', 'calc'].includes(key) ? capital(value === 'mpesa' ? 'M-PESA' : inOrder(value)) : value;
+  return ['status', 'kind', 'method', 'source', 'source_type', 'applies_to', 'mode', 'calc'].includes(key) ? capital(value === 'mpesa' ? 'M-PESA' : inOrder(value)) : value;
 }
 
 const WORDS = { voided: 'made void', void: 'made void', cancelled: 'cancelled', approved: 'approved', posted: 'put in the books' };

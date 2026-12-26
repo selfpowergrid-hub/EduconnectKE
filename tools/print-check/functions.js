@@ -12,7 +12,12 @@ export const secrets = {
 };
 
 let served = null;
-window.Deno = { env: { get: (name) => secrets[name] }, serve: (handler) => { served = handler; } };
+window.Deno = {
+  env: { get: (name) => secrets[name] },
+  serve: (handler) => { served = handler; },
+  // The library for Excel files takes this for a server too: save the file as a browser does.
+  writeFileSync: (name, data) => Object.assign(document.createElement('a'), { href: URL.createObjectURL(new Blob([data])), download: name }).click(),
+};
 window.EdgeRuntime = { waitUntil: () => {} };
 
 const ready = new Map();

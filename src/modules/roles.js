@@ -10,6 +10,7 @@ export const ROLES = [
   { id: 'teacher', name: 'Teacher' },
   { id: 'bursar', name: 'Bursar' },
   { id: 'accountant', name: 'Accountant' },
+  { id: 'librarian', name: 'Librarian' },
   { id: 'auditor', name: 'Auditor' },
 ];
 
@@ -41,6 +42,12 @@ export const LEVELS = {
     { id: 'check', name: 'View and check', about: 'Also see the audit log: who changed what.' },
     { id: 'work', name: 'Work in it', about: 'Record payments, make invoices and pay bills. No salaries, and no audit log.' },
     { id: 'full', name: 'Full control', about: 'Also payroll, with everyone’s salary. The audit log stays with administrators and auditors.' },
+  ],
+  library: [
+    NONE,
+    { id: 'view', name: 'View', about: 'See the books and how many there are, and print the reports.' },
+    { id: 'work', name: 'Work in it', about: 'Also add titles, and record books that come in.' },
+    { id: 'full', name: 'Full control', about: 'Also take out books that are lost or worn out, take back a delivery that was typed wrong, and choose how books are numbered.' },
   ],
   settings: [
     NONE,

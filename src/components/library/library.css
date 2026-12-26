@@ -1,0 +1,53 @@
+/* Parts of the Library pages. */
+
+/* The classes that a title is for: small boxes to tick, many on a line. */
+.lb-chips { display: flex; flex-wrap: wrap; gap: 8px; margin: 0; padding: 0; border: 0; }
+.lb-chips legend { margin-bottom: 6px; padding: 0; font-weight: 600; }
+.lb-chip { display: inline-flex; align-items: center; min-height: 44px; padding: 0 14px; border: 1px solid var(--ui-edge); border-radius: 999px; cursor: pointer; }
+.lb-chip:hover { background: var(--ui-hover); }
+.lb-chip:has(:checked) { border-color: var(--ui-primary); background: var(--ui-primary); color: #FFFFFF; font-weight: 600; }
+.lb-chip:has(:focus-visible) { outline: 3px solid var(--ui-focus); outline-offset: 2px; }
+.lb-chip input { position: absolute; width: 1px; height: 1px; margin: 0; opacity: 0; }
+
+.lb-kinds { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(250px, 100%), 1fr)); gap: 10px; }
+.lb-kinds .ui-choice { padding: 11px 14px; }
+.lb-part { display: flex; flex-direction: column; gap: 12px; }
+.lb-part > h3 { font-size: 17px; }
+
+/* What came in: one title on each line, with its boxes beside it when there is room. */
+.lb-lines { display: flex; flex-direction: column; margin: 0; padding: 0; list-style: none; }
+.lb-lines > li { display: grid; grid-template: 'title remove' auto 'boxes boxes' auto / minmax(0, 1fr) 44px; align-items: start; gap: 10px; padding: 14px 0; border-top: 1px solid var(--ui-line); }
+.lb-line-title { grid-area: title; min-width: 0; }
+.lb-line-boxes { display: grid; grid-auto-flow: column; grid-auto-columns: minmax(0, 1fr); gap: 10px; grid-area: boxes; }
+.lb-lines li > .ui-icon-button { grid-area: remove; }
+.lb-line-open > .ui-icon-button { margin-top: 31px; }
+.lb-picked { display: flex; align-items: center; justify-content: space-between; gap: 12px; min-height: 44px; }
+.lb-picked p { min-width: 0; overflow-wrap: anywhere; }
+@media (min-width: 700px) {
+  .lb-lines:not(.has-numbers) > li:not(.lb-line-open) { grid-template: 'title boxes remove' auto / minmax(0, 1fr) 240px 44px; }
+  .lb-lines:not(.has-numbers) > li:not(.lb-line-open) > .ui-icon-button { margin-top: 31px; }
+}
+
+/* The page of one title. */
+.lb-title { display: flex; flex-direction: column; gap: 26px; }
+.lb-back { display: inline-flex; align-self: flex-start; align-items: center; gap: 6px; font-weight: 600; color: var(--ui-link); text-decoration: none; }
+.lb-back:hover { text-decoration: underline; }
+.lb-head { display: flex; flex-wrap: wrap; align-items: flex-start; gap: 14px 18px; }
+.lb-cover { display: flex; flex: none; align-items: center; justify-content: center; width: 60px; height: 76px; border-radius: 6px 12px 12px 6px; background: var(--dept-tint); color: var(--dept); box-shadow: inset 5px 0 0 var(--dept); }
+.lb-head > div { flex: 1 1 280px; min-width: 0; }
+.lb-head > .ui-actions { flex: 0 1 auto; }
+.lb-head p { color: var(--ui-muted); overflow-wrap: anywhere; }
+.lb-number { font-variant-numeric: tabular-nums; overflow-wrap: anywhere; }
+.lb-plus { color: var(--ui-good); font-weight: 600; }
+.lb-minus { color: var(--ui-bad); font-weight: 600; }
+.lb-find { display: flex; align-items: end; gap: 8px; }
+.lb-find > .ui-field { flex: 1 1 auto; min-width: 0; }
+/* What happened to one book, the latest first. */
+.lb-past { display: flex; flex-direction: column; margin: 0; padding: 0; list-style: none; }
+.lb-past li { display: grid; grid-template-columns: minmax(90px, 150px) minmax(0, 1fr); gap: 12px; padding: 9px 0; border-top: 1px solid var(--ui-line); overflow-wrap: anywhere; }
+.lb-past li > :first-child { color: var(--ui-muted); }
+.lb-form { display: flex; flex-direction: column; gap: 28px; }
+
+@media (max-width: 640px) {
+  .lb-cover { display: none; }
+}

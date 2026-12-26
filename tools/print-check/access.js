@@ -1,10 +1,11 @@
 // Who may do what in the made-up school, as the real database works it out:
-// supabase/migrations/20261225130000_roles_and_departments.sql.
+// supabase/migrations/20261225130000_roles_and_departments.sql, and 20261226150000_library.sql.
 
 const LEVELS = {
   people: { none: [], view: ['see'], work: ['see', 'edit'], full: ['see', 'edit', 'setup'] },
   academics: { none: [], own: ['own'], view: ['own', 'see'], work: ['own', 'see', 'edit'], full: ['own', 'see', 'edit', 'setup'] },
   finance: { none: [], view: ['see'], check: ['see', 'audit'], work: ['see', 'edit'], full: ['see', 'edit', 'payroll'] },
+  library: { none: [], view: ['see'], work: ['see', 'edit'], full: ['see', 'edit', 'setup'] },
 };
 export const ACCESS_LEVELS = [
   ...Object.entries(LEVELS).flatMap(([department, levels]) => Object.entries(levels)
@@ -12,13 +13,14 @@ export const ACCESS_LEVELS = [
   { department: 'settings', level: 'none', abilities: [] }, { department: 'settings', level: 'full', abilities: ['settings'] },
 ];
 const USUAL = {
-  secretary: ['work', 'none', 'none'], exams_officer: ['view', 'full', 'none'], teacher: ['none', 'own', 'none'],
-  bursar: ['none', 'none', 'full'], accountant: ['none', 'none', 'work'], auditor: ['none', 'none', 'check'],
+  secretary: ['work', 'none', 'none', 'none'], exams_officer: ['view', 'full', 'none', 'none'], teacher: ['none', 'own', 'none', 'none'], librarian: ['none', 'none', 'none', 'full'],
+  bursar: ['none', 'none', 'full', 'none'], accountant: ['none', 'none', 'work', 'none'], auditor: ['none', 'none', 'check', 'view'],
 };
-export const ROLE_LEVELS = Object.entries(USUAL).flatMap(([role, levels]) => ['people', 'academics', 'finance']
+export const ROLE_LEVELS = Object.entries(USUAL).flatMap(([role, levels]) => ['people', 'academics', 'finance', 'library']
   .map((department, i) => ({ school_id: null, role, department, level: levels[i] })));
 
 const PAYROLL = ['staff_payroll_profiles', 'payroll_runs', 'payslips', 'payslip_lines', 'statutory_payments'];
+const LIBRARY = ['library_settings', 'library_titles', 'library_receipts', 'library_receipt_lines', 'library_copies', 'library_moves'];
 const refuse = (message, code = '42501') => { throw Object.assign(new Error(message), { code }); };
 
 // person: who asks, as in accounts.js. Nobody: the server itself.
@@ -53,6 +55,7 @@ export function createAccess(tables, accounts) {
     students: ['people.see', 'academics.see', 'finance.see'], marks: ['academics.see'], attendance_records: ['academics.see'], teacher_assignments: ['academics.see'],
     student_guardians: ['people.see'], fee_audit_logs: ['finance.audit'], access_levels: [], role_levels: [],
     ...Object.fromEntries(PAYROLL.map((name) => [name, ['finance.payroll']])),
+    ...Object.fromEntries(LIBRARY.map((name) => [name, ['library.see']])),
     ...Object.fromEntries(['exams', 'subjects', 'grading_systems', 'aggregation_policies', 'report_comments', 'class_teachers', 'streams', 'dorms', 'staff',
       'school_information', 'school_registrations'].map((name) => [name, ['member']])),
   };

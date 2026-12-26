@@ -4,6 +4,8 @@ import { kes, nameOf } from '../../lib/format';
 // Fee payments, by any part of the receipt number or of the reference, such as an M-PESA code.
 export default {
   needs: 'finance.see',
+  finds: 'receipt',
+  type: 'a receipt number',
   async find(text, { schoolId }) {
     const code = text.replace(/[%*\\]/g, '').trim();
     // A name is not a code, and one or two signs would match almost everything.

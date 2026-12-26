@@ -125,7 +125,7 @@ CREATE TABLE IF NOT EXISTS public.role_levels (
 CREATE UNIQUE INDEX IF NOT EXISTS role_levels_one
   ON public.role_levels (COALESCE(school_id, '00000000-0000-0000-0000-000000000000'), role, department);
 
-DELETE FROM public.role_levels WHERE school_id IS NULL;
+DELETE FROM public.role_levels WHERE school_id IS NULL AND department IN ('people', 'academics', 'finance') AND role <> 'librarian'; -- the Library has its own
 INSERT INTO public.role_levels (role, department, level) VALUES
   ('secretary',     'people', 'work'), ('secretary',     'academics', 'none'), ('secretary',     'finance', 'none'),
   ('exams_officer', 'people', 'view'), ('exams_officer', 'academics', 'full'), ('exams_officer', 'finance', 'none'),

@@ -3,6 +3,7 @@
 // goes to the database. The library for Excel files is large, so it comes only when needed.
 
 import { dayOf } from './format';
+import { readFileList } from './listFile';
 import { numberKey } from './learners';
 import { GRADE_NAME_TO_CODE, LEVELS } from './schoolLevels';
 
@@ -66,8 +67,8 @@ export function dayIn(text) {
 
 /* ---- The headings ---- */
 
-// heading: how it is in the empty list that the app gives. words: how schools write it, in
-// small letters and without spaces or signs.
+// How a column is written here: see listFile.js.
+const OF_OTHERS = /parent|guardian|father|mother/; // a heading about them is not about the learner
 const COLUMNS = [
   { key: 'adm_no', heading: 'Adm No', name: 'Admission number', words: ['admno', 'adm', 'admission', 'admissionno', 'admissionnumber', 'regno', 'reg', 'regnumber', 'indexno'] },
   { key: 'name', heading: 'Full Name', name: 'Full name', words: ['fullname', 'name', 'names', 'studentname', 'studentnames', 'student', 'pupilname', 'pupil', 'learnername', 'learner'] },
@@ -83,69 +84,13 @@ const COLUMNS = [
   { key: 'nationality', heading: 'Nationality', name: 'Nationality', words: ['nationality', 'citizenship', 'citizen'] },
   { key: 'special_needs', heading: 'Special Needs', name: 'Special needs', words: ['specialneeds', 'specialneed', 'sne', 'disability', 'disabilities'] },
   { key: 'kcpe_score', heading: 'KCPE', name: 'KCPE score', words: ['kcpe', 'kcpescore', 'kcpemarks', 'entrymarks', 'entryscore', 'baseline', 'baselinescore'] },
-];
+].map((column) => (column.key === 'phone' ? column : { ...column, not: OF_OTHERS }));
 const NEEDED = ['adm_no', 'name'];
-
-// Which column of the file is what: { adm_no: 1, name: 2 }. A heading that is written as we
-// know it goes first. After that, one that has the word in it, and the longest word wins. A
-// short heading such as "No" (1, 2, 3...) is not a part of "Adm No".
-function columnsIn(headings) {
-  const typed = headings.map((heading) => String(heading ?? '').toLowerCase().replace(/[^a-z0-9]/g, ''));
-  const found = {};
-  const taken = new Set();
-  const take = (key, at) => { if (at >= 0 && !(key in found) && !taken.has(at)) { found[key] = at; taken.add(at); } };
-  COLUMNS.forEach(({ key, words }) => take(key, typed.findIndex((heading, at) => !taken.has(at) && words.includes(heading))));
-  typed.flatMap((heading, at) => COLUMNS.flatMap(({ key, words }) => words
-    .filter((word) => word.length > 2 && heading.includes(word) && (key === 'phone' || !/parent|guardian|father|mother/.test(heading)))
-    .map((word) => ({ key, at, length: word.length }))))
-    .sort((a, b) => b.length - a.length || a.at - b.at)
-    .forEach(({ key, at }) => take(key, at));
-  return found;
-}
 
 /* ---- The file ---- */
 
-// Many lists have the name of the school above the headings.
-const HEADINGS_WITHIN = 15;
-
-// Gives { rows: [{ line, adm_no, name, ... }], columns: { name: 'NAME OF LEARNER' }, unused, missing }.
-// line: the number of the row in the file. missing: what it cannot do without.
-export async function readList(file) {
-  const XLSX = await import('xlsx');
-  // raw: a CSV file as it is typed. Otherwise 0712... loses its 0, and 3/4 becomes 4 March.
-  const book = XLSX.read(await file.arrayBuffer(), { type: 'array', raw: true });
-  const sheet = book.Sheets[book.SheetNames.find((name) => name.toLowerCase() === 'students') || book.SheetNames[0]];
-  const lines = XLSX.utils.sheet_to_json(sheet, { header: 1, defval: '', raw: false, blankrows: true });
-  const firstLine = XLSX.utils.decode_range(sheet['!ref'] || 'A1').s;
-  const options = lines.slice(0, HEADINGS_WITHIN).map((line, at) => ({ at, found: columnsIn(line) }));
-  const best = options.reduce((a, b) => {
-    const score = ({ found }) => NEEDED.filter((key) => key in found).length * 100 + Object.keys(found).length;
-    return score(b) > score(a) ? b : a;
-  }, options[0] || { at: 0, found: {} });
-
-  // A cell that Excel knows as a date holds a number, and its text may have the month first.
-  const is1904 = !!book.Workbook?.WBProps?.date1904;
-  const dayCell = (at, column, text) => {
-    const cell = sheet[XLSX.utils.encode_cell({ r: firstLine.r + at, c: firstLine.c + column })];
-    if (cell?.t !== 'n' || cell.v < 10000) return text;
-    const { y, m, d } = XLSX.SSF.parse_date_code(cell.v, { date1904: is1904 });
-    return [y, m, d].map((n) => String(n).padStart(2, '0')).join('-');
-  };
-
-  const rows = lines.map((line, at) => ({ line, at })).slice(best.at + 1).map(({ line, at }) => {
-    const row = Object.fromEntries(Object.entries(best.found).map(([key, column]) => [key, String(line[column] ?? '').trim()]));
-    if (row.date_of_birth) row.date_of_birth = dayCell(at, best.found.date_of_birth, row.date_of_birth);
-    return { line: firstLine.r + at + 1, ...row };
-  }).filter((row) => row.adm_no || row.name); // a line that has only a class is one to fill in
-
-  const headings = (lines[best.at] || []).map((heading) => String(heading ?? '').trim());
-  return {
-    rows,
-    columns: COLUMNS.filter(({ key }) => key in best.found).map(({ key, name }) => ({ key, name, heading: headings[best.found[key]] })),
-    unused: headings.filter((heading, at) => heading && !Object.values(best.found).includes(at)),
-    missing: COLUMNS.filter(({ key }) => NEEDED.includes(key) && !(key in best.found)).map(({ name }) => name.toLowerCase()),
-  };
-}
+// A line that has only a class is one to fill in.
+export const readList = (file) => readFileList(file, { columns: COLUMNS, needed: NEEDED, sheet: 'students', dates: ['date_of_birth'], isRow: (row) => row.adm_no || row.name });
 
 /* ---- The check ---- */
 

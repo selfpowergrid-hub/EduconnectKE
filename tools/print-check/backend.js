@@ -8,6 +8,7 @@ import { ACCESS_LEVELS, createAccess, ROLE_LEVELS } from './access.js';
 import { createAccounts } from './accounts.js';
 import { createBooks } from './books.js';
 import { createFigures } from './figures.js';
+import { createLibrary } from './library.js';
 import { hasFunction, runFunction } from './functions.js';
 import { createMoney } from './money.js';
 import { createMoneyOut } from './moneyOut.js';
@@ -38,6 +39,8 @@ const LINKS = {
   expense_vouchers: { bank_accounts: ['bank_accounts', 'bank_account_id', 'id'], gl_accounts: ['gl_accounts', 'gl_account_id', 'id'] },
   statutory_payments: { bank_accounts: ['bank_accounts', 'bank_account_id', 'id'] },
   gl_journals: { gl_journal_lines: ['gl_journal_lines', 'id', 'journal_id', 'many'] },
+  library_copies: { library_titles: ['library_titles', 'title_id', 'id'] },
+  library_moves: { library_copies: ['library_copies', 'copy_id', 'id'] },
 };
 
 // "a, b, c(d, e)" -> ['a', 'b', 'c(d, e)']. What stands in quotes is not split.
@@ -232,6 +235,7 @@ export function createBackend(tables, users, { fail = [], slow = [], late = fals
     ...createMoney(tables, access),
     ...books.functions,
     ...createMoneyOut(tables, access, books),
+    ...createLibrary(tables, access),
     resolve_school_by_code: ({ p }) => tables.school_registrations.find(s => s.school_code === p.toUpperCase())?.id,
     // supabase/migrations/20261226140000_parent_tries.sql
     start_parent_try: ({ p_school_id, p_phone, p_adm_no }) => {
