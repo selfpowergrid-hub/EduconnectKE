@@ -12,7 +12,7 @@
 // Which column of the file is what: { adm_no: 1, name: 2 }. A heading that is written as we
 // know it goes first. After that, one that has the word in it, and the longest word wins. A
 // short heading such as "No" (1, 2, 3...) is not a part of "Adm No".
-function columnsIn(headings, columns) {
+export function columnsIn(headings, columns) {
   const typed = headings.map((heading) => String(heading ?? '').toLowerCase().replace(/[^a-z0-9]/g, ''));
   const found = {};
   const taken = new Set();

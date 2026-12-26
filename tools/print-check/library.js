@@ -1,6 +1,6 @@
 // The library of the made-up school, and what the database works out from it: as in
-// supabase/migrations/20261226150000_library.sql and 20261227100000_library_loans.sql. Only the
-// functions that read are here, for the printouts. Changing something is tried on a real database.
+// supabase/migrations/20261226150000_library.sql, 20261227100000_library_loans.sql and
+// 20261228100000_library_years.sql. Only the functions that read are here, for the printouts. Changing something is tried on a real database.
 
 import { finder } from '../../src/lib/library.js';
 import { className } from '../../src/lib/format.js';
@@ -44,9 +44,25 @@ const LOANS = [
 ];
 const SHARES = [[1, '1012', '1008', '2026-02-10']]; // title, who, with whom, since
 
+// Reports of earlier years, as brought in from Excel: the class, its learners, and for each subject
+// the books received, given out, returned and lost. The second Biology of 2025 does not add up.
+const SUBJECTS = ['Mathematics', 'English', 'Biology', 'Chemistry'];
+const YEARS = [
+  [2025, [
+    ['f3', 'East', 34, [[80, 34, 30, 2], [76, 34, 33, 0], [70, 30, 27, 1], [64, 28, 20, 5]]], ['f3', 'West', 36, [[80, 36, 31, 3], [76, 36, 34, 1], [70, 29, 28, 3], [64, 30, 27, 2]]],
+    ['f4', '', 41, [[45, 41, 41, 0], [43, 41, 40, 1], [40, 38, 35, 2], [40, 37, null, null]]],
+  ]],
+  [2024, [['f3', '', 62, [[66, 62, 55, 4], [70, 62, 60, 2], [60, 51, 47, 4], [58, 49, 40, 8]]], ['f4', '', 38, [[42, 38, 36, 2], [40, 38, 38, 0], [40, 35, 33, 1], [38, 35, 31, 2]]]]],
+];
+const REMARKS = [
+  // year, class, stream, kind, subject, text
+  [2026, 'f3', 'East', 'textbook', 'BIOLOGY', 'More are on order from the Ministry'], [2026, 'f3', 'East', 'roll', '', 'Two learners joined in May.'],
+  [2026, '', '', '', '', 'Books were given out in the second week of February.'], [2025, 'f4', '', 'textbook', 'Chemistry', 'The list of the returned books was lost'],
+];
+
 function fill(tables, { school_id, librarian }) {
   const at = (day) => `${day}T11:00:00+03:00`;
-  tables.library_settings = [{ school_id, number_prefix: 'LIB-', next_number: 318 }];
+  tables.library_settings = [{ school_id, number_prefix: 'LIB-', next_number: 318, subject_order: null }];
   tables.library_titles = TITLES.map(([name, kind, subject, level_ids, author, publisher, isbn, shelf, price], i) => ({
     id: uuid('lbt', i + 1), school_id, kind, name, subject, level_ids, author: author || null, publisher: publisher || null, edition: null, published_year: null,
     isbn: isbn || null, call_number: null, shelf, price, notes: null, is_active: true, created_at: at('2026-01-12'), created_by: librarian,
@@ -95,6 +111,17 @@ function fill(tables, { school_id, librarian }) {
   SHARES.forEach(([title, who, other, since], i) => tables.library_sharers.push({
     id: uuid('lbs', i + 1), school_id, loan_id: tables.library_loans.find((one) => one.title_id === uuid('lbt', title) && one.reader_no === other).id, student_id: learner(who).id, since, until: null, batch_id: uuid('lbg', title), set_by: librarian,
   }));
+  Object.assign(tables, { library_years: [], library_year_lines: [], library_remarks: [] });
+  YEARS.forEach(([year, classes], i) => {
+    const kept = { id: uuid('lby', i + 1), school_id, year, origin: 'file', file_name: 'sample reports.xlsx', made_at: at('2026-01-20'), made_by: librarian };
+    const line = (row) => tables.library_year_lines.push({ id: uuid('lbz', tables.library_year_lines.length + 1), school_id, year_id: kept.id, kind: 'textbook', subject: '', learners: null, received: null, ministry: null, once: null, once_ministry: null, issued: null, returned: null, lost: null, worn_out: null, found: null, again: null, shared: null, ...row });
+    tables.library_years.push(kept);
+    classes.forEach(([level_id, stream, learners, figures]) => {
+      line({ level_id, stream, kind: 'roll', learners });
+      figures.forEach(([received, issued, returned, lost], n) => line({ level_id, stream, subject: SUBJECTS[n], received, ministry: received, issued, returned, lost }));
+    });
+  });
+  REMARKS.forEach(([year, level_id, stream, kind, subject, text], i) => tables.library_remarks.push({ id: uuid('lbk', i + 1), school_id, year, level_id, stream, kind, subject, text }));
 }
 
 export function createLibrary(tables, access) {
@@ -114,6 +141,50 @@ export function createLibrary(tables, access) {
   const sharesOf = (test) => tables.library_sharers.filter((one) => !one.until).map((share) => ({ share, loan: tables.library_loans.find((one) => one.id === share.loan_id) })).filter(({ share, loan }) => !loan.ended_on && test(share, loan))
     .map(({ share, loan }) => ({ id: share.id, student_id: share.student_id, title_id: loan.title_id, title: title(loan.title_id).name, loan_id: loan.id, number: copy(loan.copy_id).number, with_id: loan.student_id, with_name: loan.reader_name, since: share.since }));
   const isChoice = (subject) => ['Optional', 'Elective'].includes(subject.type);
+  const sum = (rows, key) => (rows.some((one) => one[key] !== null) ? rows.reduce((total, one) => total + (one[key] || 0), 0) : null);
+  const key = (subject) => (subject || '').toLowerCase();
+  const isGiven = (one) => ['textbook', 'set_book'].includes(one.kind);
+  const thisYear = Number(tables.library_loans[0].given_on.slice(0, 4));
+  // What someone said, or else their marks: as library_takers().
+  const takesIt = (student, subject_id) => tables.learner_subjects.find((one) => one.student_id === student.id && one.subject_id === subject_id)?.takes ?? tables.marks.some((one) => one.student_id === student.id && one.subject_id === subject_id && one.year === thisYear);
+  // The lines of a year: kept, or counted now. As library_count_year(), for a year in which every
+  // learner is still in the same class and every loan is of that class.
+  const linesOf = (year) => {
+    const kept = tables.library_years.find((one) => one.year === year);
+    if (kept) return tables.library_year_lines.filter((one) => one.year_id === kept.id).map((one) => without(one, 'id', 'school_id', 'year_id'));
+    if (year !== thisYear) return [];
+    const none = { learners: null, received: null, ministry: null, once: null, once_ministry: null, issued: null, returned: null, lost: null, worn_out: null, found: null, again: null, shared: null };
+    const classes = new Map(tables.students.map((one) => [`${one.level_id} ${one.stream_id}`, { level_id: one.level_id, stream: streamOf(tables, one)?.name || '', stream_id: one.stream_id }]));
+    return [...classes.values()].sort((a, b) => (a.level_id + a.stream < b.level_id + b.stream ? -1 : 1)).flatMap(({ level_id, stream, stream_id }) => {
+      const students = tables.students.filter((one) => one.level_id === level_id && one.stream_id === stream_id);
+      const taught = tables.subjects.filter((one) => one.level_category === level_id);
+      const titles = tables.library_titles.filter((one) => isGiven(one) && one.level_ids.includes(level_id));
+      const lines = new Map([...taught.map((one) => ({ kind: 'textbook', subject: one.name })), ...titles].map((one) => [`${one.kind} ${key(one.subject)}`, { kind: one.kind, subject: one.subject }]));
+      return [{ level_id, stream, kind: 'roll', subject: '', ...none, learners: students.length }, ...[...lines.values()].map(({ kind, subject }) => {
+        const some = titles.filter((one) => one.kind === kind && key(one.subject) === key(subject));
+        const copies = (rows) => tables.library_copies.filter((book) => rows.some((one) => one.id === book.title_id));
+        const loans = tables.library_loans.filter((one) => some.some((other) => other.id === one.title_id) && one.level_id === level_id && (one.stream || '') === stream);
+        const isMinistry = (book) => receiptOf(book).source === 'ministry';
+        const once = some.filter((one) => one.level_ids[0] === level_id); // a book for two forms counts in the first
+        const lesson = taught.find((one) => key(one.name) === key(subject));
+        const takes = lesson && isChoice(lesson) ? students.filter((one) => takesIt(one, lesson.id)) : [];
+        return {
+          level_id, stream, kind, subject, ...none, learners: !lesson ? null : !isChoice(lesson) ? students.length : takes.length || null,
+          received: copies(some).length, ministry: count(copies(some), isMinistry), once: copies(once).length, once_ministry: count(copies(once), isMinistry),
+          issued: loans.length, returned: count(loans, (one) => one.ended_how === 'returned'), lost: 0, worn_out: 0, found: 0, again: 0, shared: count(tables.library_sharers, (one) => loans.some((loan) => loan.id === one.loan_id)),
+        };
+      })];
+    });
+  };
+  const allYears = () => [thisYear, ...tables.library_years.map((one) => one.year)];
+  const inForms = (lines) => {
+    const groups = new Map();
+    lines.forEach((one) => { const id = `${one.level_id} ${one.kind} ${key(one.subject)}`; groups.set(id, [...(groups.get(id) || []), one]); });
+    return [...groups.values()].map((rows) => ({
+      level_id: rows[0].level_id, kind: rows[0].kind, subject: rows[0].subject, ...Object.fromEntries(['learners', 'issued', 'returned', 'lost'].map((one) => [one, sum(rows, one)])),
+      received: rows[0].received, once: rows[0].once ?? rows[0].received, classes: count(rows, (one) => one.kind === 'roll'), unknown: count(rows, (one) => one.issued > 0 && one.returned === null && one.lost === null),
+    }));
+  };
   const without = (row, ...keys) => Object.fromEntries(Object.entries(row).filter(([key]) => !keys.includes(key)));
 
   return {
@@ -216,6 +287,21 @@ export function createLibrary(tables, access) {
       const left = isHere(copy) ? null : tables.library_moves.findLast((one) => one.copy_id === copy.id && one.change < 0);
       return receipt.received_on < p_from || receipt.received_on > p_to ? null : [copy.number, copy.title_id, receipt.received_on, receipt.id, line.price, copy.condition, copy.state, left?.day || null, left?.kind || null];
     }).filter(Boolean)),
+    get_library_year: sees(({ p_year }) => {
+      const kept = tables.library_years.find((one) => one.year === p_year);
+      return {
+        year: p_year, state: kept?.origin || 'open', id: kept?.id || null, at: kept?.made_at || null, by: staffName(kept?.made_by) || null, file: kept?.file_name || null, lines: linesOf(p_year), earlier: [], since: null, own: kept ? 0 : null,
+        remarks: tables.library_remarks.filter((one) => one.year === p_year).map((one) => without(one, 'id', 'school_id', 'year')),
+        years: allYears().map((year) => { const one = tables.library_years.find((other) => other.year === year); const lines = linesOf(year); return { year, state: one?.origin || 'open', id: one?.id || null, at: one?.made_at || null, issued: sum(lines, 'issued'), returned: sum(lines, 'returned'), lost: sum(lines, 'lost') }; }),
+        order: null,
+      };
+    }),
+    get_library_years: sees(() => allYears().map((year) => ({ year, state: tables.library_years.find((one) => one.year === year)?.origin || 'open', lines: inForms(linesOf(year)) }))),
+    get_library_needs: sees(() => {
+      const lines = linesOf(thisYear).filter((one) => one.kind !== 'roll');
+      return inForms(lines).map(({ level_id, kind, subject, learners }) => ({ level_id, kind, subject, learners: learners || 0, open: 0, taught: tables.subjects.some((one) => one.level_category === level_id && key(one.name) === key(subject)), unknown: count(lines, (one) => one.level_id === level_id && one.kind === kind && key(one.subject) === key(subject) && one.learners === null) }));
+    }),
+    get_library_open_years: sees(() => []),
     get_library_figures: sees(({ p_today }) => {
       const copies = tables.library_copies;
       const used = tables.library_titles.filter((one) => one.is_active);

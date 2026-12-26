@@ -10,6 +10,7 @@ const exact = (value) => value.toLocaleString('en-KE', { minimumFractionDigits: 
 //   sheet  () => { title, name, headings, rows, write }. Amounts are numbers there, and null is
 //          empty. write: how a number stands on paper, when it is not 12,500.00
 //          onPrint: () => did the window open, for a report that has a paper of its own
+//          onExcel: saves the file, for one that has a layout of its own
 export default function SheetButtons({ school, sheet, disabled }) {
   const say = useToast();
   const [busy, setBusy] = useState(false);
@@ -19,9 +20,9 @@ export default function SheetButtons({ school, sheet, disabled }) {
   };
   const excel = async () => {
     setBusy(true);
-    const { name, headings, rows } = sheet();
+    const { name, headings, rows, onExcel = () => saveExcel({ name, sheet: name, headings, rows }) } = sheet();
     try {
-      await saveExcel({ name, sheet: name, headings, rows });
+      await onExcel();
     } catch (error) {
       console.error('The Excel file was not made:', error);
       say('The Excel file was not made. Check your internet connection, then try again.', 'bad');

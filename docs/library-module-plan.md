@@ -1,6 +1,6 @@
 # Plan: the Library (Phase 7, first module)
 
-**Status:** step 1, Books, and step 2, Class textbooks, are built (26 December 2026): see "Step 1: what is done" and "Step 2: what is done". Nothing is pushed, and the two migrations have not run on the live database. The other steps are a plan. Each waits for the owner's yes.
+**Status:** step 1, Books, step 2, Class textbooks, and step 3, The textbook report, are built (27 December 2026): see "Step 1: what is done" and the two below it. Nothing is pushed, and the three migrations have not run on the live database. The other steps are a plan. Each waits for the owner's yes.
 **For:** the owner, who decides, and whoever builds it.
 **Belongs to:** [app-redesign-plan.md](app-redesign-plan.md). Its rules for every phase, and "How a module plugs in", hold here too.
 **Made from:** the school's own textbook report for 2021 to 2026, an Excel file with one sheet for each year. It is a real school's record, so this plan has its figures but not its name.
@@ -13,7 +13,7 @@
 - A lost book is on the learner's name until it is found, replaced, charged or excused. The bursar gets it on a list to charge.
 - Built in six steps. The textbook report is ready after step 3.
 
-**Three answers are still open.** Steps 1 and 2 went on with the recommended ones, and nothing in them has to change if the answers are different. Step 3 needs them. They are under "Questions".
+**Three answers are still open.** Steps 1 to 3 went on with the recommended ones. They are under "Questions", with what changes if an answer is different.
 
 ## What the school's report shows
 
@@ -101,7 +101,7 @@ Search for the learner or teacher, then for the book, and press Lend. The day to
 ### The year
 
 - A book belongs to the year and class **in which it was given out**. A learner who moves to another stream or class does not change last year's report.
-- At the end of a year the librarian presses **Close the year**. The report is then kept as it is, with the class rolls of that day. This is needed because the app knows only today's class of a learner. Books that are still out stay on the learner's name, and the new year shows them as "from last year".
+- At the end of a year the librarian presses **Close** with the year. The report is then kept as it is, with the class rolls of that day. This is needed because the app knows only today's class of a learner. When it is done late, the rolls come from who had a book or marks in that year, and can be corrected. Books that are still out stay on the learner's name, and the new year shows them as "from last year".
 - Closed years and years brought in from Excel are kept in the same way, so "Year by year" has them all. Figures from Excel stay as they were written. Lines that do not add up are marked, not corrected.
 
 ## Pages
@@ -121,8 +121,9 @@ One item in the department bar, purple, as in the preview. Every page works on a
 | Follow up | Not returned | |
 | | Lost books | |
 | | Clearance | |
-| Reports | Library reports (begun) | The 13 above on one page, as in Finance. *There now: 5, 6, 11, and three that were not in the plan* |
-| Set up | Library settings (begun) | How copies are numbered. *Later: days for a loan, most books for one learner, order of the subjects* |
+| Reports | Textbook report (done) | Reports 1 and 2 for any year, with remarks. Close a year, bring in earlier ones |
+| | Library reports (begun) | The others on one page, as in Finance. *There now: 3, 4, 5, 6, 11, and three that were not in the plan* |
+| Set up | Library settings (begun) | How copies are numbered, and the order of the subjects. *Later: days for a loan, most books for one learner* |
 
 It also adds to pages that exist:
 
@@ -138,7 +139,7 @@ It also adds to pages that exist:
 | No access | |
 | View | See titles, who has which book, and the reports |
 | Work in it | Also add titles, receive, write in numbers, give out, take back, mark a learner's book as lost or worn out. *Later:* lend, count |
-| Full control | Also take books out of the stock, take back a delivery that was typed wrong, settings. *Later:* excuse a lost book, close or open a year |
+| Full control | Also take books out of the stock, take back a delivery that was typed wrong, close a year or open it again, bring in earlier years, settings. *Later:* excuse a lost book |
 
 - **New role: Librarian,** usually with full control of the Library and no access to other departments. *Decided in step 2:* the Library does not open the register of learners. It gets only the name, admission number, class and stream. The guardian's phone number joins in step 4, only for learners who have not brought a book back.
 - Bursar and accountant see only the lost books that are to be charged. Auditor: View. Secretary, exams officer and teacher: no access. A school can change all of this in Roles and access.
@@ -155,7 +156,7 @@ It also adds to pages that exist:
 
 ## Under the hood
 
-For the builder. One migration, `<date>_library.sql`, for all tables, rules and functions of step 1. Later steps may add one each. They run in order at the release, after the eight that wait. Step 1 is `20261226150000_library.sql`, step 2 `20261227100000_library_loans.sql`. Whoever runs the first one again runs the second one again after it: it replaces five of its functions.
+For the builder. One migration, `<date>_library.sql`, for all tables, rules and functions of step 1. Later steps may add one each. They run in order at the release, after the eight that wait. Step 1 is `20261226150000_library.sql`, step 2 `20261227100000_library_loans.sql`, step 3 `20261228100000_library_years.sql`. Whoever runs the first one again runs the second one again after it: it replaces five of its functions. The third need not be run again.
 
 **Tables,** all with `school_id`, a random `uuid` as `id`, and access rules:
 
@@ -168,8 +169,9 @@ For the builder. One migration, `<date>_library.sql`, for all tables, rules and 
 | `library_loans` (done) | title, copy, learner, **their name, number, class and stream at that time**, given, ended, how it ended, who. *Step 5 adds staff and the day it is due* |
 | `library_sharers` (done) | who else uses the book of a loan, from when until when |
 | `library_losses` | loan, price, outcome, reason, invoice line |
-| `library_years` | one row for each year, class, stream and subject: roll, takers, received, issued, returned, lost, remarks, and whether it was closed here or brought in |
-| `library_settings` (done) | one row for each school: letters before the number, next number |
+| `library_years`, `library_year_lines` (done) | a year that is kept: closed here or brought in, when and by whom; and its figures, one row for each class and each of its subjects |
+| `library_remarks` (done) | what someone wrote beside a subject, below a class or below a year |
+| `library_settings` (done) | one row for each school: letters before the number, next number, order of the subjects |
 | `learner_subjects` (done) | learner, subject, year, takes it or not. Without the prefix, because Academics will use it too |
 
 The subject of a title is text, not a link. The table `subjects` has a row for each class, so a book for Forms 3 and 4 would need two, and a book for Form 1 has none. The text is the same as `subjects.name`, and the page offers only those. Step 2 joins on it.
@@ -196,8 +198,8 @@ Each step is one commit on the branch, after the owner has seen it. Nothing is p
 |---|---|---|
 | 1. Books (done) | Migration, department, Librarian role. Titles, books received, stock of each title. Titles and first stock from Excel | Reports 5 and 6 |
 | 2. Class textbooks (done) | Who takes what. Give to a class, take back, lost, share. Class issue list | A new school year |
-| 3. **The textbook report** | Reports 1 to 4, remarks, closing a year, bringing in 2021 to 2026 | The report of the school |
-| 4. Follow up | Not returned, lost books with charging, clearance. Learner's page, Home, search | End of term, leavers |
+| 3. The textbook report (done) | Reports 1 to 4, remarks, closing a year, bringing in 2021 to 2026 | The report of the school |
+| 4. **Follow up** | Not returned, lost books with charging, clearance. Learner's page, Home, search | End of term, leavers |
 | 5. Library books | Lend and return, staff, late books, reports 12 and 13 | A library with a desk |
 | 6. Stock count and finish | Counting, overview, help, setup guide, a check of everything together | |
 
@@ -207,7 +209,7 @@ Each step is one commit on the branch, after the owner has seen it. Nothing is p
 - **Step 3 against the school's own file:** on this computer only, bring in the six years. The summaries must show the same issued, returned and lost as the Excel file. The file and its figures by class do not go into the project. A made-up file in the same layout is used for the saved checks.
 - A second calculation in the test, apart from the app's, for a made-up school with 1,500 learners. The reports must agree with it.
 - Export and import again: the same figures.
-- The new prints join the print check. Those that exist stay the same: 68 before step 1, 77 after it, 79 after step 2.
+- The new prints join the print check. Those that exist stay the same: 68 before step 1, 77 after it, 79 after step 2, 84 after step 3.
 - Every page at 360 wide. Build passes, lint no worse.
 - After the release: the access checks on the live database.
 
@@ -269,13 +271,45 @@ Each step is one commit on the branch, after the owner has seen it. Nothing is p
 
 **Not checked:** the live database, a real scanner, a real printer.
 
+## Step 3: what is done
+
+**For the school**
+
+- **Textbook report** (reports 1 and 2) is a page of its own. Choose the year, and it is there: every class with its roll, books received, given out, returned, lost and not back, then each subject. On paper and in Excel it has the layout of the school's own report, with "Not yet returned" in place of the check, the summary by class, the notes, and room to sign.
+- **Remarks:** press a subject, a class or the year and write. The app adds what it knows itself, such as how many learners shared a book or how many of the returned books are worn out.
+- **Closing a year** keeps the report as it is. The learners of each class can be corrected at that moment. After that no textbook can be given on a day in that year. Books that are still out can come back at any time, and the next report shows them apart, as books from earlier years. A year can be opened again. Home and Overview remind of a year that is over and not closed.
+- **Bringing in earlier years** from the Excel file: the app shows the totals of each sheet that it read, and what does not add up, before anything is saved. The figures are kept as they were written. A year can be brought in again in place of the earlier one, or taken out.
+- **Textbooks, year by year** (report 3): for the school, a form or a subject, with a chart of what was lost, and which subject lost most in each year. One press makes an Excel file with every yearly report.
+- **Books and learners** (report 4): for each subject the learners, the books, and how many are missing or too many. Also which subjects have no textbook, and of which learners nobody has said what they take.
+- The order of the subjects is in Library settings.
+
+**For the builder**
+
+- An open year is counted each time (`library_count_year`), a kept year is read (`library_year_lines`). Both give the same rows, so the pages do not know the difference. `src/lib/textbookReport.js` puts them in order, adds them up and writes the remarks, for the screen, the paper and Excel.
+- `src/lib/yearImport.js` reads the layout that `reportRows` writes. What the app exports can be brought in again.
+- Who takes an optional subject is what was said, or else their marks (`library_takers`), the same as on the page Give to a class.
+- A book for two forms counts in the report of both, and once in the total (`once`). Reports from Excel have no such column. There the highest number of a form's streams counts.
+- A trigger on `library_loans` keeps a closed year as it was. Closing waits for whoever is giving books at that moment, and they wait for it.
+- `.sh-main` in the shell is now `position: relative`. Without it, a hidden word for screen readers far down a page could shift the whole app.
+
+**How it was checked**
+
+- **Against the school's own file,** on this computer only: brought in through the window into a throwaway database. All six years have exactly the classes, learners, issued, returned, lost and received (each form once) of the table above.
+- The migration on a throwaway database: 345 checks. Every role, two people at once, lost answers, running it again, and the way back and forward. The 600 of step 1 and the 361 of step 2 still pass.
+- A second calculation, apart from the app's, for made-up schools of 300 and 1,500 learners with 29,000 loans and 58,000 marks: 1,081 figures each time, all the same. A report takes about half a second there.
+- Adding up, remarks, the import and there and back again: 80 checks.
+- Every page and window by clicking through it on that database, and the audit log: 133 checks. With a dead line, a lost answer, someone else closing the year first, and at 360 wide. Steps 1 and 2 again, and the older suites for Fee reports, invoices, suppliers, payroll, the audit log and help.
+- The print check in its three modes. Five papers are new, the other 79 are the same.
+
+**Not checked:** the live database, a real printer.
+
 ## Questions
 
-**Before step 3**
+**Answered for now with what the plan recommends**
 
-1. **What does "Textbooks received from MoE" mean in the report: the books of the whole form, or of that stream?** The plan takes it as the whole form, because the number is the same in every stream. But then more books were given out than there were, in every year. Did learners share, or did the school have more books than it wrote down? *If nobody knows: count the books once before starting, and begin with that number.*
+1. **What does "Textbooks received from MoE" mean in the report: the books of the whole form, or of that stream?** The plan takes it as the whole form, because the number is the same in every stream. But then more books were given out than there were, in every year. Did learners share, or did the school have more books than it wrote down? *If nobody knows: count the books once before starting, and begin with that number.* *If it is the books of the stream:* the total of a year has to add the streams, a small change in `together()`.
 2. **Do the books have a number written in them?** *Now: the app gives every book a number, or takes the one that is in it. The numbers can be written in later, and best before a book is given out.* News reports say that the law asks for a stamp and a serial number in every copy. That could not be checked at the source, so ask the sub-county office.
-3. **Who receives the report, and must the layout stay exactly the same?** *Recommended: the same columns in the same order, with "Not yet returned" in place of the check, and each form's books counted once in the total.* The total for "received" will then be much lower than in earlier reports. Whoever receives it should be told why.
+3. **Who receives the report, and must the layout stay exactly the same?** *Recommended: the same columns in the same order, with "Not yet returned" in place of the check, and each form's books counted once in the total.* The total for "received" will then be much lower than in earlier reports. Whoever receives it should be told why. A note below the report says it too.
 
 **Later, each with what happens without an answer**
 

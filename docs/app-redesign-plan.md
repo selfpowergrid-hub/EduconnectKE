@@ -102,7 +102,7 @@ For who may do what in it:
 | 4. Home and learner page (done) | Real figures for each role. Class means worked out in the database. One page per learner | Run two migrations: see "Releasing phases 1 to 5" |
 | 5. Roles and departments (done) | A person can hold several roles. Departments switch on or off per school. The database enforces both | Run two migrations and deploy a server function: see "Releasing phases 1 to 5" |
 | 6. Restyle (done) | Academics, then People and Finance. Split `Settings.jsx` (done) and `Fees.jsx` | |
-| 7. New modules (begun) | Library ([plan](library-module-plan.md), steps 1 and 2 of 6 are done), then Stores (linked to suppliers and orders), then Transport (fare added to the fee invoice) | One migration per module |
+| 7. New modules (begun) | Library ([plan](library-module-plan.md), steps 1 to 3 of 6 are done), then Stores (linked to suppliers and orders), then Transport (fare added to the fee invoice) | One migration per module |
 
 ### Phase 1: what changed
 
@@ -257,7 +257,7 @@ Make a backup first. At the end it shows a small table. If it says "NOT CLOSED Y
 
 **The release,** in this order. The version that is live uses the four old server functions, so they go last.
 
-1. Run the other ten migrations, with a backup first: `20261225100000_home_and_learner_figures.sql`, `20261225110000_class_marks_and_fee_lines.sql`, `20261225130000_roles_and_departments.sql`, `20261226100000_class_staff_names.sql`, `20261226110000_fee_amounts.sql`, `20261226120000_money_out.sql`, `20261226130000_close_year.sql`, `20261226140000_parent_tries.sql`, `20261226150000_library.sql`, `20261227100000_library_loans.sql`. Keep to this order. The third must be run again if one of the first two is run again, and the tenth if the ninth is run again. The version that is live goes on working. At the end the third shows a small table: nothing in it may say "LOOK AT THESE" or "NOT DONE". Check that "Schools without Academics" is what you expect.
+1. Run the other eleven migrations, with a backup first: `20261225100000_home_and_learner_figures.sql`, `20261225110000_class_marks_and_fee_lines.sql`, `20261225130000_roles_and_departments.sql`, `20261226100000_class_staff_names.sql`, `20261226110000_fee_amounts.sql`, `20261226120000_money_out.sql`, `20261226130000_close_year.sql`, `20261226140000_parent_tries.sql`, `20261226150000_library.sql`, `20261227100000_library_loans.sql`, `20261228100000_library_years.sql`. Keep to this order. The third must be run again if one of the first two is run again, and the tenth if the ninth is run again. The version that is live goes on working. At the end the third shows a small table: nothing in it may say "LOOK AT THESE" or "NOT DONE". Check that "Schools without Academics" is what you expect.
    The fifth changes figures, so tell the bursar before it runs:
    - Money on invoices that were cancelled earlier goes to the learner's other invoices, or waits for the next one. Receipts stay as they are.
    - A balance from before goes on the next invoice that is made. In the books it then counts as billed in this year, under its votehead.
@@ -272,7 +272,7 @@ Make a backup first. At the end it shows a small table. If it says "NOT CLOSED Y
 
    The eighth limits wrong tries at the parent portal (mistake 100). It changes nothing by itself: the server function of step 3 uses it.
 
-   The ninth and the tenth are the Library. They only add. From then on a learner who still has a book of the Library cannot be taken off the register. The Library is off until an administrator switches it on in Settings, Departments, except for schools that ticked it when they registered.
+   The last three are the Library. They only add. From then on a learner who still has a book of the Library cannot be taken off the register. The Library is off until an administrator switches it on in Settings, Departments, except for schools that ticked it when they registered.
 2. Run the database access checks again. They were written for the old rules: a bursar, for example, may no longer change a payment directly.
 3. Deploy three functions: `supabase functions deploy staff-sign-in --no-verify-jwt`, `supabase functions deploy staff-account` and `supabase functions deploy parent-portal --no-verify-jwt`. The version of the app that is live works with the new `parent-portal`. The new app does not work with the old one: it then says "This did not load."
 4. In the Supabase project, under Authentication, URL Configuration, check that the Site URL is the address of the app. The links in the emails go there.

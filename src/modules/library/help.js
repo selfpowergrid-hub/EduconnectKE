@@ -33,13 +33,18 @@ export const pages = {
     steps: ['Press “Record books”.', 'Choose where they came from, and type the number of the delivery note.', 'Add each title with how many came.', 'Save. The app gives every book a number: write it in the book.'],
     tips: ['Books that were here before the app are recorded in the same way. Choose “They were here before”.', 'Typed something wrong? Open the delivery and press “Take it back”. That works until something happens to one of its books.'],
   },
+  'library-year': {
+    what: 'For a year and every class: the learners, the books there are, and how many were given out, came back and were lost. It is the report that the school hands in.',
+    steps: ['Choose the year. The app counts it from the books that were given out and taken back.', 'Press a class to see its subjects. Press a subject to write a remark.', 'Press Print, or Excel.', 'At the end of the year, press “Close” with the year. The report then stays as it is.'],
+    tips: ['“Received” is every book that the form has, the same in each of its streams. In the total it counts once.', 'Books that come back after the year was closed go on the shelf as always. The report says how many they were.', 'Reports from before the app can be brought in from your Excel file: press “Bring in earlier years”.', 'The order of the subjects is in Library settings.'],
+  },
   'library-reports': {
-    what: 'The stock of every title, the textbooks of each class, who has which book, the deliveries, and the register with every single book.',
+    what: 'The years side by side, books and learners, the stock of every title, the textbooks of each class, who has which book, the deliveries, and the register with every single book.',
     steps: ['Choose the report and the time.', 'Press Print, or Excel.'],
-    tips: ['“Books of a class, to sign” can be printed with the numbers, or empty to write them in by hand.', 'Stock at the start, plus what came in, minus what left, is the stock at the end. The app counts it from the books themselves.'],
+    tips: ['“Books and learners” says which books are missing for the learners you have today, and of which there are too many.', '“Books of a class, to sign” can be printed with the numbers, or empty to write them in by hand.', 'Stock at the start, plus what came in, minus what left, is the stock at the end. The app counts it from the books themselves.'],
   },
   'library-settings': {
-    what: 'What stands in front of the numbers that the app gives, such as LIB-00125.',
+    what: 'What stands in front of the numbers that the app gives, such as LIB-00125, and the order of the subjects in the textbook report.',
   },
 };
 
@@ -76,8 +81,34 @@ export const articles = [
       'Open Library, Take back, and choose the class.',
       'Press each book that comes back, or scan it. Press “Save” from time to time.',
       'A learner says that a book is lost? Choose “Lost” first, then press the book. It leaves the stock. The app remembers who lost it.',
-      'What is still on the page at the end has not come back. The same list is in Library reports, Books of a class.',
+      'What is still on the page at the end has not come back. The same list is in Library reports, Books of a class. How many it is for every class is in Textbook report.',
       'Saved something wrong? Press “Undo” right after, or open the learner and press “Undo” beside the book.',
+    ],
+  },
+  {
+    id: 'library-close-year', page: 'library-year', title: 'Make the textbook report of the year',
+    keywords: 'annual yearly report ministry close end of year issued returned lost not returned remarks print excel head signature',
+    what: 'The app has counted all year. At the end you look it through, explain what needs a word, and close the year.',
+    steps: [
+      'First take back every book that comes, and record the lost ones, on the page Take back.',
+      'Open Library, Textbook report. Press each class and compare the figures with what you know.',
+      'Is a figure strange? Press the subject and write a remark. It stands behind the line on paper and in Excel.',
+      'Press Print for the head of institution to sign, or Excel to send it.',
+      'Close the year before the learners move to their new classes. Someone with full rights in the library does it, and can correct how many learners each class had.',
+      'A closed year stays as it was. Books that come back later are on the shelf again, and the report of the next year counts them apart.',
+      'Closed too early? Press “Open again”. The app then counts the year anew.',
+    ],
+  },
+  {
+    id: 'library-earlier-years', page: 'library-year', title: 'Bring in reports of earlier years',
+    keywords: 'import excel old reports 2021 2022 2023 2024 2025 history past years compare',
+    what: 'Reports that the school wrote in Excel before it had the app can be kept here, so that the years can be compared.',
+    steps: [
+      'The file needs a sheet for each year, with columns such as Class, Subject, Received, Issued, Returned, Lost and Remarks. The Excel file that this page gives you is a good example.',
+      'Open Library, Textbook report, and press “Bring in earlier years”. Choose the file.',
+      'The app shows the totals of each year that it read. Compare them with your report, and tick the years you want.',
+      'Figures are kept as they were written, also where they do not add up. The app marks those lines.',
+      'Library reports, “Textbooks, year by year” now compares them all.',
     ],
   },
   {

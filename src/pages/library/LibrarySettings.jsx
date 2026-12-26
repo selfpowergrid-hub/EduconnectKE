@@ -1,5 +1,6 @@
 import { useState } from 'react';
 import '../../components/library/library.css';
+import SubjectOrder from '../../components/library/SubjectOrder';
 import { get, saveProblem } from '../../lib/saving';
 import { supabase } from '../../lib/supabase';
 import { useLoad } from '../../lib/useLoad';
@@ -8,7 +9,8 @@ import { Button, Field, Notice, Section, useToast, Waiting } from '../../ui';
 
 const PREFIX = /^([A-Z][A-Z0-9./-]{0,11})?$/; // as in save_library_settings()
 
-// Library, Library settings: how the app numbers the books.
+// Library, Library settings: how the app numbers the books, and the order of the
+// subjects in the reports.
 export default function LibrarySettings({ school }) {
   const say = useToast();
   const [settings, setSettings] = useState({ number_prefix: '', next_number: 1 });
@@ -52,6 +54,7 @@ export default function LibrarySettings({ school }) {
           <div className="ui-actions"><Button type="submit" variant="primary" busy={busy} disabled={!isChanged || !isGood}>Save</Button></div>
         </form>
       </Section>
+      <SubjectOrder school={school} />
     </div>
   );
 }

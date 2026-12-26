@@ -2,9 +2,10 @@
 // books come. Each opens in a window of its own, and gives false when the browser did not let
 // that window open.
 
-import { money, subjectName } from './format';
+import { className, money, subjectName } from './format';
 import { classesOf, SOURCES, span, total } from './library';
 import { safe } from './printPeople';
+import { receivedHeading, shareBack } from './textbookReport';
 
 const day = (text, month = 'long') => new Date(`${text.slice(0, 10)}T00:00`).toLocaleDateString('en-GB', { day: 'numeric', month, year: 'numeric' });
 export const shortDay = (text) => (text ? day(text, 'short') : '');
@@ -56,8 +57,8 @@ const signs = (names) => (names?.length ? `<div class="sign">${names.map((name) 
 // A report or a list, as one table.
 //   title, about   above it
 //   columns        [{ label, value(row), under(row), is, of, isSpare }]. is: 'num' stands on the right, 0 is a
-//                  line; 'code' stays on one line, and so does 'number', but not what is under it; 'space' has room
-//                  to write in. under: small, below the value. of: a heading
+//                  line; 'share' stands on the right as it is; 'code' stays on one line, and so
+//                  does 'number', but not what is under it; 'space' has room to write in. under: small, below the value. of: a heading
 //                  above this column and those beside it with the same one. isSpare: it is left
 //                  out when no row has anything there
 //   rows           for value(row), and between them { group: 'Form 3', note }: a heading in the
@@ -66,18 +67,30 @@ const signs = (names) => (names?.length ? `<div class="sign">${names.map((name) 
 //   isCounted      the rows have a number in front
 //   isLong         small, so that more rows are on a page
 //   sign           who signs below it
-export function printList({ school, logo, title, about, columns: asked, rows, all, isWide, isCounted, isLong, sign }) {
+//   tables         more than one table, in place of columns, rows and what follows them:
+//                  [{ title, about, columns, rows, all, isCounted, isLong }]
+export function printList({ school, logo, title, about, isWide, sign, tables, ...one }) {
+  const said = (some) => some.filter(Boolean).map(safe).join(' ');
+  return open({
+    school, logo, title, isWide,
+    body: `<h2>${safe(title)}</h2><p class="about">${said([about, `${printed()}.`])}</p>
+    ${(tables || [one]).map((table) => `${table.title ? `<h2 style="margin-top:22px;break-after:avoid">${safe(table.title)}</h2>${table.about ? `<p class="about">${said([table.about])}</p>` : ''}` : ''}${tableOf(table)}`).join('')}${signs(sign)}`,
+  });
+}
+
+function tableOf({ columns: asked, rows, all, isCounted, isLong }) {
   const columns = asked.filter((one) => !one.isSpare || rows.some((row) => one.value(row)));
   const first = columns.findIndex((one) => one.is === 'num'); // a total has its name over the columns before this one
   const text = (value) => (value === null || value === undefined || value === '' ? '' : whole(safe(value)));
   const figure = (value) => (value === null || value === undefined ? '' : value ? money(value) : '<span class="dim">–</span>');
-  const cells = (row, some) => some.map(({ value, under, is }) => {
+  const cells = (row, some) => some.map(({ value, under, is: kind }) => {
+    const is = kind === 'share' ? 'num' : kind;
     const more = under && text(under(row));
     if (is === 'space') return `<td style="width:${isLong ? 58 : 100}px;height:25px">${text(value(row))}</td>`;
     if (is === 'number') return `<td><span class="code">${text(value(row))}</span>${more ? `<small>${more}</small>` : ''}</td>`;
-    return `<td${is ? ` class="${is}"` : ''}>${is === 'num' ? figure(value(row)) : text(value(row))}${more ? `<small>${more}</small>` : ''}</td>`;
+    return `<td${is ? ` class="${is}"` : ''}>${kind === 'num' ? figure(value(row)) : text(value(row))}${more ? `<small>${more}</small>` : ''}</td>`;
   }).join('');
-  const sum = (row, kind) => `<tr class="${kind}"><td colspan="${first + (isCounted ? 1 : 0)}">${text(row.sum)}</td>${columns.slice(first).map(({ value, is }) => `<td class="num">${is === 'num' ? figure(value(row)) : ''}</td>`).join('')}</tr>`;
+  const sum = (row, kind) => `<tr class="${kind}"><td colspan="${first + (isCounted ? 1 : 0)}">${text(row.sum)}</td>${columns.slice(first).map(({ value, is }) => `<td class="num">${is === 'num' ? figure(value(row)) : is === 'share' ? text(value(row)) : ''}</td>`).join('')}</tr>`;
   let n = 0;
   const line = (row) => {
     if (row.group) return `<tr class="group"><td colspan="${columns.length + (isCounted ? 1 : 0)}">${text(row.group)}${row.note ? `<small>${text(row.note)}</small>` : ''}</td></tr>`;
@@ -86,15 +99,11 @@ export function printList({ school, logo, title, about, columns: asked, rows, al
     return `<tr>${isCounted ? `<td class="num dim">${n}</td>` : ''}${cells(row, columns)}</tr>`;
   };
   const hasOf = columns.some((one) => one.of);
-  const label = ({ label: name, is }, rowspan) => `<th${is === 'num' ? ' class="num"' : ''}${rowspan ? ' rowspan="2"' : ''}>${safe(name)}</th>`;
+  const label = ({ label: name, is }, rowspan) => `<th${is === 'num' || is === 'share' ? ' class="num"' : ''}${rowspan ? ' rowspan="2"' : ''}>${safe(name)}</th>`;
   const count = isCounted ? `<th${hasOf ? ' rowspan="2"' : ''}></th>` : '';
   const upper = columns.map((one, i) => (!one.of ? label(one, true) : one.of === columns[i - 1]?.of ? '' : `<th class="of" colspan="${columns.filter((other) => other.of === one.of).length}">${safe(one.of)}</th>`)).join('');
   const head = hasOf ? `<tr>${count}${upper}</tr><tr>${columns.filter((one) => one.of).map((one) => label(one)).join('')}</tr>` : `<tr>${count}${columns.map((one) => label(one)).join('')}</tr>`;
-  return open({
-    school, logo, title, isWide,
-    body: `<h2>${safe(title)}</h2><p class="about">${[about, `${printed()}.`].filter(Boolean).map(safe).join(' ')}</p>
-    <table${isLong ? ' class="long"' : ''}><thead>${head}</thead><tbody>${rows.map(line).join('')}${all ? sum(all, 'all') : ''}</tbody></table>${signs(sign)}`,
-  });
+  return `<table${isLong ? ' class="long"' : ''}><thead>${head}</thead><tbody>${rows.map(line).join('')}${all ? sum(all, 'all') : ''}</tbody></table>`;
 }
 
 // title: (id) => the title
@@ -144,5 +153,42 @@ export function printIssueList({ school, logo, klass, name, titles, about, isEmp
       })),
       { label: 'Signature', is: 'space', value: () => '' },
     ],
+  });
+}
+
+// The textbook report of a year, as schools write it: a block for each class with its roll, its
+// subjects and its total, then the summary by class, and the notes. A class is never cut by the
+// end of a page.
+//   report, classes, sum  from textbookReport.js: readReport(), those that are wanted, together()
+//   notes                 notesFor()
+export function printYear({ school, logo, report, classes, sum, title, notes }) {
+  const heading = receivedHeading(sum);
+  const figure = (value, extra = '') => `<td class="num${extra}">${value === null || value === undefined ? '' : value ? money(value) : '<span class="dim">–</span>'}</td>`;
+  const figures = (one) => `${[one.received, one.issued, one.returned, one.lost].map((value) => figure(value)).join('')}${figure(one.out, one.out < 0 ? ' off' : '')}`;
+  const head = (first, second, learners, last) => `<thead><tr><th>${first}</th>${second ? `<th>${second}</th>` : ''}<th class="num">${learners}</th><th class="num">${heading}</th><th class="num">Textbooks issued to students</th><th class="num">Textbooks returned by students</th><th class="num">Textbooks lost</th><th class="num">Not yet returned</th>${last}</tr></thead>`;
+  const block = (one) => `<tbody class="klass"><tr class="roll"><th scope="rowgroup" rowspan="${one.lines.length + 2}">${whole(safe(one.name))}</th><td>Class roll (students)</td>${figure(one.learners)}<td colspan="6"></td></tr>
+    ${one.lines.map((line) => `<tr><td>${safe(line.name)}</td>${figure(line.learners)}${figures(line)}<td class="remark">${safe(line.remark)}</td></tr>`).join('')}
+    <tr class="sum"><td>Total ${whole(safe(one.name))}</td><td></td>${figures(one.sum)}<td></td></tr>${one.note ? `<tr><td colspan="9"><strong>Note:</strong> ${safe(one.note).replace(/\n/g, '<br>')}</td></tr>` : ''}</tbody>`;
+  const shown = classes.filter((one) => one.lines.length || one.note || classes.length === 1); // one without books is only in the summary
+  const isForm = new Set(classes.map((one) => one.level_id)).size === 1;
+  const from = report.earlier.map((one) => ({ ...one, out: one.books - one.returned - one.lost }));
+  return open({
+    school, logo, title, isWide: true, foot: title,
+    body: `<style>
+      .year { font-size: 9.5px; line-height: 1.35; } .year th { font-size: 9px; } .year th, .year td { padding: 2.5px 6px; } .year thead .num { width: 74px; white-space: normal; }
+      .klass { break-inside: avoid; } .klass th { width: 62px; background: none; font-size: 10px; vertical-align: top; } .klass > tr:first-child > * { border-top: 2px solid #111; } .roll { font-weight: bold; } .remark { width: 250px; }
+      .off { font-weight: bold; } .off::after { content: ' !'; } .short { width: auto; break-inside: avoid; } .notes { margin: 6px 0 0; padding-left: 18px; } .part { break-inside: avoid; }
+    </style>
+    <h2>LIBRARY REPORT ${report.year}: ${heading.toUpperCase().replace('MOE', 'MoE')}, ISSUED TO STUDENTS, RETURNED AND LOST</h2>
+    <p class="about">${[report.state === 'closed' && report.at && `The year was closed on ${day(report.at)}.`, `${printed()}.`].filter(Boolean).join(' ')}</p>
+    <table class="year">${head('Class', 'Subject', 'No. of students', '<th>Remarks</th>')}${shown.map(block).join('')}</table>
+    ${classes.length > 1 ? `<div class="part"><h2 style="margin-top:22px">Summary by class, ${report.year}</h2>
+    <table class="year">${head('Class', '', 'Class roll', '<th class="num">Share of issued books returned</th>')}<tbody>
+      ${classes.map((one) => `<tr><td>${whole(safe(one.name))}</td>${figure(one.learners)}${figures(one.sum)}<td class="num">${shareBack(one.sum)}</td></tr>`).join('')}
+      <tr class="all"><td>Total, all ${isForm ? 'streams' : 'classes'}</td>${figure(sum.learners)}${figures(sum)}<td class="num">${shareBack(sum)}</td></tr></tbody></table></div>` : ''}
+    ${from.length && classes.length === report.classes.length ? `<div class="part"><h2 style="margin-top:22px">Books from earlier years</h2><p class="about">They were still out when ${report.year} began, and are not in the figures above.</p>
+    <table class="year short"><thead><tr><th>Given in</th><th>Class at that time</th><th class="num">Were out</th><th class="num">Came back</th><th class="num">Lost</th><th class="num">Not yet returned</th></tr></thead><tbody>${from.map((one) => `<tr><td>${one.year}</td><td>${whole(safe(className(one.level_id, one.stream) || 'No class'))}</td>${[one.books, one.returned, one.lost, one.out].map((value) => figure(value)).join('')}</tr>`).join('')}</tbody></table></div>` : ''}
+    <div class="part">${notes.length ? `<h2 style="margin-top:22px">Notes</h2><ol class="notes">${notes.map((note) => `<li>${safe(note)}</li>`).join('')}</ol>` : ''}
+    ${signs(['Prepared by: librarian (name, sign, date)', 'Head of institution (name, sign, stamp)'])}</div>`,
   });
 }

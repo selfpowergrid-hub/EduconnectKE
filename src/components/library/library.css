@@ -82,6 +82,13 @@
 .lb-book.is-marked .ui-small { color: inherit; }
 .lb-book:disabled { cursor: progress; }
 .lb-scan { max-width: 520px; }
+/* The textbook report. */
+.lb-rolls { display: grid; grid-template-columns: repeat(auto-fill, minmax(130px, 1fr)); gap: 14px; }
+.lb-note { white-space: pre-line; overflow-wrap: anywhere; }
+.lb-notes { display: flex; flex-direction: column; gap: 6px; margin: 0; padding-left: 24px; overflow-wrap: anywhere; }
+.lb-order { max-width: 560px; }
+.lb-order.lb-sum > li { align-items: center; padding: 3px 0; }
+.lb-order-moves { display: flex; flex: none; gap: 4px; }
 .lb-says { padding: 8px 14px; border-radius: 10px; background: var(--tone-tint); color: var(--tone); font-weight: 600; }
 /* One book of a learner, and what is said about it below. */
 .lb-sum > .lb-loan { flex-wrap: wrap; align-items: center; }

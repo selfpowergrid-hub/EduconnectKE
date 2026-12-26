@@ -516,6 +516,34 @@ export const SCENES = {
       await ui.pick('List', 'Empty, to write in by hand');
       await ui.print('library-issued-empty', () => ui.click('Print', ui.page()));
     },
+    async (ui) => {
+      // The report of a year: the whole school, one form, and a year that was brought in. Another
+      // year is asked for first, and once it does not load.
+      await ui.open('Library', 'Textbook report');
+      await ui.until(() => [...ui.page().querySelectorAll('option')].some((one) => one.value === '2024'), 'the years');
+      ui.failing('get_library_year');
+      await ui.pick('Year', '2024');
+      await ui.refuseButton('library-year', 'Print', 'did not load');
+      ui.failing();
+      await ui.click('Try again', ui.page());
+      await ui.pick('Year', '2026');
+      await ui.print('library-year', () => ui.click('Print', ui.page()));
+      await ui.pick('Class', 'Form 3, all streams');
+      await ui.print('library-year-form', () => ui.click('Print', ui.page()));
+      await ui.pick('Class', 'All classes');
+      await ui.pick('Year', '2025');
+      await ui.print('library-year-from-excel', () => ui.click('Print', ui.page()));
+
+      await ui.open('Library', 'Library reports');
+      for (const [name, label, reads] of [['years', 'Textbooks, year by year', 'get_library_years'], ['needs', 'Books and learners', 'get_library_needs']]) {
+        ui.failing(reads);
+        await ui.pick('Report', label);
+        await ui.refuseButton(`library-${name}`, 'Print', 'did not load');
+        ui.failing();
+        await ui.click('Try again', ui.page());
+        await ui.print(`library-${name}`, () => ui.click('Print', ui.page()));
+      }
+    },
   ],
 
   parent: [

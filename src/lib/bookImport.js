@@ -69,13 +69,14 @@ export function classesIn(text, schoolType) {
 // The subject as the school writes it: "Maths", "CRE" and "Business" are found too.
 // names: those of the classes that the book is for, so that "History" is one of them only.
 const SHORT = { maths: 'mathematics', math: 'mathematics', eng: 'english', kisw: 'kiswahili', swahili: 'kiswahili', bio: 'biology', chem: 'chemistry', phy: 'physics', phys: 'physics', geo: 'geography', geog: 'geography', hist: 'history', bst: 'businessstudies', bs: 'businessstudies', busstudies: 'businessstudies', business: 'businessstudies', agri: 'agriculture', agric: 'agriculture', comp: 'computerstudies', computer: 'computerstudies', compstudies: 'computerstudies', cre: 'christianreligiouseducation', ire: 'islamicreligiouseducation', hre: 'hindureligiouseducation', pe: 'physicaleducation', csl: 'communityservicelearning', lit: 'literatureinenglish', fasihi: 'fasihiyakiswahili' };
-const full = (text) => { const typed = plain((text || '').replace(/\band\b/gi, '')); return SHORT[typed] || typed; };
+// Two names for the same subject give the same key: "CRE" and "Christian Religious Education".
+export const subjectKey = (text) => { const typed = plain((text || '').replace(/\band\b/gi, '')); return SHORT[typed] || typed; };
 export function subjectIn(text, names) {
   const typed = plain(text);
   if (!typed) return '';
-  const wanted = full(text);
+  const wanted = subjectKey(text);
   const find = (test) => { const some = names.filter((name) => test(plain(name))); return some.length === 1 ? some[0] : null; };
-  return find((name) => name === typed) || find((name) => full(name) === wanted) || (wanted.length > 2 && find((name) => full(name).startsWith(wanted) || (name.length > 3 && wanted.startsWith(name)))) || null;
+  return find((name) => name === typed) || find((name) => subjectKey(name) === wanted) || (wanted.length > 2 && find((name) => subjectKey(name).startsWith(wanted) || (name.length > 3 && wanted.startsWith(name)))) || null;
 }
 
 /* ---- The headings ---- */

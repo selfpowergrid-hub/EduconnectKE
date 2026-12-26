@@ -1,5 +1,6 @@
 // Who may do what in the made-up school, as the real database works it out:
-// supabase/migrations/20261225130000_roles_and_departments.sql, 20261226150000_library.sql and 20261227100000_library_loans.sql.
+// supabase/migrations/20261225130000_roles_and_departments.sql, 20261226150000_library.sql,
+// 20261227100000_library_loans.sql and 20261228100000_library_years.sql.
 
 const LEVELS = {
   people: { none: [], view: ['see'], work: ['see', 'edit'], full: ['see', 'edit', 'setup'] },
@@ -20,7 +21,7 @@ export const ROLE_LEVELS = Object.entries(USUAL).flatMap(([role, levels]) => ['p
   .map((department, i) => ({ school_id: null, role, department, level: levels[i] })));
 
 const PAYROLL = ['staff_payroll_profiles', 'payroll_runs', 'payslips', 'payslip_lines', 'statutory_payments'];
-const LIBRARY = ['library_settings', 'library_titles', 'library_receipts', 'library_receipt_lines', 'library_copies', 'library_moves', 'library_loans', 'library_sharers', 'learner_subjects'];
+const LIBRARY = ['library_settings', 'library_titles', 'library_receipts', 'library_receipt_lines', 'library_copies', 'library_moves', 'library_loans', 'library_sharers', 'learner_subjects', 'library_years', 'library_year_lines', 'library_remarks'];
 const refuse = (message, code = '42501') => { throw Object.assign(new Error(message), { code }); };
 
 // person: who asks, as in accounts.js. Nobody: the server itself.

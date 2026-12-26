@@ -1,4 +1,4 @@
-import { BookCopy, BookDown, BookUp, LibraryBig, PackagePlus } from 'lucide-react';
+import { BookCopy, BookDown, BookOpenCheck, BookUp, LibraryBig, PackagePlus } from 'lucide-react';
 import home from './home';
 import { copies, readers, titles } from './search';
 
@@ -74,9 +74,16 @@ export default {
       label: 'Reports',
       pages: [
         {
+          id: 'library-year', path: '/library/year', label: 'Textbook report', icon: BookOpenCheck, main: true,
+          about: 'For every class: the books it was given in a year, what came back and what was lost.',
+          words: 'yearly annual moe ministry received issued returned lost summary close year end remarks excel bring in 2021 2022 2023 2024 2025 2026',
+          needs: 'library.see', edits: 'library.edit',
+          load: () => import('../../pages/library/TextbookReport'),
+        },
+        {
           id: 'library-reports', path: '/library/reports', label: 'Library reports',
           about: 'Lists to look at, print, or open in Excel.',
-          words: 'stock accession register textbooks class subject ministry audit issue list issued signature',
+          words: 'stock accession register textbooks class subject ministry audit issue list issued signature year by year compare missing surplus shortage needs learners per book kicd',
           needs: 'library.see',
           load: () => import('../../pages/library/LibraryReports'),
         },
@@ -87,8 +94,8 @@ export default {
       pages: [
         {
           id: 'library-settings', path: '/library/settings', label: 'Library settings',
-          about: 'How books are numbered.',
-          words: 'accession number prefix',
+          about: 'How books are numbered, and the order of the subjects in the reports.',
+          words: 'accession number prefix subjects order sort',
           needs: 'library.setup',
           load: () => import('../../pages/library/LibrarySettings'),
         },
