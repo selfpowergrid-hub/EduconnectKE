@@ -1,0 +1,4 @@
+/* Two short lists beside each other, when there is room. */
+.an-pair { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(420px, 100%), 1fr)); gap: 24px; align-items: start; }
+.an-option { display: flex; align-items: center; gap: 10px; font-weight: 600; }
+.an-body { display: flex; flex-direction: column; gap: 22px; }

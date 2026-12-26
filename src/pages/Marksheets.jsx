@@ -46,9 +46,7 @@ export default function Marksheets({ school, access, examsList, examsStatus, onR
   const results = useClassResults({ schoolId: school.id, access, level, year, examsList, examsStatus, onReloadExams });
   const { load, learners, streams, scale, marks, info, isWhole } = results;
   // Someone who teaches a subject and is no class teacher here gets only the marks of that subject.
-  const leads = isWhole || access.classes.some((one) => one.level_id === level && !one.subject_id);
-  const subjects = useMemo(() => results.subjects.filter((subject) => leads || access.classes.some((one) => one.level_id === level && one.subject_id === subject.id)), [results.subjects, leads, access, level]);
-  const policy = leads ? results.policy : null;
+  const { subjects, policy } = results.own;
   const exams = useMemo(() => results.exams.filter((one) => one.level_id === level && one.term === term), [results.exams, level, term]);
   const exam = exams.find((one) => one.id === examId) || null;
   const sheet = useMemo(() => marksheet({ learners, stream: stream === EVERY ? null : stream, subjects, exams, exam, marks, scale, policy }), [learners, stream, subjects, exams, exam, marks, scale, policy]);

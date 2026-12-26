@@ -102,3 +102,13 @@ export function pointsOf(scale, counted) {
   return { points, mean, grade: counted.length ? letterOf(gradeOfPoints(scale, mean)) : '-', most: counted.length * mostPoints(scale) };
 }
 export const mostPoints = (scale) => Math.max(1, ...scale.map(g => g.points || 0));
+
+// The mean of some numbers, or null when there is none.
+export const meanOfAll = (values) => (values.length ? values.reduce((a, b) => a + b, 0) / values.length : null);
+
+// Shared places: 1, 2, 2, 4. rows come highest first; keyOf(row) is what they are ranked by.
+export function rank(rows, keyOf, field) {
+  rows.forEach((row, i) => {
+    row[field] = i && keyOf(rows[i - 1]) === keyOf(row) ? rows[i - 1][field] : i + 1;
+  });
+}

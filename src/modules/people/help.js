@@ -32,7 +32,7 @@ export const pages = {
   },
   'school-reports': {
     what: 'Lists for the whole school: learners, guardians, emergency contacts, the KEMIS register and enrolment.',
-    steps: ['Choose a report, and a level or class if you want only a part.', 'Print it.'],
+    steps: ['Choose a report.', 'Choose a class or a level, if you want only a part.', 'Press Print, or Excel to save the list as a file.'],
   },
 };
 

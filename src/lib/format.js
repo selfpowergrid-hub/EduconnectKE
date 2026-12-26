@@ -73,6 +73,9 @@ export const termStart = (now = new Date()) => dayOf(new Date(now.getFullYear(),
 
 /* ---- Names ---- */
 
+// 'M', 'F', or null when it is not on record. Older lists have words in it.
+export const genderOf = (person) => ({ M: 'M', B: 'M', F: 'F', G: 'F' }[(person.gender || '').trim()[0]?.toUpperCase()] || null);
+
 export const nameOf = (person) => `${person?.first_name || ''} ${person?.last_name || ''}`.trim();
 
 // ('g8', 'East') -> "Grade 8 East". Form 1 and Form 2 are no longer in the list of classes,

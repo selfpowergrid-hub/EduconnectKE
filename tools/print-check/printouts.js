@@ -192,24 +192,27 @@ async function runAmidChanges(ui, root, label, other) {
 // Press a button that opens the print window, and then Print in that window.
 const printWith = (ui, label) => async () => { await ui.click(label, ui.page()); await ui.click('Print', document.querySelector('dialog[open]')); };
 
-const FORM_3 = async (ui) => { await ui.pick('Level', 'Senior Secondary'); await ui.pick('Class', 'Form 3'); };
 
 export const SCENES = {
   admin: [
     // ------------------------------------------------------------- Academics
     async (ui) => {
       await ui.open('Academics', 'Analysis');
-      await FORM_3(ui);
+      await ui.pick('Class', 'Form 3');
       await ui.pick('Term', 'Term 2');
-      const list = () => [...ui.page().querySelectorAll('select')].find(s => [...s.options].some(o => o.value === 'topbottom'));
+      const list = () => ui.field('Report');
       const reports = [...(await ui.until(list, 'the report list')).options].map(o => o.value);
       for (const id of reports) {
         await ui.set(list(), id);
-        await ui.print(`exams-analysis-${id}`, () => ui.click('🖨️ Print'));
+        await ui.print(`exams-analysis-${id}`, printWith(ui, 'Print'));
       }
       await ui.set(list(), 'merit');
-      await ui.click('B&W');
-      await ui.print('exams-analysis-merit-black-and-white', () => ui.click('🖨️ Print'));
+      await ui.print('exams-analysis-merit-black-and-white', async () => {
+        await ui.click('Print', ui.page());
+        const win = await ui.until(() => document.querySelector('dialog[open]'), 'the print window');
+        win.querySelector('[role="switch"][aria-label="Black and white"]').click();
+        await ui.click('Print', win);
+      });
     },
     async (ui) => {
       await ui.open('Academics', 'Marksheets');
@@ -256,7 +259,7 @@ export const SCENES = {
       await ui.open('People', 'School reports');
       for (const id of ['students', 'guardians', 'emergency', 'kemis', 'enrolment']) {
         await ui.set(await ui.until(() => ui.field('Report'), 'the report list'), id);
-        await ui.print(`school-${id}`, () => ui.click('🖨️ Print'));
+        await ui.print(`school-${id}`, printWith(ui, 'Print'));
       }
     },
 

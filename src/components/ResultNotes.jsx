@@ -24,7 +24,7 @@ export function ResultNotes({ access, level, term, exams, marks, isWhole }) {
         </Notice>
       )}
       {isPartOf > 0 && (
-        <Notice tone="warn">{inWords(without.map((exam) => exam.name))} {without.length > 1 ? 'have' : 'has'} no marks yet, but {without.length > 1 ? 'count' : 'counts'} for {totalWeight(without)}%. Until the marks are in, every total for the term is too low.</Notice>
+        <Notice tone="warn">{inWords(without.map((exam) => exam.name))} {without.length > 1 ? 'have' : 'has'} no marks yet, but {without.length > 1 ? 'count' : 'counts'} for {totalWeight(without)}%. Until the marks are in, every total for {term} is too low.</Notice>
       )}
       {!isWhole && <Notice>You see the marks of the subjects you teach, and all marks where you are the class teacher. Positions here are among those.</Notice>}
     </>

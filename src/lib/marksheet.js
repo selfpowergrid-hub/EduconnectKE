@@ -1,16 +1,7 @@
 // The marksheet of a class: pages/Marksheets.jsx shows it, and pages/MarksheetPaper.jsx is
 // how it looks on paper.
 
-import { examScore, gradeFor, gradeOfPoints, letterOf, markFinder, meanOf, pointsOf, termScore } from './results';
-
-const meanOfAll = (values) => (values.length ? values.reduce((a, b) => a + b, 0) / values.length : null);
-
-// Shared places: 1, 2, 2, 4. rows come highest first; keyOf(row) is what they are ranked by.
-function rank(rows, keyOf, field) {
-  rows.forEach((row, i) => {
-    row[field] = i && keyOf(rows[i - 1]) === keyOf(row) ? rows[i - 1][field] : i + 1;
-  });
-}
+import { examScore, gradeFor, gradeOfPoints, letterOf, markFinder, meanOf, meanOfAll, pointsOf, rank, termScore } from './results';
 
 // learners  of the whole class. The positions on the broadsheet are among all of them
 // stream    the id of the one to show, or null: all

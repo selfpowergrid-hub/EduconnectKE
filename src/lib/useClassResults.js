@@ -18,6 +18,8 @@ import { answer, answers, together, useLoad } from './useLoad';
 //   isWhole      whether this person gets all the marks of the class. A teacher gets those of
 //                their own subjects, and as class teacher of a stream those of the stream.
 //                Positions are then among those only
+//   leads        whether they get all the subjects, at least of one stream. If not, own has the
+//                subjects they teach, and no policy: a mean of some subjects follows no rule
 export function useClassResults({ schoolId, access, level, year = null, examsList, examsStatus, onReloadExams }) {
   const [school, setSchool] = useState({ subjects: [], grades: [], streams: [], info: null });
   const [ofClass, setOfClass] = useState({ learners: [], policy: null });
@@ -42,9 +44,13 @@ export function useClassResults({ schoolId, access, level, year = null, examsLis
     scale: gradeScaleFor(school.grades, level),
   }), [school, ofClass, level]);
 
+  const isWhole = access.can('academics.see') || access.classes.some((one) => one.level_id === level && !one.subject_id && !one.stream_id);
+  const leads = isWhole || access.classes.some((one) => one.level_id === level && !one.subject_id);
+  const own = useMemo(() => (leads ? { subjects: facts.subjects, policy: facts.policy }
+    : { subjects: facts.subjects.filter((subject) => access.classes.some((one) => one.level_id === level && one.subject_id === subject.id)), policy: null }), [leads, facts, access, level]);
+
   return {
-    ...facts, exams, marks,
+    ...facts, exams, marks, isWhole, leads, own,
     load: together({ status: examsStatus, reload: onReloadExams }, schoolLoad, classLoad, marksLoad),
-    isWhole: access.can('academics.see') || access.classes.some((one) => one.level_id === level && !one.subject_id && !one.stream_id),
   };
 }

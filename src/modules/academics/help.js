@@ -38,7 +38,8 @@ export const pages = {
   },
   analysis: {
     what: 'Reports on how a class, a subject or a learner is doing: means, ranks and trends.',
-    steps: ['Choose the class and the term.', 'Choose a report.', 'Print it.'],
+    steps: ['Choose the class and the term.', 'Choose a report. What it shows is written under the boxes.', 'Press Print.'],
+    tips: ['A dash means that there are no marks to work it out from.', 'The merit list can also be saved as an Excel file.'],
   },
   exams: {
     what: 'The exams that marks are entered for, and how much each one counts.',

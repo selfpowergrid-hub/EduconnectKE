@@ -12,4 +12,5 @@
 
 @media (max-width: 640px) {
   .ms-table tr > :first-child { min-width: 132px; max-width: 132px; white-space: normal; }
+  .ms-table.sr-count tr > :first-child { min-width: 0; } /* names of classes are short */
 }

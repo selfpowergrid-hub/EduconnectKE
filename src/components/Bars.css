@@ -1,0 +1,10 @@
+/* The names and the figures of all bars stand under each other. */
+.bars { display: grid; grid-template-columns: fit-content(40%) minmax(60px, 1fr) max-content; gap: 10px 14px; margin: 0; padding: 0; list-style: none; }
+.bars li { display: grid; grid-column: 1 / -1; grid-template-columns: subgrid; align-items: center; line-height: 1.25; }
+.bars strong { font-weight: 600; text-align: right; white-space: nowrap; font-variant-numeric: tabular-nums; }
+.bars-line { position: relative; height: 18px; }
+.bars-line > i { position: absolute; inset: 0 auto 0 0; border-radius: 0 4px 4px 0; background: var(--dept); }
+.bars:not(.bars-around) .bars-line { border-left: 1px solid var(--ui-edge); }
+.bars-around .bars-line::before { content: ''; position: absolute; inset: -5px auto -5px 50%; border-left: 1px solid var(--ui-edge); }
+.bars-around .bars-line > i { left: 50%; }
+.bars-around .bars-line > i.is-below { right: 50%; left: auto; border-radius: 4px 0 0 4px; background: #A34A08; }
