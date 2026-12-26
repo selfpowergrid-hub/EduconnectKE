@@ -270,10 +270,9 @@ export const SCENES = {
     },
     async (ui) => {
       await ui.open('People', 'Staff');
-      await ui.click('View Report');
-      await ui.print('people-staff-list', () => ui.click('Staff Report (PDF)'));
-      await ui.click('View Report');
-      await ui.print('people-staff-by-department', () => ui.click('Per Department Report'));
+      await ui.print('people-staff-list', () => ui.click('Print'));
+      await ui.set(await ui.until(() => ui.field('In order of'), 'the order'), 'subject');
+      await ui.print('people-staff-by-department', () => ui.click('Print'));
     },
 
     // --------------------------------------------------------------- Finance

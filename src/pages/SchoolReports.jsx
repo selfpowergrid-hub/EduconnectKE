@@ -74,7 +74,7 @@ export default function SchoolReports({ school, access }) {
         {!isCount && (
           <Field as="select" label="In order of" value={sort} onChange={(event) => setSort(event.target.value)}>
             <option value="name">Name</option>
-            <option value="adm">Admission number</option>
+            <option value="adm">Adm number</option>
           </Field>
         )}
       </div>

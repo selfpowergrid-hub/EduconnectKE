@@ -3,6 +3,7 @@
 
 import { isBoarder } from './feeBalance';
 import { className, genderOf, nameOf } from './format';
+import { byAdmission } from './learners';
 
 // name: on the screen. title: on paper, when nobody gives another one.
 export const LISTS = [
@@ -12,12 +13,6 @@ export const LISTS = [
   { id: 'kemis', name: 'KEMIS register', title: 'KEMIS Learner Register', about: 'What the ministry asks for about each learner.' },
   { id: 'enrolment', name: 'Enrolment', title: 'Termly Enrolment Returns', about: 'How many boys, girls, boarders and day learners are in each class.' },
 ];
-
-// Numbers go by their value, so 99 comes before 100.
-function byNumber(a, b) {
-  const [x, y] = [Number(a), Number(b)];
-  return Number.isNaN(x) || Number.isNaN(y) ? String(a || '').localeCompare(String(b || ''), undefined, { numeric: true }) : x - y;
-}
 
 // codes   the classes to show, and order: all of the school, in their order
 // stream  the id of the one to show, or null: all
@@ -30,7 +25,7 @@ export function schoolLists({ learners, guardians, streams, codes, order, stream
 
   const rows = learners.filter((one) => codes.includes(one.level_id) && (!stream || one.stream_id === stream))
     .sort((a, b) => order.indexOf(a.level_id) - order.indexOf(b.level_id)
-      || (sort === 'adm' ? byNumber(a.adm_no, b.adm_no) : (a.first_name || '').localeCompare(b.first_name || '')))
+      || (sort === 'adm' ? byAdmission(a, b) : (a.first_name || '').localeCompare(b.first_name || '')))
     .map((learner) => {
       const family = families.get(learner.id) || [];
       return {

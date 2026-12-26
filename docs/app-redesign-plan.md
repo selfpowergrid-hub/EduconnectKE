@@ -329,16 +329,29 @@ Other parts that the next steps can use: `useClassResults.js` (learners, subject
 
 The new migration `20261226100000_class_staff_names.sql` gives a class teacher the names of their colleagues for the cards. Until it has run, the column with initials is empty on cards that a class teacher makes. It was tried on a throwaway database with 14 kinds of people.
 
+**Step 5, done: Learners and Staff.**
+
+| Page | File | What is different, apart from the look |
+|---|---|---|
+| Learners | `Students.jsx`, `LearnerForm.jsx`, `PhotoBox.jsx`, `Face.jsx`, `src/lib/learners.js` | One list of classes, with "Every class" and each level in it. When a name is not found in the chosen class, one press looks in the whole school. 50 learners on a page in place of 15. The window says beside the box what is wrong, and refuses an admission number that is in use. It asks before unsaved changes are lost. The guardian to call first can be chosen, and their number is the one that goes with the learner. A learner with marks, fees or payments cannot be taken off, and the page says why. Gone: the box for the level, the reversed order, and the Status column unless someone is not active. See mistakes 10 and 61 to 63 |
+| Import from Excel | `ImportLearners.jsx`, `src/lib/studentImport.js` | Reads a list as the school has it, with its own headings and a title above them. The class, stream and gender can be chosen for a file that does not say them. Everything is shown before it is saved, with what is wrong in each row. Gone: the separate steps, and the template filled in beforehand. See mistake 60 |
+| Staff | `Staff.jsx` | Several subjects for one person. The list says who can sign in. The page points out a phone number that two people have, because people sign in with it. The list by department is really in departments. See mistakes 64 and 65 |
+
+What is printed for both pages is made in `src/lib/printPeople.js`. The three papers have new saved copies.
+
+Other parts that the next steps can use: `ui-dialog-wide` in `ui.css` (a wide window, and the whole screen on a phone), and `src/lib/learners.js` (order by number or name, and find by name or number). A new row gets its id in the browser (`crypto.randomUUID()`) and is sent with `upsert`. When the answer gets lost and someone presses Save again, there is still only one row. Do the same with payments and bills.
+
+Not there yet, and worth a decision: a way to say that a learner or a staff member has left, and a way to move whole classes up at the end of the year. A staff member cannot be removed, because the database has no rule for it. Until then, take away their sign-in in Roles and access.
+
 **Left, in this order:**
 
-5. Learners and Staff. Mistake 10.
 6. Finance: split `Fees.jsx`, then the rest. The most mistakes about money are here.
 7. The parent portal.
 
 ### Phase 6: starting points
 
 - The finance overview and the fee pages load all invoices, payments and lines of the year: 9 to 12 MB, before compression, in a school of 1,500 learners. Let the database work out the overview, and fetch long lists page by page.
-- The code for Excel files (139 KB compressed) comes with Learners and the fee pages, although only importing and exporting need it. Analysis and School reports fetch it when someone presses Excel (`src/lib/excel.js`). Do the same there.
+- The code for Excel files (139 KB compressed) comes with the fee pages, although only importing and exporting need it. Analysis, School reports and Learners fetch it when someone needs it (`src/lib/excel.js`, `src/lib/studentImport.js`). Do the same there.
 
 ## Traps
 
@@ -354,7 +367,7 @@ The new migration `20261226100000_class_staff_names.sql` gives a class teacher t
 
 ## Mistakes found in the app
 
-These were there before the redesign. 1, 2, 3, 5, 7, 12, 14, 16, 17, 18, 19, 20, 21, 24, 25, 26, 27, 28, 29, 37 and 42 to 54 are fixed, and 4 is once the old functions are deleted. The rest are open. Start with 30, 31 and 39: wrong money, and "saved" where nothing is saved. "Seen" means it shows in the saved printouts or on screen with the sample school.
+These were there before the redesign. 1, 2, 3, 5, 7, 8, 10, 11, 12, 14, 16 to 21, 23 to 29, 31, 34, 37 and 42 to 65 are fixed, and 4 is once the old functions are deleted. The rest are open. Start with 30 and 39: wrong money, and "saved" where nothing is saved. "Seen" means it shows in the saved printouts or on screen with the sample school.
 
 | | What happens | Where | Checked |
 |---|---|---|---|
@@ -367,10 +380,10 @@ These were there before the redesign. 1, 2, 3, 5, 7, 12, 14, 16, 17, 18, 19, 20,
 | 7 | **Fixed in Phase 6.** The daily attendance register printed with an empty Status column | `Attendance.jsx` copied the screen and hid the buttons, and the status was a button. Now `AttendancePaper.jsx` | Seen. `exams-attendance-register.html` in `print-baseline` is the new version |
 | 8 | **Fixed in Phase 6.** The enrolment report always showed 0 boarders | `SchoolReports.jsx` looked for "boarding"; the database stores "boarder" | Seen |
 | 9 | The overpayments report leaves out a learner who has overpaid | `perStudent` in `FinanceReports.jsx` counts only money tied to an invoice; extra money is kept apart as credit | Seen |
-| 10 | The student list prints "undefined" for any single class, shows a blank gender as Female, never shows the logo, and always says "Page 1 of 1" | `Students.jsx:454`, `482`, `511`, `519` | Seen |
+| 10 | **Fixed in Phase 6.** The student list printed "undefined" for any single class, showed a blank gender as Female, never showed the logo, and always said "Page 1 of 1" | `Students.jsx`. Now `printPeople.js` | Seen |
 | 11 | **Fixed in Phase 6.** Beside the trend chart on report cards, the grade letters stood a grade or more too low, on paper as well as in the file. A bar that reached B+ read as an A | `ReportCardPaper.jsx`, `printCards.js` | Seen |
 | 12 | **Fixed in Phase 2.** The finance dashboard showed "f3" and "f4" instead of Form 3 and Form 4 | `FinanceDashboard.jsx` had its own list of classes | Seen |
-| 13 | Before 3 am, a new bill, order, supplier payment, voucher, transfer, journal entry or salary payment gets yesterday's date, and reports end on yesterday. Fixed in Attendance in Phase 4, and in School reports in Phase 6 | `toISOString()` gives the date in London, in `Banking`, `FinalAccounts`, `FinanceReports`, `Payroll`, `Students` and `Suppliers`. Use `dayOf()` in `src/lib/format.js` | In the code |
+| 13 | Before 3 am, a new bill, order, supplier payment, voucher, transfer, journal entry or salary payment gets yesterday's date, and reports end on yesterday. Fixed in Attendance in Phase 4, and in School reports and Learners in Phase 6 | `toISOString()` gives the date in London, in `Banking`, `FinalAccounts`, `FinanceReports`, `Payroll` and `Suppliers`. Use `dayOf()` in `src/lib/format.js` | In the code |
 | 14 | **Fixed in Phase 3.** Registration offered a Library module without saying that it does not exist yet | `src/signin/SchoolForm.jsx` now says so | Seen |
 | 15 | Prices disagree: per term in the plan list, per learner in the account box and registration | `planConfig.js`. The price per learner is worked out in one place since Phase 3, `yearlyCost`. The plan list is on a page that nobody can open (`PlanSelection.jsx`) | In the code |
 | 16 | **Fixed in Phase 3.** Two support addresses | Now one, `SUPPORT` in `src/signin/requests.js` | In the code |
@@ -417,3 +430,9 @@ These were there before the redesign. 1, 2, 3, 5, 7, 12, 14, 16, 17, 18, 19, 20,
 | 57 | **Fixed in Phase 6.** A learner without a gender on record was counted as a boy in the gender report | `Analysis.jsx`. Now left out, and the report says how many | Seen |
 | 58 | **Fixed in Phase 6.** "Most Dropped" listed learners who had gone up, and changes like "74 to 74, down 0". A term without marks showed as 0 in a learner's progress | `Analysis.jsx`. Now each list has only its own kind, the change is the difference of the two numbers shown, and a term without marks is a dash | Seen |
 | 59 | **Fixed in Phase 6.** Buttons, tick boxes, sort arrows, a list of learners and a tip for the user were printed with the reports | The paper was a copy of the screen. Now `AnalysisPaper.jsx` and `SchoolListPaper.jsx` | Seen |
+| 60 | **Fixed in Phase 6 for lists brought in from now on.** Bulk import took a column with running numbers ("No") as the admission numbers. It read 4 March as 3 April, and refused 15 March. A learner without a gender became a boy. It took only the classes of the level that was chosen | `studentImport.js`. In a list brought in before, look at the dates of birth and the genders | Seen, with six sample files |
+| 61 | **Fixed in Phase 6.** A new learner was a boy unless someone changed it, and saving a learner without a gender made them a boy | `Students.jsx`. Now it must be chosen, and stays empty when it was empty | Seen |
+| 62 | **Fixed in Phase 6.** After a new photo, the old one could show for up to an hour. On a phone a photo could only be taken, not chosen | `imageProcessing.js`, `PhotoUpload.jsx`. Now each photo has its own file name | In the code |
+| 63 | **Fixed in Phase 6.** When admitting a learner was cut off halfway, pressing the button again could make a second one | `Students.jsx`. Now the same row is sent again | Seen with answers that got lost, on the new page |
+| 64 | **Fixed in Phase 6.** Saving a staff member kept only the first of their subjects, and set their status back to Active | `Staff.jsx` | In the code |
+| 65 | **Fixed in Phase 6.** The staff list by department was the same list with another title. An empty phone or email was printed as "null" | `Staff.jsx`. Now `printPeople.js` | Seen |

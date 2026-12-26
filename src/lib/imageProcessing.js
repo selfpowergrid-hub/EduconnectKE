@@ -34,7 +34,9 @@ export async function processStudentPhoto(file) {
 }
 
 export async function uploadStudentPhoto({ schoolId, studentId, blob }) {
-  const path = `${schoolId}/${studentId}.webp`;
+  // A new name each time. Browsers keep a picture for an hour, so under the old name they
+  // went on showing the photo from before.
+  const path = `${schoolId}/${studentId}-${Date.now().toString(36)}.webp`;
   const { error } = await supabase.storage
     .from(BUCKET)
     .upload(path, blob, {
@@ -51,7 +53,6 @@ export async function deleteStudentPhoto(path) {
   await supabase.storage.from(BUCKET).remove([path]);
 }
 
-// Returns a public URL with a cache-busting suffix so re-uploads display immediately.
 export function getStudentPhotoUrl(path, cacheKey) {
   if (!path) return null;
   const { data } = supabase.storage.from(BUCKET).getPublicUrl(path);
