@@ -80,6 +80,7 @@
 .ui-button-danger:hover { background: var(--ui-danger-deep); }
 .ui-button:disabled { background: var(--ui-neutral-tint); border-color: transparent; color: var(--ui-muted); cursor: not-allowed; }
 .ui-icon-button { width: 40px; min-height: 40px; padding: 0; }
+.ui-icon-button:disabled { background: none; opacity: 0.45; }
 
 /* ---- Boxes to fill in ---- */
 .ui-field { position: relative; display: flex; flex-direction: column; gap: 6px; }
@@ -142,6 +143,11 @@
 .ui-row-actions { display: inline-flex; gap: 2px; margin: -8px 0; }
 .ui-table td.ui-right { white-space: nowrap; }
 .ui-table td > .ui-warn { white-space: normal; }
+
+/* A short list with a button at the end of each line. */
+.ui-lines { margin: 0; padding: 0; border-bottom: 1px solid var(--ui-line); list-style: none; }
+.ui-lines > li { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 8px 0; border-top: 1px solid var(--ui-line); }
+.ui-lines strong { font-weight: 600; }
 
 /* ---- Labels and notes ---- */
 .ui-badge { display: inline-flex; align-items: center; gap: 6px; padding: 3px 11px; border-radius: 999px; background: var(--tone-tint); color: var(--tone); font-size: 14px; font-weight: 600; }

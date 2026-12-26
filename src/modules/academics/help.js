@@ -40,7 +40,8 @@ export const pages = {
   },
   exams: {
     what: 'The exams that marks are entered for, and how much each one counts.',
-    steps: ['Choose the level, grade and term.', 'Add each exam: its name, what it is out of, and its weight.', 'Check that the weights of a term add up to 100%.'],
+    steps: ['Choose the class and the term.', 'Press Add an exam: its name, what it is out of, and how much it counts.', 'Together, the exams of a term must count for 100%. Set the weights changes them all at once.'],
+    tips: ['Copy gives the same exams to other classes, or to another term.', 'An exam that has marks cannot be removed, and stays in its class.'],
   },
   subjects: {
     what: 'What each class is taught. Exams and marks are kept for each subject.',
@@ -53,12 +54,13 @@ export const pages = {
     tips: ['Until you change them, a class uses the grades that come with the app.', 'Grades of one class are used in place of those of its level.'],
   },
   'report-comments': {
-    what: 'The remarks of the class teacher and the principal for each grade. Report cards choose from them.',
-    tips: ['Remarks for one class are used in place of the general ones.'],
+    what: 'The remarks of the class teacher and the principal for each mean grade. Report cards choose from them.',
+    steps: ['Choose every class, or one.', 'Type the remarks, or press Fill in ready-made remarks. It fills only the empty ones.', 'Press Save.'],
+    tips: ['Remarks for one class are used in place of those for every class.', 'With several wordings for a grade, learners do not all get the same one.'],
   },
   'teacher-allocations': {
     what: 'Who teaches what, and the class teachers. A teacher sees only the learners and exams of what is given to them here.',
-    steps: ['Press Manage beside a teacher.', 'Add each subject with its grade, and a stream or all streams.', 'Choose the class teachers at the bottom of the page.'],
+    steps: ['Press Change beside a teacher.', 'Choose a class, and a stream or the whole class.', 'Tick the subjects, then give them.', 'Choose the class teachers at the bottom of the page.'],
     tips: ['A class teacher sees all the marks of the class. Their name is printed on its report cards.', 'Sign-ins and passwords are in Roles and access, under Settings.'],
   },
 };
@@ -81,14 +83,14 @@ export const articles = [
     id: 'allocations', page: 'teacher-allocations', title: 'Give a teacher their classes and subjects',
     keywords: 'teacher allocation assign subject class stream who teaches',
     what: 'A teacher sees only the learners and exams of what is given to them.',
-    steps: ['Open Teacher allocation, under Academics, and press Manage beside the teacher.', 'Add each subject with its grade, and a stream or all streams.'],
+    steps: ['Open Teacher allocation, under Academics, and press Change beside the teacher.', 'Choose a class, and a stream or the whole class.', 'Tick the subjects, then give them.'],
     tips: ['They also need a sign-in: an administrator gives it to them in Roles and access, under Settings.'],
   },
   {
     id: 'create-exams', page: 'exams', title: 'Create exams and set their weights',
     keywords: 'exam cat create weight term out of marks set up assessment test',
     what: 'Marks are entered for these exams, and report cards add them up by weight.',
-    steps: ['Open Exams, under Academics.', 'Choose the level, grade and term.', 'Add each exam: its name, what it is out of, and its weight.', 'Check that the weights add up to 100%.'],
+    steps: ['Open Exams, under Academics.', 'Choose the class and the term.', 'Press Add an exam: its name, what it is out of, and how much it counts.', 'Check that together they count for 100%.', 'Press Copy to give the same exams to other classes.'],
   },
   {
     id: 'subjects', page: 'subjects', title: 'Set up subjects',

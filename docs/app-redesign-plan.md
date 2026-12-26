@@ -26,7 +26,7 @@ With the new secret key, `staff-sign-in` can also pass on the address of the per
 ## Rules for every phase
 
 - Work on a branch. Test on this computer. Push, deploy and run migrations only when the owner says so.
-- Before finishing: `npx vite build` passes. `npm run check:prints`, and the same with `-- --early` and with `-- --cut`, each report 68 the same and the typed marks saved. `npx eslint .` is no worse than 45 errors and 14 warnings.
+- Before finishing: `npx vite build` passes. `npm run check:prints`, and the same with `-- --early` and with `-- --cut`, each report 68 the same and the typed marks saved. `npx eslint .` is no worse than 28 errors and 9 warnings.
 - Try every page you change at 360 dots wide. The page must not move sideways, and nothing may be cut off.
 - Calculations and printouts do not change unless that is the purpose of the work. When it is, look at the difference first and save new copies (see `print-baseline/README.md`).
 - Nothing prints, downloads or saves before its figures have arrived. A page asks for them with `useLoad`, or `useReport` when there is a Run button (`src/lib/useLoad.js`; use `answerFor` for a long list of ids), and gives the result to `LoadButton`, `RunButton` and `LoadNotice` (`src/components/common/Loading.jsx`). Do not add separate `isLoading` switches.
@@ -56,7 +56,7 @@ In place since Phase 4:
 
 Still to come:
 
-- **Our own windows and messages** in place of the browser's pop-ups. About 135 lines still use them. Change them with each page that is restyled (Phase 6).
+- **Our own windows and messages** in place of the browser's pop-ups. About 120 lines still use them. Change them with each page that is restyled (Phase 6).
 
 ### The pages
 
@@ -295,9 +295,16 @@ The bucket is public: whoever has the full address of a photo can open it, witho
 
 Other parts that the next steps can use: `ClassSelect.jsx`, `src/lib/saving.js` (ask, and say what went wrong), and `ui-form`, `ui-filters`, `ui-savebar` and `ui-row-actions` in `ui.css`.
 
+**Step 2, done: Exams, Report comments and Teacher allocation.**
+
+| Page | File | What is different, apart from the look |
+|---|---|---|
+| Exams | `Exams.jsx`, `ExamDialogs.jsx` | The exams can be copied to other classes and terms. Weights are set together, with their total, and saved with one press. An exam with marks cannot be removed or given to another class. In another term, its marks go along (mistake 20). The second editor for grades is gone: that is Grading. So is the status (Upcoming, Ongoing, Completed, Published), because nothing in the app looks at it. New exams still get "Upcoming" in the database |
+| Report comments | `ReportComments.jsx` | One page for all grades. Each grade can have as many wordings as the school wants. "Fill in ready-made remarks" leaves alone what is there. See mistakes 50 and 51 |
+| Teacher allocation | `TeacherAllocations.jsx`, `TeacherLessons.jsx`, `src/lib/allocations.js` | Several subjects at once, and only those of the class that is chosen. The page shows which subjects have no teacher. See mistake 49 |
+
 **Left, in this order:**
 
-2. Exams, Report comments, Teacher allocation. `Exams.jsx` has a second editor for grades: take it out and link to Grading. Mistake 20 is in the same file.
 3. Mark entry and Attendance. Mistakes 7 and 21.
 4. Report cards, Marksheets, Analysis, School reports. These print what is on the screen: separate the two first. Mistakes 8, 23, 31 and 34.
 5. Learners and Staff. Mistake 10.
@@ -323,7 +330,7 @@ Other parts that the next steps can use: `ClassSelect.jsx`, `src/lib/saving.js` 
 
 ## Mistakes found in the app
 
-These were there before the redesign. 1, 2, 3, 5, 12, 14, 16, 17, 18, 19, 24, 25, 26, 27, 28, 29, 37 and 42 to 48 are fixed, and 4 is once the old functions are deleted. The rest are open. Start with 30, 31 and 39: wrong money, and "saved" where nothing is saved. "Seen" means it shows in the saved printouts or on screen with the sample school.
+These were there before the redesign. 1, 2, 3, 5, 12, 14, 16, 17, 18, 19, 20, 24, 25, 26, 27, 28, 29, 37 and 42 to 52 are fixed, and 4 is once the old functions are deleted. The rest are open. Start with 30, 31 and 39: wrong money, and "saved" where nothing is saved. "Seen" means it shows in the saved printouts or on screen with the sample school.
 
 | | What happens | Where | Checked |
 |---|---|---|---|
@@ -346,7 +353,7 @@ These were there before the redesign. 1, 2, 3, 5, 12, 14, 16, 17, 18, 19, 24, 25
 | 17 | **Fixed after Phase 1.** Exam Entries saved one subject's marks under another when someone chose a subject and typed before its marks had arrived. Changing subject quickly also left the wrong subject's marks on the screen | `ExamEntries.jsx` kept everything on the screen as one draft, and used late answers | Seen: one typed mark replaced 23 English marks with Mathematics marks. Now it changes one mark |
 | 18 | **Fixed after Phase 1.** In Exam Entries, a cleared mark came back although the page said "All Synced". An X (missed) or Y (cheating) was sent as if it were a score, and then none of the class was saved until someone pressed Sync to Cloud | `ExamEntries.jsx`, automatic save | Seen. The score column of the live database takes numbers only, so it refused the whole class |
 | 19 | **Fixed in Phase 3.** If the connection dropped while someone signed in, the app showed them the School Registration form. In the same way, a teacher whose allocations did not load was told that no classes had been given to them | `AuthContext.jsx` did not tell "none" from "no answer" | Seen, for the admin and a teacher. Now both get "We cannot reach your school's records" |
-| 20 | Changing the class or term of an exam leaves its marks under the old one, and a mark typed again is stored beside it. Since Phase 4, Analysis, Marksheets and Report cards use the one typed again. Mark entry can still show the old one when it is open for a single learner | `handleUpdateExam` in `Exams.jsx` should change the marks too | In the code |
+| 20 | **Fixed in Phase 6 for changes from now on.** Changing the class or term of an exam left its marks under the old one, and a mark typed again was stored beside it. Marks that were left behind before are still there. Since Phase 4, Analysis, Marksheets and Report cards use the one typed again. Mark entry can still show the old one when it is open for a single learner | `Exams.jsx`. Now the marks get the new term too, and the class of an exam with marks cannot be changed | Seen |
 | 21 | On a phone, X and Y cannot be typed in Mark entry: the number pad has no letters | `ExamEntries.jsx:318`, `inputMode` | In the code |
 | 22 | The parent portal shows results without their year, and counts a missed exam as 0 in the total | `supabase/functions/parent-portal/index.ts:172` | In the code; live version not checked |
 | 23 | The year lists on Marksheets, Report Cards and Analysis stop at 2027 | `Marksheets.jsx:435`, `Reports.jsx:1297`, `Analysis.jsx:950` | In the code |
@@ -375,3 +382,7 @@ These were there before the redesign. 1, 2, 3, 5, 12, 14, 16, 17, 18, 19, 24, 25
 | 46 | **Fixed in Phase 5.** For a bursar, "Back to the normal fees" left the learner's old category in place without a word | `Fees.jsx`. Now `clear_old_fee_category` | Seen on a throwaway database |
 | 47 | **Fixed in Phase 5.** In Teacher allocation, the list of streams was always empty, so a teacher could be given only whole grades. Problems while adding a subject were not shown | `TeacherAllocations.jsx` asked streams for a grade they do not have | In the code |
 | 48 | **Fixed in Phase 6 for what is saved from now on.** Grades that were set on the Grading page for one class were saved under its code (`f3`), but report cards look for its name (`Form 3`). They were ignored when the level had grades, and used for every class of the level when it had none. Exams saved them the right way | `Settings.jsx`. For grades saved before, Grading says what is wrong and offers to put it right. Nothing changes by itself, because it can change the grades on report cards | Seen with the sample school |
+| 49 | **Fixed in Phase 6 for what is given from now on.** A teacher could be given the subject of another class, such as the Mathematics of Grade 4 for Form 3. The list showed the subjects of all classes together, without saying whose they were. It looked right, but the teacher could not enter marks for it | `TeacherAllocations.jsx`. For subjects given before, the page now says whose they are, and that they must be given again | Seen |
+| 50 | **Fixed in Phase 6.** Report comments could be lost. Saving first deleted the old ones and then stored the new ones, so a dropped connection in between left none. A page that had not loaded looked empty, and could be saved like that | `ReportComments.jsx` | In the code. With failed saves, the new page keeps everything |
+| 51 | **Fixed in Phase 6 for what is filled in from now on.** In a school with more than one set of grades, the ready-made remarks went to the wrong grades: a good grade of one set could get the remark of a weak one | `ReportComments.jsx` put all sets in one row before it dealt out the remarks | In the code |
+| 52 | **Fixed in Phase 6.** Each key pressed in the weight of an exam was sent on its own, and nobody was told when that failed | `Exams.jsx` | In the code |

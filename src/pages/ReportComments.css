@@ -1,0 +1,11 @@
+/* Academics, Report comments. */
+.rc-about { display: flex; flex-direction: column; gap: 10px; max-width: 760px; color: var(--ui-text); }
+.rc-about summary { width: fit-content; font-weight: 600; color: var(--ui-link); cursor: pointer; }
+.rc-about details > * + * { margin-top: 8px; }
+.rc-about dl { margin-bottom: 0; }
+.rc-about dl > div { display: flex; gap: 12px; padding: 5px 0; }
+.rc-about dt { flex: none; width: 140px; font-weight: 600; color: var(--ui-ink); }
+.rc-about dd { margin: 0; }
+.rc-roles { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(320px, 100%), 1fr)); gap: 18px 24px; }
+.rc-role { display: flex; flex-direction: column; gap: 6px; }
+.ui .rc-role textarea.ui-input { min-height: 76px; }
