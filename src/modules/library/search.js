@@ -1,4 +1,5 @@
-import { STATES, placeOf } from '../../lib/library';
+import { className } from '../../lib/format';
+import { books, STATES, placeOf } from '../../lib/library';
 import { supabase } from '../../lib/supabase';
 
 // Signs that mean something to the database in a search are taken out.
@@ -33,5 +34,21 @@ export const copies = {
       .eq('school_id', schoolId).ilike('number', `%${number.replaceAll('_', '\\_')}`).order('number').limit(5);
     if (error) throw error;
     return data.map((one) => ({ key: `copy ${one.id}`, label: `${one.number}: ${one.library_titles.name}`, hint: STATES[one.state].name, page: 'library-title', open: { title: one.title_id, copy: one.number } }));
+  },
+};
+
+// A learner, for the books that they have. The database gives only the name and the class.
+export const readers = {
+  needs: 'library.edit',
+  finds: 'learner',
+  type: 'a name',
+  async find(text, { schoolId }) {
+    if (wordsIn(text).join('').length < 2) return [];
+    const { data, error } = await supabase.rpc('find_in_library', { p_school_id: schoolId, p_text: text });
+    if (error) throw error;
+    return data.learners.slice(0, 5).map((one) => ({
+      key: `reader ${one.id}`, label: one.name, hint: [one.books ? `Has ${books(one.books)} of the Library` : 'Has no books of the Library', className(one.level_id, one.stream)].join(', '),
+      page: 'library-return', open: { class: one.level_id, stream: one.stream_id, reader: one.id },
+    }));
   },
 };

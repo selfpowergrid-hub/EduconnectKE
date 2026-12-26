@@ -1,6 +1,6 @@
 # Saved printouts
 
-These are 77 documents printed by the app. 68 of them are from before the redesign: report cards, marksheets, receipts, statements, vouchers, final accounts and the rest. They are here to prove that a new look on screen does not change what comes out on paper. The nine that begin with `library-` came with the Library.
+These are 79 documents printed by the app. 68 of them are from before the redesign: report cards, marksheets, receipts, statements, vouchers, final accounts and the rest. They are here to prove that a new look on screen does not change what comes out on paper. The eleven that begin with `library-` came with the Library.
 
 Everything in them is made up. The school, learners, staff and money come from `tools/print-check/school.js`.
 

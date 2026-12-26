@@ -1,23 +1,30 @@
 import { useState } from 'react';
-import { BookCopy, BookX, LibraryBig, PackagePlus, Tags } from 'lucide-react';
+import { BookCopy, BookX, LibraryBig, PackagePlus, UsersRound } from 'lucide-react';
 import { Bars } from '../../components/Bars';
 import '../../components/finance/finance.css';
 import '../../components/library/library.css';
-import { ago, count, dayOf, money } from '../../lib/format';
+import { ago, className, count, dayOf, money } from '../../lib/format';
 import { bookClasses, books, classesOf, KINDS, SOURCES, total } from '../../lib/library';
 import { get } from '../../lib/saving';
+import { byClass } from '../../lib/schoolLevels';
 import { supabase } from '../../lib/supabase';
 import { together, useLoad } from '../../lib/useLoad';
 import { useTitles } from '../../lib/useTitles';
 import { PageLink } from '../../shell/Menus';
 import { EmptyState, Notice, Section, StatTile, Table, Waiting } from '../../ui';
 
-// Library, Overview: what the school has, what came and what left.
+// Library, Overview: what the school has, who has it, what came and what left.
 export default function Library({ school, access }) {
   const today = dayOf();
   const list = useTitles(school.id);
   const [figures, setFigures] = useState(null);
-  const own = useLoad(`${school.id} ${today}`, () => get(supabase.rpc('get_library_figures', { p_school_id: school.id, p_today: today })), setFigures);
+  const own = useLoad(`${school.id} ${today}`, async () => {
+    const [counts, readers] = await Promise.all([
+      get(supabase.rpc('get_library_figures', { p_school_id: school.id, p_today: today })),
+      get(supabase.rpc('get_library_classes', { p_school_id: school.id })),
+    ]);
+    return { ...counts, readers };
+  }, setFigures);
   const load = together(list.load, own);
   const page = (id) => access.find(id);
   const mayEdit = access.can('library.edit');
@@ -45,16 +52,34 @@ export default function Library({ school, access }) {
   });
   const classes = [...groups].map(([label, value]) => ({ label, value, text: money(value) }));
   const { stock, shelf, unmarked, unpriced, received, left, latest } = figures;
+  const readers = figures.readers.filter((one) => one.level_id).sort(byClass).map((one) => ({ ...one, id: `${one.level_id} ${one.stream_id}` }));
+  const out = stock - shelf;
+  const old = total(readers, (one) => one.old);
+  const give = page('library-give');
   return (
     <div className="ui ui-page" data-department="library">
       <div className="ui-tiles">
-        <StatTile as={PageLink} page={page('library-titles')} icon={BookCopy} label="Books in stock" value={stock} note={stock === shelf ? 'all on the shelf' : `${money(shelf)} on the shelf`} />
-        <StatTile as={PageLink} page={page('library-titles')} icon={Tags} label="Titles in use" value={figures.titles} />
+        <StatTile as={PageLink} page={page('library-titles')} icon={BookCopy} label="Books in stock" value={stock} note={`of ${count(figures.titles, 'title')}`} />
+        <StatTile as={PageLink} page={page('library-reports')} open={{ report: 'issued' }} icon={UsersRound} label="With learners" value={out} note={`${money(shelf)} on the shelf`} />
         <StatTile as={PageLink} page={page('library-received')} icon={PackagePlus} label="Came in this year" value={received} note={received ? undefined : 'nothing yet'} />
         <StatTile as={PageLink} page={page('library-reports')} open={{ report: 'left' }} icon={BookX} label="Left this year" value={Math.max(0, left)} note={left > 0 ? 'lost, worn out or given away' : 'none so far'} />
       </div>
       {mayEdit && unmarked > 0 && <Notice>{count(unmarked, 'book has', 'books have')} no number written in yet. Without it nobody can tell which book a learner has. <PageLink page={page('library-titles')} open={{ show: 'unmarked' }} className="ui-link">See which</PageLink></Notice>}
       {mayEdit && unpriced > 0 && <Notice>{count(unpriced, 'title has', 'titles have')} no price. It is needed when a learner loses a book. <PageLink page={page('library-titles')} open={{ show: 'unpriced' }} className="ui-link">Fill them in</PageLink></Notice>}
+      {old > 0 && <Notice>{count(old, 'book was', 'books were')} given in an earlier year, and {old === 1 ? 'is' : 'are'} not back yet.{mayEdit && <> <PageLink page={page('library-return')} className="ui-link">Take them back</PageLink></>}</Notice>}
+      {readers.length > 0 && (
+        <Section title="Books with each class" description={out ? undefined : 'No class has any books yet.'}>
+          <Table
+            label="Books with each class" rows={readers} most={10} total={{ id: 'all', learners: total(readers, (one) => one.learners), books: total(readers, (one) => one.books), without: total(readers, (one) => one.without) }}
+            columns={[
+              { key: 'class', label: 'Class', render: (one) => (!one.level_id ? 'All classes' : give ? <PageLink page={give} open={{ class: one.level_id, stream: one.stream_id }}>{className(one.level_id, one.stream)}</PageLink> : <PageLink page={page('library-reports')} open={{ report: 'issued', class: one.level_id, stream: one.stream_id }}>{className(one.level_id, one.stream)}</PageLink>) },
+              { key: 'learners', label: 'Learners', isWide: true, align: 'right', render: (one) => money(one.learners) },
+              { key: 'without', label: 'Have no book', align: 'right', render: (one) => (one.without ? money(one.without) : '–') },
+              { key: 'books', label: 'Books', align: 'right', render: (one) => <strong>{one.books ? money(one.books) : '–'}</strong> },
+            ]}
+          />
+        </Section>
+      )}
       <div className="fi-two">
         <Section title="What there is">
           <Table

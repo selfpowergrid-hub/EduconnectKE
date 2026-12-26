@@ -1,13 +1,15 @@
 import { useState } from 'react';
 import { count, dayOf, inWords, kes, longDate, money, subjectName } from '../../lib/format';
 import { bookClasses, books, classesOf, CONDITIONS, isSchoolBook, KINDS, MOVES, placeOf, runs, SOURCES, span, STATES, total } from '../../lib/library';
-import { printList, shortDay } from '../../lib/printLibrary';
+import { printIssueList, printList, shortDay } from '../../lib/printLibrary';
 import { get } from '../../lib/saving';
 import { supabase } from '../../lib/supabase';
+import { EVERY, useClassBooks } from '../../lib/useClassBooks';
 import { useLoad } from '../../lib/useLoad';
 import { PageLink } from '../../shell/Menus';
-import { Waiting } from '../../ui';
+import { Field, Waiting } from '../../ui';
 import Report from '../reports/Report';
+import ClassPick from './ClassPick';
 
 // The reports of the library. Each asks the database for its own figures.
 //   list    the titles and the deliveries: useTitles
@@ -29,7 +31,7 @@ function useFigures(key, ask) {
 const askStock = (school, { from, to }) => get(supabase.rpc('get_library_stock', { p_school_id: school.id, p_from: from, p_to: to }));
 const byName = (a, b) => a.title.name.localeCompare(b.title.name);
 const FROM = [['Ministry', 'ministry'], ['Bought', 'bought'], ['Donated', 'given'], ['Not known', 'unknown']].map(([label, key]) => ({ label, is: 'num', value: (row) => row[key] }));
-const FIGURES = ['opening', 'received', 'back', 'lost', 'worn_out', 'sent_away', 'missing', 'closing', 'ministry', 'bought', 'given', 'unknown'];
+const FIGURES = ['opening', 'received', 'back', 'lost', 'worn_out', 'sent_away', 'missing', 'closing', 'out', 'ministry', 'bought', 'given', 'unknown'];
 const sums = (rows) => Object.fromEntries(FIGURES.map((key) => [key, total(rows, (row) => row[key])]));
 const gone = (row) => row.lost + row.worn_out + row.sent_away + row.missing;
 
@@ -44,7 +46,7 @@ export function Stock({ school, access, list, period }) {
   if (waiting) return waiting;
   const rows = all.map((row) => ({ ...row, id: row.title_id, title: list.title(row.title_id) })).filter((row) => row.title && (row.opening || row.closing || row.received || row.back || gone(row))).sort(byName);
   const sum = sums(rows);
-  const figures = (row) => [row.opening, row.received + row.back, gone(row), row.closing];
+  const figures = (row) => [row.opening, row.received + row.back, gone(row), row.closing, row.out];
   return (
     <Report
       school={school}
@@ -54,12 +56,13 @@ export function Stock({ school, access, list, period }) {
           { key: 'title', label: 'Title', render: (row) => (row.title ? <TitleCell {...{ access, title: row.title }} /> : 'All titles') },
           { key: 'opening', label: 'There was', isWide: true, align: 'right', render: (row) => dash(row.opening) },
           { key: 'in', label: 'Came in', align: 'right', render: (row) => dash(row.received + row.back) },
-          { key: 'out', label: 'Left', align: 'right', render: (row) => dash(gone(row)) },
+          { key: 'left', label: 'Left', align: 'right', render: (row) => dash(gone(row)) },
           { key: 'closing', label: 'There is', align: 'right', render: (row) => <strong>{money(row.closing)}</strong> },
+          { key: 'out', label: 'With learners', isWide: true, align: 'right', render: (row) => dash(row.out) },
           { key: 'ministry', label: 'From the Ministry', isWide: true, align: 'right', render: (row) => dash(row.ministry) },
         ],
         paper: `Stock of the library, ${during(period)}`, file: 'Library stock',
-        headings: ['Title', 'Subject', 'Class', 'There was', 'Came in', 'Left', 'There is', 'Of which lost', 'Worn out', 'Given away', 'From the Ministry', 'Bought', 'Donated', 'Source not known'],
+        headings: ['Title', 'Subject', 'Class', 'There was', 'Came in', 'Left', 'There is', 'Of which with learners', 'Of those that left: lost', 'Worn out', 'Given away', 'From the Ministry', 'Bought', 'Donated', 'Source not known'],
         line: (row) => [row.title.name, subjectName(row.title.subject), classesOf(row.title), ...figures(row), row.lost, row.worn_out, row.sent_away, row.ministry, row.bought, row.given, row.unknown],
         foot: [['Together', '', '', ...figures(sum), sum.lost, sum.worn_out, sum.sent_away, sum.ministry, sum.bought, sum.given, sum.unknown]],
         onPrint: (title) => printList({
@@ -72,6 +75,7 @@ export function Stock({ school, access, list, period }) {
             { label: 'Came in', is: 'num', value: (row) => row.received + row.back },
             { label: 'Left', is: 'num', value: gone },
             { label: 'There is', is: 'num', value: (row) => row.closing },
+            { label: 'With learners', is: 'num', value: (row) => row.out },
             { label: 'Lost', is: 'num', of: 'Why they left', value: (row) => row.lost },
             { label: 'Worn out', is: 'num', of: 'Why they left', value: (row) => row.worn_out },
             { label: 'Given away', is: 'num', of: 'Why they left', value: (row) => row.sent_away },
@@ -278,5 +282,54 @@ export function Accessions({ school, access, list, period }) {
         none: none('No books came in this time', dayOf() === period.to ? 'Choose an earlier time.' : undefined),
       }}
     />
+  );
+}
+
+/* ---- Who has which book ---- */
+
+const KINDS_OF_LIST = { filled: 'With the numbers', empty: 'Empty, to write in by hand' };
+
+// One class, with the books of each learner, to sign. It is about today.
+export function Issued({ school, list }) {
+  const today = dayOf();
+  const books = useClassBooks({ school, list, day: today, first: 'books' });
+  const [kind, setKind] = useState('filled');
+  const { klass, name, load } = books;
+  const isEmpty = kind === 'empty';
+  const pick = (
+    <ClassPick {...{ school, books }} onPick={books.pick}>
+      <Field as="select" label="List" value={kind} onChange={(event) => setKind(event.target.value)}>{Object.entries(KINDS_OF_LIST).map(([id, label]) => <option key={id} value={id}>{label}</option>)}</Field>
+    </ClassPick>
+  );
+  if (!klass) return <>{pick}<Waiting label="Loading the class" rows={8} failed={load.status === 'failed'} onRetry={load.reload}>The class did not load.</Waiting></>;
+
+  const have = (learner) => [...klass.loansOf(learner.id), ...klass.sharesOf(learner.id)];
+  const inUse = new Set([...klass.loans, ...klass.shares].map((one) => one.title_id));
+  const titles = klass.titles.filter((one) => isEmpty || inUse.has(one.id));
+  const rows = !titles.length ? [] : isEmpty ? klass.learners : klass.learners.filter((learner) => have(learner).length);
+  const cell = (learner, one) => { const book = have(learner).find((row) => row.title_id === one.id); return !book ? null : book.with_name ? `${book.number}, with ${book.with_name}` : book.number; };
+  const hasStreams = books.stream === EVERY && books.streams.length > 0;
+  const about = isEmpty ? 'A line stands where a learner does not take the subject.' : `${count(rows.length, 'learner')} of ${klass.learners.length} ${rows.length === 1 ? 'has' : 'have'} books: ${count(klass.loans.length, 'book')} on ${day(today)}.`;
+  return (
+    <>
+      {pick}
+      <Report
+        key={`${books.level} ${books.stream} ${kind}`} school={school}
+        report={{
+          title: `Books of ${name}`, about, rows,
+          columns: [
+            { key: 'name', label: 'Learner', render: (learner) => <>{learner.name}<span className="ui-small">{[learner.adm_no, hasStreams && learner.stream].filter(Boolean).join(', ')}</span></> },
+            { key: 'books', label: 'Books', render: (learner) => (isEmpty ? inWords(titles.filter((one) => klass.takes(learner, one.subject) !== 'no').map((one) => klass.shortName(one.id)), 20) : (
+              <span className="lb-has">{have(learner).map((book) => <span key={book.id} className="lb-has-one">{klass.shortName(book.title_id)} <span className="lb-number">{book.number}</span>{book.with_name && <span className="ui-small">with {book.with_name}</span>}</span>)}</span>
+            )) },
+          ],
+          paper: `Books of ${name}`, file: `Books of ${name}`,
+          headings: ['Learner', 'Admission number', ...(hasStreams ? ['Stream'] : []), ...titles.map((one) => klass.shortName(one.id))],
+          line: (learner) => [learner.name, learner.adm_no, ...(hasStreams ? [learner.stream] : []), ...titles.map((one) => (isEmpty ? (klass.takes(learner, one.subject) === 'no' ? '–' : null) : cell(learner, one)))],
+          onPrint: () => printIssueList({ school, logo: list.logo, klass, name, titles, about, isEmpty }),
+          none: !klass.learners.length ? none(`${name} has no learners`, 'Choose another class.') : isEmpty ? none(`There are no textbooks for ${name}`, 'Add them in Titles first.') : none(`${name} has no books of the school`, 'Give them in “Give to a class”.'),
+        }}
+      />
+    </>
   );
 }

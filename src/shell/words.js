@@ -16,11 +16,12 @@ export function greeting(now = new Date()) {
 // What the search box says it can find: "Find a learner, receipt or page".
 const either = (words) => (words.length > 1 ? `${words.slice(0, -1).join(', ')} or ${words.at(-1)}` : words[0]);
 export function searchWords(sources) {
-  const finds = sources.map((source) => source.finds).filter(Boolean);
+  const each = (key) => [...new Set(sources.map((source) => source[key]).filter(Boolean))]; // two departments may find learners
+  const finds = each('finds');
   const all = finds.map((one) => `${one}s`).join(', ').replace(/, (\w+)$/, ' and $1');
   return {
     box: `Find a ${finds.length > 1 ? either([...finds, 'page']) : either([...finds, `${finds.length ? 'a ' : ''}page`])}`,
-    type: `Type ${either([...sources.map((source) => source.type).filter(Boolean), 'a page'])}`,
+    type: `Type ${either([...each('type'), 'a page'])}`,
     all: all && all[0].toUpperCase() + all.slice(1),
   };
 }

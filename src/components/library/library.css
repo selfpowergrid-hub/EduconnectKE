@@ -48,6 +48,53 @@
 .lb-past li > :first-child { color: var(--ui-muted); }
 .lb-form { display: flex; flex-direction: column; gap: 28px; }
 
+/* ---- Textbooks of a class ---- */
+/* A box to tick with a name beside it. The whole line can be pressed. */
+.lb-tick { display: flex; align-items: center; gap: 12px; min-width: 0; min-height: 44px; cursor: pointer; overflow-wrap: anywhere; }
+.lb-tick input { flex: none; width: 22px; height: 22px; margin: 0; accent-color: var(--ui-primary); cursor: inherit; }
+.lb-tick:has(:disabled) { cursor: default; }
+.lb-tick strong { font-weight: 600; }
+.lb-give-more { display: flex; flex-wrap: wrap; gap: 6px 18px; padding: 2px 0 4px 34px; font-size: 15px; font-weight: 400; }
+.lb-give-more > .ui-small { flex-basis: 100%; }
+.lb-wrap { white-space: normal; }
+.ui-small.lb-few { font-weight: 600; color: var(--ui-warn); }
+
+/* The learners of a class, each with what belongs to them. */
+.lb-who { margin: 0; padding: 0; border-bottom: 1px solid var(--ui-line); list-style: none; }
+.lb-who > li { display: grid; grid-template-columns: minmax(0, 1fr) minmax(130px, 200px); align-items: center; gap: 12px; padding: 6px 0; border-top: 1px solid var(--ui-line); }
+.lb-who > li > :only-child { grid-column: 1 / -1; }
+.lb-who > .lb-out strong { font-weight: 400; color: var(--ui-muted); }
+.lb-who-number { display: block; min-width: 0; font-variant-numeric: tabular-nums; }
+.lb-who-two > li { display: block; padding: 2px 0; }
+/* What is about to happen: a name, and how many. */
+.lb-sum { margin: 0; padding: 0; border-bottom: 1px solid var(--ui-line); list-style: none; }
+.lb-sum > li { display: flex; align-items: baseline; justify-content: space-between; gap: 16px; padding: 9px 0; border-top: 1px solid var(--ui-line); overflow-wrap: anywhere; }
+.lb-sum > li > strong:last-child { flex: none; font-variant-numeric: tabular-nums; }
+/* Books of a learner, side by side. Each can be pressed. */
+.lb-readers > li { grid-template-columns: minmax(150px, 230px) minmax(0, 1fr); align-items: start; padding: 10px 0; }
+.lb-readers > li > :first-child { padding-top: 8px; overflow-wrap: anywhere; }
+.lb-has { display: flex; flex-wrap: wrap; gap: 8px; min-width: 0; }
+.lb-has-one { padding: 5px 11px; border-radius: 9px; background: var(--ui-soft); }
+.lb-book { display: inline-flex; align-items: center; gap: 8px; min-height: 44px; padding: 5px 14px; border: 1px solid var(--ui-edge); border-radius: 10px; background: var(--ui-surface); color: var(--ui-ink); font-size: 15px; line-height: 1.3; text-align: left; overflow-wrap: anywhere; cursor: pointer; }
+.lb-book:hover { background: var(--ui-hover); }
+.lb-book strong { font-weight: 600; }
+.lb-book.is-marked { border-color: var(--tone); background: var(--tone-tint); color: var(--tone); box-shadow: inset 0 0 0 1px var(--tone); }
+.lb-book.is-marked .ui-small { color: inherit; }
+.lb-book:disabled { cursor: progress; }
+.lb-scan { max-width: 520px; }
+.lb-says { padding: 8px 14px; border-radius: 10px; background: var(--tone-tint); color: var(--tone); font-weight: 600; }
+/* One book of a learner, and what is said about it below. */
+.lb-sum > .lb-loan { flex-wrap: wrap; align-items: center; }
+.lb-loan > :first-child { flex: 1 1 200px; min-width: 0; }
+.lb-ending { display: flex; flex: 1 1 100%; flex-direction: column; gap: 14px; padding: 6px 0 12px; }
+@media (min-width: 700px) {
+  .lb-who-two { columns: 2; column-gap: 28px; border-bottom: 0; }
+  .lb-who-two > li { break-inside: avoid; }
+}
+
 @media (max-width: 640px) {
   .lb-cover { display: none; }
+  .lb-who > li { grid-template-columns: minmax(0, 1fr) 132px; }
+  .lb-readers > li { grid-template-columns: minmax(0, 1fr); gap: 6px; }
+  .lb-readers > li > :first-child { padding-top: 0; }
 }

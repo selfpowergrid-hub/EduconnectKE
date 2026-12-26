@@ -56,7 +56,8 @@ const signs = (names) => (names?.length ? `<div class="sign">${names.map((name) 
 // A report or a list, as one table.
 //   title, about   above it
 //   columns        [{ label, value(row), under(row), is, of, isSpare }]. is: 'num' stands on the right, 0 is a
-//                  line; 'code' stays on one line. under: small, below the value. of: a heading
+//                  line; 'code' stays on one line, and so does 'number', but not what is under it; 'space' has room
+//                  to write in. under: small, below the value. of: a heading
 //                  above this column and those beside it with the same one. isSpare: it is left
 //                  out when no row has anything there
 //   rows           for value(row), and between them { group: 'Form 3', note }: a heading in the
@@ -72,6 +73,8 @@ export function printList({ school, logo, title, about, columns: asked, rows, al
   const figure = (value) => (value === null || value === undefined ? '' : value ? money(value) : '<span class="dim">–</span>');
   const cells = (row, some) => some.map(({ value, under, is }) => {
     const more = under && text(under(row));
+    if (is === 'space') return `<td style="width:${isLong ? 58 : 100}px;height:25px">${text(value(row))}</td>`;
+    if (is === 'number') return `<td><span class="code">${text(value(row))}</span>${more ? `<small>${more}</small>` : ''}</td>`;
     return `<td${is ? ` class="${is}"` : ''}>${is === 'num' ? figure(value(row)) : text(value(row))}${more ? `<small>${more}</small>` : ''}</td>`;
   }).join('');
   const sum = (row, kind) => `<tr class="${kind}"><td colspan="${first + (isCounted ? 1 : 0)}">${text(row.sum)}</td>${columns.slice(first).map(({ value, is }) => `<td class="num">${is === 'num' ? figure(value(row)) : ''}</td>`).join('')}</tr>`;
@@ -116,5 +119,30 @@ export function printDelivery({ school, logo, receipt, title }) {
       <tbody>${rows}<tr class="all"><td colspan="5">Together</td><td class="num">${money(total(lines, (line) => line.quantity))}</td>${cost ? `<td></td><td class="num">${money(cost)}</td>` : ''}</tr></tbody></table>
     ${signs([receipt.is_opening ? 'Counted by (name, sign, date)' : 'Delivered by (name, sign, date)', receipt.is_opening ? 'Checked by (name, sign, date)' : 'Received by (name, sign, date)', 'Head of institution (sign, stamp)'])}
     <p class="about" style="margin-top:14px">${printed()}.</p>`,
+  });
+}
+
+// The books of a class, one line for each learner, to sign when the books are given.
+//   klass    readClass() in textbooks.js.   titles  which of its titles are on it
+//   isEmpty  without the numbers, to write in by hand. A line stands where a learner does not
+//            take the subject
+export function printIssueList({ school, logo, klass, name, titles, about, isEmpty }) {
+  const cell = (learner, { id }) => klass.loansOf(learner.id).find((one) => one.title_id === id) || klass.sharesOf(learner.id).find((one) => one.title_id === id);
+  const rows = isEmpty ? klass.learners : klass.learners.filter((learner) => titles.some((one) => cell(learner, one)));
+  const inFull = titles.filter((one) => klass.shortName(one.id) !== one.title.name).map((one) => `${klass.shortName(one.id)}: ${one.title.name}`);
+  const hasStreams = new Set(rows.map((learner) => learner.stream)).size > 1;
+  return printList({
+    school, logo, title: `Books of ${name}`, about: [about, inFull.length && `${inFull.join('. ')}.`].filter(Boolean).join(' '), rows, isWide: titles.length > 3, isCounted: true, isLong: titles.length > 5,
+    sign: ['Given by (name, sign, date)', 'Class teacher (name, sign, date)'],
+    columns: [
+      { label: 'Learner', value: (learner) => learner.name },
+      { label: 'Adm no.', is: 'code', value: (learner) => learner.adm_no },
+      ...(hasStreams ? [{ label: 'Stream', value: (learner) => learner.stream }] : []),
+      ...titles.map((one) => ({
+        label: klass.shortName(one.id), is: isEmpty ? 'space' : 'number', value: (learner) => (isEmpty ? (klass.takes(learner, one.subject) === 'no' ? '–' : '') : cell(learner, one)?.number),
+        under: (learner) => (cell(learner, one)?.with_name ? `with ${cell(learner, one).with_name}` : ''),
+      })),
+      { label: 'Signature', is: 'space', value: () => '' },
+    ],
   });
 }

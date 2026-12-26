@@ -1,5 +1,6 @@
 // What the Library calls things, and the rules for what someone types there. What the
-// database knows about books is in supabase/migrations/20261226150000_library.sql.
+// database knows about books is in supabase/migrations: 20261226150000_library.sql, and
+// 20261227100000_library_loans.sql for who has them.
 
 import { defaultSubjectsFor } from '../data/mockData';
 import { className, count, inWords, subjectName } from './format';
@@ -29,7 +30,9 @@ export const REASONS = {
   lost: { name: 'Lost', note: 'Nobody can find them', why: 'What happened', example: 'Such as not returned in 2025' },
   sent_away: { name: 'Given away', note: 'To another school, or back to the sub-county office', why: 'To whom', example: 'Such as the sub-county office' },
 };
-export const MOVES = { received: 'Came in', found: 'Found again', corrected: 'Put back', lost: 'Lost', worn_out: 'Worn out', sent_away: 'Given away', missing: 'Not there in a count' };
+// How a book comes back from a learner. did: "3 books came back".
+export const ENDS = { returned: { name: 'Returned', did: 'came back' }, lost: { name: 'Lost', did: 'lost' }, worn_out: { name: 'Worn out', did: 'worn out' } };
+export const MOVES = { given: 'Given to a class', returned: 'Came back', received: 'Came in', found: 'Found again', corrected: 'Put back', lost: 'Lost', worn_out: 'Worn out', sent_away: 'Given away', missing: 'Not there in a count' };
 
 const SECTIONS = ['Biography', 'Encyclopaedia and dictionary', 'Fiction', 'History and travel', 'Languages', 'Magazines', 'Poetry and drama', 'Religion', 'Revision and past papers', 'Science and technology', 'Story books', 'Swahili fiction'];
 
@@ -89,20 +92,27 @@ function between(part) {
   return Array.from({ length: last - first + 1 }, (_, i) => `${before}${String(first + i).padStart(from.length, '0')}`);
 }
 
-// "12, 15-18 LIB-20": the copies with these numbers. A line between two of them means all in
-// between. Zeros in front may be left out, and so may what stands before the number: 12 finds
-// LIB-00012, as long as no other copy ends with 12.
-//   found, unknown, unclear
-export function copiesIn(text, copies) {
+// To look for books by number: finder(copies)('12') gives the copies that fit. Zeros in front may
+// be left out, and so may what stands before the number: 12 finds LIB-00012. More than one:
+// it is not clear which one is meant.
+export function finder(copies) {
   const plain = (number) => number.toUpperCase().replace(/(^|[^0-9])0+(?=\d)/g, '$1');
-  const exact = new Map(copies.map((copy) => [copy.number.toUpperCase(), copy]));
-  const group = (keyOf) => copies.reduce((all, copy) => { const one = keyOf(copy.number); return all.set(one, [...(all.get(one) || []), copy]); }, new Map());
+  const group = (keyOf) => copies.reduce((all, copy) => { const one = keyOf(copy.number); if (all.has(one)) all.get(one).push(copy); else all.set(one, [copy]); return all; }, new Map());
+  const exact = group((number) => number.toUpperCase());
   const byPlain = group(plain);
   const byEnd = group((number) => plain(number.match(/\d*$/)[0]));
+  return (number) => exact.get(number.toUpperCase()) || byPlain.get(plain(number)) || (/^\d+$/.test(number) && byEnd.get(plain(number))) || [];
+}
+
+// "12, 15-18 LIB-20": the copies with these numbers. A line between two of them means all in
+// between.   found, unknown, unclear
+export function copiesIn(text, copies) {
+  const find = finder(copies);
+  const isThere = new Set(copies.map((copy) => copy.number.toUpperCase()));
   const out = { found: new Map(), unknown: [], unclear: [] };
-  const numbers = text.split(/[\s,;]+/).filter(Boolean).flatMap((part) => (exact.has(part.toUpperCase()) ? [part] : between(part)));
+  const numbers = text.split(/[\s,;]+/).filter(Boolean).flatMap((part) => (isThere.has(part.toUpperCase()) ? [part] : between(part)));
   numbers.forEach((number) => {
-    const some = exact.has(number.toUpperCase()) ? [exact.get(number.toUpperCase())] : byPlain.get(plain(number)) || (/^\d+$/.test(number) && byEnd.get(plain(number))) || [];
+    const some = find(number);
     if (some.length === 1) out.found.set(some[0].id, some[0]);
     else (some.length ? out.unclear : out.unknown).push(number);
   });

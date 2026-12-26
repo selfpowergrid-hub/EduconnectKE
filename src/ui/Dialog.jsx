@@ -33,7 +33,8 @@ export function Dialog({ open, title, onClose, onSubmit, footer, children, class
   // A file box inside the window sends its own "cancel": only listen to ours.
   const isOurs = (event) => event.target === event.currentTarget;
   const cancel = (event) => { if (isOurs(event)) { event.preventDefault(); onClose(); } };
-  const closed = (event) => { if (isOurs(event) && open) onClose(); };
+  // The browser says so a moment later. Opened again in that moment, it stays open.
+  const closed = (event) => { if (isOurs(event) && open && !event.currentTarget.open) onClose(); };
 
   return (
     <dialog ref={box} className={`ui ui-dialog ${className}`} aria-labelledby={titleId} onCancel={cancel} onClose={closed}>

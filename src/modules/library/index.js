@@ -1,22 +1,48 @@
-import { BookCopy, LibraryBig, PackagePlus } from 'lucide-react';
+import { BookCopy, BookDown, BookUp, LibraryBig, PackagePlus } from 'lucide-react';
 import home from './home';
-import { copies, titles } from './search';
+import { copies, readers, titles } from './search';
 
 export default {
   key: 'library',
   path: '/library',
   label: 'Library',
   icon: LibraryBig,
-  about: 'Textbooks and library books: what there is, and what came in',
+  about: 'Textbooks and library books: what there is, and who has it',
   works: 'library.see',
   groups: [
     {
       pages: [
         {
           id: 'library', path: '/library', label: 'Overview', title: 'Library', overview: true,
-          about: 'What the school has, what came in this year and what left.',
+          about: 'What the school has, who has it, and what came in and left this year.',
           needs: 'library.see', edits: 'library.edit',
           load: () => import('../../pages/library/Library'),
+        },
+      ],
+    },
+    {
+      label: 'Textbooks',
+      pages: [
+        {
+          id: 'library-give', path: '/library/give', label: 'Give to a class', icon: BookUp, main: true,
+          about: 'Who needs which book, and which one each learner gets.',
+          words: 'issue textbooks hand out distribute lend class list share set books',
+          needs: 'library.edit', edits: 'library.edit',
+          load: () => import('../../pages/library/Give'),
+        },
+        {
+          id: 'library-return', path: '/library/return', label: 'Take back', icon: BookDown, main: true,
+          about: 'The books that a class has. Tick them when they come back.',
+          words: 'return collect lost textbooks not returned learner scan barcode worn',
+          needs: 'library.edit', edits: 'library.edit',
+          load: () => import('../../pages/library/TakeBack'),
+        },
+        {
+          id: 'library-takers', path: '/library/subjects', label: 'Who takes what',
+          about: 'The subjects that not everyone in a class takes, so that the app knows how many books it needs.',
+          words: 'subjects electives optional choices takes selection pathway combination',
+          needs: 'library.edit', edits: 'library.edit',
+          load: () => import('../../pages/library/Takers'),
         },
       ],
     },
@@ -36,7 +62,7 @@ export default {
           load: () => import('../../pages/library/Title'),
         },
         {
-          id: 'library-received', path: '/library/received', label: 'Books received', icon: PackagePlus, main: true,
+          id: 'library-received', path: '/library/received', label: 'Books received', icon: PackagePlus,
           about: 'Every delivery, from the Ministry, from a bookshop or as a gift.',
           words: 'deliveries ministry moe kicd donation bought supplier delivery note accession',
           needs: 'library.see', edits: 'library.edit',
@@ -50,7 +76,7 @@ export default {
         {
           id: 'library-reports', path: '/library/reports', label: 'Library reports',
           about: 'Lists to look at, print, or open in Excel.',
-          words: 'stock accession register textbooks class subject ministry audit',
+          words: 'stock accession register textbooks class subject ministry audit issue list issued signature',
           needs: 'library.see',
           load: () => import('../../pages/library/LibraryReports'),
         },
@@ -70,7 +96,7 @@ export default {
     },
   ],
   home,
-  search: [titles, copies],
+  search: [titles, copies, readers],
   setup: [
     { id: 'library-titles', page: 'library-titles', table: 'library_titles', title: 'Add the books of the library', why: 'Bring in the titles from Excel with how many there are of each, or add them one by one.' },
   ],

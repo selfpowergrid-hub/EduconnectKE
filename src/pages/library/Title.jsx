@@ -9,9 +9,10 @@ import SheetButtons from '../../components/common/SheetButtons';
 import CopyWindow, { PutBackWindow } from '../../components/library/CopyWindow';
 import ReceiveWindow from '../../components/library/ReceiveWindow';
 import TakeOutWindow from '../../components/library/TakeOutWindow';
+import ReaderWindow from '../../components/library/ReaderWindow';
 import TitleWindow from '../../components/library/TitleWindow';
 import { classesOf, books, byNumber, CONDITIONS, KINDS, MOVES, placeOf, runs, SOURCES, STATES, total } from '../../lib/library';
-import { count, inWords, kes, longDate, money, subjectName } from '../../lib/format';
+import { className, count, inWords, kes, longDate, money, subjectName } from '../../lib/format';
 import { printList, shortDay } from '../../lib/printLibrary';
 import { get, saveProblem } from '../../lib/saving';
 import { supabase } from '../../lib/supabase';
@@ -22,10 +23,12 @@ import { addressOf } from '../../modules';
 import { PageLink } from '../../shell/Menus';
 import { Badge, Button, EmptyState, Notice, Section, StatTile, Table, useAsk, useToast, Waiting } from '../../ui';
 
+const readerPlace = (reader) => [reader.adm_no, className(reader.level_id, reader.stream)].filter(Boolean).join(', ');
 const isHere = (copy) => copy.state === 'in' || copy.state === 'out';
 const SHOW = {
   here: { name: 'In stock', test: isHere, none: 'There are no books of this title now.' },
   unmarked: { name: 'Number still to write in it', test: (one) => isHere(one) && !one.is_marked, none: 'The numbers are in all the books.' },
+  out: { name: 'With learners', test: (one) => one.state === 'out', none: 'No learner has a book of this title.' },
   worn: { name: 'Worn', test: (one) => isHere(one) && one.condition === 'worn', none: 'No book is worn.' },
   left: { name: 'Lost or taken out', test: (one) => !isHere(one), none: 'No book was lost or taken out.' },
   all: { name: 'All that ever came' },
@@ -39,13 +42,13 @@ const printCopies = ({ school, logo, title, rows }) => printList({
     { label: 'By', isSpare: true, value: (one) => one.came?.from_whom },
     { label: 'Delivery', is: 'code', value: (one) => one.came?.receipt_no },
     { label: 'How it is', value: (one) => CONDITIONS[one.condition] },
-    { label: 'Where it is', value: (one) => STATES[one.state].name },
+    { label: 'Where it is', value: (one) => (one.reader ? one.reader.name : STATES[one.state].name), under: (one) => one.reader && `${readerPlace(one.reader)}, since ${shortDay(one.reader.given_on)}` },
     { label: 'Number is in it', value: (one) => (one.is_marked ? 'Yes' : 'Not yet') },
   ],
 });
-const HEADINGS = ['Number', 'Came', 'Where from', 'How it is', 'Where it is', 'Number is in it'];
+const HEADINGS = ['Number', 'Came', 'Where from', 'How it is', 'Where it is', 'Learner', 'Class', 'Number is in it'];
 
-// One title of the library: what it is, every copy of it, and what came in and left.
+// One title of the library: what it is, every copy of it and who has it, and what happened to them.
 export default function Title({ about, ...props }) {
   return <OneTitle key={about.title} id={about.title} {...props} />;
 }
@@ -57,12 +60,13 @@ function OneTitle({ id, school, access }) {
   const title = list.title(id);
   const [inside, setInside] = useState(null);
   const past = useLoad(LOOKS_LIKE_ID.test(id) && title ? id : null, async () => {
-    const [copies, history] = await Promise.all([
+    const [copies, history, readers] = await Promise.all([
       get(supabase.from('library_copies').select('id, number, is_marked, condition, state, receipt_id').eq('title_id', id)),
       get(supabase.rpc('get_library_history', { p_title_id: id })),
+      get(supabase.rpc('get_library_readers', { p_title_id: id })),
     ]);
     const receipts = new Map(history.filter((one) => one.receipt_id).map((one) => [one.receipt_id, one]));
-    return { history, copies: copies.map((copy) => ({ ...copy, came: receipts.get(copy.receipt_id) })).sort(byNumber) };
+    return { history, copies: copies.map((copy) => ({ ...copy, came: receipts.get(copy.receipt_id), reader: readers[copy.id] })).sort(byNumber) };
   }, setInside);
   const load = together(list.load, past);
   const refresh = () => Promise.all([list.refresh(), past.reload()]);
@@ -164,7 +168,7 @@ function Inside({ title, list, school, access, inside, isLoading, refresh }) {
       {problem && <Notice tone="bad">{problem}</Notice>}
 
       <div className="ui-tiles">
-        <StatTile icon={BookCopy} label="In stock" value={title.stock} note={title.out ? `${title.shelf_count} on the shelf` : title.stock ? 'all on the shelf' : 'no books now'} />
+        <StatTile icon={BookCopy} label="In stock" value={title.stock} note={title.out ? `${title.shelf_count} on the shelf, ${title.out} with learners` : title.stock ? 'all on the shelf' : 'no books now'} />
         <StatTile icon={PackagePlus} label="Ever came in" value={inside ? cameIn : null} />
         <StatTile icon={BookX} label="Left" value={title.left} note={title.left ? 'lost, worn out or given away' : 'none so far'} />
         <StatTile icon={Coins} label="Price of a new one" value={title.price === null ? null : kes(title.price)} note={title.price === null ? 'not filled in yet' : undefined} />
@@ -180,21 +184,21 @@ function Inside({ title, list, school, access, inside, isLoading, refresh }) {
             </Notice>
           )}
           <Listing
-            title="The books" label="The books of this title" rows={copies} placeholder="Number" textOf={(one) => one.number} filter={{ label: 'Show', start: 'here', options: SHOW }}
+            title="The books" label="The books of this title" rows={copies} placeholder="Number, or who has it" textOf={(one) => `${one.number} ${one.reader ? `${one.reader.name} ${readerPlace(one.reader)}` : ''}`} filter={{ label: 'Show', start: 'here', options: SHOW }}
             describe={(rows) => `${books(rows.length)}${bySource.length && rows.length === title.stock ? `: ${inWords(bySource.map(([n, name]) => `${n} ${name === SOURCES.ministry ? `from the ${name}` : name === SOURCES.unknown ? 'from an unknown source' : name[0].toLowerCase() + name.slice(1)}`), 4)}` : ''}.`}
-            actions={(rows) => copies.length > 0 && <SheetButtons school={school} disabled={!rows.length} sheet={() => ({ title: `The books of ${title.name}`, name: `Books of ${title.name}`, headings: HEADINGS, rows: rows.map((one) => [one.number, one.came?.day, SOURCES[one.came?.source], CONDITIONS[one.condition], STATES[one.state].name, one.is_marked ? 'Yes' : 'No']), onPrint: () => printCopies({ school, logo: list.logo, title, rows }) })} />}
+            actions={(rows) => copies.length > 0 && <SheetButtons school={school} disabled={!rows.length} sheet={() => ({ title: `The books of ${title.name}`, name: `Books of ${title.name}`, headings: HEADINGS, rows: rows.map((one) => [one.number, one.came?.day, SOURCES[one.came?.source], CONDITIONS[one.condition], STATES[one.state].name, one.reader?.name, one.reader && className(one.reader.level_id, one.reader.stream), one.is_marked ? 'Yes' : 'No']), onPrint: () => printCopies({ school, logo: list.logo, title, rows }) })} />}
             empty={{ icon: BookCopy, title: 'No books of this title yet', text: mayEdit ? 'Press “Record books” when they come, or to count those that are here already.' : 'None were recorded yet.' }}
             columns={[
               { key: 'number', label: 'Number', render: (one) => <><button type="button" className="ui-link lb-number" onClick={() => show('copy', one)}>{one.number}</button>{isHere(one) && !one.is_marked && <span className="ui-small"><Tag size={13} aria-hidden="true" /> Not written in it yet</span>}</> },
               { key: 'came', label: 'Came', isWide: true, render: (one) => (one.came ? <>{one.came.is_opening ? 'Before the app' : longDate(one.came.day)}<span className="ui-small">{one.came.from_whom || (one.came.source !== 'unknown' && SOURCES[one.came.source])}</span></> : '–') },
               { key: 'condition', label: 'How it is', isWide: true, render: (one) => CONDITIONS[one.condition] },
-              { key: 'state', label: 'Where it is', render: (one) => <Badge tone={STATES[one.state].tone}>{STATES[one.state].name}</Badge> },
+              { key: 'state', label: 'Where it is', render: (one) => (one.reader ? <>{mayEdit && one.reader.student_id ? <button type="button" className="ui-link" onClick={() => show('reader', one)}>{one.reader.name}</button> : one.reader.name}<span className="ui-small">{readerPlace(one.reader)}</span></> : <Badge tone={STATES[one.state].tone}>{STATES[one.state].name}</Badge>) },
             ]}
           />
-          <Section title="What came in and left">
+          <Section title="What happened to them">
             {!history.length ? <p>Nothing yet.</p> : (
               <Table
-                label="What came in and left" rows={history} most={12}
+                label="What happened to them" rows={history} most={12}
                 columns={[
                   { key: 'what', label: 'What', render: (one) => (
                     <>
@@ -205,7 +209,7 @@ function Inside({ title, list, school, access, inside, isLoading, refresh }) {
                   ) },
                   { key: 'numbers', label: 'Numbers', isWide: true, render: (one) => (one.numbers ? <span className="lb-number">{inWords(runs(one.numbers), 4)}</span> : '–') },
                   { key: 'day', label: 'Day', isWide: true, render: (one) => <>{longDate(one.day)}<span className="ui-small">{one.who}</span></> },
-                  { key: 'change', label: 'Books', align: 'right', render: (one) => <span className={one.change < 0 ? 'lb-minus' : 'lb-plus'}>{one.change < 0 ? '−' : '+'}{money(Math.abs(one.change))}</span> },
+                  { key: 'change', label: 'Books', align: 'right', render: (one) => (one.change ? <span className={one.change < 0 ? 'lb-minus' : 'lb-plus'}>{one.change < 0 ? '−' : '+'}{money(Math.abs(one.change))}</span> : money(one.quantity)) },
                 ]}
               />
             )}
@@ -222,7 +226,8 @@ function Inside({ title, list, school, access, inside, isLoading, refresh }) {
       {window.what === 'change' && <TitleWindow key={window.turn} open={window.isOpen} {...{ title, list, school }} onClose={hide} onSaved={hide} />}
       {window.what === 'receive' && <ReceiveWindow key={window.turn} open={window.isOpen} {...{ list, school }} titleId={title.id} onClose={hide} onSaved={async () => { hide(); await refresh(); }} />}
       {window.what === 'takeOut' && <TakeOutWindow key={window.turn} open={window.isOpen} {...{ title, copies }} copy={window.copy} onClose={hide} onSaved={refresh} />}
-      {window.what === 'copy' && <CopyWindow key={window.turn} open={window.isOpen} {...{ title, access }} copy={window.copy} onTakeOut={() => show('takeOut', window.copy)} onPutBack={() => show('putBack', window.copy)} onClose={hide} onSaved={refresh} />}
+      {window.what === 'copy' && <CopyWindow key={window.turn} open={window.isOpen} {...{ title, access }} copy={window.copy} onTakeOut={() => show('takeOut', window.copy)} onPutBack={() => show('putBack', window.copy)} onReader={() => show('reader', window.copy)} onClose={hide} onSaved={refresh} />}
+      {window.what === 'reader' && <ReaderWindow key={window.turn} open={window.isOpen} id={window.copy.reader.student_id} {...{ school, access }} onClose={hide} onChanged={refresh} />}
       {window.what === 'putBack' && <PutBackWindow key={window.turn} open={window.isOpen} {...{ title }} copy={window.copy} onClose={hide} onSaved={refresh} />}
     </>
   );

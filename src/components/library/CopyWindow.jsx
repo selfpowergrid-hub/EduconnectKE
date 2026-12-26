@@ -1,22 +1,37 @@
 import { useState } from 'react';
-import { dayOf, longDate } from '../../lib/format';
-import { CONDITIONS, MOVES, SOURCES, STATES } from '../../lib/library';
+import { className, dayOf, longDate } from '../../lib/format';
+import { CONDITIONS, ENDS, MOVES, SOURCES, STATES } from '../../lib/library';
 import { get } from '../../lib/saving';
 import { supabase } from '../../lib/supabase';
 import { useLoad } from '../../lib/useLoad';
 import { useWindow } from '../../lib/useWindow';
 import { Badge, Button, Choice, Dialog, Field, Notice, useToast, Waiting } from '../../ui';
 
-// The window with one book of a title: its number, how it is, and what happened to it.
-export default function CopyWindow({ open, title, copy, access, onTakeOut, onPutBack, onClose, onSaved }) {
+// What happened to a book, the latest first: it came, learners had it, it was lost.
+function pastOf({ came, moves, loans }) {
+  // Lost by a learner: that is said in the line of the learner already.
+  const steps = moves.filter((move) => !loans.some((loan) => loan.ended_how === move.kind && loan.ended_on === move.day)).map((move) => {
+    const isFirst = move.kind === 'received';
+    return { id: move.id, day: move.day, at: isFirst ? '' : move.created_at, what: isFirst && came.is_opening ? 'Here before the app' : MOVES[move.kind], more: isFirst ? [came.receipt_no, came.from_whom || SOURCES[came.source]].join(', ') : move.reason };
+  });
+  const readers = loans.map((loan) => ({
+    id: loan.id, day: loan.given_on, at: loan.given_at, what: loan.name,
+    more: [loan.adm_no, className(loan.level_id, loan.stream), loan.ended_on ? `${ENDS[loan.ended_how].name.toLowerCase()} on ${longDate(loan.ended_on)}` : 'has it now', loan.found_on && `found on ${longDate(loan.found_on)}`].filter(Boolean).join(', '),
+  }));
+  return [...steps, ...readers].sort((a, b) => (a.at < b.at ? 1 : -1));
+}
+
+// The window with one book of a title: its number, how it is, who has it, and what happened to it.
+export default function CopyWindow({ open, title, copy, access, onTakeOut, onPutBack, onReader, onClose, onSaved }) {
   const say = useToast();
   const [past, setPast] = useState(null);
   const load = useLoad(copy.id, async () => {
-    const [[came], moves] = await Promise.all([
+    const [[came], moves, loans] = await Promise.all([
       get(supabase.from('library_receipts').select('id, receipt_no, received_on, source, is_opening, from_whom').eq('id', copy.receipt_id)),
       get(supabase.from('library_moves').select('id, day, kind, change, reason, created_at').eq('copy_id', copy.id).order('created_at', { ascending: false })),
+      get(supabase.rpc('get_library_copy', { p_copy_id: copy.id })),
     ]);
-    return { came, moves };
+    return { came, moves, loans };
   }, setPast);
   const mayEdit = access.can('library.edit');
   const maySetUp = access.can('library.setup');
@@ -45,6 +60,12 @@ export default function CopyWindow({ open, title, copy, access, onTakeOut, onPut
     >
       {wrong.save && <Notice tone="bad">{wrong.save}</Notice>}
       <p>{title.name} <Badge tone={STATES[copy.state].tone}>{STATES[copy.state].name}</Badge></p>
+      {copy.reader && (
+        <div className="lb-picked">
+          <p><strong>{copy.reader.name}</strong> has it since {longDate(copy.reader.given_on)}<span className="ui-small">{[copy.reader.adm_no, className(copy.reader.level_id, copy.reader.stream)].filter(Boolean).join(', ')}</span></p>
+          {mayEdit && copy.reader.student_id && <Button small disabled={busy || isChanged} onClick={onReader}>Take back</Button>}
+        </div>
+      )}
       {mayEdit && isHere && (
         <>
           <Field label="Its number" hint="As it is written in the book" {...box('number')} />
@@ -54,11 +75,7 @@ export default function CopyWindow({ open, title, copy, access, onTakeOut, onPut
       )}
       {load.status !== 'ready' ? <Waiting label="Loading what happened to it" rows={2} failed={load.status === 'failed'} onRetry={load.reload}>What happened to it did not load.</Waiting> : (
         <ul className="lb-past" aria-label="What happened to it">
-          {past.moves.map((move) => {
-            const isFirst = move.kind === 'received';
-            const more = isFirst ? [past.came.receipt_no, past.came.from_whom || SOURCES[past.came.source]].join(', ') : move.reason;
-            return <li key={move.id}><span>{longDate(move.day)}</span><span>{isFirst && past.came.is_opening ? 'Here before the app' : MOVES[move.kind]}{more && <span className="ui-small">{more}</span>}</span></li>;
-          })}
+          {pastOf(past).map((one) => <li key={one.id}><span>{longDate(one.day)}</span><span>{one.what}{one.more && <span className="ui-small">{one.more}</span>}</span></li>)}
         </ul>
       )}
     </Dialog>

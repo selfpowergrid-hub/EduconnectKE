@@ -81,7 +81,7 @@ export default function LearnerForm({ open, onClose, learner, start, others, sch
     } catch (error) {
       const isUsed = ['P0001', '23503'].includes(error.code);
       if (isUsed) console.error('Not removed:', error);
-      setWrong({ save: isUsed ? `${name} stays on the register, because there are marks, fees or payments in their name.` : saveProblem(error) });
+      setWrong({ save: error.hint === 'library' ? `${error.message}.` : isUsed ? `${name} stays on the register, because there are marks, fees or payments in their name.` : saveProblem(error) });
       setBusy(false);
     }
   };

@@ -504,6 +504,17 @@ export const SCENES = {
         await ui.pick(last, last === 'Time' ? '2026' : 'Today');
         await ui.print(`library-${name}`, () => ui.click('Print', ui.page()));
       }
+      // The books of a class, to sign: another class first, and once it does not load.
+      await ui.pick('Report', 'Books of a class, to sign');
+      await ui.pick('Class', 'Grade 10');
+      ui.failing('get_library_class');
+      await ui.pick('Class', 'Form 3');
+      await ui.refuseButton('library-issued', 'Print', 'did not load');
+      ui.failing();
+      await ui.click('Try again', ui.page());
+      await ui.print('library-issued', () => ui.click('Print', ui.page()));
+      await ui.pick('List', 'Empty, to write in by hand');
+      await ui.print('library-issued-empty', () => ui.click('Print', ui.page()));
     },
   ],
 

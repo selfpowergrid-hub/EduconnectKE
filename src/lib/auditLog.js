@@ -23,17 +23,17 @@ export const GROUPS = {
     staff_payroll_profiles: record('Pay of an employee', 'Pay of employees'), payroll_runs: record('Payroll of a month', 'Payrolls'), payslips: part('Payslip', 'Payslips'), statutory_payments: record('Payment of tax or funds', 'Payments of tax and funds'),
   },
   'The books': { gl_journals: record('Entry in the books', 'Entries in the books'), gl_accounts: record('Account in the books', 'Accounts in the books'), bank_accounts: record('Bank or cash account'), fiscal_locks: record('Lock of the books', 'Locks of the books') },
-  'The library': { library_titles: record('Title in the library', 'Titles in the library'), library_receipts: record('Delivery of books', 'Deliveries of books'), library_settings: record('Numbers of the books', 'Numbers of the books') },
+  'The library': { library_titles: record('Title in the library', 'Titles in the library'), library_receipts: record('Delivery of books', 'Deliveries of books'), library_settings: record('Numbers of the books', 'Numbers of the books'), library_loans: record('Book of a learner', 'Books of learners') },
   'Who may do what': { staff_roles: record('Roles of a person', 'Roles of people'), role_levels: record('What a role can open', 'What roles can open'), departments: record('Departments', 'Departments') },
 };
 const RECORDS = Object.assign({}, ...Object.values(GROUPS));
 export const PARTS = Object.keys(RECORDS).filter((key) => RECORDS[key].isPart);
 
-const HIDDEN = new Set(['id', 'school_id', 'created_at', 'updated_at', 'gl_journal_id', 'txn_group', 'source_id', 'invoice_id', 'invoice_item_id', 'payment_id', 'adjustment_id', 'bursary_id', 'run_id', 'po_id', 'purchase_order_id', 'allocated_by', 'created_by', 'set_at', 'sys_key', 'is_system']);
+const HIDDEN = new Set(['id', 'school_id', 'created_at', 'updated_at', 'gl_journal_id', 'txn_group', 'source_id', 'invoice_id', 'invoice_item_id', 'payment_id', 'adjustment_id', 'bursary_id', 'run_id', 'po_id', 'purchase_order_id', 'allocated_by', 'created_by', 'set_at', 'sys_key', 'is_system', 'copy_id', 'title_id', 'given_batch', 'given_at', 'ended_batch', 'ended_at']);
 const FIELDS = {
   t1: 'Term 1', t2: 'Term 2', t3: 'Term 3', level: 'Can', departments: 'Switched on', app_roles: 'Roles', full_name: 'Name', paid_at: 'Paid on', void_reason: 'Why it is void', voided_at: 'Made void at', voided_by: 'Made void by', recorded_by: 'Recorded by',
   posted_by: 'Put in by', approved_by: 'Approved by', method: 'How', applies_to: 'For', fee_level: 'Class', level_id: 'Class', student_id: 'Learner', supplier_id: 'Supplier', staff_id: 'Employee', votehead_id: 'Votehead', category_id: 'Fee category', sponsor_id: 'Sponsor',
-  gl_account_id: 'Account in the books', bank_account_id: 'Paid from', supplier_ref: 'Number of the supplier', lpo_no: 'Order', is_active: 'In use', is_default: 'Fees go here', locked_through: 'Locked up to', set_by: 'By', source_type: 'Kind', txn_at: 'On', terms_days: 'Days to pay', level_ids: 'Classes', isbn: 'ISBN', received_on: 'Came on', source: 'Where from', is_opening: 'Here before the app', from_whom: 'By', reference: 'Delivery note', number_prefix: 'Letters before the number', next_number: 'Next number', paye: 'PAYE', shif: 'SHIF',
+  gl_account_id: 'Account in the books', bank_account_id: 'Paid from', supplier_ref: 'Number of the supplier', lpo_no: 'Order', is_active: 'In use', is_default: 'Fees go here', locked_through: 'Locked up to', set_by: 'By', source_type: 'Kind', txn_at: 'On', terms_days: 'Days to pay', level_ids: 'Classes', isbn: 'ISBN', received_on: 'Came on', source: 'Where from', is_opening: 'Here before the app', from_whom: 'By', reference: 'Delivery note', number_prefix: 'Letters before the number', next_number: 'Next number', reader_name: 'Name', reader_no: 'Admission number', given_on: 'Given on', ended_on: 'Taken back on', ended_how: 'What happened to it', found_on: 'Found on', paye: 'PAYE', shif: 'SHIF',
 };
 const PLAIN = new Set(['year', 'published_year', 'next_number', 'month', 'term', 'period_year', 'period_month', 'priority', 'display_order', 'terms_days', 'sort_order']); // numbers that are no amount
 
@@ -60,7 +60,7 @@ function valueOf(key, value, row, names) {
   if (typeof value === 'object') return JSON.stringify(value);
   if (/^\d{4}-\d\d-\d\dT\d\d:/.test(value)) return timeOf(value);
   if (/^\d{4}-\d\d-\d\d$/.test(value)) return longDate(value);
-  return ['status', 'kind', 'method', 'source', 'source_type', 'applies_to', 'mode', 'calc'].includes(key) ? capital(value === 'mpesa' ? 'M-PESA' : inOrder(value)) : value;
+  return ['status', 'kind', 'method', 'source', 'source_type', 'applies_to', 'mode', 'calc', 'ended_how'].includes(key) ? capital(value === 'mpesa' ? 'M-PESA' : inOrder(value)) : value;
 }
 
 const WORDS = { voided: 'made void', void: 'made void', cancelled: 'cancelled', approved: 'approved', posted: 'put in the books' };
@@ -83,8 +83,8 @@ export function readEntry(entry, names) {
   const of = (key) => row[key] && names(key, row[key]);
   const about = [
     row.invoice_no || row.receipt_no || row.voucher_no || row.bill_no || row.lpo_no || row.journal_no,
-    row.role && row.department ? `${roleNames([row.role])}, ${departmentName(row.department)}` : row.full_name || row.name || row.staff_name || row.payee || row.description || row.memo || row.code,
-    of('student_id') || of('supplier_id') || of('staff_id'), (row.fee_level || row.level_id) && className(row.fee_level || row.level_id), entity === 'fee_structures' && of('votehead_id'),
+    row.role && row.department ? `${roleNames([row.role])}, ${departmentName(row.department)}` : row.full_name || row.name || row.reader_name || row.staff_name || row.payee || row.description || row.memo || row.code,
+    !row.reader_name && (of('student_id') || of('supplier_id') || of('staff_id')), row.reader_name && `${row.title}, ${row.number}`, (row.fee_level || row.level_id) && className(row.fee_level || row.level_id), entity === 'fee_structures' && of('votehead_id'),
     row.locked_through && longDate(row.locked_through), ['amount', 'total'].map((key) => row[key]).find((value) => typeof value === 'number' && value !== 0),
   ].filter(Boolean).map((one) => (typeof one === 'number' ? kes(one) : one));
   return {
