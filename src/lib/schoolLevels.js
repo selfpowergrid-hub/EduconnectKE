@@ -58,6 +58,14 @@ export function gradeCodesForSchool(schoolType) {
   return gradeNamesForSchool(schoolType).map(n => GRADE_NAME_TO_CODE[n]);
 }
 
+// The classes that someone can choose on a page about marks or registers: all of the school,
+// or for a teacher the ones given to them. led: only those where they are the class teacher.
+export function codesFor(schoolType, access, { led = false } = {}) {
+  if (access.can('academics.see')) return gradeCodesForSchool(schoolType);
+  const own = new Set(access.classes.filter(one => !led || !one.subject_id).map(one => one.level_id));
+  return gradeCodesForSchool(null).filter(code => own.has(code));
+}
+
 // The class that a page opens with: the first one of a teacher, or else of the school.
 // classes: the ones given to this person, as in access.classes.
 export function firstClassFor(schoolType, classes) {

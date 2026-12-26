@@ -29,8 +29,8 @@
 .sh-bar-link[aria-current] svg { color: var(--dept); }
 
 /* ---- Menu of a department ---- */
-/* 217px: a page is then as wide as it was before the redesign, and the report card download
-   copies its width from the screen. */
+/* 217px: a page is then as wide as it was before the redesign. Analysis and School reports still
+   print what is on the screen. */
 .sh-menu { display: flex; flex: none; flex-direction: column; gap: 14px; width: 217px; padding: 18px 11px; overflow-y: auto; scrollbar-width: thin; border-right: 1px solid var(--ui-line); background: var(--ui-soft); }
 .sh-menu-title { padding: 0 10px; font-size: 20px; font-weight: 700; }
 .sh-menu-group { display: flex; flex-direction: column; gap: 2px; }

@@ -6,7 +6,7 @@ import { usePageEstimate } from '../components/PrintSizer';
 import { className, count, dayAfter, dayOf, longDate, nameOf, termStart } from '../lib/format';
 import { PAPER, printAttendance } from '../lib/printAttendance';
 import { get, saveProblem } from '../lib/saving';
-import { firstClassFor, gradeCodesForSchool } from '../lib/schoolLevels';
+import { codesFor, firstClassFor } from '../lib/schoolLevels';
 import { supabase } from '../lib/supabase';
 import { answerFor, answers, together, useLoad } from '../lib/useLoad';
 import { usePrintSettings } from '../lib/usePrintSettings';
@@ -38,10 +38,7 @@ const tally = (list) => Object.fromEntries([...STATUSES.map(({ key }) => [key, l
 export default function Attendance({ school, access, userEmail }) {
   const seesAll = access.can('academics.see');
   // A teacher has the classes given to them. Everyone else has all of the school.
-  const codes = useMemo(() => {
-    const own = new Set(access.classes.map((one) => one.level_id));
-    return gradeCodesForSchool(seesAll ? school.schoolType : null).filter((code) => seesAll || own.has(code));
-  }, [seesAll, access, school.schoolType]);
+  const codes = useMemo(() => codesFor(school.schoolType, access), [access, school.schoolType]);
 
   const [level, setLevel] = useState(() => { const first = firstClassFor(school.schoolType, access.classes); return codes.includes(first) ? first : codes[0]; });
   const [stream, setStream] = useState(EVERY);

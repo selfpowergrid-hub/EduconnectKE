@@ -189,6 +189,9 @@ async function runAmidChanges(ui, root, label, other) {
   await ui.set(box(), other);
 }
 
+// Press a button that opens the print window, and then Print in that window.
+const printWith = (ui, label) => async () => { await ui.click(label, ui.page()); await ui.click('Print', document.querySelector('dialog[open]')); };
+
 const FORM_3 = async (ui) => { await ui.pick('Level', 'Senior Secondary'); await ui.pick('Class', 'Form 3'); };
 
 export const SCENES = {
@@ -210,39 +213,36 @@ export const SCENES = {
     },
     async (ui) => {
       await ui.open('Academics', 'Marksheets');
-      await ui.pick('Level', 'All Levels');
       await ui.pick('Class', 'Form 3');
       await ui.pick('Term', 'Term 2');
       for (const mode of ['Broadsheet', 'Marks', 'Grades']) {
         await ui.click(mode, ui.page());
-        await ui.print(`exams-marksheet-${mode.toLowerCase()}`, () => ui.click('Print Marksheet'));
+        await ui.print(`exams-marksheet-${mode.toLowerCase()}`, printWith(ui, 'Print'));
       }
       await ui.pick('Class', 'Grade 8');
       await ui.click('Broadsheet', ui.page());
-      await ui.print('exams-marksheet-broadsheet-grade-8', () => ui.click('Print Marksheet'));
+      await ui.print('exams-marksheet-broadsheet-grade-8', printWith(ui, 'Print'));
     },
     async (ui) => {
       await ui.open('Academics', 'Report cards');
       ui.failing('marks', 'get_class_marks');
-      await FORM_3(ui);
+      await ui.pick('Class', 'Form 3');
       await ui.pick('Term', 'Term 2');
-      await ui.refuseButton('exams-report-cards-class', 'Generate Bulk PDF');
+      await ui.refuseButton('exams-report-cards-class', 'Print all cards');
       ui.failing();
       await ui.click('Try again');
-      await ui.print('exams-report-cards-class', () => ui.click('Generate Bulk PDF'));
-      const fees = [...ui.page().querySelectorAll('input[type="checkbox"]')].find(b => b.parentElement.textContent.includes('fees box'));
-      fees.click();
+      await ui.print('exams-report-cards-class', printWith(ui, 'Print all cards'));
+      (await ui.until(() => ui.page().querySelector('[role="switch"][aria-label="School fees"]'), 'the switch for fees')).click();
       await ui.settle();
       await ui.clickText('1002', ui.page());
-      await ui.print('exams-report-card-one-learner', () => ui.click('Print Report'));
+      await ui.print('exams-report-card-one-learner', printWith(ui, 'Print'));
       await document.fonts.ready;
       await ui.print('exams-report-card-download', () => ui.click('Download PDF'));
-      await ui.pick('Level', 'Junior Secondary');
       await ui.pick('Class', 'Grade 8');
-      await ui.print('exams-report-cards-grade-8', () => ui.click('Generate Bulk PDF'));
+      await ui.print('exams-report-cards-grade-8', printWith(ui, 'Print all cards'));
     },
     async (ui) => {
-      const print = async () => { await ui.click('Print', ui.page()); await ui.click('Print', document.querySelector('dialog[open]')); };
+      const print = printWith(ui, 'Print');
       await ui.open('Academics', 'Attendance');
       await ui.pick('Class', 'Form 3');
       const today = ui.field('Date').value;

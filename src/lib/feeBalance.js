@@ -59,19 +59,28 @@ export async function feePayments(schoolId, year, learnerId = null) {
 // The receipt of one of these payments.
 export const receiptOf = (payment) => [].concat(payment.fee_receipts || [])[0];
 
+const ofLearner = (query, learnerId) => (learnerId ? query.eq('student_id', learnerId) : query);
+
 // Everything about the fees of one year.
-export function feeQueries(schoolId, year, learnerId = null) {
+export const feeQueries = (schoolId, year, learnerId = null) => ({
+  ...balanceQueries(schoolId, year, learnerId),
+  invoices: ofLearner(supabase.from('fee_invoices').select('*').eq('school_id', schoolId).eq('year', year), learnerId)
+    .order('created_at', { ascending: false }).order('invoice_no'),
+  lines: feeLines(schoolId, year, learnerId),
+});
+
+// Only what effectiveRowsFor(), paidFor() and balanceFor() need, without the invoices: they
+// are most of it.
+export function balanceQueries(schoolId, year, learnerId = null) {
   const table = (name, columns = '*') => supabase.from(name).select(columns).eq('school_id', schoolId);
   const ofYear = (name, columns) => table(name, columns).eq('year', year);
-  const theirs = (name, columns) => (learnerId ? ofYear(name, columns).eq('student_id', learnerId) : ofYear(name, columns));
+  const theirs = (name, columns) => ofLearner(ofYear(name, columns), learnerId);
   return {
     structures: ofYear('fee_structures', 'fee_level, votehead_id, category_id, t1, t2, t3, status'),
     voteheads: table('voteheads', 'id, applies_to, is_active, priority, display_order, code, description'),
     payments: feePayments(schoolId, year, learnerId),
-    invoices: theirs('fee_invoices').order('created_at', { ascending: false }).order('invoice_no'),
     adjustments: theirs('fee_adjustments').order('created_at', { ascending: false }),
     bursaries: theirs('fee_bursary_awards', '*, fee_sponsors(name)').order('created_at', { ascending: false }),
-    lines: feeLines(schoolId, year, learnerId),
     settings: supabase.from('fee_settings').select('allocation_mode, working_year, current_term').eq('school_id', schoolId).maybeSingle(),
     categories: table('fee_categories', 'id, name, kind'),
     studentCharges: theirs('student_votehead_charges'),

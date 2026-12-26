@@ -1,0 +1,15 @@
+/* A marksheet on the screen: the names and the headings stay in sight. */
+.ms-table .ui-table-scroll { max-height: calc(100dvh - 120px); overflow: auto; border: 1px solid var(--ui-line); border-radius: 12px; }
+.ms-table .ui-table { border: 0; border-radius: 0; overflow: visible; }
+.ms-table .ui-table th, .ms-table .ui-table td { padding: 7px 9px; white-space: nowrap; }
+.ms-table thead th { position: sticky; z-index: 2; top: 0; }
+.ms-table tr > :first-child { position: sticky; z-index: 1; left: 0; background: var(--ui-surface); box-shadow: 1px 0 0 var(--ui-line); }
+.ms-table thead tr > :first-child { z-index: 3; background: var(--ui-soft); }
+.ms-table tfoot tr > * { position: sticky; z-index: 2; bottom: 0; }
+.ms-table .ui-table tfoot tr > :first-child { z-index: 3; background: var(--ui-soft); }
+.ms-table abbr { text-decoration: none; }
+.ms-grade { display: inline-block; min-width: 22px; color: var(--ui-muted); text-align: left; }
+
+@media (max-width: 640px) {
+  .ms-table tr > :first-child { min-width: 132px; max-width: 132px; white-space: normal; }
+}

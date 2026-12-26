@@ -4,7 +4,9 @@ import { Button, Dialog, Field, IconButton, Switch } from '../ui';
 import './PrintDialog.css';
 
 // The window before something is printed. settings: from usePrintSettings (lib/usePrintSettings).
-export default function PrintDialog({ open, onClose, title, settings, onChange, pages, onPrint }) {
+//   per       when the pages are those of one of many, such as "learner"
+//   children  anything else to choose
+export default function PrintDialog({ open, onClose, title, settings, onChange, pages, per, onPrint, children }) {
   const { scale, font, bw } = settings;
   const size = (by) => onChange({ scale: Math.min(120, Math.max(50, scale + by)) });
   return (
@@ -25,7 +27,8 @@ export default function PrintDialog({ open, onClose, title, settings, onChange, 
         <option value="auto">As usual</option>
         {[6, 7, 8, 9, 10, 11, 12].map((px) => <option key={px} value={px}>Size {px}</option>)}
       </Field>
-      {pages !== null && <p role="status">About {count(pages, 'page')} of A4.</p>}
+      {children}
+      {pages !== null && <p role="status">About {count(pages, 'page')} of A4{per && ` for each ${per}`}.</p>}
     </Dialog>
   );
 }

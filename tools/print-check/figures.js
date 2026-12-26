@@ -1,6 +1,6 @@
 // What the database works out for Home, the page of a learner, the results pages and the fee
 // pages, worked out here from the made-up school. The real functions are in
-// supabase/migrations/20261225100000 and 20261225110000.
+// supabase/migrations/20261225100000, 20261225110000 and 20261226100000.
 
 import { examScore, meanOf, termScore } from '../../src/lib/results.js';
 
@@ -123,6 +123,15 @@ export function createFigures(tables, access) {
       .map(({ student_id, exam_id, subject_id, score, status = null, term, year, level_id }) => ({ student_id, exam_id, subject_id, score, status, term, year, level_id }));
   }
 
+  // The names on the report cards of a class. Without a subject: the class teacher.
+  function get_class_staff({ p_level_id }, person) {
+    if (!seesAll(person) && !access.classesOf(person).some((c) => c.level_id === p_level_id)) return [];
+    return [
+      ...tables.class_teachers.map((c) => ({ ...c, subject_id: null, who: c.staff_id })),
+      ...tables.teacher_assignments.map((a) => ({ ...a, who: a.teacher_staff_id })),
+    ].filter((row) => row.level_id === p_level_id).map(({ subject_id, stream_id, who }) => ({ subject_id, stream_id, full_name: nameOfStaff(who) }));
+  }
+
   // The payments, discounts and bursaries that were not voided.
   const isActive = (a) => [[tables.fee_payments, a.payment_id], [tables.fee_adjustments, a.adjustment_id], [tables.fee_bursary_awards, a.bursary_id]]
     .some(([rows, id]) => id && rows.find((r) => r.id === id)?.status === 'active');
@@ -167,5 +176,5 @@ export function createFigures(tables, access) {
     };
   }
 
-  return { get_registers, get_mark_lists, get_class_means, get_class_marks, get_fee_lines, get_fee_position };
+  return { get_registers, get_mark_lists, get_class_means, get_class_marks, get_class_staff, get_fee_lines, get_fee_position };
 }

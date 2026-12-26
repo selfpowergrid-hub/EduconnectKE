@@ -1,9 +1,8 @@
 // From marks to scores, means and grades: one calculation for the whole app.
 //
-// The Analysis page and the learner page use it, and the database function
+// Report cards, marksheets, Analysis and the learner page use it, and the database function
 // get_class_means() (migration 20261225100000) follows it step by step, so that a class
 // mean on the overview is the class mean on the Analysis page. Change one, change both.
-// Marksheets and report cards still have copies of their own.
 
 import { defaultGradesFor } from '../data/mockData';
 import { applyAggregationPolicy } from './aggregation';
@@ -88,3 +87,18 @@ export function gradeScaleFor(rows, classCode) {
 }
 
 export const gradeFor = (scale, percent) => scale.find(g => percent >= (g.min_score || 0)) || { grade: '-', points: 0 };
+export const letterOf = (grade) => grade?.grade || grade?.code || '-';
+
+// The grade that goes with a mean of points, such as 9.6: that of 10, or else the nearest.
+export function gradeOfPoints(scale, points) {
+  const off = (g) => Math.abs((g.points || 0) - points);
+  return scale.find(g => g.points === Math.round(points)) || scale.reduce((best, g) => (best && off(best) <= off(g) ? best : g), null);
+}
+
+// The points of the subjects that count: { points, mean, grade, most }. counted: from meanOf().
+export function pointsOf(scale, counted) {
+  const points = counted.reduce((sum, { score }) => sum + (gradeFor(scale, score).points || 0), 0);
+  const mean = counted.length ? points / counted.length : 0;
+  return { points, mean, grade: counted.length ? letterOf(gradeOfPoints(scale, mean)) : '-', most: counted.length * mostPoints(scale) };
+}
+export const mostPoints = (scale) => Math.max(1, ...scale.map(g => g.points || 0));

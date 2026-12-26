@@ -33,7 +33,8 @@ export const pages = {
   },
   'merit-list': {
     what: 'A whole class with all its subjects on one sheet.',
-    steps: ['Choose the level, class, stream and exam.', 'Print it.'],
+    steps: ['Choose the class, the stream and the term.', 'Choose the whole term or one exam.', 'Choose Broadsheet, Marks or Grades, then print it.'],
+    tips: ['A subject teacher sees only the subjects they teach, and the paper says so.'],
   },
   analysis: {
     what: 'Reports on how a class, a subject or a learner is doing: means, ranks and trends.',
@@ -78,7 +79,8 @@ export const articles = [
     id: 'report-cards', page: 'reports', title: 'Print report cards',
     keywords: 'report card print pdf termly results parent',
     what: 'Make the report cards of a class or of one learner.',
-    steps: ['Open Report cards, under Academics.', 'Choose the class and the term.', 'Look through them, then print or download.'],
+    steps: ['Open Report cards, under Academics.', 'Choose the class and the term, and what goes on the card: positions and school fees.', 'Press a name to see the card. Print it, download it or email it to the parent.', 'Print all cards prints the whole class.'],
+    tips: ['Learners without marks are left out of Print all cards, unless you switch them on.', 'A teacher makes the cards of the class they are the class teacher of.'],
   },
   {
     id: 'allocations', page: 'teacher-allocations', title: 'Give a teacher their classes and subjects',

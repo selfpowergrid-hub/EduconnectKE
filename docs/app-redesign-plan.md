@@ -26,7 +26,7 @@ With the new secret key, `staff-sign-in` can also pass on the address of the per
 ## Rules for every phase
 
 - Work on a branch. Test on this computer. Push, deploy and run migrations only when the owner says so.
-- Before finishing: `npx vite build` passes. `npm run check:prints`, and the same with `-- --early` and with `-- --cut`, each report 68 the same and the typed marks saved. `npx eslint .` is no worse than 28 errors and 9 warnings.
+- Before finishing: `npx vite build` passes. `npm run check:prints`, and the same with `-- --early` and with `-- --cut`, each report 68 the same and the typed marks saved. `npx eslint .` is no worse than 27 errors and 8 warnings.
 - Try every page you change at 360 dots wide. The page must not move sideways, and nothing may be cut off.
 - Calculations and printouts do not change unless that is the purpose of the work. When it is, look at the difference first and save new copies (see `print-baseline/README.md`).
 - Nothing prints, downloads or saves before its figures have arrived. A page asks for them with `useLoad`, or `useReport` when there is a Run button (`src/lib/useLoad.js`; use `answerFor` for a long list of ids), and gives the result to `LoadButton`, `RunButton` and `LoadNotice` (`src/components/common/Loading.jsx`). Do not add separate `isLoading` switches.
@@ -257,7 +257,7 @@ Make a backup first. At the end it shows a small table. If it says "NOT CLOSED Y
 
 **The release,** in this order. The version that is live uses the four old server functions, so they go last.
 
-1. Run the other three migrations, with a backup first: `20261225100000_home_and_learner_figures.sql`, `20261225110000_class_marks_and_fee_lines.sql`, `20261225130000_roles_and_departments.sql`. The third must come last, and must be run again if one of the others is run again. The version that is live goes on working. At the end the third shows a small table: nothing in it may say "LOOK AT THESE" or "NOT DONE". Check that "Schools without Academics" is what you expect.
+1. Run the other four migrations, with a backup first: `20261225100000_home_and_learner_figures.sql`, `20261225110000_class_marks_and_fee_lines.sql`, `20261225130000_roles_and_departments.sql`, `20261226100000_class_staff_names.sql`. Keep to this order. The third must be run again if one of the first two is run again. The version that is live goes on working. At the end the third shows a small table: nothing in it may say "LOOK AT THESE" or "NOT DONE". Check that "Schools without Academics" is what you expect.
 2. Run the database access checks again. They were written for the old rules: a bursar, for example, may no longer change a payment directly.
 3. Deploy two functions: `supabase functions deploy staff-sign-in --no-verify-jwt` and `supabase functions deploy staff-account`.
 4. In the Supabase project, under Authentication, URL Configuration, check that the Site URL is the address of the app. The links in the emails go there.
@@ -316,9 +316,20 @@ Other parts that the next steps can use:
 - Class `paper` (`PrintDialog.css`): what goes on paper, made out of sight. Attendance shows how.
 - `useUnsaved.js`: asks before something unsaved is lost, on the page itself, in the menus and search, and when the tab is closed. The browser's Back button does not ask. Report comments and School profile use it too.
 
+**Step 4, begun: Report cards and Marksheets are done.** Analysis and School reports are not.
+
+| Page | File | What is different, apart from the look |
+|---|---|---|
+| Report cards | `Reports.jsx`, `ReportCardPaper.jsx`, `src/lib/reportCards.js`, `src/lib/printCards.js` | A list of the learners with their mean and grade, and the card beside it. Learners without marks are left out of the class set, unless someone switches them on: Form 3 of the made-up school is 13 pages in place of 14. The file is the same from every screen, and an ordinary card fits one page. A longer one ends its pages between two blocks. The page asks before it emails a parent. See mistakes 11, 31, 34 and 55 |
+| Marksheets | `Marksheets.jsx`, `MarksheetPaper.jsx`, `src/lib/marksheet.js`, `src/lib/printMarksheet.js` | The names and the headings stay in sight. A name opens the learner's page. A subject teacher gets only their own subjects, and the paper says so. What is printed for the office is as it was, to the letter |
+
+Other parts that the next steps can use: `useClassResults.js` (learners, subjects, exams, marks and grades of one class and term), `ResultNotes.jsx` (weights that are not 100%, exams without marks), `classStaff.js` (who teaches a class, by name), `years.js`, `useRoom.js` (how wide a box is).
+
+The new migration `20261226100000_class_staff_names.sql` gives a class teacher the names of their colleagues for the cards. Until it has run, the column with initials is empty on cards that a class teacher makes. It was tried on a throwaway database with 14 kinds of people.
+
 **Left, in this order:**
 
-4. Report cards, Marksheets, Analysis, School reports. These print what is on the screen: separate the two first. Mistakes 8, 23, 31 and 34.
+4. Analysis and School reports. These print what is on the screen: separate the two first. Mistakes 8, 13 and 23.
 5. Learners and Staff. Mistake 10.
 6. Finance: split `Fees.jsx`, then the rest. The most mistakes about money are here.
 7. The parent portal.
@@ -330,8 +341,8 @@ Other parts that the next steps can use:
 
 ## Traps
 
-- **Some printouts copy the screen.** Analysis, School Reports, Marksheets and Report Cards print whatever the page shows, so restyling those screens changes the paper. Separate the two first.
-- **Report card download:** `html2canvas` cannot read `oklch` or `color-mix` colours. Keep colours as plain hex. The picture also takes its width and position from the screen. That is why the menu is 217 dots wide and the lines of a page title are a whole number of dots high. On a screen up to 1100 dots wide the card is laid out as on one of 1366 (`buildCardPdf` in `Reports.jsx`).
+- **Some printouts copy the screen.** Analysis and School Reports print whatever the page shows, so restyling those screens changes the paper. Separate the two first.
+- **Report card download:** `html2canvas` cannot read `oklch` or `color-mix` colours. Keep the colours in `ReportCardPaper.jsx` as plain hex. The card is drawn on an empty page of its own (`cardPdf` in `printCards.js`), so the screen does not matter any more. The card exists twice: that file for the screen and the PDF, and as text in `printCards.js` for the class set. Change both.
 - **Older pages stay outside class `ui`.** That class changes fonts and colours, and so the paper. A page gets it when it is restyled. The frame's own parts carry it themselves.
 - **Older pop-up windows cover the frame** only because `main` has no `z-index`, `transform` or container size of its own. Do not give it one.
 - **Older pages on a narrow screen** are helped by the `narrow-` rules in `src/index.css`. They do nothing on a wide screen, and can go when the last older page is restyled.
@@ -356,7 +367,7 @@ These were there before the redesign. 1, 2, 3, 5, 7, 12, 14, 16, 17, 18, 19, 20,
 | 8 | The enrolment report always shows 0 boarders | `SchoolReports.jsx:348` looks for "boarding"; the database stores "boarder" | Seen |
 | 9 | The overpayments report leaves out a learner who has overpaid | `perStudent` in `FinanceReports.jsx` counts only money tied to an invoice; extra money is kept apart as credit | Seen |
 | 10 | The student list prints "undefined" for any single class, shows a blank gender as Female, never shows the logo, and always says "Page 1 of 1" | `Students.jsx:454`, `482`, `511`, `519` | Seen |
-| 11 | On the downloaded report card, the grade letters beside the trend chart sit too low and the last one is cut off | `Reports.jsx`, trend chart | Seen |
+| 11 | **Fixed in Phase 6.** Beside the trend chart on report cards, the grade letters stood a grade or more too low, on paper as well as in the file. A bar that reached B+ read as an A | `ReportCardPaper.jsx`, `printCards.js` | Seen |
 | 12 | **Fixed in Phase 2.** The finance dashboard showed "f3" and "f4" instead of Form 3 and Form 4 | `FinanceDashboard.jsx` had its own list of classes | Seen |
 | 13 | Before 3 am, a new bill, order, supplier payment, voucher, transfer, journal entry or salary payment gets yesterday's date, and reports end on yesterday. Fixed in Attendance in Phase 4 | `toISOString()` gives the date in London, in `Banking`, `FinalAccounts`, `FinanceReports`, `Payroll`, `SchoolReports`, `Students` and `Suppliers`. Use `dayOf()` in `src/lib/format.js` | In the code |
 | 14 | **Fixed in Phase 3.** Registration offered a Library module without saying that it does not exist yet | `src/signin/SchoolForm.jsx` now says so | Seen |
@@ -368,7 +379,7 @@ These were there before the redesign. 1, 2, 3, 5, 7, 12, 14, 16, 17, 18, 19, 20,
 | 20 | **Fixed in Phase 6 for changes from now on.** Changing the class or term of an exam left its marks under the old one, and a mark typed again was stored beside it. Marks that were left behind before are still there. Since Phase 4, Analysis, Marksheets and Report cards use the one typed again. Mark entry can still show the old one when it is open for a single learner | `Exams.jsx`. Now the marks get the new term too, and the class of an exam with marks cannot be changed | Seen |
 | 21 | **Fixed in Phase 6.** On a phone, X and Y could not be typed in Mark entry: the number pad has no letters | Two buttons above the box, in `MarkTable.jsx` | Seen in a browser that acts as a phone |
 | 22 | The parent portal shows results without their year, and counts a missed exam as 0 in the total | `supabase/functions/parent-portal/index.ts:172` | In the code; live version not checked |
-| 23 | The year lists on Marksheets, Report Cards and Analysis stop at 2027 | `Marksheets.jsx:435`, `Reports.jsx:1297`, `Analysis.jsx:950` | In the code |
+| 23 | **Fixed in Phase 6 for Marksheets and Report cards.** The year list on Analysis stops at 2027 | `Analysis.jsx:950`. Use `src/lib/years.js` | In the code |
 | 24 | **Fixed in Phase 3.** Opening the app in a second tab, from a bookmark or a typed address, signed the first tab out. The first tab did not say so, and stopped saving | `src/main.jsx` forgot the sign-in, which all tabs share | Seen. Now both tabs are signed in |
 | 25 | **Fixed in Phase 5.** An exams officer could open Exams, Subjects, Grading, Report comments and Teacher allocation, but the database let only the admin save there | The access rules, now in `20261225130000` | Seen on a throwaway database |
 | 26 | **Fixed in Phase 2.** On a phone, Download PDF and Email Parent on Report cards froze the app, and the last columns of about 20 tables could not be reached, among them amounts, "+ Payment" and "Void" | `Reports.jsx`, where the card had no width to be drawn at; `src/index.css` | Seen |
@@ -376,10 +387,10 @@ These were there before the redesign. 1, 2, 3, 5, 7, 12, 14, 16, 17, 18, 19, 20,
 | 28 | **Fixed in Phase 4.** On a slow connection, a learner's guardians were deleted when someone changed the learner's details. The window saved the guardians it showed, and they had not arrived yet | `Students.jsx`, `handleSaveStudent` | Seen: two guardians before, none after. Now both stay |
 | 29 | **Fixed in Phase 4.** Teachers' pages opened at a level where they have nobody. Mark entry, Marksheets, Exams and Report cards opened on Term 1, and Analysis on Term 2, at any time of the year | Now `firstClassFor` in `schoolLevels.js` and `termNow` in `format.js` | Seen |
 | 30 | Parents may see another balance than the school does, and an invoice may be made for another amount. The database works these out by itself. It does not know a fee category given for one term, a balance or a credit from before | The functions `get_student_fee_summary` and `generate_invoices`, last changed in `20260706000000_student_specific_charges.sql`. The app's own calculation is `src/lib/feeBalance.js` | In the code; live version not checked |
-| 31 | The fees on a report card leave out what is charged to one learner only, and a balance or a credit from before | `feesFor` in `Reports.jsx`. Use `feeBalance.js` | In the code |
+| 31 | **Fixed in Phase 6.** The fees on a report card left out what is charged to one learner only, and a balance or a credit from before. Who had paid ahead got "Outstanding arrears KES -5,000" | `reportCards.js`. Now the figures come from `feeBalance.js` | Seen |
 | 32 | The list of transactions on a printed fee statement leaves out a credit from before, so its last balance is not the balance at the top | `printStudentStatement` in `Fees.jsx` | In the code |
 | 33 | On the finance overview, Outstanding is too low after an invoice with payments is cancelled. The payments still count, and the invoice does not. Home leaves both out | `settled` in `FinanceDashboard.jsx:60` | In the code |
-| 34 | A subject with the mark 0 is left out of the average on a report card. Analysis and a learner's page count it | `Reports.jsx:486` | In the code |
+| 34 | **Fixed in Phase 6.** A subject with the mark 0 was left out of the average on a report card. Analysis and a learner's page count it | `reportCards.js` | Seen |
 | 35 | In the account box, the number of learners and the cost for a year stay as they were when the person signed in or refreshed the page | `fetchMetrics` in `App.jsx` | In the code |
 | 36 | The built-in CBC grades are written unevenly: "EE 1", but "EE2" | `mockData.js:117` | Seen |
 | 37 | **Fixed in Phase 6.** On School profile, many boxes could be typed in, and the page then said "saved successfully", but they were never saved, and some showed made-up text. Name, registration number, phone, postal address, county, sub-county and website are saved now. The boxes for the paybill, the bank account, the location, the term and the year are gone, because nothing in the app reads them | `SchoolProfile.jsx` | Seen with the sample school |
@@ -400,3 +411,4 @@ These were there before the redesign. 1, 2, 3, 5, 7, 12, 14, 16, 17, 18, 19, 20,
 | 52 | **Fixed in Phase 6.** Each key pressed in the weight of an exam was sent on its own, and nobody was told when that failed | `Exams.jsx` | In the code |
 | 53 | **Fixed in Phase 6.** In Attendance, choosing another class, stream or day threw away what was marked and not saved, without a word | `Attendance.jsx`. Now `useUnsaved.js` | Seen |
 | 54 | **Fixed in Phase 6.** Saving a register sent the marks of all learners again. A change that a colleague had made in the meantime was undone, and every mark got the name of the last person who saved | `saveRegister` in `Attendance.jsx`. Now only the changed ones are sent | In the code |
+| 55 | **Fixed in Phase 6.** Since Phase 5 a subject teacher gets only the marks of their own subjects, but Report cards still made whole cards from them, with a wrong mean, grade and position | `Reports.jsx`. Teachers now make the cards of the class they are the class teacher of. The position in the class is left out when they lead one stream of several, because they do not get the marks of the others | Seen |
