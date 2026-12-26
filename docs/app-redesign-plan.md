@@ -257,11 +257,15 @@ Make a backup first. At the end it shows a small table. If it says "NOT CLOSED Y
 
 **The release,** in this order. The version that is live uses the four old server functions, so they go last.
 
-1. Run the other five migrations, with a backup first: `20261225100000_home_and_learner_figures.sql`, `20261225110000_class_marks_and_fee_lines.sql`, `20261225130000_roles_and_departments.sql`, `20261226100000_class_staff_names.sql`, `20261226110000_fee_amounts.sql`. Keep to this order. The third must be run again if one of the first two is run again. The version that is live goes on working. At the end the third shows a small table: nothing in it may say "LOOK AT THESE" or "NOT DONE". Check that "Schools without Academics" is what you expect.
+1. Run the other six migrations, with a backup first: `20261225100000_home_and_learner_figures.sql`, `20261225110000_class_marks_and_fee_lines.sql`, `20261225130000_roles_and_departments.sql`, `20261226100000_class_staff_names.sql`, `20261226110000_fee_amounts.sql`, `20261226120000_money_out.sql`. Keep to this order. The third must be run again if one of the first two is run again. The version that is live goes on working. At the end the third shows a small table: nothing in it may say "LOOK AT THESE" or "NOT DONE". Check that "Schools without Academics" is what you expect.
    The fifth changes figures, so tell the bursar before it runs:
    - Money on invoices that were cancelled earlier goes to the learner's other invoices, or waits for the next one. Receipts stay as they are.
    - A balance from before goes on the next invoice that is made. In the books it then counts as billed in this year, under its votehead.
    - Parents may see another balance than the day before: the one that the school sees. Look at some learners with a balance from before, a fee category or an added charge.
+
+   The sixth is about money that goes out. Tell the bursar this too:
+   - NSSF is worked out on pay up to 108,000 a month for payrolls from February 2026, not 72,000. Payrolls that are approved stay as they are, so the school may owe NSSF for those months (mistake 82). Have the accountant confirm it. Work out every draft again before it is approved.
+   - What was paid ahead to a supplier is used for the bills that are open now. Such bills then show as paid or part paid.
 2. Run the database access checks again. They were written for the old rules: a bursar, for example, may no longer change a payment directly.
 3. Deploy two functions: `supabase functions deploy staff-sign-in --no-verify-jwt` and `supabase functions deploy staff-account`.
 4. In the Supabase project, under Authentication, URL Configuration, check that the Site URL is the address of the app. The links in the emails go there.
@@ -382,14 +386,30 @@ The app and the database now work out the same amounts. The migration is `202612
 
 One saved print is new on purpose: `finance-fee-structure` (mistake 78). The other 67 are the same.
 
+**Step 6, part 3, done: Suppliers, Payroll, Banking and Pocket money.**
+
+| Page | File | What is different, apart from the look |
+|---|---|---|
+| Suppliers and bills | `Suppliers.jsx`, `src/components/suppliers`, `src/lib/useSuppliers.js`, `src/lib/purchases.js`, `src/lib/printBooks.js` | The lists are whole, with a search. Every bill, payment, order and voucher opens in a window, where it is printed, paid or made void. "The bill came" makes the bill from an order. Money paid ahead shows beside what is owed, and the next bill uses it. The reports are chosen from one list, with Excel. See mistakes 79 to 81, 83, 84 and 86 |
+| Payroll | `Payroll.jsx`, `src/components/payroll`, `src/lib/usePayroll.js`, `src/lib/printPayroll.js` | The list of months says how far each payroll is, and opens at the oldest that is not paid. When someone's pay was changed after a draft was made, it has to be worked out again before it can be approved. A payslip can be looked at before it is printed. A month that is still to come cannot be chosen. See mistakes 82 and 85 |
+| Banking and cash | `Banking.jsx`, `src/components/banking` | New: accounts can be added, renamed and stopped. The school chooses which one the fees go to. The cashbook says in words where each entry comes from. See mistake 88 |
+| Pocket money | `PocketMoney.jsx`, `src/components/pocket`, `src/lib/usePocket.js`, `src/lib/printPocket.js` | Every class at once. The window of a learner has the whole statement with what there was after each entry. A warning when an M-PESA code is recorded already |
+
+The migration is `20261226120000_money_out.sql`. It was tried on a throwaway database: 43 checks, among them who may do what, and that the books stay the same when it is run twice.
+
+Thirteen saved prints are new on purpose: the name of the school at the top (mistake 6), SHIF and Housing Levy on the P9 card, the sources in words in the cashbook, a total and an order by name in the list of unpaid bills, and the dates on a supplier statement. The one of pocket money differs only in its spaces. The other 55 are the same.
+
+Left as it was, and worth knowing: salaries are always booked as paid on the day that someone records it. A draft bill cannot be changed: make it void and record it again.
+
+Other parts that the next steps can use: `Listing.jsx` (a long list with a search, a choice and pages), `Paper.jsx` (a window with one record and its Print button), `SheetButtons.jsx` (Print and Excel for a report that is one table), `useVoid.js` (asks why, and makes it void) and `useWindow.js` (a window with boxes that is saved once). The made-up school does what the database does with this money: `tools/print-check/moneyOut.js`.
+
 **Left, in this order:**
 
-6. Finance, the other parts:
-   - **Part 3.** Suppliers, Payroll, Banking, Pocket money.
+6. Finance, the last part:
    - **Part 4.** Fee reports, Final accounts, Audit log. The arrears report does not yet take off what was paid ahead before the year.
 7. The parent portal.
 
-Release parts 1 and 2 together, after `20261226110000_fee_amounts.sql` has run. What to know about it is under "Releasing phases 1 to 5".
+Release the parts of Finance together, after `20261226110000_fee_amounts.sql` and `20261226120000_money_out.sql` have run. What to know about it is under "Releasing phases 1 to 5".
 
 ### Phase 6: starting points
 
@@ -410,7 +430,7 @@ Release parts 1 and 2 together, after `20261226110000_fee_amounts.sql` has run. 
 
 ## Mistakes found in the app
 
-These were there before the redesign. 1, 2, 3, 5, 7, 8, 10, 11, 12, 14, 16 to 21, 23 to 29, 31, 32, 34, 37 and 41 to 66 and 68 to 73 are fixed, and 4 is once the old functions are deleted. The rest are open. Start with 30 and 39: wrong money, and "saved" where nothing is saved. "Seen" means it shows in the saved printouts or on screen with the sample school.
+These were there before the redesign. 1, 2, 3, 5, 7, 8, 10, 11, 12, 14, 16 to 21, 23 to 29, 31, 32, 34, 37, 38 and 41 to 66 and 68 to 88 are fixed, and 4 is once the old functions are deleted. The rest are open. Start with 30 and 39: wrong money, and "saved" where nothing is saved. "Seen" means it shows in the saved printouts or on screen with the sample school.
 
 | | What happens | Where | Checked |
 |---|---|---|---|
@@ -419,14 +439,14 @@ These were there before the redesign. 1, 2, 3, 5, 7, 8, 10, 11, 12, 14, 16 to 21
 | 3 | **Fixed after Phase 1.** After a person came back from another browser tab, nothing loaded or saved for about 15 seconds, sometimes longer | `AuthContext.jsx`: the sign-in listener waited for a database request, and that request waited for the listener | Seen: after coming back twice, a page took 26.6 seconds to open. Now it takes 0.1 |
 | 4 | **Fixed in Phase 3, once the old function is deleted from the server.** Anyone with a school code can list teachers' names and emails, and codes are easy to guess | The server function `list-school-teachers`. The new sign-in does not use it | In the code; live version not checked |
 | 5 | **Fixed in Phase 2.** Teachers saw admin pages in their menu, such as Exam Settings and Teacher Allocations. The access rules in the migrations let only admins save there | Who may open a page is now in `src/modules/academics/index.js` | Seen; live rules not checked |
-| 6 | 16 printouts are headed "School" instead of the school's name: cashbook, final accounts, payslip, payroll register, P9, vouchers, orders, supplier reports | `schoolConfig.school_name` should be `schoolConfig.schoolName`, 14 places in `Banking`, `FinalAccounts`, `Payroll`, `Suppliers` | Seen |
+| 6 | **Fixed in Phase 6, except in Final accounts.** 16 printouts are headed "School" instead of the school's name: cashbook, final accounts, payslip, payroll register, P9, vouchers, orders, supplier reports | `schoolConfig.school_name` should be `schoolConfig.schoolName`, 14 places in `Banking`, `FinalAccounts`, `Payroll`, `Suppliers` | Seen |
 | 7 | **Fixed in Phase 6.** The daily attendance register printed with an empty Status column | `Attendance.jsx` copied the screen and hid the buttons, and the status was a button. Now `AttendancePaper.jsx` | Seen. `exams-attendance-register.html` in `print-baseline` is the new version |
 | 8 | **Fixed in Phase 6.** The enrolment report always showed 0 boarders | `SchoolReports.jsx` looked for "boarding"; the database stores "boarder" | Seen |
 | 9 | The overpayments report leaves out a learner who has overpaid | `perStudent` in `FinanceReports.jsx` counts only money tied to an invoice; extra money is kept apart as credit | Seen |
 | 10 | **Fixed in Phase 6.** The student list printed "undefined" for any single class, showed a blank gender as Female, never showed the logo, and always said "Page 1 of 1" | `Students.jsx`. Now `printPeople.js` | Seen |
 | 11 | **Fixed in Phase 6.** Beside the trend chart on report cards, the grade letters stood a grade or more too low, on paper as well as in the file. A bar that reached B+ read as an A | `ReportCardPaper.jsx`, `printCards.js` | Seen |
 | 12 | **Fixed in Phase 2.** The finance dashboard showed "f3" and "f4" instead of Form 3 and Form 4 | `FinanceDashboard.jsx` had its own list of classes | Seen |
-| 13 | Before 3 am, a new bill, order, supplier payment, voucher, transfer, journal entry or salary payment gets yesterday's date, and reports end on yesterday. Fixed in Attendance in Phase 4, and in School reports and Learners in Phase 6 | `toISOString()` gives the date in London, in `Banking`, `FinalAccounts`, `FinanceReports`, `Payroll` and `Suppliers`. Use `dayOf()` in `src/lib/format.js` | In the code |
+| 13 | **Fixed in Phase 6, except in Final accounts and Fee reports.** Before 3 am, a new bill, order, supplier payment, voucher, transfer, journal entry or salary payment gets yesterday's date, and reports end on yesterday. Fixed in Attendance in Phase 4, and in School reports and Learners in Phase 6 | `toISOString()` gives the date in London, in `Banking`, `FinalAccounts`, `FinanceReports`, `Payroll` and `Suppliers`. Use `dayOf()` in `src/lib/format.js` | In the code |
 | 14 | **Fixed in Phase 3.** Registration offered a Library module without saying that it does not exist yet | `src/signin/SchoolForm.jsx` now says so | Seen |
 | 15 | Prices disagree: per term in the plan list, per learner in the account box and registration | `planConfig.js`. The price per learner is worked out in one place since Phase 3, `yearlyCost`. The plan list is on a page that nobody can open (`PlanSelection.jsx`) | In the code |
 | 16 | **Fixed in Phase 3.** Two support addresses | Now one, `SUPPORT` in `src/signin/requests.js` | In the code |
@@ -451,9 +471,9 @@ These were there before the redesign. 1, 2, 3, 5, 7, 8, 10, 11, 12, 14, 16 to 21
 | 35 | In the account box, the number of learners and the cost for a year stay as they were when the person signed in or refreshed the page | `fetchMetrics` in `App.jsx` | In the code |
 | 36 | The built-in CBC grades are written unevenly: "EE 1", but "EE2" | `mockData.js:117` | Seen |
 | 37 | **Fixed in Phase 6.** On School profile, many boxes could be typed in, and the page then said "saved successfully", but they were never saved, and some showed made-up text. Name, registration number, phone, postal address, county, sub-county and website are saved now. The boxes for the paybill, the bank account, the location, the term and the year are gone, because nothing in the app reads them | `SchoolProfile.jsx` | Seen with the sample school |
-| 38 | Suppliers shows only the latest 300 bills, payments, orders and vouchers, and Payroll the latest 36 months and 100 payments to the tax office and funds. Neither says so, and an older one cannot be found | The requests with `limit()` in `Suppliers.jsx:257` and `Payroll.jsx:185`. Totals do not use these lists | In the code |
+| 38 | **Fixed in Phase 6.** Suppliers shows only the latest 300 bills, payments, orders and vouchers, and Payroll the latest 36 months and 100 payments to the tax office and funds. Neither says so, and an older one cannot be found | The requests with `limit()` in `Suppliers.jsx:257` and `Payroll.jsx:185`. Totals do not use these lists | In the code |
 | 39 | **Fixed in Phase 6.** An invoice can be cancelled although money was paid on it. The money stays tied to it: the next invoice for that term looks unpaid, and the votehead report counts the money as "Custom charges". See also 33 | The database function `cancel_fee_invoice`. It should refuse, or move the money to the learner's other invoices. It moves the money now | In the code |
-| 40 | **Fixed for Fee structure in Phase 6.** When an answer does not arrive, some pages show an empty list: "0 of 0 entries" in the audit log, "No voteheads yet" on Fee structure. Suppliers and Payroll show the error, but also "No suppliers yet" and "No staff records yet" | `FeeAuditLog.jsx`, `FeeStructure.jsx`, `Suppliers.jsx`, `Payroll.jsx`. Use `LoadNotice` | Seen, with requests made to fail |
+| 40 | **Fixed in Phase 6, except in the audit log.** When an answer does not arrive, some pages show an empty list: "0 of 0 entries" in the audit log, "No voteheads yet" on Fee structure. Suppliers and Payroll show the error, but also "No suppliers yet" and "No staff records yet" | `FeeAuditLog.jsx`, `FeeStructure.jsx`, `Suppliers.jsx`, `Payroll.jsx`. Use `LoadNotice` | Seen, with requests made to fail |
 | 41 | **Fixed in Phase 6.** "Apply to all shown" on Fee categories put the ids of all learners into one address. For several hundred learners it may be too long | `Fees.jsx`. Now `saveCategory` in `feeWork.js` sends them in parts of 100 | In the code |
 | 42 | **Closed by `20261225120000`.** Outsiders could read a school's fee totals, and register a school under someone else's address. The rules for photos may be open to every signed-in person | See "Releasing phases 1 to 5" | Seen on a throwaway database; live rules not checked |
 | 43 | **Fixed in Phase 5.** Everyone with a sign-in could read and change the registers of the whole school, and finance staff could change payments and invoices directly, past the app | The older access rules | Seen on a throwaway database |
@@ -492,3 +512,13 @@ These were there before the redesign. 1, 2, 3, 5, 7, 8, 10, 11, 12, 14, 16 to 21
 | 76 | **Fixed in Phase 6.** Copying a fee structure emptied the other class first. When the line dropped then, that class had no fees | `FeeStructure.jsx`. Now `copyOf` and `savePrices` in `feeSheets.js` | In the code |
 | 77 | **Fixed in Phase 6.** Deleting a votehead that only some learners had, as an own charge or a balance from before, took those amounts along without a word | `FeeStructure.jsx`. Now `VoteheadWindow.jsx` looks first | In the code |
 | 78 | **Fixed in Phase 6.** The total on the printed fee structure and in its Excel file added boarding and day lunch together, although nobody pays both. In the made-up school the paper told a boarder in Form 3 87,600 for the year, and the invoices came to 77,100. It also added voteheads that were no longer charged | `FeeStructure.jsx`. Now a total for day scholars and one for boarders, from `totalsOf` in `feeSheets.js` | Seen |
+| 79 | **Fixed in Phase 6.** An order could be billed twice, while its first bill was still a draft. The school would then pay twice | `Suppliers.jsx`. Now the database refuses the second one, and the window of the order names the first | Seen on a throwaway database |
+| 80 | **Fixed in Phase 6.** Money paid ahead to a supplier was never used for a later bill. The bill stayed open, and the page did not say that there was money left | `record_supplier_payment` and `post_supplier_bill`. Now a trigger, `supplier_invoices_use_credit` | Seen on a throwaway database |
+| 81 | **Fixed in Phase 6.** A line of a bill or an order without an amount, or without an account, was left out without a word when it was saved | `Suppliers.jsx`. Now `readLines` in `purchases.js` says what is missing | In the code |
+| 82 | **Fixed in Phase 6.** NSSF was worked out on pay up to 72,000 a month. Since February 2026 the limit is 108,000: at most 6,480 from the employee and 6,480 from the school, not 4,320. Everyone who earns more than 72,000 has had too little taken off. Payrolls that are approved do not change | `payroll_rates`, new row from 2026-02-01 | From the notices of 2026. The accountant has to confirm it |
+| 83 | **Fixed in Phase 6.** The list of overdue bills for an earlier day took off what was paid after that day, so it showed less than was owed | `get_ap_aging`. Now `overdueOn` in `useSuppliers.js` | In the code |
+| 84 | **Fixed in Phase 6.** The lines of a bill and the open bills of a payment were shown as none when they did not load | `Suppliers.jsx` | In the code |
+| 85 | **Fixed in Phase 6.** The P9 card had no SHIF and no Housing Levy, although both are taken off before the tax. The figures on it did not add up | `Payroll.jsx`. Now `printPayroll.js` | Seen |
+| 86 | **Fixed in Phase 6.** When only the amount of a line was typed, its price was printed as 0 | `Suppliers.jsx`. Now `purchases.js` | In the code |
+| 87 | **Fixed in Phase 6.** Names and notes that someone typed went into the printouts as HTML. Pressing Save again after the line dropped could record a bill, a payment, a transfer or pocket money twice | `Suppliers.jsx`, `Payroll.jsx`, `Banking.jsx`, `PocketMoney.jsx`. Now `safe` and `sendOnce` | In the code |
+| 88 | **Fixed in Phase 6.** A bank account could not be added or renamed anywhere, although Help told people to. Petty cash and bills could be booked on a bank account, as if moving money were a cost | `Banking.jsx`. Now `save_bank_account` | Seen |

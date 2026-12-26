@@ -9,6 +9,7 @@ import { createAccounts } from './accounts.js';
 import { createFigures } from './figures.js';
 import { hasFunction, runFunction } from './functions.js';
 import { createMoney } from './money.js';
+import { createMoneyOut } from './moneyOut.js';
 
 export const HOST = 'sample.supabase.co';
 
@@ -29,7 +30,7 @@ const LINKS = {
   fee_receipts: { fee_payments: ['fee_payments', 'payment_id', 'id'] },
   fee_payments: { fee_receipts: ['fee_receipts', 'id', 'payment_id', 'many'], students: ['students', 'student_id', 'id'] },
   supplier_invoices: { suppliers: ['suppliers', 'supplier_id', 'id'], supplier_payment_allocations: ['supplier_payment_allocations', 'id', 'invoice_id', 'many'] },
-  supplier_payments: { suppliers: ['suppliers', 'supplier_id', 'id'], bank_accounts: ['bank_accounts', 'bank_account_id', 'id'] },
+  supplier_payments: { suppliers: ['suppliers', 'supplier_id', 'id'], bank_accounts: ['bank_accounts', 'bank_account_id', 'id'], supplier_payment_allocations: ['supplier_payment_allocations', 'id', 'payment_id', 'many'] },
   supplier_payment_allocations: { supplier_invoices: ['supplier_invoices', 'invoice_id', 'id'] },
   supplier_invoice_items: { gl_accounts: ['gl_accounts', 'gl_account_id', 'id'] },
   purchase_orders: { suppliers: ['suppliers', 'supplier_id', 'id'] },
@@ -251,6 +252,7 @@ export function createBackend(tables, users, { fail = [], slow = [], late = fals
     ...createFigures(tables, access),
     ...access.functions,
     ...createMoney(tables, access),
+    ...createMoneyOut(tables, access),
     resolve_school_by_code: ({ p }) => tables.school_registrations.find(s => s.school_code === p.toUpperCase())?.id,
     get_student_fee_summary: ({ p_student_id, p_year }) => (child?.id === p_student_id && child.fees.year === p_year ? child.fees : null),
   };
@@ -315,7 +317,7 @@ export function createBackend(tables, users, { fail = [], slow = [], late = fals
         const conflict = prefer.includes('resolution=merge-duplicates') ? (params.get('on_conflict') || 'id').split(',') : null;
         rows = [].concat(body).map(row => {
           const old = conflict && table(name).find(r => conflict.every(k => r[k] != null && same(r[k], row[k])));
-          if (old) return Object.assign(old, row);
+          if (old) return Object.assign(old, row, 'updated_at' in old ? { updated_at: new Date().toISOString() } : {});
           const added = { id: crypto.randomUUID(), created_at: new Date().toISOString(), ...row };
           if (name === 'staff') access.staffAccess(added, { app_roles: [], app_role: 'teacher', ...row }, accounts.who(request));
           table(name).push(added);

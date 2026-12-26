@@ -411,7 +411,7 @@ const HEAD = ['5100', '5600', '5400', '5200'];
   [7, '2026-07-12', '2026-07-26', 'draft', 1, 'Office stationery', [['Files and folders', 98, 100]]],
 ].forEach(([n, bill_date, due_date, status, s, memo, items]) => {
   const total = round2(items.reduce((a, [, q, c]) => a + round2(q * c), 0));
-  supplier_invoices.push({ id: uuid('sbl', n), school_id, supplier_id: suppliers[s].id, bill_no: `BILL-${YEAR}-${String(n).padStart(6, '0')}`, supplier_ref: `S-${200 + n}`, bill_date, due_date, status, total, memo, created_at: at(bill_date) });
+  supplier_invoices.push({ id: uuid('sbl', n), school_id, supplier_id: suppliers[s].id, bill_no: `BILL-${YEAR}-${String(n).padStart(6, '0')}`, supplier_ref: `S-${200 + n}`, purchase_order_id: n === 3 ? uuid('lpo', 2) : null, bill_date, due_date, status, total, memo, created_at: at(bill_date) });
   items.forEach(([description, quantity, unit_cost]) => supplier_invoice_items.push({ id: uuid('sbi', supplier_invoice_items.length + 1), school_id, invoice_id: uuid('sbl', n), gl_account_id: account[HEAD[s]], description, quantity, unit_cost, amount: round2(quantity * unit_cost), created_at: at(bill_date) }));
   if (status !== 'draft') post(bill_date, 'ap_bill', memo, [[HEAD[s], total, 0], ['2000', 0, total]]);
 });
@@ -441,7 +441,7 @@ const expense_vouchers = [['Boda rider', 'Exam papers to the printer', 600, '520
 const SALARIES = [62000, 48000, 45500, 58000, 41000, 52000, 47000, 18500];
 const staff_payroll_profiles = staff.map((s, i) => ({
   id: uuid('prf', i + 1), school_id, staff_id: s.id, basic_salary: SALARIES[i], house_allowance: i < 6 ? 7500 : 2000, transport_allowance: 3000, other_allowances: i === 3 ? 4000 : 0,
-  kra_pin: `A00000000${i}S`, nssf_no: `N${1000 + i}`, shif_no: `H${1000 + i}`, bank_name: 'Sample Bank', bank_account_no: `2222${i}`, mpesa_no: null, pay_grade: null, is_active: true, created_at: at('2025-01-12'),
+  kra_pin: `A00000000${i}S`, nssf_no: `N${1000 + i}`, shif_no: `H${1000 + i}`, bank_name: 'Sample Bank', bank_account_no: `2222${i}`, mpesa_no: null, pay_grade: null, is_active: true, created_at: at('2025-01-12'), updated_at: at('2025-01-12'),
 }));
 
 const payslips = [];

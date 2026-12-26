@@ -1,340 +1,74 @@
-import React, { useState } from 'react';
+import { useState } from 'react';
+import { ArrowLeftRight, Landmark, Plus } from 'lucide-react';
+import AccountWindow from '../components/banking/AccountWindow';
+import Cashbook from '../components/banking/Cashbook';
+import { KINDS } from '../components/banking/kinds';
+import TransferWindow from '../components/banking/TransferWindow';
+import '../components/finance/finance.css';
+import { money } from '../lib/format';
+import { get } from '../lib/saving';
 import { supabase } from '../lib/supabase';
-import { answers, useLoad } from '../lib/useLoad';
-import { LoadButton, LoadNotice } from '../components/common/Loading';
+import { useLoad } from '../lib/useLoad';
+import { Badge, Button, EmptyState, Notice, Section, Waiting } from '../ui';
 
-// Banking & Cash (Final Accounts Phase B) — the school's money locations.
-//   · Accounts strip: petty cash / bank / M-PESA with live GL balances
-//   · Record transfer: move money between accounts (petty-cash top-up,
-//     M-PESA sweep) — posts a balanced GL journal via record_bank_transfer()
-//   · Cashbook: per-account chronological in/out with opening + running
-//     balance (get_cashbook()), letterhead print + CSV
-// Collections land here automatically: fee payments default to the kind's
-// default account by method, and the fee→GL bridge posts the CASH leg to it.
+const ORDER = Object.keys(KINDS);
 
-const KIND_META = {
-  petty_cash: { label: 'Petty Cash', icon: '💵', color: '#B4690E', bg: '#FDF6EC' },
-  bank:       { label: 'Bank',       icon: '🏦', color: '#1A5F9C', bg: '#F4F9FE' },
-  mpesa:      { label: 'M-PESA',     icon: '📱', color: '#1B6B3A', bg: '#E8F5EE' },
-};
+// Finance, Banking and cash: the accounts of the school, what is in them by the books, and
+// everything that came in and went out.
+export default function Banking({ school, access }) {
+  const mayEdit = access.can('finance.edit');
+  const [accounts, setAccounts] = useState(null);
+  const [chosen, setChosen] = useState(null);
+  const [moved, setMoved] = useState(0);
+  const [window, setWindow] = useState({ turn: 0 });
+  const show = (what, account) => setWindow((was) => ({ turn: was.turn + 1, what, account, isOpen: true }));
+  const load = useLoad(school.id, async () => {
+    const [all, ledger] = await Promise.all([
+      get(supabase.from('bank_accounts').select('id, name, kind, bank_name, branch, account_no, gl_account_id, is_default, is_active').eq('school_id', school.id).order('created_at')),
+      get(supabase.rpc('get_gl_trial_balance', { p_school_id: school.id })),
+    ]);
+    const inBooks = new Map((ledger || []).map((row) => [row.account_id, Number(row.debits) - Number(row.credits)]));
+    return all.map((one) => ({ ...one, balance: inBooks.get(one.gl_account_id) || 0 })).sort((a, b) => b.is_active - a.is_active || ORDER.indexOf(a.kind) - ORDER.indexOf(b.kind) || b.is_default - a.is_default);
+  }, setAccounts);
 
-const SOURCE_LABEL = {
-  fees: 'Fee collection', bank_transfer: 'Transfer', manual: 'Journal',
-};
-
-const fmt = (n) => Number(n || 0).toLocaleString('en-KE', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
-const todayISO = () => new Date().toISOString().slice(0, 10);
-const monthStartISO = () => todayISO().slice(0, 8) + '01';
-
-function downloadCsv(filename, headers, rows) {
-  const esc = (v) => `"${String(v ?? '').replace(/"/g, '""')}"`;
-  const csv = [headers, ...rows].map(r => r.map(esc).join(',')).join('\r\n');
-  const blob = new Blob(['﻿' + csv], { type: 'text/csv;charset=utf-8' });
-  const url = URL.createObjectURL(blob);
-  const a = document.createElement('a');
-  a.href = url;
-  a.download = filename;
-  document.body.appendChild(a);
-  a.click();
-  document.body.removeChild(a);
-  setTimeout(() => URL.revokeObjectURL(url), 1000);
-}
-
-function printTable(schoolName, title, headers, rows) {
-  const w = window.open('', '_blank');
-  if (!w) { alert('Allow pop-ups to print reports.'); return; }
-  const head = headers.map(h => `<th>${h}</th>`).join('');
-  const body = rows.map(r => `<tr>${r.map((c, i) => `<td class="${i > 0 && /^[\d,.()-]+$/.test(String(c)) ? 'num' : ''}">${c ?? ''}</td>`).join('')}</tr>`).join('');
-  w.document.write(`<!doctype html><html><head><title>${title}</title><style>
-    body { font-family: Arial, sans-serif; font-size: 12px; color: #111; margin: 24px; }
-    h2 { margin: 0 0 2px; } .sub { color: #555; margin: 0 0 14px; font-size: 11px; }
-    table { width: 100%; border-collapse: collapse; }
-    th, td { border: 1px solid #bbb; padding: 5px 8px; text-align: left; }
-    th { background: #f0f0f0; font-size: 10.5px; text-transform: uppercase; }
-    .num { text-align: right; font-family: 'Courier New', monospace; }
-    @media print { .noprint { display: none; } }
-  </style></head><body>
-    <h2>${schoolName || 'School'}</h2>
-    <p class="sub">${title} · generated ${new Date().toLocaleString()} · LogiQ-Taaluma</p>
-    <table><thead><tr>${head}</tr></thead><tbody>${body}</tbody></table>
-    <div class="noprint" style="margin-top:16px;text-align:center;">
-      <button onclick="window.print()" style="padding:8px 22px;">Print</button>
-    </div>
-  </body></html>`);
-  w.document.close();
-  w.focus();
-}
-
-const Banking = ({ schoolConfig }) => {
-  const [accounts, setAccounts] = useState([]);
-  const [balances, setBalances] = useState({});   // gl_account_id → Dr − Cr
-
-  // Transfer form
-  const [showTransfer, setShowTransfer] = useState(false);
-  const [tFrom, setTFrom] = useState('');
-  const [tTo, setTTo] = useState('');
-  const [tAmount, setTAmount] = useState('');
-  const [tDate, setTDate] = useState(todayISO());
-  const [tMemo, setTMemo] = useState('');
-  const [tBusy, setTBusy] = useState(false);
-  const [tMsg, setTMsg] = useState('');
-
-  // Cashbook
-  const [cbAccount, setCbAccount] = useState('');
-  const [cbFrom, setCbFrom] = useState(monthStartISO());
-  const [cbTo, setCbTo] = useState(todayISO());
-  const [cashbook, setCashbook] = useState(null);   // { opening_balance, entries }
-
-  const id = schoolConfig?.id || null;
-  const accountsLoad = useLoad(id, () => answers({
-    accounts: supabase.from('bank_accounts')
-      .select('id, name, kind, bank_name, branch, account_no, gl_account_id, is_default, is_active')
-      .eq('school_id', id).order('kind').order('created_at'),
-    ledger: supabase.rpc('get_gl_trial_balance', { p_school_id: id }),
-  }), (got) => {
-    setAccounts(got.accounts || []);
-    setBalances(Object.fromEntries((got.ledger || []).map(r => [r.account_id, Number(r.debits || 0) - Number(r.credits || 0)])));
-    if (!cbAccount && got.accounts?.length) setCbAccount(got.accounts[0].id);
-  });
-
-  const cashbookLoad = useLoad(id && cbAccount ? [id, cbAccount, cbFrom, cbTo].join(' ') : null, async () => {
-    const { data, error } = await supabase.rpc('get_cashbook', {
-      p_school_id: id,
-      p_bank_account_id: cbAccount,
-      p_from: cbFrom || null,
-      p_to: cbTo || null,
-    });
-    if (error) throw error;
-    return data;
-  }, setCashbook);
-
-  const submitTransfer = async () => {
-    const amount = parseFloat(tAmount);
-    if (!tFrom || !tTo) { setTMsg('Pick both accounts.'); return; }
-    if (tFrom === tTo) { setTMsg('Choose two different accounts.'); return; }
-    if (!amount || amount <= 0) { setTMsg('Enter an amount greater than zero.'); return; }
-    setTBusy(true);
-    setTMsg('');
-    const { data, error } = await supabase.rpc('record_bank_transfer', {
-      p_school_id: schoolConfig.id,
-      p_from_id: tFrom, p_to_id: tTo,
-      p_amount: amount, p_date: tDate || null,
-      p_memo: tMemo.trim() || null,
-    });
-    setTBusy(false);
-    if (error) { setTMsg(error.message); return; }
-    setTMsg(`Done — posted ${data.journal_no}.`);
-    setTAmount(''); setTMemo('');
-    accountsLoad.reload();
-    cashbookLoad.reload();
-  };
-
-  const problem = accountsLoad.error || cashbookLoad.error;
-  const activeAccounts = accounts.filter(a => a.is_active);
-  const cbAcc = accounts.find(a => a.id === cbAccount);
-  const entries = cashbook?.entries || [];
-  const closing = entries.length
-    ? Number(entries[entries.length - 1].balance)
-    : Number(cashbook?.opening_balance || 0);
-
-  const cashbookHeaders = ['Date', 'Journal', 'Source', 'Details', 'Money In', 'Money Out', 'Balance'];
-  const cashbookRows = () => {
-    const rows = [[cbFrom || '—', '', '', 'Opening balance', '', '', fmt(cashbook?.opening_balance)]];
-    entries.forEach(e => rows.push([
-      e.entry_date, e.journal_no, SOURCE_LABEL[e.source_type] || e.source_type,
-      e.narration || '', Number(e.money_in) ? fmt(e.money_in) : '',
-      Number(e.money_out) ? fmt(e.money_out) : '', fmt(e.balance),
-    ]));
-    rows.push([cbTo || '—', '', '', 'Closing balance', '', '', fmt(closing)]);
-    return rows;
-  };
-  const cashbookTitle = () =>
-    `Cashbook — ${cbAcc?.name || ''} (${cbFrom || 'start'} to ${cbTo || 'today'})`;
-
-  const card = { background: '#fff', border: '1px solid #E8EAF0', borderRadius: 12, padding: 20, marginBottom: 16 };
-  const lblStyle = { display: 'block', fontSize: 10, fontWeight: 800, color: '#8a8fa8', marginBottom: 6, textTransform: 'uppercase', letterSpacing: '0.05em' };
-  const inputStyle = { padding: '8px 10px', borderRadius: 8, border: '1px solid #e6dfd8', fontSize: 13, color: '#2a2421', background: '#fff', boxSizing: 'border-box' };
-  const btn = (bg, color, disabled) => ({ padding: '9px 16px', background: disabled ? '#8a8fa8' : bg, border: 'none', borderRadius: 8, fontSize: 13, color, fontWeight: 700, cursor: disabled ? 'default' : 'pointer' });
-
+  const id = accounts?.some((one) => one.id === chosen) ? chosen : accounts?.[0]?.id;
+  const common = { open: window.isOpen, school, accounts, onClose: () => setWindow((was) => ({ ...was, isOpen: false })) };
   return (
-    <div style={{ paddingBottom: 40, maxWidth: 1080 }}>
-      {problem && (
-        <div style={{ ...card, background: '#FCEEEC', border: '1px solid #F3C9C3', color: '#C0392B', fontSize: 12.5, fontWeight: 600 }}>{problem.message}</div>
-      )}
-
-      {accountsLoad.status !== 'ready' ? (
-        <LoadNotice load={accountsLoad} />
-      ) : (
+    <div className="ui ui-page" data-department="finance">
+      {load.status === 'failed' && <Waiting failed onRetry={load.reload}>{accounts ? 'The accounts did not load again, so what you see may be old.' : 'The accounts did not load.'}</Waiting>}
+      {!accounts && load.status !== 'failed' && <Waiting label="Loading the accounts" rows={8} />}
+      {accounts && (
         <>
-          {/* Account cards */}
-          <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(240px, 1fr))', gap: 14, marginBottom: 16 }}>
-            {accounts.map(a => {
-              const meta = KIND_META[a.kind] || KIND_META.bank;
-              const bal = balances[a.gl_account_id] ?? 0;
-              return (
-                <div key={a.id} style={{ ...card, marginBottom: 0, opacity: a.is_active ? 1 : 0.5 }}>
-                  <div style={{ display: 'flex', alignItems: 'center', gap: 8, marginBottom: 8 }}>
-                    <span style={{ fontSize: 18 }}>{meta.icon}</span>
-                    <span style={{ fontSize: 13.5, fontWeight: 800, color: '#2a2421', flex: 1 }}>{a.name}</span>
-                    {a.is_default && (
-                      <span style={{ fontSize: 9.5, fontWeight: 800, color: meta.color, background: meta.bg, padding: '2px 8px', borderRadius: 999 }}>DEFAULT</span>
-                    )}
-                  </div>
-                  <div style={{ fontSize: 11, color: '#8A8FA8', marginBottom: 10 }}>
-                    {meta.label}{a.account_no ? ` · ${a.account_no}` : ''}{a.bank_name ? ` · ${a.bank_name}` : ''}
-                  </div>
-                  <div style={{ fontFamily: 'monospace', fontSize: 19, fontWeight: 800, color: bal < 0 ? '#C0392B' : '#2a2421' }}>
-                    {fmt(bal)}
-                  </div>
-                  <div style={{ fontSize: 10, color: '#8A8FA8', marginTop: 2 }}>KES · per general ledger</div>
-                </div>
-              );
-            })}
-          </div>
-
-          {/* Transfer */}
-          <div style={card}>
-            <div style={{ display: 'flex', alignItems: 'center', gap: 10 }}>
-              <div style={{ flex: 1 }}>
-                <div style={{ fontSize: 13, fontWeight: 800, color: '#2a2421' }}>Move money between accounts</div>
-                <div style={{ fontSize: 12, color: '#8A8FA8', marginTop: 2 }}>
-                  Petty-cash top-ups, M-PESA sweeps to the bank, cash banking — posts straight to the ledger.
-                </div>
-              </div>
-              {!showTransfer && (
-                <button onClick={() => { setShowTransfer(true); setTMsg(''); }} style={btn('#1A5F9C', '#fff')}>
-                  Record transfer
-                </button>
-              )}
-            </div>
-            {showTransfer && (
-              <div style={{ marginTop: 16, display: 'flex', gap: 12, alignItems: 'flex-end', flexWrap: 'wrap' }}>
-                <div style={{ minWidth: 170 }}>
-                  <label style={lblStyle}>From</label>
-                  <select value={tFrom} onChange={(e) => setTFrom(e.target.value)} style={{ ...inputStyle, width: '100%', cursor: 'pointer' }}>
-                    <option value="">Select…</option>
-                    {activeAccounts.map(a => <option key={a.id} value={a.id}>{a.name}</option>)}
-                  </select>
-                </div>
-                <div style={{ minWidth: 170 }}>
-                  <label style={lblStyle}>To</label>
-                  <select value={tTo} onChange={(e) => setTTo(e.target.value)} style={{ ...inputStyle, width: '100%', cursor: 'pointer' }}>
-                    <option value="">Select…</option>
-                    {activeAccounts.filter(a => a.id !== tFrom).map(a => <option key={a.id} value={a.id}>{a.name}</option>)}
-                  </select>
-                </div>
-                <div style={{ width: 130 }}>
-                  <label style={lblStyle}>Amount (KES)</label>
-                  <input type="number" min="0" step="0.01" value={tAmount} onChange={(e) => setTAmount(e.target.value)}
-                    style={{ ...inputStyle, width: '100%', fontFamily: 'monospace', textAlign: 'right' }} />
-                </div>
-                <div style={{ width: 150 }}>
-                  <label style={lblStyle}>Date</label>
-                  <input type="date" value={tDate} onChange={(e) => setTDate(e.target.value)} style={{ ...inputStyle, width: '100%' }} />
-                </div>
-                <div style={{ flex: 1, minWidth: 180 }}>
-                  <label style={lblStyle}>Memo (optional)</label>
-                  <input value={tMemo} onChange={(e) => setTMemo(e.target.value)} placeholder="e.g. Weekly petty cash top-up"
-                    style={{ ...inputStyle, width: '100%' }} />
-                </div>
-                <button onClick={submitTransfer} disabled={tBusy} style={btn('#1A5F9C', '#fff', tBusy)}>
-                  {tBusy ? 'Posting…' : 'Post transfer'}
-                </button>
-                <button onClick={() => { setShowTransfer(false); setTMsg(''); }} disabled={tBusy} style={btn('#F1F0F5', '#4A4A6A', tBusy)}>
-                  Close
-                </button>
-              </div>
+          <Section
+            title="Accounts" description="What is in them by the books of the school. Compare it with the statement of the bank."
+            actions={mayEdit && <><Button icon={Plus} onClick={() => show('account')}>Add an account</Button>{accounts.filter((one) => one.is_active).length > 1 && <Button icon={ArrowLeftRight} variant="primary" onClick={() => show('transfer')}>Move money</Button>}</>}
+          >
+            {!accounts.length ? <EmptyState icon={Landmark} title="There is no account yet" /> : (
+              <ul className="fi-accounts">
+                {accounts.map((one) => {
+                  const { icon: Icon, name } = KINDS[one.kind];
+                  return (
+                    <li key={one.id} className={one.is_active ? undefined : 'fi-stopped'}>
+                      <span className="fi-account-name"><Icon size={20} aria-hidden="true" /><strong>{one.name}</strong></span>
+                      <span className="ui-small">{[name, one.bank_name, one.branch, one.account_no].filter(Boolean).join(', ')}</span>
+                      <span className="fi-amount"><strong>KES {money(one.balance)}</strong></span>
+                      {!one.is_active ? <Badge>Not used</Badge> : one.is_default && <span className="ui-small">{KINDS[one.kind].fees}</span>}
+                      <span className="fi-account-foot">
+                        <button type="button" className="ui-link" aria-current={one.id === id || undefined} onClick={() => setChosen(one.id)}>{one.id === id ? 'Its cashbook is below' : 'Show the cashbook'}</button>
+                        {mayEdit && <Button small variant="quiet" aria-label={`Change ${one.name}`} onClick={() => show('account', one)}>Change</Button>}
+                      </span>
+                    </li>
+                  );
+                })}
+              </ul>
             )}
-            {tMsg && (
-              <div style={{ marginTop: 10, fontSize: 12.5, fontWeight: 600, color: tMsg.startsWith('Done') ? '#1B6B3A' : '#C0392B' }}>{tMsg}</div>
-            )}
-          </div>
-
-          {/* Cashbook */}
-          <div style={{ ...card, padding: 0, overflow: 'hidden' }}>
-            <div style={{ padding: '16px 20px', borderBottom: '1px solid #E8EAF0', display: 'flex', gap: 12, alignItems: 'flex-end', flexWrap: 'wrap' }}>
-              <div style={{ flex: 1, minWidth: 160 }}>
-                <div style={{ fontSize: 13, fontWeight: 800, color: '#2a2421' }}>Cashbook</div>
-                <div style={{ fontSize: 12, color: '#8A8FA8', marginTop: 2 }}>Every shilling in and out, with a running balance.</div>
-              </div>
-              <div style={{ minWidth: 180 }}>
-                <label style={lblStyle}>Account</label>
-                <select value={cbAccount} onChange={(e) => setCbAccount(e.target.value)} style={{ ...inputStyle, width: '100%', cursor: 'pointer' }}>
-                  {accounts.map(a => <option key={a.id} value={a.id}>{a.name}</option>)}
-                </select>
-              </div>
-              <div>
-                <label style={lblStyle}>From</label>
-                <input type="date" value={cbFrom} onChange={(e) => setCbFrom(e.target.value)} style={inputStyle} />
-              </div>
-              <div>
-                <label style={lblStyle}>To</label>
-                <input type="date" value={cbTo} onChange={(e) => setCbTo(e.target.value)} style={inputStyle} />
-              </div>
-              <LoadButton load={cashbookLoad} onClick={() => downloadCsv(`cashbook-${(cbAcc?.name || 'account').replace(/\s+/g, '-').toLowerCase()}-${cbFrom}-to-${cbTo}.csv`, cashbookHeaders, cashbookRows())}
-                disabled={!cashbook} style={btn('#F4F9FE', '#1A5F9C', !cashbook)}>
-                ⬇ CSV
-              </LoadButton>
-              <LoadButton load={cashbookLoad} onClick={() => printTable(schoolConfig?.school_name, cashbookTitle(), cashbookHeaders, cashbookRows())}
-                disabled={!cashbook} style={btn('#F4F9FE', '#1A5F9C', !cashbook)}>
-                🖨 Print
-              </LoadButton>
-            </div>
-
-            {cbAccount && cashbookLoad.status !== 'ready' ? (
-              <LoadNotice load={cashbookLoad} />
-            ) : !cashbook ? (
-              <div style={{ padding: 20, color: '#8A8FA8', fontSize: 13 }}>Pick an account to see its cashbook.</div>
-            ) : (
-              <div style={{ overflowX: 'auto' }}>
-                <table style={{ width: '100%', borderCollapse: 'collapse', fontSize: 12.5 }}>
-                  <thead>
-                    <tr style={{ background: '#F8FAFC' }}>
-                      {cashbookHeaders.map((h, i) => (
-                        <th key={h} style={{ padding: '8px 14px', textAlign: i >= 4 ? 'right' : 'left', fontSize: 10, fontWeight: 800, color: '#8a8fa8', textTransform: 'uppercase', letterSpacing: '0.05em', borderBottom: '1px solid #E8EAF0' }}>{h}</th>
-                      ))}
-                    </tr>
-                  </thead>
-                  <tbody>
-                    <tr style={{ background: '#FDFBF7' }}>
-                      <td style={{ padding: '8px 14px', color: '#8A8FA8' }}>{cbFrom || '—'}</td>
-                      <td colSpan={3} style={{ padding: '8px 14px', fontWeight: 700, color: '#4A4A6A' }}>Opening balance</td>
-                      <td /><td />
-                      <td style={{ padding: '8px 14px', textAlign: 'right', fontFamily: 'monospace', fontWeight: 700 }}>{fmt(cashbook.opening_balance)}</td>
-                    </tr>
-                    {entries.map((e, i) => (
-                      <tr key={i} style={{ borderTop: '1px solid #F1F0F5' }}>
-                        <td style={{ padding: '7px 14px', whiteSpace: 'nowrap' }}>{e.entry_date}</td>
-                        <td style={{ padding: '7px 14px', fontFamily: 'monospace', fontSize: 11.5, whiteSpace: 'nowrap' }}>{e.journal_no}</td>
-                        <td style={{ padding: '7px 14px', whiteSpace: 'nowrap' }}>{SOURCE_LABEL[e.source_type] || e.source_type}</td>
-                        <td style={{ padding: '7px 14px', color: '#4A4A6A' }}>{e.narration || ''}</td>
-                        <td style={{ padding: '7px 14px', textAlign: 'right', fontFamily: 'monospace', color: '#1B6B3A' }}>{Number(e.money_in) ? fmt(e.money_in) : ''}</td>
-                        <td style={{ padding: '7px 14px', textAlign: 'right', fontFamily: 'monospace', color: '#C0392B' }}>{Number(e.money_out) ? fmt(e.money_out) : ''}</td>
-                        <td style={{ padding: '7px 14px', textAlign: 'right', fontFamily: 'monospace', fontWeight: 600 }}>{fmt(e.balance)}</td>
-                      </tr>
-                    ))}
-                    <tr style={{ background: '#FDFBF7', borderTop: '1px solid #E8EAF0' }}>
-                      <td style={{ padding: '8px 14px', color: '#8A8FA8' }}>{cbTo || '—'}</td>
-                      <td colSpan={3} style={{ padding: '8px 14px', fontWeight: 700, color: '#4A4A6A' }}>Closing balance</td>
-                      <td /><td />
-                      <td style={{ padding: '8px 14px', textAlign: 'right', fontFamily: 'monospace', fontWeight: 800 }}>{fmt(closing)}</td>
-                    </tr>
-                    {!entries.length && (
-                      <tr>
-                        <td colSpan={7} style={{ padding: '16px 14px', color: '#8A8FA8', textAlign: 'center' }}>
-                          No movements in this period.
-                        </td>
-                      </tr>
-                    )}
-                  </tbody>
-                </table>
-              </div>
-            )}
-          </div>
+            {accounts.some((one) => one.balance < -0.005) && <Notice tone="warn">An account has less than nothing by the books. Most often money that came in is not recorded yet, or was recorded on another account.</Notice>}
+          </Section>
+          {id && <Cashbook {...{ school, accounts, id }} turn={moved} onAccount={setChosen} />}
         </>
       )}
+      {window.what === 'account' && <AccountWindow {...common} key={window.turn} account={window.account} onSaved={load.reload} />}
+      {window.what === 'transfer' && <TransferWindow {...common} key={window.turn} from={id} onSaved={async (from) => { setChosen(from); setMoved((n) => n + 1); await load.reload(); }} />}
     </div>
   );
-};
-
-export default Banking;
+}

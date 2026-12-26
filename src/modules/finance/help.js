@@ -40,20 +40,23 @@ export const pages = {
   },
   'pocket-money': {
     what: 'Money kept for learners. It never mixes with school fees.',
-    steps: ['Find the learner.', 'Record what is put in or taken out.', 'Print a statement if the parent asks.'],
+    steps: ['Find the learner, and press their name.', 'Press “Put money in” or “Give money out”.', 'Press Print if the parent asks for a statement.'],
+    tips: ['Something recorded by mistake? Open the learner and press Void beside it.'],
   },
   suppliers: {
-    what: 'What the school buys and owes. A bill goes into the books; a payment voucher settles it.',
-    steps: ['Add the supplier.', 'Record the bill.', 'Record the payment when it is made.'],
+    what: 'What the school buys and owes. A bill counts as spending from its own day, not from the day it is paid.',
+    steps: ['Add the supplier.', 'Record the bill when it comes. With an order, open the order and press “The bill came”.', 'Record the payment when it is made, and print its voucher.'],
+    tips: ['Something small that is paid at once goes under Petty cash.', 'Money that you pay ahead is used for the next bill.', 'Nothing is deleted. Open it and make it void.'],
   },
   payroll: {
     what: 'Salaries, with PAYE, NSSF, SHIF and Housing Levy worked out for you.',
-    steps: ['Set up what each employee earns.', 'Make the month’s run and check it.', 'Approve it, then pay.'],
-    tips: ['Only administrators and bursars can open this page.'],
+    steps: ['Under Employees, set up what each is paid.', 'Under “Payroll of a month”, press “Work it out” and look at it.', 'Approve it. From then on it cannot change.', 'Pay the salaries at the bank, then press “Record that it is paid”.', 'Under “Tax and funds”, record what you pay to KRA, NSSF and SHA.'],
+    tips: ['Only people with full control of Finance can open this page.'],
   },
   banking: {
     what: 'The accounts where the school’s money is, with a cashbook for each.',
-    steps: ['Add the bank and cash accounts.', 'Record a transfer when money moves between them.', 'Choose an account and dates to see its cashbook.'],
+    steps: ['Add the accounts of the school, and choose where the fees go.', 'Press “Move money” after money was moved from one to another.', 'Choose an account and dates to see its cashbook.'],
+    tips: ['Compare the cashbook with the statement of the bank every month.'],
   },
   'fee-reports': {
     what: 'Collections, arrears, receipts and more for one year.',
@@ -117,7 +120,7 @@ export const articles = [
     id: 'payroll', page: 'payroll', title: 'Run payroll',
     keywords: 'payroll salary staff pay paye nssf shif housing levy p9 payslip statutory',
     what: 'PAYE, NSSF, SHIF and Housing Levy are worked out for you.',
-    steps: ['Open Payroll, under Finance.', 'Set up what each employee earns.', 'Make the month’s run, check it and approve it.', 'Pay, and print the payslips.'],
-    tips: ['Only administrators and bursars can open it.'],
+    steps: ['Open Payroll, under Finance.', 'Under Employees, set up what each is paid.', 'Under “Payroll of a month”, press “Work it out”. Look at it, then approve it.', 'Pay the salaries at the bank, and press “Record that it is paid”.', 'Press a name to print the payslip.'],
+    tips: ['Only people with full control of Finance can open it.'],
   },
 ];

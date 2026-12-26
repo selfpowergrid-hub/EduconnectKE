@@ -36,3 +36,33 @@
 .fi-next { display: flex; align-items: flex-end; gap: 10px; }
 .fi-next > .ui-field { flex: 0 1 230px; }
 .fi-next:has(.ui-field-error) { align-items: center; }
+
+/* A bill, a voucher or a payslip in its window. */
+.fi-amount { font-size: 22px; font-variant-numeric: tabular-nums; }
+.fi-under { display: block; margin-top: 4px; }
+.fi-facts { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(140px, 100%), 1fr)); gap: 12px 20px; margin: 0; }
+.fi-facts dt { font-size: 14px; color: var(--ui-muted); }
+.fi-facts dd { margin: 0; overflow-wrap: anywhere; }
+.ui .fi-part { width: 120px; min-height: 40px; padding-inline: 10px; text-align: right; font-variant-numeric: tabular-nums; }
+
+/* The lines of a bill or an order. */
+.fi-lines { display: flex; flex-direction: column; gap: 12px; }
+.fi-lines ol { display: flex; flex-direction: column; margin: 0; padding: 0; list-style: none; }
+.fi-lines li { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)) 44px; align-items: end; gap: 10px; padding: 14px 0; border-top: 1px solid var(--ui-line); }
+.fi-lines li:has(.ui-field-error) { align-items: start; }
+.fi-line-what, .fi-line-head { grid-column: 1 / -1; }
+.fi-lines li > .ui-icon-button { min-height: 48px; }
+.fi-lines-foot { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 12px; }
+@media (min-width: 700px) {
+  .fi-lines li { grid-template-columns: repeat(6, minmax(0, 1fr)) 44px; }
+  .fi-line-what { grid-column: 1 / 4; }
+  .fi-line-head { grid-column: 4 / 7; }
+  .fi-lines li > .ui-field { grid-column: span 2; }
+}
+
+/* The accounts of the school. */
+.fi-accounts { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(270px, 100%), 1fr)); gap: 14px; margin: 0; padding: 0; list-style: none; }
+.fi-accounts li { display: flex; flex-direction: column; align-items: flex-start; gap: 6px; padding: 16px; border-radius: 16px; background: var(--dept-tint); }
+.fi-accounts .fi-stopped { background: none; border: 1px solid var(--ui-line); }
+.fi-account-name { display: flex; align-items: center; gap: 9px; color: var(--dept); overflow-wrap: anywhere; }
+.fi-account-foot { display: flex; align-items: center; justify-content: space-between; gap: 10px; width: 100%; margin-top: auto; padding-top: 6px; }

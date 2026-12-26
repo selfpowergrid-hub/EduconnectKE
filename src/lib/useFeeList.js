@@ -12,8 +12,9 @@ export const ORDERS = { adm: 'Adm number', name: 'Name' };
 export const AT_ONCE = 50; // rows on one page
 const START = { classes: EVERY, stream: EVERY, term: EVERY, find: '', sort: 'adm', page: 1 };
 
-export function useFeeList({ school, students, streams }) {
-  const [show, setShow] = useState(START);
+// sort: the order at the start.
+export function useFeeList({ school, students, streams, sort = START.sort }) {
+  const [show, setShow] = useState({ ...START, sort });
   const change = (values) => setShow((was) => ({ ...was, page: 1, ...values }));
   const order = gradeCodesForSchool(school.schoolType);
   const levels = levelNamesForSchool(school.schoolType);

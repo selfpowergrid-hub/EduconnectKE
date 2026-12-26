@@ -69,7 +69,7 @@
 .ui-nowrap { white-space: nowrap; }
 .ui-breaks { overflow-wrap: anywhere; }
 .ui-warn { font-weight: 600; color: var(--ui-warn); }
-.ui-phone-only { display: none; }
+.ui-phone-only, .ui-small.ui-phone-only { display: none; }
 
 /* ---- Buttons ---- */
 .ui-button { display: inline-flex; align-items: center; justify-content: center; gap: 8px; min-height: 44px; padding: 0 18px; border: 1px solid transparent; border-radius: 10px; font-size: 16px; font-weight: 600; line-height: 1.2; text-decoration: none; cursor: pointer; }
@@ -235,6 +235,7 @@ body:has(.ui-savebar) .ui-toasts { bottom: 170px; } /* the buttons to save stay 
   .ui-table th, .ui-table td { padding: 10px; }
   .ui-wide-only { display: none; }
   .ui-phone-only { display: revert; }
+  .ui-small.ui-phone-only { display: block; }
   .ui-dialog-wide { width: 100vw; height: 100dvh; max-height: none; margin: 0; border-radius: 0; }
   .ui-dialog-wide .ui-dialog-head { padding-left: 16px; }
   .ui-dialog-wide .ui-dialog-body { padding-inline: 16px; }

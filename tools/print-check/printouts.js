@@ -189,6 +189,15 @@ async function runAmidChanges(ui, root, label, other) {
   await ui.set(box(), other);
 }
 
+const dialog = () => document.querySelector('dialog[open]');
+// Open what stands in a row of a list, in its window.
+const openRow = async (ui, label) => {
+  const row = await ui.until(() => [...ui.page().querySelectorAll('tr')].find((one) => one.textContent.includes(label)), label);
+  row.querySelector('.ui-link').click();
+  await ui.until(dialog, `the window of ${label}`);
+  await ui.settle();
+};
+
 // Press a button that opens the print window, and then Print in that window.
 const printWith = (ui, label) => async () => { await ui.click(label, ui.page()); await ui.click('Print', document.querySelector('dialog[open]')); };
 
@@ -323,79 +332,82 @@ export const SCENES = {
     },
     async (ui) => {
       await ui.open('Finance', 'Pocket money');
-      const list = await ui.until(() => [...ui.page().querySelectorAll('select')].find(s => [...s.options].some(o => o.text === 'Senior Secondary')), 'the level list');
-      await ui.set(list, 'Senior Secondary');
-      const row = await ui.until(() => [...ui.page().querySelectorAll('tr')].find(r => r.textContent.includes('1001')), 'learner 1001');
-      await ui.print('finance-pocket-money-statement', () => ui.click('🧾 Statement', row));
+      await ui.set(await ui.until(() => ui.field('Find'), 'the Find box'), '1001');
+      await openRow(ui, '1001');
+      await ui.print('finance-pocket-money-statement', () => ui.click('Print', dialog()));
     },
     async (ui) => {
       await ui.open('Finance', 'Banking and cash');
-      const accounts = () => [...ui.page().querySelectorAll('select')].find(s => [...s.options].some(o => o.text === 'Main Bank Account') && s.closest('div').parentElement.textContent.includes('CSV'));
-      await ui.pick(accounts, 'M-PESA Paybill');
+      await ui.pick('Account', 'M-PESA Paybill');
       await ui.set(ui.field('From'), '2026-01-01');
-      await ui.pick(accounts, 'Main Bank Account');
-      await ui.print('finance-cashbook', () => ui.click('🖨 Print'));
+      await ui.pick('Account', 'Main Bank Account');
+      await ui.print('finance-cashbook', () => ui.click('Print'));
     },
     async (ui) => {
       await ui.open('Finance', 'Suppliers and bills');
-      const inRow = (label) => ui.until(() => [...ui.page().querySelectorAll('tr')].find(r => r.textContent.includes(label)), label);
       await ui.click('Payments', ui.page());
       for (const [no, name] of [['PV-2026-000001', 'payment-voucher'], ['PV-2026-000003', 'payment-voucher-void']]) {
-        const row = await inRow(no);
-        ui.failing('supplier_payment_allocations');
-        await ui.refuse(`finance-${name}`, () => ui.click('🖨', row), `${no} was not printed`);
-        ui.failing();
-        await ui.print(`finance-${name}`, () => ui.click('🖨', row));
+        await openRow(ui, no);
+        await ui.print(`finance-${name}`, () => ui.click('Print', dialog()));
+        await ui.click('Close', dialog());
       }
-      await ui.click('LPOs', ui.page());
+      await ui.click('Orders', ui.page());
       for (const [no, name] of [['LPO-2026-000001', 'purchase-order'], ['LPO-2026-000003', 'purchase-order-cancelled']]) {
-        const row = await inRow(no);
         ui.failing('purchase_order_items');
-        await ui.refuse(`finance-${name}`, () => ui.click('🖨', row), `The items of ${no} did not load`);
+        await openRow(ui, no);
+        await ui.refuseButton(`finance-${name}`, 'Print');
         ui.failing();
-        await ui.print(`finance-${name}`, () => ui.click('🖨', row));
+        await ui.click('Try again', dialog());
+        await ui.print(`finance-${name}`, () => ui.click('Print', dialog()));
+        await ui.click('Close', dialog());
       }
-      await ui.click('Petty Cash', ui.page());
-      const voucher = await inRow('PCV-2026-000003');
-      await ui.print('finance-petty-cash-voucher', () => ui.click('🖨', voucher));
+      await ui.click('Petty cash', ui.page());
+      await openRow(ui, 'PCV-2026-000003');
+      await ui.print('finance-petty-cash-voucher', () => ui.click('Print', dialog()));
+      await ui.click('Close', dialog());
 
+      // Each report is asked for something else first: what is printed is what was chosen last.
       await ui.click('Reports', ui.page());
-      const card = (title) => ui.until(() => [...ui.page().querySelectorAll('div')].filter(d => d.style.border && words(d).startsWith(title)).pop(), title);
-      const statement = await card('Supplier statement');
-      await ui.pick(() => statement.querySelector('select'), 'Mwangaza Stationers');
-      const another = [...statement.querySelector('select').options].find(o => o.text === 'Tumaini Hardware').value;
-      await runAmidChanges(ui, statement, 'Supplier', another);
-      await ui.print('finance-supplier-statement', () => ui.click('🖨 Print', statement));
-      const aging = await card('AP aging');
-      await runAmidChanges(ui, aging, 'As of', '2026-03-31');
-      await ui.print('finance-supplier-aging', () => ui.click('🖨 Print', aging));
-      const expenses = await card('Expense summary by account');
-      await ui.set(ui.field('From', expenses), '2026-01-01');
-      await runAmidChanges(ui, expenses, 'To', '2026-03-31');
-      await ui.print('finance-expense-summary', () => ui.click('🖨 Print', expenses));
+      await ui.pick('Supplier', 'Tumaini Hardware');
+      await ui.pick('Supplier', 'Mwangaza Stationers');
+      ui.failing('get_supplier_statement');
+      await ui.pick('Supplier', 'Kilimo Fresh Supplies');
+      await ui.refuseButton('finance-supplier-statement', 'Print');
+      ui.failing();
+      await ui.pick('Supplier', 'Mwangaza Stationers');
+      await ui.print('finance-supplier-statement', () => ui.click('Print'));
+      await ui.pick('Report', 'Bills by how late they are');
+      const asked = ui.field('On').value;
+      await ui.set(ui.field('On'), '2026-03-31');
+      await ui.set(ui.field('On'), asked);
+      await ui.print('finance-supplier-aging', () => ui.click('Print'));
+      await ui.pick('Report', 'What the money was spent on');
+      const until = ui.field('To').value;
+      await ui.set(ui.field('To'), '2026-03-31');
+      await ui.set(ui.field('To'), until);
+      await ui.print('finance-expense-summary', () => ui.click('Print'));
     },
     async (ui) => {
       await ui.open('Finance', 'Payroll');
-      await ui.click('Run Payroll', ui.page());
-      await ui.pick('Open a run', 'May 2026');
+      await ui.click('Payroll of a month', ui.page());
+      await ui.pick('Month', 'May');
       ui.failing('payslips');
-      await ui.pick('Open a run', 'April 2026');
-      await ui.refuseButton('finance-payroll-register', 'Muster roll');
+      await ui.pick('Month', 'April');
+      await ui.refuseButton('finance-payroll-register', 'Print the list');
       ui.failing();
-      await ui.pick('Open a run', 'June 2026');
-      await ui.print('finance-payroll-register', () => ui.click('Muster roll'));
-      const row = await ui.until(() => [...ui.page().querySelectorAll('tr')].find(r => r.textContent.includes('Samuel Otieno') && r.querySelector('button')), 'Samuel Otieno');
+      await ui.pick('Month', 'June');
+      await ui.print('finance-payroll-register', () => ui.click('Print the list'));
       ui.failing('payslip_lines');
-      await ui.refuse('finance-payslip', () => ui.click('🖨', row), 'The payslip for Samuel Otieno was not printed');
+      await openRow(ui, 'Samuel Otieno');
+      await ui.refuseButton('finance-payslip', 'Print');
       ui.failing();
-      await ui.print('finance-payslip', () => ui.click('🖨', row));
-      await ui.click('P9', ui.page());
+      await ui.click('Try again', dialog());
+      await ui.print('finance-payslip', () => ui.click('Print', dialog()));
+      await ui.click('Close', dialog());
+      await ui.click('P9 cards', ui.page());
       await ui.pick('Employee', 'Mary Achieng');
-      await ui.click('View', ui.page());
       await ui.pick('Employee', 'Samuel Otieno');
-      await ui.click('View', ui.page());
-      await ui.pick('Employee', 'Mary Achieng');
-      await ui.print('finance-p9-tax-card', () => ui.click('Print P9'));
+      await ui.print('finance-p9-tax-card', () => ui.click('Print'));
     },
     async (ui) => {
       await ui.open('Finance', 'Final accounts');
