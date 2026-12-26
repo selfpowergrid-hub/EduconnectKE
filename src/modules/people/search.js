@@ -4,7 +4,7 @@ import { className, nameOf } from '../../lib/format';
 // Learners, by any part of their name or their admission number. The database gives a
 // teacher only the learners in their own classes.
 export default {
-  roles: ['teacher', 'exams_officer', 'accountant', 'bursar', 'auditor'],
+  needs: ['people.see', 'academics.own', 'finance.see'],
   async find(text, { schoolId }) {
     // Taken out: signs that mean something to the database in a search.
     const words = text.replace(/[%*"\\]/g, ' ').split(/\s+/).filter(Boolean);

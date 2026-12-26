@@ -596,9 +596,7 @@ const Fees = ({ schoolConfig, initialTab: activeTab, access }) => {
       } else {
         // Reverting to default also clears the legacy standing field so the
         // boarder/day automatic default genuinely takes over.
-        const { error: legErr } = await supabase
-          .from('students').update({ fee_category_id: null })
-          .eq('school_id', schoolConfig.id).in('id', ids);
+        const { error: legErr } = await supabase.rpc('clear_old_fee_category', { p_school_id: schoolConfig.id, p_student_ids: ids });
         if (legErr) throw legErr;
         setStudentsList(prev => prev.map(s => ids.includes(s.id) ? { ...s, fee_category_id: null } : s));
       }

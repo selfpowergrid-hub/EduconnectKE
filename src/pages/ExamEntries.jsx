@@ -63,8 +63,10 @@ function moveFrom(e, row, col, rows, cols) {
   document.getElementById(`cell-${r}-${c}`)?.focus();
 }
 
-const ExamEntries = ({ schoolConfig, examsList, examsStatus, onReloadExams, role, teacherInfo, focusMode, setFocusMode }) => {
-  const isTeacher = role === 'teacher';
+const ExamEntries = ({ schoolConfig, examsList, examsStatus, onReloadExams, access, focusMode, setFocusMode }) => {
+  // Only what is given to them, or the marks of every class.
+  const isTeacher = !access.can('academics.edit');
+  const given = useMemo(() => access.classes.filter(c => c.subject_id), [access]);
   const schoolId = schoolConfig?.id;
   // What has been typed and is not saved yet (lib/markDrafts).
   const { drafts, waiting, sent, refused, saving, offline, old } = useSyncExternalStore(subscribe, getDrafts);
@@ -87,9 +89,9 @@ const ExamEntries = ({ schoolConfig, examsList, examsStatus, onReloadExams, role
   // A teacher chooses from the classes given to them in Teacher Allocations.
   const classes = useMemo(() => {
     if (!isTeacher) return gradesByLevelForSchool(schoolConfig?.schoolType);
-    const mine = (teacherInfo?.assignments || []).map(a => GRADE_CODE_TO_NAME[a.level_id]);
+    const mine = given.map(a => GRADE_CODE_TO_NAME[a.level_id]);
     return Object.fromEntries(Object.entries(LEVELS).map(([name, grades]) => [name, grades.filter(g => mine.includes(g))]).filter(([, grades]) => grades.length));
-  }, [isTeacher, teacherInfo, schoolConfig?.schoolType]);
+  }, [isTeacher, given, schoolConfig?.schoolType]);
   // One mark list, opened from Home or the overview.
   const [wanted, opened] = useWanted('grade');
   if (wanted) {
@@ -120,7 +122,7 @@ const ExamEntries = ({ schoolConfig, examsList, examsStatus, onReloadExams, role
   const classLoad = together(schoolLoad, rosterLoad);
 
   // The same subject name exists in several classes, so a subject always goes with its class.
-  const own = isTeacher ? (teacherInfo?.assignments || []).filter(a => a.level_id === levelId) : null;
+  const own = isTeacher ? given.filter(a => a.level_id === levelId) : null;
   const subjects = school.subjects.filter(s => s.level_category === levelId && (!own || own.some(a => a.subject_id === s.id)));
   const subject = subjects.find(s => s.name === picked.subject) || subjects[0] || null;
 
@@ -355,7 +357,7 @@ const ExamEntries = ({ schoolConfig, examsList, examsStatus, onReloadExams, role
   return (
     <div style={{ paddingBottom: 40 }}>
       <div style={{ display: "flex", flexDirection: "column", gap: 16 }}>
-        {/* View Mode Toggle (admin only — by-student view aggregates across all subjects) */}
+        {/* View Mode Toggle (not for teachers — by-student view aggregates across all subjects) */}
         {!isTeacher && (
           <div className="ee-toggle" style={{ display: "flex", gap: 0, borderRadius: 8, overflow: "hidden", border: "1px solid #e6dfd8", alignSelf: "flex-start" }}>
             {[["class", "📋 Class View"], ["student", "👤 Student View"]].map(([mode, label], i) => (

@@ -38,6 +38,7 @@ export function createAccounts(users) {
       const person = byEmail(body.email);
       if (!person || passwords.get(person.id) !== body.password) return refuse(400, 'invalid_credentials', 'Invalid login credentials');
       ended.delete(person.id);
+      person.last_sign_in_at = new Date().toISOString();
       return [sessionFor(person)];
     }
     if (path === 'POST /logout') return [null, 204];
@@ -61,6 +62,26 @@ export function createAccounts(users) {
       person.recovery_sent_at = new Date().toISOString();
       return [{ ...person, action_link: '', email_otp: '', hashed_token: person.link, redirect_to: location.origin, verification_type: body.type }];
     }
+    // What only the server may do: make a sign-in for someone else, and change or remove it.
+    if (path === 'POST /admin/users') {
+      if (byEmail(body.email)) return refuse(422, 'email_exists', 'A user with this email address has already been registered');
+      const person = { ...people[0], id: crypto.randomUUID(), email: body.email.toLowerCase(), user_metadata: body.user_metadata || {}, last_sign_in_at: null };
+      people.push(person);
+      passwords.set(person.id, body.password);
+      return [person];
+    }
+    if (path.startsWith('PUT /admin/users/')) {
+      const person = byId(path.split('/').pop());
+      if (!person) return refuse(404, 'user_not_found', 'User not found');
+      if (body.email && byEmail(body.email) && byEmail(body.email) !== person) return refuse(422, 'email_exists', 'A user with this email address has already been registered');
+      if (body.email) person.email = body.email.toLowerCase();
+      if (body.password) passwords.set(person.id, body.password);
+      return [person];
+    }
+    if (path.startsWith('DELETE /admin/users/')) {
+      people.splice(people.indexOf(byId(path.split('/').pop())), 1);
+      return [{}];
+    }
     if (path.startsWith('GET /admin/users/')) {
       const person = byId(path.split('/').pop());
       return person ? [person] : refuse(404, 'user_not_found', 'User not found');
@@ -76,5 +97,5 @@ export function createAccounts(users) {
     return null;
   }
 
-  return { answer, who, sessionFor, settings, byEmail, end: (email) => ended.add(byEmail(email).id) };
+  return { answer, who, sessionFor, settings, byEmail, byId, end: (email) => ended.add(byEmail(email).id) };
 }

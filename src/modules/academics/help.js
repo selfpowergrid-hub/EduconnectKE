@@ -38,10 +38,6 @@ export const pages = {
     what: 'Reports on how a class, a subject or a learner is doing: means, ranks and trends.',
     steps: ['Choose the class and the term.', 'Choose a report.', 'Print it.'],
   },
-  'school-reports': {
-    what: 'Lists for the whole school: learners, guardians, emergency contacts, the KEMIS register and enrolment.',
-    steps: ['Choose a report, and a level or class if you want only a part.', 'Print it.'],
-  },
   exams: {
     what: 'The exams that marks are entered for, and how much each one counts.',
     steps: ['Choose the level, grade and term.', 'Add each exam: its name, what it is out of, and its weight.', 'Check that the weights of a term add up to 100%.'],
@@ -60,9 +56,9 @@ export const pages = {
     tips: ['Remarks for one class are used in place of the general ones.'],
   },
   'teacher-allocations': {
-    what: 'Who teaches what, and every staff sign-in. A teacher sees only the learners and exams of what is given to them here.',
-    steps: ['Press Manage beside a teacher.', 'Give them a sign-in: an email and a password.', 'Add each subject with its grade, and a stream or all streams.'],
-    tips: ['Choose the class teachers at the bottom of the page. Their names are printed on report cards.'],
+    what: 'Who teaches what, and the class teachers. A teacher sees only the learners and exams of what is given to them here.',
+    steps: ['Press Manage beside a teacher.', 'Add each subject with its grade, and a stream or all streams.', 'Choose the class teachers at the bottom of the page.'],
+    tips: ['A class teacher sees all the marks of the class. Their name is printed on its report cards.', 'Sign-ins and passwords are in Roles and access, under Settings.'],
   },
 };
 
@@ -81,33 +77,11 @@ export const articles = [
     steps: ['Open Report cards, under Academics.', 'Choose the class and the term.', 'Look through them, then print or download.'],
   },
   {
-    id: 'staff-logins', page: 'teacher-allocations', title: 'Give a member of staff a sign-in',
-    keywords: 'staff teacher login create account password add employee sign in credentials bursar accountant auditor',
-    what: 'Teachers, the bursar, the accountant and the auditor each sign in with their own password.',
-    steps: [
-      'Add the person in Staff, under People, if they are not there yet.',
-      'Open Teacher allocation, under Academics, and press Manage beside their name.',
-      'Choose the account type, and give an email and a password.',
-      'Send them the email and the password. They can also sign in with their phone number.',
-    ],
-    tips: ['The phone number is the one on the Staff page.', 'The account type decides what they see: a teacher has Academics; a bursar, an accountant or an auditor has Finance.'],
-  },
-  {
-    id: 'reset-teacher-password', page: 'teacher-allocations', title: 'A teacher cannot sign in',
-    keywords: 'teacher cannot log login wrong password reset forgot problem sign in fails',
-    what: 'They can choose a new password themselves. If that does not work, give them one.',
-    steps: [
-      'On the sign-in page they press Forgot it? and get a link by email.',
-      'No email came? Open Teacher allocation, under Academics, and press Manage beside their name.',
-      'Press Reset Password and send them the new one.',
-    ],
-    tips: ['The old password stops working at once.', 'Only the school’s admin can do this.'],
-  },
-  {
     id: 'allocations', page: 'teacher-allocations', title: 'Give a teacher their classes and subjects',
     keywords: 'teacher allocation assign subject class stream who teaches',
     what: 'A teacher sees only the learners and exams of what is given to them.',
     steps: ['Open Teacher allocation, under Academics, and press Manage beside the teacher.', 'Add each subject with its grade, and a stream or all streams.'],
+    tips: ['They also need a sign-in: an administrator gives it to them in Roles and access, under Settings.'],
   },
   {
     id: 'create-exams', page: 'exams', title: 'Create exams and set their weights',

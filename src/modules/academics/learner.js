@@ -100,12 +100,12 @@ const marks = {
     return terms.map((term) => resultsOf(term, facts)).filter((result) => result.rows.length && result.exams.length);
   },
 
-  tile([latest], { isAdmin, year, term }) {
+  tile([latest], { seesAll, year, term }) {
     if (!latest) return { value: null, note: 'No marks yet' };
     const { exam, rows, average, needs } = latest;
     const when = nameOfTerm(latest, year);
     const what = !exam ? when : when === term ? exam.name : `${exam.name}, ${when}`;
-    if (!isAdmin) {
+    if (!seesAll) {
       // A teacher has the marks of their own subjects only, so an average of those says little.
       const own = rows.filter((row) => row.score !== null);
       if (!own.length) return { value: null, note: `No scores in ${what}` };

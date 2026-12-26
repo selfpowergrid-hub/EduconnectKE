@@ -3,8 +3,9 @@ import { supabase } from '../lib/supabase';
 import { answer, useLoad, useReport } from '../lib/useLoad';
 import { useWanted } from '../lib/useWanted';
 import { LoadButton, LoadNotice, RunButton } from '../components/common/Loading';
+import { roleNames } from '../modules/roles';
 
-// Payroll (Final Accounts Phase D1) — admin + bursar only (RLS enforces the same).
+// Payroll (Final Accounts Phase D1) — only with full control of Finance (RLS enforces the same).
 //   · Employees: pay profiles on top of the existing staff list (basic +
 //     allowances, KRA/NSSF/SHIF numbers, payout details)
 //   · Run Payroll: generate a month's draft (statutory maths runs in Postgres
@@ -178,7 +179,7 @@ const Payroll = ({ schoolConfig }) => {
     if (!schoolConfig?.id) return;
     setErr('');
     const [stf, prof, rns, banks, stat] = await Promise.all([
-      supabase.from('staff').select('id, full_name, app_role')
+      supabase.from('staff').select('id, full_name, role, app_roles')
         .eq('school_id', schoolConfig.id).order('full_name'),
       supabase.from('staff_payroll_profiles').select('*').eq('school_id', schoolConfig.id),
       supabase.from('payroll_runs').select('*').eq('school_id', schoolConfig.id)
@@ -466,7 +467,7 @@ const Payroll = ({ schoolConfig }) => {
                     return (
                       <tr key={s.id} style={{ opacity: p && !p.is_active ? 0.5 : 1 }}>
                         <td style={{ ...td, fontWeight: 700 }}>{s.full_name}</td>
-                        <td style={td}>{s.app_role || 'teacher'}</td>
+                        <td style={td}>{s.role || roleNames(s.app_roles) || '—'}</td>
                         <td style={tdNum}>{p ? fmt(p.basic_salary) : '—'}</td>
                         <td style={tdNum}>{p ? fmt(allow) : '—'}</td>
                         <td style={{ ...tdNum, fontWeight: 700 }}>{p ? fmt(grossOf(p)) : '—'}</td>

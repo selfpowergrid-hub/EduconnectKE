@@ -8,11 +8,14 @@ const sum = (rows, of) => rows.reduce((total, row) => total + Number(of(row)), 0
 const refused = () => { throw Object.assign(new Error('Not authorized'), { code: 'P0001' }); };
 
 // person: who asks, as in accounts.js. Every function takes (args, person).
-export function createFigures(tables) {
+// access: what they may do, see access.js.
+export function createFigures(tables, access) {
   const staffOf = (person) => tables.staff.find((s) => s.auth_user_id && s.auth_user_id === person?.id);
-  const isAdmin = (person) => tables.school_registrations.some((s) => s.user_id === person?.id);
-  const isIn = (person) => isAdmin(person) || !!staffOf(person) || refused();
-  const maySeeFees = (person) => isAdmin(person) || ['accountant', 'bursar', 'auditor'].includes(staffOf(person)?.app_role) || refused();
+  const seesAll = (person) => access.can(person, 'academics.see');
+  const isIn = (person) => access.can(person, 'member') || refused();
+  const maySeeFees = (person) => access.can(person, 'finance.see') || refused();
+  // Whether these marks are theirs: a subject they teach, or any of a class they lead.
+  const isGiven = (person, level, subject, stream) => access.classesOf(person).some((c) => c.level_id === level && covers(c, stream) && (!c.subject_id || c.subject_id === subject));
   const nameOfStaff = (id) => tables.staff.find((s) => s.id === id)?.full_name || null;
   const streamOf = (id) => tables.streams.find((s) => s.id === id)?.name || null;
   const covers = (given, streamId) => !given.stream_id || given.stream_id === streamId;
@@ -42,8 +45,8 @@ export function createFigures(tables) {
         teacher: nameOfStaff(leads?.staff_id), mine: !!me && leads?.staff_id === me,
       };
     });
-    const given = (row) => row.mine || tables.teacher_assignments.some((a) => a.teacher_staff_id === me && a.level_id === row.level_id && covers(a, row.stream_id));
-    return { date: p_date, last: earlier.at(-1) || null, classes: isAdmin(person) ? rows : rows.filter((row) => me && given(row)) };
+    const given = (row) => access.classesOf(person).some((c) => c.level_id === row.level_id && covers(c, row.stream_id));
+    return { date: p_date, last: earlier.at(-1) || null, classes: seesAll(person) ? rows : rows.filter(given) };
   }
 
   function get_mark_lists({ p_year, p_term }, person) {
@@ -57,7 +60,7 @@ export function createFigures(tables) {
         const who = taught.filter((a) => a.subject_id === subject.id && covers(a, c.stream_id));
         const own = marks.filter((m) => m.subject_id === subject.id && stream.get(m.student_id) === c.stream_id);
         if (['Optional', 'Elective'].includes(subject.type) && !own.length) return [];
-        if (isAdmin(person) ? taught.length && !who.length : !who.some((a) => a.teacher_staff_id === me)) return [];
+        if (seesAll(person) ? taught.length && !who.length : !who.some((a) => a.teacher_staff_id === me)) return [];
         const here = own.filter((m) => m.exam_id === exam.id);
         return [{
           exam_id: exam.id, exam: exam.name, level_id: exam.level_id, subject_id: subject.id, subject: subject.name, stream_id: c.stream_id, stream: c.stream,
@@ -78,7 +81,7 @@ export function createFigures(tables) {
 
   function get_class_means({ p_year, p_level_id = null }, person) {
     isIn(person);
-    const me = staffOf(person)?.id;
+    const leads = (level) => seesAll(person) || access.classesOf(person).some((c) => c.level_id === level && !c.subject_id);
     const levels = p_level_id ? [p_level_id] : [...new Set(tables.exams.map((e) => e.level_id))];
     const means = { classes: [], subjects: [] };
     levels.forEach((level) => {
@@ -94,12 +97,12 @@ export function createFigures(tables) {
             const markIn = (e) => markOf.get(`${s.id} ${e.id} ${subject.id}`);
             return { subject, stream: s.stream_id, group: subject.subject_group || 1, score: exam ? examScore(exam, markIn(exam)) : termScore(exams, markIn) };
           }).filter((entry) => entry.score !== null));
-          if (isAdmin(person)) {
+          if (leads(level)) {
             const counted = scores.filter((s) => s.length).map((s) => meanOf(policy, s)).filter((s) => !s.belowMinimum);
             if (counted.length) means.classes.push({ ...row, learners: counted.length, mean: mean(counted.map((s) => s.mean)) });
           }
-          if (!p_level_id && isAdmin(person)) return;
-          const mine = (entry) => isAdmin(person) || tables.teacher_assignments.some((a) => a.teacher_staff_id === me && a.level_id === level && a.subject_id === entry.subject.id && covers(a, entry.stream));
+          if (!p_level_id && seesAll(person)) return;
+          const mine = (entry) => leads(level) || isGiven(person, level, entry.subject.id, entry.stream);
           const all = scores.flat().filter(mine);
           [...new Set(all.map((entry) => entry.subject.id))].forEach((subject_id) => {
             const own = all.filter((entry) => entry.subject.id === subject_id);
@@ -114,10 +117,8 @@ export function createFigures(tables) {
   // The marks of the learners who are in a class now.
   function get_class_marks({ p_level_id, p_year }, person) {
     isIn(person);
-    const me = staffOf(person)?.id;
     const learners = new Map(tables.students.filter((s) => s.level_id === p_level_id).map((s) => [s.id, s]));
-    const mine = (m) => isAdmin(person) || tables.teacher_assignments.some((a) => a.teacher_staff_id === me
-      && a.level_id === p_level_id && a.subject_id === m.subject_id && covers(a, learners.get(m.student_id).stream_id));
+    const mine = (m) => seesAll(person) || isGiven(person, p_level_id, m.subject_id, learners.get(m.student_id).stream_id);
     return tables.marks.filter((m) => learners.has(m.student_id) && (!p_year || Number(m.year) === p_year) && mine(m))
       .map(({ student_id, exam_id, subject_id, score, status = null, term, year, level_id }) => ({ student_id, exam_id, subject_id, score, status, term, year, level_id }));
   }

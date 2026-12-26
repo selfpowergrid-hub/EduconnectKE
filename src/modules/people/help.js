@@ -18,7 +18,7 @@ export const pages = {
     what: 'Everyone who works at the school. A person must be here before they can get a sign-in.',
     steps: [
       'Add a staff member with their name and role.',
-      'Give them a sign-in under Academics, in Teacher allocation.',
+      'An administrator then gives them a sign-in in Roles and access, under Settings.',
     ],
   },
   'streams-dorms': {
@@ -29,6 +29,10 @@ export const pages = {
       'A boarding school adds its dorms in the same way.',
     ],
     tips: ['A stream belongs to the whole school. Create it once, not once for each grade.'],
+  },
+  'school-reports': {
+    what: 'Lists for the whole school: learners, guardians, emergency contacts, the KEMIS register and enrolment.',
+    steps: ['Choose a report, and a level or class if you want only a part.', 'Print it.'],
   },
 };
 

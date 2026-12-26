@@ -122,11 +122,19 @@ export function AuthProvider({ children }) {
     setLeaving(false);
   }, [take]);
 
+  // After a change to what this person can open, such as a department that was switched on.
+  // What is open stays open. If there is no answer, it shows at the next sign-in.
+  const refresh = useCallback(async () => {
+    const who = latest.current.person;
+    const found = await findAccount(who).catch((error) => console.error('Not refreshed:', error));
+    if (found && latest.current.person === who) setAccount(found);
+  }, []);
+
   const updateSchoolConfig = useCallback((school) => setAccount((was) => ({ ...was, school })), []);
 
   const value = useMemo(
-    () => ({ person, account: known, locked, leaving, ended, tryAgain, signOut, updateSchoolConfig }),
-    [person, known, locked, leaving, ended, tryAgain, signOut, updateSchoolConfig],
+    () => ({ person, account: known, locked, leaving, ended, tryAgain, refresh, signOut, updateSchoolConfig }),
+    [person, known, locked, leaving, ended, tryAgain, refresh, signOut, updateSchoolConfig],
   );
   return <AuthContext.Provider value={value}>{children}</AuthContext.Provider>;
 }

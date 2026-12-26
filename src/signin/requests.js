@@ -20,6 +20,7 @@ const WORDS = {
   busy: 'Many people are signing in with a phone number right now. Use your email address, or wait five minutes.',
   no_child: 'These do not match the school’s records. Check the phone number and the admission number, or ask the school office.',
   no_school: 'There is no school with this code. Check it, or ask the school office.',
+  email_address_not_authorized: 'This email address does not work. Check it, or use another one.',
   not_set_up: `Links by email are not switched on yet. Ask your school’s admin for a new password. If you are the admin, write to ${SUPPORT}.`,
 };
 WORDS.email_exists = WORDS.user_already_exists;
@@ -40,14 +41,14 @@ function check({ data, error }, words) {
 }
 
 // codes: what a status means, for a function that does not send a code itself.
-async function callFunction(name, body, codes = {}) {
+async function callFunction(name, body, codes = {}, words = {}) {
   const { data, error } = await supabase.functions.invoke(name, { body });
   if (!error) return data;
   // A refusal comes with an answer that is still to be read. Without one it never got there.
   const status = error.context?.status;
   const answer = status ? await error.context.json().catch(() => ({})) : {};
   console.error('The server refused:', name, status, answer);
-  throw problem({ code: answer.code || codes[status], status });
+  throw problem({ code: answer.code || codes[status], status }, words);
 }
 
 // ---- Staff ----
@@ -89,6 +90,19 @@ export async function changePassword(password) {
   if (error && error.code !== 'same_password') throw problem(error);
   startUse();
 }
+
+// For an administrator, about the sign-in of someone on the staff:
+//   staffAccount('create', { staff_id, email, password, roles })
+//   staffAccount('password', { staff_id, password }) and staffAccount('email', { staff_id, email })
+export const staffAccount = (action, about) => callFunction('staff-account', { action, ...about }, {}, {
+  email_exists: 'Someone already signs in with this email address. Use another one.',
+  has_sign_in: 'They have a sign-in already. Close this and open the page again.',
+  no_sign_in: 'They have no sign-in yet. Close this and open the page again.',
+  runs_a_school: 'They also run another school with this sign-in, so only they can change it.',
+  not_allowed: 'Only an administrator of the school can do this.',
+  password_length: 'The password needs 8 to 72 characters.',
+  no_role: 'Choose at least one role.',
+});
 
 // ---- A new school ----
 

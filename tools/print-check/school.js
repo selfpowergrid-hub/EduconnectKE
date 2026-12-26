@@ -47,7 +47,7 @@ const CREST = `data:image/svg+xml,${encodeURIComponent(
 const school_registrations = [{
   id: school_id, school_name: 'Mwanga Academy', reg_number: 'SAMPLE/001', county: 'Nakuru', sub_county: 'Naivasha',
   email: USERS.admin.email, phone: '0700 555 000', address: 'P.O. Box 100, Naivasha', school_type: 'All Levels',
-  activated_modules: ['Examinations'], total_students: 34, subscription_cost: 1190, login_code: 'SCH-000',
+  activated_modules: ['Examinations'], departments: ['academics', 'finance'], total_students: 34, subscription_cost: 1190, login_code: 'SCH-000',
   school_code: 'SCH-000', plan: 'enterprise', user_id: USERS.admin.id, created_at: at('2025-01-04'),
 }];
 
@@ -73,7 +73,7 @@ const staff = [
   id: uuid('stf', i + 1), school_id, full_name, type, role, app_role, status: 'Active',
   tsc_no: type === 'Teaching' ? `TSC-00${i + 1}` : '', subjects: subject ? [subject] : [],
   phone: `0700 555 1${String(i).padStart(2, '0')}`, email: `${full_name.toLowerCase().replace(' ', '.')}@mwanga-academy.example`,
-  auth_user_id: user?.id || null, created_at: at('2025-01-06', `1${i}:00`),
+  auth_user_id: user?.id || null, app_roles: user ? [app_role] : [], created_at: at('2025-01-06', `1${i}:00`),
 }));
 
 const GIRLS = ['Faith', 'Mercy', 'Grace', 'Joy', 'Sharon', 'Purity', 'Lydia', 'Naomi', 'Tabitha', 'Irene'];

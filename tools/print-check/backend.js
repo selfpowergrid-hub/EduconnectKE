@@ -4,6 +4,7 @@
 // Saves are kept in memory and vanish on reload. Requests to any other
 // database are refused, so the print check can never touch real records.
 
+import { ACCESS_LEVELS, createAccess, ROLE_LEVELS } from './access.js';
 import { createAccounts } from './accounts.js';
 import { createFigures } from './figures.js';
 import { hasFunction, runFunction } from './functions.js';
@@ -64,6 +65,7 @@ function matches(value, test) {
   const dot = test.indexOf('.');
   const op = test.slice(0, dot);
   const want = test.slice(dot + 1).replace(/^"(.*)"$/, '$1');
+  if (Array.isArray(value)) value = `{${value.join()}}`; // as in "app_roles is not {}"
   if (op === 'is') return want === 'null' ? value == null : same(value, want);
   if (op === 'in') return splitTop(want.slice(1, -1)).some(w => same(value, w.replace(/^"|"$/g, '')));
   if (value == null) return false;
@@ -89,6 +91,8 @@ function matches(value, test) {
 export function createBackend(tables, users, { fail = [], slow = [], late = false, missing = [], max = 1000, child = null } = {}) {
   const log = { requests: 0, busy: 0, saves: [], problems: [], emails: [] };
   const accounts = createAccounts(users);
+  Object.assign(tables, { access_levels: ACCESS_LEVELS, role_levels: ROLE_LEVELS });
+  const access = createAccess(tables, accounts);
   const line = { cut: false }; // cut: nothing gets through
   const problem = (text) => { if (!log.problems.includes(text)) log.problems.push(text); };
   const table = (name) => {
@@ -132,21 +136,6 @@ export function createBackend(tables, users, { fail = [], slow = [], late = fals
     const found = link && related(name, row, link);
     return !!found && matches(found[column], test);
   }));
-
-  // The access rules of the real database, for the two tables where they change what a page
-  // shows. A teacher gets the learners of their classes and the marks of their own subjects
-  // in those classes; finance staff get every learner and no marks.
-  function maySee(name, person) {
-    const me = tables.staff.find(s => s.auth_user_id && s.auth_user_id === person?.id);
-    if (!me || !['students', 'marks'].includes(name)) return () => true;
-    if (['accountant', 'bursar', 'auditor'].includes(me.app_role)) return () => name === 'students';
-    const given = tables.teacher_assignments.filter(a => a.teacher_staff_id === me.id);
-    const covers = (learner, subject) => given.some(a => a.level_id === learner?.level_id
-      && (!a.stream_id || a.stream_id === learner.stream_id) && (!subject || a.subject_id === subject));
-    if (name === 'students') return (row) => covers(row);
-    const learners = new Map(tables.students.map(s => [s.id, s]));
-    return (row) => covers(learners.get(row.student_id), row.subject_id);
-  }
 
   function sort(rows, order) {
     if (!order) return rows;
@@ -258,7 +247,8 @@ export function createBackend(tables, users, { fail = [], slow = [], late = fals
         return { kind, label, due: Math.round(amount * 100) / 100, paid, balance: Math.round((amount - paid) * 100) / 100 };
       });
     },
-    ...createFigures(tables),
+    ...createFigures(tables, access),
+    ...access.functions,
     get_next_receipt_no: () => tables.fee_receipts.length + 1,
     resolve_school_by_code: ({ p }) => tables.school_registrations.find(s => s.school_code === p.toUpperCase())?.id,
     get_student_fee_summary: ({ p_student_id, p_year }) => (child?.id === p_student_id && child.fees.year === p_year ? child.fees : null),
@@ -292,8 +282,8 @@ export function createBackend(tables, users, { fail = [], slow = [], late = fals
       try {
         return json(functions[name](body || {}, accounts.who(request)) ?? null);
       } catch (err) {
-        if (err.code !== 'P0001') throw err; // P0001: the function itself refuses
-        return json({ code: err.code, message: err.message }, 400);
+        if (!['P0001', '42501'].includes(err.code)) throw err; // the function itself refuses
+        return json({ code: err.code, message: err.message }, err.code === '42501' ? 403 : 400);
       }
     }
 
@@ -310,7 +300,7 @@ export function createBackend(tables, users, { fail = [], slow = [], late = fals
     let range = '';
 
     if (['GET', 'HEAD'].includes(request.method)) {
-      rows = sort(find(name, params).filter(maySee(name, accounts.who(request))), params.get('order'));
+      rows = sort(find(name, params).filter(access.maySee(name, accounts.who(request))), params.get('order'));
       const count = rows.length;
       const from = Number(params.get('offset') || 0);
       rows = rows.slice(from, from + Math.min(max, Number(params.get('limit') || max)));
@@ -326,12 +316,22 @@ export function createBackend(tables, users, { fail = [], slow = [], late = fals
           const old = conflict && table(name).find(r => conflict.every(k => r[k] != null && same(r[k], row[k])));
           if (old) return Object.assign(old, row);
           const added = { id: crypto.randomUUID(), created_at: new Date().toISOString(), ...row };
+          if (name === 'staff') access.staffAccess(added, { app_roles: [], app_role: 'teacher', ...row }, accounts.who(request));
           table(name).push(added);
           return added;
         });
       } else {
         rows = find(name, params);
-        if (request.method === 'PATCH') rows.forEach(r => Object.assign(r, body));
+        if (request.method === 'PATCH') {
+          // Which rows someone may change, for the pages about people and sign-ins.
+          if (['staff', 'school_registrations'].includes(name)) rows = rows.filter(access.mayChange(name, accounts.who(request)));
+          try {
+            rows.forEach(r => (name === 'staff' ? access.staffAccess(r, body, accounts.who(request)) : Object.assign(r, body)));
+          } catch (err) {
+            if (!err.code) throw err;
+            return json({ code: err.code, message: err.message }, err.code === '42501' ? 403 : 400);
+          }
+        }
         else tables[name] = table(name).filter(r => !rows.includes(r));
       }
       if (!prefer.includes('return=representation')) return new Response(null, { status: request.method === 'POST' ? 201 : 204 });

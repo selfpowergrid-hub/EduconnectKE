@@ -54,3 +54,15 @@ export const NotLinked = (actions) => (
     <p>You are not on the school’s staff list any more. Ask your school’s admin.</p>
   </Stop>
 );
+
+export const Closed = ({ school, ...actions }) => (
+  <Stop title="Your sign-in is switched off" {...actions}>
+    <p>{school.schoolName} has taken it away. If you still need it, ask your school’s administrator.</p>
+  </Stop>
+);
+
+export const Outdated = (actions) => (
+  <Stop title="The app is being updated" {...actions}>
+    <p>It is newer than the database it works with. Nothing is lost. Try again in a few minutes, or ask whoever looks after the app.</p>
+  </Stop>
+);

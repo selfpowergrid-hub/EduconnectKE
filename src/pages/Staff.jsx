@@ -5,7 +5,8 @@ import { getPlanLimits } from '../lib/planConfig';
 import { answer, useLoad } from '../lib/useLoad';
 import { LoadButton, LoadNotice } from '../components/common/Loading';
 
-const Staff = ({ schoolConfig, currentPlan }) => {
+const Staff = ({ schoolConfig, currentPlan, access }) => {
+  const mayEdit = access.can('people.setup');
   const [staffList, setStaffList] = useState([]);
   const [filter, setFilter] = useState("All");
   const [showModal, setShowModal] = useState(false);
@@ -306,7 +307,7 @@ const Staff = ({ schoolConfig, currentPlan }) => {
             )}
           </div>
         </div>
-        <button
+        {mayEdit && <button
           onClick={() => {
             if (isAtStaffLimit) {
               alert(`Staff limit reached (${planLimits.maxStaff}). Please upgrade your plan.`);
@@ -328,7 +329,7 @@ const Staff = ({ schoolConfig, currentPlan }) => {
           }}
         >
           + Add Staff
-        </button>
+        </button>}
       </div>
 
       {/* Add Staff Modal */}
@@ -429,6 +430,9 @@ const Staff = ({ schoolConfig, currentPlan }) => {
                   placeholder="staff@mwanga.ac.ke"
                   style={{ width: "100%", padding: "12px 14px", borderRadius: 10, border: "1.5px solid #E8EAF0", fontSize: 14, color: "#1A1A2E", boxSizing: "border-box" }} 
                 />
+                <div style={{ fontSize: 12, color: "#51606F", marginTop: 6 }}>
+                  If they have a sign-in, its address does not change with this one. An administrator changes it in Settings, Roles and access.
+                </div>
               </div>
             </div>
 
@@ -528,12 +532,12 @@ const Staff = ({ schoolConfig, currentPlan }) => {
                   <div className="hide-mobile" style={{ fontSize: 11, color: "#8A8FA8" }}>{s.email}</div>
                 </td>
                 <td className="hide-mobile" style={{ padding: "12px 18px" }}>
-                  <button 
+                  {mayEdit && <button
                     onClick={() => handleEdit(s)}
                     style={{ padding: "4px 8px", background: "none", border: "1px solid #E8EAF0", borderRadius: 4, fontSize: 11, color: "#4A4A6A", cursor: "pointer" }}
                   >
                     Edit
-                  </button>
+                  </button>}
                 </td>
               </tr>
             ))}

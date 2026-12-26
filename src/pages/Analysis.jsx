@@ -62,10 +62,10 @@ const tdC = { ...td, textAlign: 'center' };
 const card = { background: '#fff', border: '1px solid #e6dfd8', borderRadius: 12, padding: 18, marginBottom: 16 };
 const sectionTitle = { fontSize: 15, fontWeight: 800, color: '#2a2421', marginBottom: 12 };
 
-const Analysis = ({ schoolConfig, teacherInfo, examsList, examsStatus, onReloadExams }) => {
+const Analysis = ({ schoolConfig, access, examsList, examsStatus, onReloadExams }) => {
   const gradesByLevel = useMemo(() => gradesByLevelForSchool(schoolConfig?.schoolType), [schoolConfig?.schoolType]);
-  const [selectedLevel, setSelectedLevel] = useState(() => levelOfClass(firstClassFor(schoolConfig?.schoolType, teacherInfo)));
-  const [selectedClass, setSelectedClass] = useState(() => firstClassFor(schoolConfig?.schoolType, teacherInfo));
+  const [selectedLevel, setSelectedLevel] = useState(() => levelOfClass(firstClassFor(schoolConfig?.schoolType, access.classes)));
+  const [selectedClass, setSelectedClass] = useState(() => firstClassFor(schoolConfig?.schoolType, access.classes));
   const [selectedStream, setSelectedStream] = useState('all');
   const [selectedTerm, setSelectedTerm] = useState(() => termNow());
   const [selectedYear, setSelectedYear] = useState(new Date().getFullYear());
@@ -127,7 +127,7 @@ const Analysis = ({ schoolConfig, teacherInfo, examsList, examsStatus, onReloadE
     staff: supabase.from('staff').select('id, full_name').eq('school_id', id),
     info: supabase.from('school_information').select('*').eq('school_id', id).maybeSingle(),
   }), (got) => {
-    setStudents(got.students || []);
+    setStudents((got.students || []).filter(access.seesClassOf));
     setDbSubjects(got.subjects || []);
     setDbGrades(got.grades || []);
     setAggPolicy(got.policy || null);

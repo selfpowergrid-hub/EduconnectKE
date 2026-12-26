@@ -1,0 +1,134 @@
+// Who may do what in the made-up school, as the real database works it out:
+// supabase/migrations/20261225130000_roles_and_departments.sql.
+
+const LEVELS = {
+  people: { none: [], view: ['see'], work: ['see', 'edit'], full: ['see', 'edit', 'setup'] },
+  academics: { none: [], own: ['own'], view: ['own', 'see'], work: ['own', 'see', 'edit'], full: ['own', 'see', 'edit', 'setup'] },
+  finance: { none: [], view: ['see'], check: ['see', 'audit'], work: ['see', 'edit'], full: ['see', 'edit', 'payroll'] },
+};
+export const ACCESS_LEVELS = [
+  ...Object.entries(LEVELS).flatMap(([department, levels]) => Object.entries(levels)
+    .map(([level, can]) => ({ department, level, abilities: can.map((ability) => `${department}.${ability}`) }))),
+  { department: 'settings', level: 'none', abilities: [] }, { department: 'settings', level: 'full', abilities: ['settings'] },
+];
+const USUAL = {
+  secretary: ['work', 'none', 'none'], exams_officer: ['view', 'full', 'none'], teacher: ['none', 'own', 'none'],
+  bursar: ['none', 'none', 'full'], accountant: ['none', 'none', 'work'], auditor: ['none', 'none', 'check'],
+};
+export const ROLE_LEVELS = Object.entries(USUAL).flatMap(([role, levels]) => ['people', 'academics', 'finance']
+  .map((department, i) => ({ school_id: null, role, department, level: levels[i] })));
+
+const refuse = (message, code = '42501') => { throw Object.assign(new Error(message), { code }); };
+
+// person: who asks, as in accounts.js. Nobody: the server itself.
+export function createAccess(tables, accounts) {
+  const staffOf = (person) => tables.staff.find((s) => s.auth_user_id && s.auth_user_id === person?.id);
+  const ownSchool = (person) => person && tables.school_registrations.find((s) => s.user_id === person.id || s.email === person.email);
+  const runs = (person) => !!ownSchool(person);
+  // The staff all belong to the first school. A second one is there after someone registers it.
+  const schoolOf = (person) => ownSchool(person) || tables.school_registrations[0];
+  const rolesOf = (person) => (runs(person) ? ['admin'] : staffOf(person)?.app_roles || []);
+
+  function abilitiesOf(person) {
+    const isOn = (department) => ['people', 'settings'].includes(department) || schoolOf(person).departments.includes(department);
+    const levelFor = (role, department) => {
+      const rows = tables.role_levels.filter((r) => r.role === role && r.department === department);
+      return (rows.find((r) => r.school_id) || rows[0])?.level;
+    };
+    const roles = rolesOf(person);
+    const given = roles.flatMap((role) => tables.access_levels.filter((l) => isOn(l.department) && (role === 'admin' || l.level === levelFor(role, l.department))));
+    return [...new Set([...(roles.length ? ['member'] : []), ...given.flatMap((l) => l.abilities)])].sort();
+  }
+  const can = (person, ability) => abilitiesOf(person).includes(ability);
+
+  function classesOf(person) {
+    const me = staffOf(person);
+    if (!me || !can(person, 'academics.own')) return [];
+    const pick = ({ level_id, stream_id, subject_id = null }) => ({ level_id, stream_id, subject_id });
+    return [...tables.teacher_assignments.filter((a) => a.teacher_staff_id === me.id), ...tables.class_teachers.filter((c) => c.staff_id === me.id)].map(pick);
+  }
+
+  const NEEDS = {
+    students: ['people.see', 'academics.see', 'finance.see'], marks: ['academics.see'], attendance_records: ['academics.see'], teacher_assignments: ['academics.see'],
+    student_guardians: ['people.see'], fee_audit_logs: ['finance.audit'], access_levels: [], role_levels: [],
+    ...Object.fromEntries(['staff_payroll_profiles', 'payroll_runs', 'payslips', 'payslip_lines', 'statutory_payments'].map((name) => [name, ['finance.payroll']])),
+    ...Object.fromEntries(['exams', 'subjects', 'grading_systems', 'aggregation_policies', 'report_comments', 'class_teachers', 'streams', 'dorms', 'staff',
+      'school_information', 'school_registrations'].map((name) => [name, ['member']])),
+  };
+
+  // Which rows of a table someone gets.
+  function maySee(name, person) {
+    if (person === null || person === undefined || name === 'help_requests') return () => true; // the server, or a page before anyone signs in
+    const able = abilitiesOf(person);
+    if (!NEEDS[name]?.length && NEEDS[name]) return () => true;
+    if ((NEEDS[name] || ['finance.see']).some((ability) => able.includes(ability))) return () => true;
+    if (name === 'staff') return (row) => row.auth_user_id === person.id;
+    if (name === 'teacher_assignments') return (row) => row.teacher_staff_id === staffOf(person)?.id;
+    if (!['students', 'marks', 'attendance_records'].includes(name)) return () => false;
+    const given = classesOf(person);
+    const covers = (learner, subject) => given.some((c) => c.level_id === learner?.level_id && (!c.stream_id || c.stream_id === learner.stream_id)
+      && (!subject || !c.subject_id || c.subject_id === subject));
+    if (name === 'students') return (row) => covers(row);
+    const learners = new Map(tables.students.map((s) => [s.id, s]));
+    return (row) => covers(learners.get(row.student_id), name === 'marks' && row.subject_id);
+  }
+
+  const mayChange = (name, person) => () => !person || can(person, name === 'staff' ? 'people.setup' : 'settings');
+
+  // The trigger staff_access: change is written to row, if it may be.
+  function staffAccess(row, change, person) {
+    const next = { ...row, ...change };
+    const was = row.app_roles || [];
+    const isNew = next.auth_user_id && !row.auth_user_id;
+    let roles = next.app_roles || [];
+    if (String(roles) === String(was) && next.auth_user_id && (isNew || next.app_role !== row.app_role)) roles = [next.app_role];
+    if (!next.auth_user_id) roles = [];
+    roles = [...new Set(roles)].sort();
+    const unknown = roles.find((role) => role !== 'admin' && !USUAL[role]);
+    if (unknown) refuse(`There is no role called ${unknown}`, 'P0001');
+    if (person) {
+      if (next.auth_user_id !== row.auth_user_id && (next.auth_user_id || row.auth_user_id)) refuse('Only the server can connect a person to a sign-in');
+      if (String(roles) !== String(was)) {
+        if (!can(person, 'settings')) refuse('Only an administrator can change what someone may do');
+        if (next.auth_user_id === person.id) refuse('You cannot change your own roles. Another administrator can');
+      }
+    }
+    const known = ['bursar', 'accountant', 'auditor', 'exams_officer', 'teacher'].find((role) => roles.includes(role));
+    Object.assign(row, change, { app_roles: roles, app_role: known || (next.auth_user_id ? 'teacher' : next.app_role) });
+  }
+
+  const functions = {
+    get_my_access: (args, person) => {
+      if (!person) return null;
+      const me = staffOf(person);
+      const roles = rolesOf(person);
+      if (!runs(person) && !me) return null;
+      const school = schoolOf(person);
+      if (!roles.length) return { school: { id: school.id, school_name: school.school_name }, roles: [], abilities: [] };
+      return { school, person: me ? { id: me.id, full_name: me.full_name, email: me.email } : null, roles, abilities: abilitiesOf(person), classes: classesOf(person) };
+    },
+    is_school_admin: (args, person) => can(person, 'settings'),
+    get_sign_ins: (args, person) => {
+      if (!can(person, 'settings')) refuse('Only an administrator can see the sign-ins');
+      return tables.staff.filter((s) => s.auth_user_id).map((s) => {
+        const user = accounts.byId(s.auth_user_id);
+        return { staff_id: s.id, email: user?.email, last: user?.last_sign_in_at || null };
+      });
+    },
+    set_role_level: ({ p_school_id, p_role, p_department, p_level }, person) => {
+      if (!can(person, 'settings')) refuse('Only an administrator can change what a role may do');
+      const usual = tables.role_levels.find((r) => !r.school_id && r.role === p_role && r.department === p_department);
+      if (!usual || !tables.access_levels.some((l) => l.department === p_department && l.level === p_level)) refuse('This cannot be chosen', 'P0001');
+      tables.role_levels = tables.role_levels.filter((r) => !(r.school_id && r.role === p_role && r.department === p_department));
+      if (usual.level !== p_level) tables.role_levels.push({ school_id: p_school_id, role: p_role, department: p_department, level: p_level });
+      return null;
+    },
+    clear_old_fee_category: ({ p_student_ids }, person) => {
+      if (!can(person, 'finance.edit')) refuse('Not authorized to change fee categories for this school');
+      tables.students.filter((s) => p_student_ids.includes(s.id)).forEach((s) => { s.fee_category_id = null; });
+      return null;
+    },
+  };
+
+  return { can, classesOf, maySee, mayChange, staffAccess, functions };
+}

@@ -24,16 +24,17 @@ function useFigures(key, ask) {
 
 const NotYet = () => <p className="ui-lead">These figures wait for a database update.</p>;
 
-// The front page of Academics. An admin sees the whole school, a teacher their own classes.
-export default function Dashboard({ schoolConfig, studentCount, staffCount, examsList, examsStatus, onReloadExams, role, teacherInfo, access }) {
-  const isAdmin = role === 'admin';
+// The front page of Academics: of the whole school, or of a teacher's own classes.
+export default function Dashboard({ schoolConfig, studentCount, staffCount, examsList, examsStatus, onReloadExams, access }) {
+  const seesAll = access.can('academics.see');
+  const setsUp = access.can('academics.setup');
   const [now] = useState(() => new Date());
   const [term, setTerm] = useState(() => termNow(now));
   const id = schoolConfig.id;
   const today = dayOf(now);
   const year = now.getFullYear();
-  const own = new Set((teacherInfo?.assignments || []).map((a) => a.level_id));
-  const classes = getClassesByType(schoolConfig.schoolType).filter((c) => isAdmin || own.has(c.id));
+  const own = new Set(access.classes.map((c) => c.level_id));
+  const classes = getClassesByType(schoolConfig.schoolType).filter((c) => seesAll || own.has(c.id));
 
   const registers = useFigures(`${id} ${today}`, () => answer(supabase.rpc('get_registers', { p_school_id: id, p_date: today })));
   const lists = useFigures(`${id} ${year} ${term}`, () => answer(supabase.rpc('get_mark_lists', { p_school_id: id, p_year: year, p_term: term })));
@@ -62,10 +63,10 @@ export default function Dashboard({ schoolConfig, studentCount, staffCount, exam
   return (
     <div className="ui ui-page" data-department="academics">
       <div className="ui-tiles">
-        <StatTile icon={GraduationCap} label="Learners" value={registers.figures ? sum(registers.figures.classes, (row) => row.learners) : studentCount} note={isAdmin ? 'On the register' : 'In your classes'} {...tile('students')} />
-        {isAdmin
+        <StatTile icon={GraduationCap} label="Learners" value={registers.figures ? sum(registers.figures.classes, (row) => row.learners) : studentCount} note={seesAll ? 'On the register' : 'In your classes'} {...tile('students')} />
+        {seesAll && access.can('people.see')
           ? <StatTile icon={Users} label="Staff" value={staffCount} note="Teaching and non-teaching" {...tile('teachers')} />
-          : <StatTile icon={School} label="Your classes" value={classes.length} note={classes.map((c) => c.name).join(', ')} />}
+          : <StatTile icon={School} label={seesAll ? 'Grades' : 'Your classes'} value={classes.length} note={seesAll ? undefined : classes.map((c) => c.name).join(', ')} />}
       </div>
 
       {!classes.length ? (
@@ -79,16 +80,16 @@ export default function Dashboard({ schoolConfig, studentCount, staffCount, exam
           </div>
           <Section
             title="Exams and marks"
-            actions={isAdmin && find('exams') && <PageLink page={find('exams')} className="ui-button ui-button-secondary ui-button-small">Set up exams</PageLink>}
+            actions={find('exams') && <PageLink page={find('exams')} className="ui-button ui-button-secondary ui-button-small">Set up exams</PageLink>}
           >
             <Tabs label="Term" tabs={TERM_TABS} value={term} onChange={setTerm}>
-              <Exams {...{ exams, lists, classes, term, isAdmin }} />
+              <Exams {...{ exams, lists, classes, term, setsUp }} />
               <div ref={listsAt} tabIndex={-1} className="ui-place">
-                <MissingLists load={lists} page={find('exam-entries')} most={cameFor === 'lists' ? undefined : MOST} {...{ term, isAdmin }} />
+                <MissingLists load={lists} page={find('exam-entries')} most={cameFor === 'lists' ? undefined : MOST} {...{ term, seesAll }} />
               </div>
             </Tabs>
           </Section>
-          <Section title={isAdmin ? `Class means of ${year}` : `Means of your subjects in ${year}`}>
+          <Section title={seesAll ? `Class means of ${year}` : `Means of your ${access.classes.some((c) => !c.subject_id) ? 'classes' : 'subjects'} in ${year}`}>
             <Means {...{ exams, means, year, term }} missing={lists.figures?.missing || []} page={find('analysis')} />
           </Section>
         </>
@@ -138,7 +139,7 @@ function Registers({ load, page, most }) {
 
 /* ---- The exams of a term, and which marks are in ---- */
 
-function Exams({ exams, lists, classes, term, isAdmin }) {
+function Exams({ exams, lists, classes, term, setsUp }) {
   if (exams.status !== 'ready') return <Waiting label="Loading the exams" failed={exams.status === 'failed'} onRetry={exams.reload}>The exams did not load.</Waiting>;
   const rows = classes
     .map(({ id, name }) => ({ id, name, exams: exams.figures.filter((exam) => exam.level_id === id && exam.term === term) }))
@@ -146,7 +147,7 @@ function Exams({ exams, lists, classes, term, isAdmin }) {
   if (!rows.length) {
     return (
       <EmptyState icon={ClipboardList} title={`No exams set up for ${term}`}>
-        {isAdmin ? 'Add them under Exams. Teachers can enter marks once an exam is there.' : 'The school office adds them. You can enter marks once an exam is there.'}
+        {setsUp ? 'Add them under Exams. Teachers can enter marks once an exam is there.' : 'The school office adds them. You can enter marks once an exam is there.'}
       </EmptyState>
     );
   }
@@ -174,7 +175,7 @@ function Exams({ exams, lists, classes, term, isAdmin }) {
 }
 
 // A mark list is one subject of one exam, for one class. Only exams that have begun count.
-function MissingLists({ load, page, term, isAdmin, most }) {
+function MissingLists({ load, page, term, seesAll, most }) {
   if (load.status !== 'ready') return <Waiting label="Loading the mark lists" failed={load.status === 'failed'} onRetry={load.reload}>The mark lists did not load.</Waiting>;
   if (!load.figures) return <NotYet />;
   const { exams, missing } = load.figures;
@@ -187,7 +188,7 @@ function MissingLists({ load, page, term, isAdmin, most }) {
       render: (row) => <PageLink page={page} open={{ grade: GRADE_CODE_TO_NAME[row.level_id], subject: row.subject, stream: row.stream_id, term }}>{className(row.level_id, row.stream)} {subjectName(row.subject)}</PageLink>,
     },
     { key: 'exam', label: 'Exam' },
-    ...(isAdmin ? [{ key: 'teacher', label: 'Teacher', render: (row) => row.teacher || 'None chosen' }] : []),
+    ...(seesAll ? [{ key: 'teacher', label: 'Teacher', render: (row) => row.teacher || 'None chosen' }] : []),
   ];
   return (
     <Section level={3} title={`${count(left, 'list')} without marks`} description={left > missing.length ? `The first ${missing.length} are shown.` : undefined}>
@@ -198,8 +199,8 @@ function MissingLists({ load, page, term, isAdmin, most }) {
 
 /* ---- How the classes are doing ---- */
 
-// The database gives an admin the means of the classes, and a teacher those of their own
-// subjects.
+// Someone who sees every class gets the means of the classes, a class teacher those of their
+// class and its subjects, and a teacher those of their own subjects.
 async function askForMeans(schoolId, year) {
   const got = await answer(supabase.rpc('get_class_means', { p_school_id: schoolId, p_year: year }));
   if (!got) return null;
@@ -235,7 +236,7 @@ function Means({ exams, means, year, term, missing, page }) {
   const nameOf = (row) => `${className(row.level_id)} ${row.subject}`.trim();
   const columns = [
     {
-      key: 'name', label: all[0].subject ? 'Class and subject' : 'Class',
+      key: 'name', label: all.some((row) => row.subject) ? 'Class and subject' : 'Class',
       render: (row) => <PageLink page={page} open={{ class: row.level_id, term: terms.findLast((one) => row.terms[one]), year }}>{nameOf(row)}</PageLink>,
     },
     ...terms.map((one) => ({

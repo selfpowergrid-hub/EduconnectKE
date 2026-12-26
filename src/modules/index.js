@@ -6,13 +6,12 @@
 //
 // A department
 //   key, path, label, icon, about
-//   roles     who works here. Someone who works in one department has its menu in place
-//             of the department bar
-//   needs     what the school must have chosen at registration, if anything
+//   works     the ability that makes this someone's work. Someone who works in one
+//             department has its menu in place of the department bar
 //   groups    the menu: [{ label, pages }]
 //   home      what it adds to Home: parts, see below
-//   learner   what it adds to the page of a learner: { roles, load }, see pages/Learner.jsx
-//   search    what the search window finds besides pages: [{ roles, find(text, { schoolId }) }]
+//   learner   what it adds to the page of a learner: { needs, load }, see pages/Learner.jsx
+//   search    what the search window finds besides pages: [{ needs, find(text, { schoolId }) }]
 //   setup     steps of the setup guide: the page that does it, and the table that is no
 //             longer empty when it is done (only: counting just the rows with these values)
 //   help      fetches its help texts
@@ -22,7 +21,10 @@
 //             in /people/learners/:learner; go('learner', { learner: id }) fills it
 //   title     the title, when it is not the label
 //   words     what else people may type to find it, such as its name before the redesign
-//   roles     who may open it besides the admin. Without roles: the admin only
+//   needs     the ability to open it, such as 'finance.see', or several of which one is
+//             enough. The database gives everyone their abilities, and they are listed in
+//             supabase/migrations/20261225130000
+//   edits     the ability to change something there. Without it, the page says so
 //   load      fetches the page when it is first opened. Pages that are parts of one file
 //             share one load, so what was chosen on one is still there on the next
 //   tab       which part of the file to show
@@ -36,7 +38,7 @@
 //   plan      the lowest plan that includes it, when not all of them do
 //
 // A part of Home
-//   id, roles    like a page
+//   id, needs    like a page
 //   tiles        [{ id, label, page, open }], as they stand while the figures are on their
 //                way. main: the one tile for someone who works in many departments
 //   ask(about)   asks for the figures, throws if they do not arrive, and gives back
@@ -44,8 +46,9 @@
 //                  needs  what has to be done: [{ id, title, note, button, page, open }].
 //                         Left out when the part cannot know
 //                  news   what has happened: [{ id, at, title, page, open }]
-//   about        { schoolId, isAdmin, classes, today, year, term, weekAgo, can(page) }
+//   about        { schoolId, classes, teaches, today, year, term, weekAgo, can(ability) }
 //                classes: codes such as 'g8', of the school or, for a teacher, their own
+//                teaches: whether they enter marks of any subject
 import { generatePath, matchPath } from 'react-router';
 import { withParts } from '../shell/pageFiles';
 import people from './people';
@@ -77,27 +80,36 @@ export function addressOf(page, open = {}) {
   return { pathname: generatePath(page.path, open), search: rest.length ? `?${new URLSearchParams(rest)}` : '' };
 }
 
-// What one person can open.
+// What one person can open and do.
+//   can(ability)  whether they may do this, such as can('people.edit')
+//   classes       the classes given to them: [{ level_id, stream_id, subject_id }]. Without a
+//                 stream: the whole grade. Without a subject: they are the class teacher
+//   teaches(learner)    whether the learner is in one of those classes
+//   leads(learner)      whether they are the class teacher of this learner
+//   seesClassOf(learner)   whether they get marks and registers of this learner. Someone may
+//                       see every learner, but marks only of their own classes: without this,
+//                       the other learners would look as if they had none
 //   departments   the ones with a menu for this person, each with its menu and all its pages
 //   works         the ones they work in
 //   pages         every page they can open; find(id) and at(address) look one up
 //   exists        whether an address is a page of the app at all
 //   home          the parts of their Home, each with its department
 //   sources       what their search window looks through
-export function accessFor(role, features) {
-  const isAdmin = role === 'admin';
-  const may = (page) => isAdmin || !!page.roles?.includes(role);
-  const worksIn = (department) => isAdmin || !!department.roles?.includes(role);
-  // Someone who works in a department has it even if the school did not choose it.
-  const active = DEPARTMENTS.filter((d) => !d.needs || features?.includes(d.needs) || (!isAdmin && worksIn(d)));
+// abilities, classes: from get_my_access(). They are only about the departments that the
+// school has switched on.
+export function accessFor({ abilities, classes }) {
+  const can = (ability) => abilities.includes(ability);
+  const may = ({ needs }) => [needs].flat().some(can);
+  const isIn = (learner) => (c) => c.level_id === learner.level_id && (!c.stream_id || c.stream_id === learner.stream_id);
+  const teaches = (learner) => classes.some(isIn(learner));
   // What the departments add to a page comes with it, in one go.
   const withWhatIsAdded = (page) => {
     if (!page.parts) return page;
-    const added = active.filter((d) => d[page.parts] && may(d[page.parts])).map((d) => ({ ...d[page.parts], department: d }));
+    const added = DEPARTMENTS.filter((d) => d[page.parts] && may(d[page.parts])).map((d) => ({ ...d[page.parts], department: d }));
     return { ...page, load: withParts(page.load, added) };
   };
 
-  const all = active.map((d) => {
+  const all = DEPARTMENTS.map((d) => {
     const groups = d.groups.map((group) => ({ ...group, pages: group.pages.filter(may).map((page) => withWhatIsAdded({ ...page, department: d.key })) }));
     const menu = groups.map((group) => ({ ...group, pages: group.pages.filter((page) => !page.hidden) })).filter((group) => group.pages.length);
     const pages = groups.flatMap((group) => group.pages);
@@ -108,36 +120,31 @@ export function accessFor(role, features) {
     return { ...d, groups: menu, pages };
   });
   const departments = all.filter((d) => d.groups.length);
+  const works = departments.filter((d) => can(d.works));
 
   // Someone may open a page of a department that is not in their menu: a bursar has no
   // People department, but does open the page of a learner.
-  const pages = [HOME, MORE, ...(isAdmin ? [SETUP] : []), ...all.flatMap((d) => d.pages)];
+  const pages = [HOME, MORE, ...(can('settings') ? [SETUP] : []), ...all.flatMap((d) => d.pages)];
   return {
+    can,
+    classes,
+    teaches,
+    leads: (learner) => classes.filter((c) => !c.subject_id).some(isIn(learner)),
+    seesClassOf: (learner) => can('academics.see') || teaches(learner),
     departments,
-    works: departments.filter(worksIn),
+    // Someone who can only look, in one department or in all: then that is their work.
+    works: works.length ? works : departments,
     pages,
     find: (id) => pages.find((page) => page.id === id) || null,
     at: (address) => pageAt(pages, address),
     exists: (address) => !!pageAt([SETUP, ...DEPARTMENTS, ...DEPARTMENTS.flatMap((d) => d.groups.flatMap((group) => group.pages))], address),
-    home: active.flatMap((d) => (d.home || []).filter(may).map((part) => ({ ...part, department: d }))),
-    sources: departmentsWithSearch(isAdmin, role),
+    home: DEPARTMENTS.flatMap((d) => (d.home || []).filter(may).map((part) => ({ ...part, department: d }))),
+    // Not tied to the menu: a bursar finds a learner by name, without the Learners page.
+    sources: DEPARTMENTS.flatMap((d) => d.search || []).filter(may),
   };
 }
-
-// Search is not tied to the menu: a bursar finds a learner by name, without the Learners
-// page.
-const departmentsWithSearch = (isAdmin, role) => DEPARTMENTS.flatMap((d) => d.search || []).filter((source) => isAdmin || source.roles.includes(role));
 
 // The steps of the setup guide, the school itself first.
 export const setupSteps = (departments) => [...departments]
   .sort((a, b) => (b.key === 'settings') - (a.key === 'settings'))
   .flatMap((d) => (d.setup || []).map((step) => ({ ...step, department: d.key })));
-
-export const ROLE_NAMES = {
-  admin: 'Administrator',
-  teacher: 'Teacher',
-  exams_officer: 'Exams officer',
-  accountant: 'Accountant',
-  bursar: 'Bursar',
-  auditor: 'Auditor',
-};

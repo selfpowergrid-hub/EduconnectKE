@@ -1,20 +1,12 @@
 import React, { useEffect, useMemo, useState } from 'react';
 import { supabase } from '../lib/supabase';
+import { roleNames } from '../modules/roles';
 import { GRADE_NAME_TO_CODE, GRADE_CODE_TO_NAME, gradesByLevelForSchool } from '../lib/schoolLevels';
-
-// What a sign-in is for (staff.app_role). The menus follow from it: src/modules.
-const APP_ROLES = [
-  { value: 'teacher', label: 'Teacher — Academics' },
-  { value: 'bursar', label: 'Bursar — Finance, with payroll' },
-  { value: 'accountant', label: 'Accountant — Finance' },
-  { value: 'auditor', label: 'Auditor — Finance, to look only' },
-];
-const FINANCE_ROLES = ['bursar', 'accountant', 'auditor'];
 
 const labelStyle = { display: "block", fontSize: 10, fontWeight: 800, color: "#4A4A6A", marginBottom: 6, textTransform: "uppercase", letterSpacing: "0.05em" };
 const inputStyle = { width: "100%", padding: "10px 14px", borderRadius: 8, border: "1.5px solid #e6dfd8", fontSize: 13, boxSizing: "border-box", background: "#ffffff", outline: "none" };
 
-const TeacherAllocations = ({ schoolConfig }) => {
+const TeacherAllocations = ({ schoolConfig, access, go }) => {
   const [teachers, setTeachers] = useState([]);
   const [subjects, setSubjects] = useState([]);
   const [streams, setStreams] = useState([]);
@@ -128,7 +120,7 @@ const TeacherAllocations = ({ schoolConfig }) => {
             <thead style={{ background: "#F8FAFC", borderBottom: "2px solid #E8EAF0" }}>
               <tr>
                 <th style={{ padding: "14px 18px", textAlign: "left", color: "#8A8FA8", fontSize: 11, fontWeight: 700 }}>TEACHER</th>
-                <th style={{ padding: "14px 18px", textAlign: "left", color: "#8A8FA8", fontSize: 11, fontWeight: 700 }}>LOGIN</th>
+                <th style={{ padding: "14px 18px", textAlign: "left", color: "#8A8FA8", fontSize: 11, fontWeight: 700 }}>SIGN-IN</th>
                 <th style={{ padding: "14px 18px", textAlign: "left", color: "#8A8FA8", fontSize: 11, fontWeight: 700 }}>ASSIGNMENTS</th>
                 <th style={{ padding: "14px 18px", textAlign: "right", color: "#8A8FA8", fontSize: 11, fontWeight: 700 }}>ACTIONS</th>
               </tr>
@@ -143,18 +135,14 @@ const TeacherAllocations = ({ schoolConfig }) => {
                       <div style={{ fontSize: 11, color: "#8A8FA8" }}>{t.role || '—'} · {t.email || 'no email'}</div>
                     </td>
                     <td style={{ padding: "14px 18px" }}>
-                      {t.auth_user_id ? (
-                        <span style={{ padding: "3px 8px", borderRadius: 12, fontSize: 10, fontWeight: 800, background: "#E8F5EE", color: "#1B6B3A" }}>ACTIVE</span>
+                      {t.app_roles?.length ? (
+                        <span style={{ fontSize: 12, color: "#4A4A6A" }}>{roleNames(t.app_roles)}</span>
                       ) : (
-                        <span style={{ padding: "3px 8px", borderRadius: 12, fontSize: 10, fontWeight: 800, background: "#F5F6F8", color: "#8A8FA8" }}>NO LOGIN</span>
+                        <span style={{ padding: "3px 8px", borderRadius: 12, fontSize: 10, fontWeight: 800, background: "#F5F6F8", color: "#51606F" }}>NONE</span>
                       )}
                     </td>
                     <td style={{ padding: "14px 18px" }}>
-                      {FINANCE_ROLES.includes(t.app_role) ? (
-                        <span style={{ padding: "3px 8px", borderRadius: 6, fontSize: 11, fontWeight: 700, background: "#EAF2FA", color: "#1A5F9C" }}>
-                          💰 {t.app_role.charAt(0).toUpperCase() + t.app_role.slice(1)} · Finance
-                        </span>
-                      ) : myAssigns.length === 0 ? (
+                      {myAssigns.length === 0 ? (
                         <span style={{ color: "#8A8FA8", fontStyle: "italic", fontSize: 12 }}>No assignments yet</span>
                       ) : (
                         <div style={{ display: "flex", flexWrap: "wrap", gap: 6 }}>
@@ -181,6 +169,15 @@ const TeacherAllocations = ({ schoolConfig }) => {
         )}
       </div>
 
+      {!isLoading && teachers.length > 0 && (
+        <p style={{ margin: "12px 4px 0", fontSize: 13, color: "#51606F" }}>
+          Someone sees their classes only with a sign-in that opens Academics.{' '}
+          {access.find('access')
+            ? <button type="button" onClick={() => go('access')} style={{ padding: 0, border: 0, background: "none", color: "#1F5F97", font: "inherit", fontWeight: 600, textDecoration: "underline", cursor: "pointer" }}>Give a sign-in in Roles and access</button>
+            : 'An administrator gives them one in Settings, Roles and access.'}
+        </p>
+      )}
+
       {/* Class Teachers — signs the report card for their class/stream */}
       {!isLoading && teachers.length > 0 && (
         <div style={{ background: "#fff", border: "1px solid #e6dfd8", borderRadius: 12, marginTop: 24, overflow: "hidden" }}>
@@ -200,7 +197,7 @@ const TeacherAllocations = ({ schoolConfig }) => {
                   style={{ ...inputStyle, cursor: "pointer" }}
                 >
                   <option value="">— No class teacher set —</option>
-                  {teachers.filter(t => !FINANCE_ROLES.includes(t.app_role)).map(t => (
+                  {teachers.map(t => (
                     <option key={t.id} value={t.id}>{t.full_name}</option>
                   ))}
                 </select>
@@ -216,6 +213,7 @@ const TeacherAllocations = ({ schoolConfig }) => {
           schoolConfig={schoolConfig}
           subjects={subjects}
           streams={streams}
+          students={students}
           assignments={assignmentsByTeacher[selectedTeacher.id] || []}
           onClose={() => setSelectedTeacher(null)}
           onSaved={() => { fetchAll(); }}
@@ -227,7 +225,7 @@ const TeacherAllocations = ({ schoolConfig }) => {
 
 // ----------------------------------------------------------------------
 
-const TeacherModal = ({ teacher, schoolConfig, subjects, streams, assignments, onClose, onSaved }) => {
+const TeacherModal = ({ teacher, schoolConfig, subjects, streams, students, assignments, onClose, onSaved }) => {
   // Levels/grades scoped to what this school actually teaches.
   const GRADES_BY_LEVEL = useMemo(
     () => gradesByLevelForSchool(schoolConfig?.schoolType),
@@ -244,23 +242,19 @@ const TeacherModal = ({ teacher, schoolConfig, subjects, streams, assignments, o
     };
   });
   const [isAdding, setIsAdding] = useState(false);
-  const [email, setEmail] = useState(teacher.email || '');
-  const [password, setPassword] = useState('');
-  const [appRole, setAppRole] = useState(teacher.app_role || 'teacher');
-  const [isCreatingLogin, setIsCreatingLogin] = useState(false);
-  const [isResetting, setIsResetting] = useState(false);
-  const [feedback, setFeedback] = useState({ kind: 'idle', message: '', detail: '' });
-  // After a successful create/reset we remember the credentials that landed
-  // so the admin can copy them to the teacher without retyping.
-  const [savedCreds, setSavedCreds] = useState(null);
+  const [problem, setProblem] = useState('');
 
-  const myStreams = streams.filter(s => s.level_id === GRADE_NAME_TO_CODE[newAssign.grade]);
+  // A stream belongs to the whole school. Those of a grade are the ones its learners are in,
+  // and all of them while it has no learners yet.
+  const inGrade = new Set(students.filter(s => s.level_id === GRADE_NAME_TO_CODE[newAssign.grade]).map(s => s.stream_id));
+  const taken = streams.filter(s => inGrade.has(s.id));
+  const myStreams = taken.length ? taken : streams;
   const subjectById = Object.fromEntries(subjects.map(s => [s.id, s]));
   const streamById = Object.fromEntries(streams.map(s => [s.id, s]));
 
   const handleAddAssignment = async () => {
-    if (!newAssign.subject_id) { setFeedback('Pick a subject first.'); return; }
-    setFeedback('');
+    if (!newAssign.subject_id) { setProblem('Pick a subject first.'); return; }
+    setProblem('');
     setIsAdding(true);
     try {
       const payload = {
@@ -274,7 +268,7 @@ const TeacherModal = ({ teacher, schoolConfig, subjects, streams, assignments, o
       if (error) throw error;
       onSaved();
     } catch (err) {
-      setFeedback('Failed to add: ' + err.message);
+      setProblem('Failed to add: ' + err.message);
     } finally {
       setIsAdding(false);
     }
@@ -289,118 +283,6 @@ const TeacherModal = ({ teacher, schoolConfig, subjects, streams, assignments, o
     } catch (err) {
       alert('Failed to remove: ' + err.message);
     }
-  };
-
-  const invokeEdgeFn = async (fnName, body) => {
-    const { data, error } = await supabase.functions.invoke(fnName, { body });
-    if (error) {
-      // Supabase wraps non-2xx responses in a FunctionsHttpError whose body
-      // we need to read manually for the actual server message.
-      let serverMsg = error.message || 'Unknown error';
-      try {
-        const ctx = error.context;
-        if (ctx && typeof ctx.json === 'function') {
-          const body = await ctx.json();
-          if (body?.error) serverMsg = body.error;
-        }
-      } catch { /* ignore */ }
-      const e = new Error(serverMsg);
-      e.original = error;
-      throw e;
-    }
-    if (data?.error) throw new Error(data.error);
-    return data;
-  };
-
-  const friendlyError = (err) => {
-    const m = err?.message || 'Unknown error';
-    if (m.includes('Failed to send a request')) {
-      return `Couldn't reach the server. Deploy the Edge Function: supabase functions deploy ${err?.fnName || 'reset-teacher-password'}`;
-    }
-    return m;
-  };
-
-  const handleCreateLogin = async () => {
-    if (!email || !password) { setFeedback({ kind: 'error', message: 'Email and password are required.' }); return; }
-    if (password.length < 6) { setFeedback({ kind: 'error', message: 'Password must be at least 6 characters.' }); return; }
-    setFeedback({ kind: 'idle', message: '' });
-    setIsCreatingLogin(true);
-    try {
-      await invokeEdgeFn('create-teacher-user', { staff_id: teacher.id, email, password, app_role: appRole });
-      // Belt-and-braces: set app_role directly too, so account routing works
-      // even if the deployed edge function predates the app_role parameter.
-      await supabase.from('staff').update({ app_role: appRole }).eq('id', teacher.id);
-      const creds = { email, password };
-      setSavedCreds(creds);
-      const isFinanceLogin = FINANCE_ROLES.includes(appRole);
-      setFeedback({
-        kind: 'success',
-        message: `✓ Login created for ${teacher.full_name}.`,
-        detail: isFinanceLogin
-          ? 'Send them what is below. They sign in with it, and the app opens in Finance.'
-          : 'Send them what is below. They sign in with it.',
-      });
-      onSaved();
-    } catch (err) {
-      err.fnName = 'create-teacher-user';
-      console.error('create-teacher-user failed:', err.original || err);
-      setFeedback({ kind: 'error', message: 'Failed: ' + friendlyError(err) });
-    } finally {
-      setIsCreatingLogin(false);
-    }
-  };
-
-  const handleResetPassword = async () => {
-    if (!password) { setFeedback({ kind: 'error', message: 'Enter the new password first.' }); return; }
-    if (password.length < 6) { setFeedback({ kind: 'error', message: 'Password must be at least 6 characters.' }); return; }
-    setFeedback({ kind: 'idle', message: '' });
-    setIsResetting(true);
-    try {
-      await invokeEdgeFn('reset-teacher-password', { staff_id: teacher.id, password });
-      const creds = { email: teacher.email || email, password };
-      setSavedCreds(creds);
-      setFeedback({
-        kind: 'success',
-        message: `✓ Password updated for ${teacher.full_name}.`,
-        detail: 'Send them what is below. The old password no longer works.',
-      });
-    } catch (err) {
-      err.fnName = 'reset-teacher-password';
-      console.error('reset-teacher-password failed:', err.original || err);
-      setFeedback({ kind: 'error', message: 'Failed: ' + friendlyError(err) });
-    } finally {
-      setIsResetting(false);
-    }
-  };
-
-  // For staff who already have a login, changing the account type takes
-  // effect when they next open the app (src/signin/account.js reads staff.app_role).
-  const handleAppRoleChange = async (value) => {
-    setAppRole(value);
-    if (!teacher.auth_user_id) return; // sent along with Create Login instead
-    try {
-      const { error } = await supabase.from('staff').update({ app_role: value }).eq('id', teacher.id);
-      if (error) throw error;
-      setFeedback({
-        kind: 'success',
-        message: `✓ Account type changed to ${APP_ROLES.find(r => r.value === value)?.label || value}.`,
-        detail: 'Takes effect the next time they open the app.',
-      });
-      onSaved();
-    } catch (err) {
-      setFeedback({ kind: 'error', message: 'Failed to change account type: ' + err.message });
-    }
-  };
-
-  const copyCreds = () => {
-    if (!savedCreds) return;
-    const txt = [
-      `Sign in at: ${window.location.origin}`,
-      `Email: ${savedCreds.email}`,
-      teacher.phone && `Or phone number: ${teacher.phone}`,
-      `Password: ${savedCreds.password}`,
-    ].filter(Boolean).join('\n');
-    navigator.clipboard?.writeText(txt);
   };
 
   return (
@@ -425,117 +307,6 @@ const TeacherModal = ({ teacher, schoolConfig, subjects, streams, assignments, o
         </div>
 
         <div style={{ padding: '20px 24px', overflowY: 'auto', flex: 1 }}>
-          {/* Login section */}
-          <section style={{ marginBottom: 24 }}>
-            <h4 style={{ margin: '0 0 12px', fontSize: 13, color: '#1A1A2E', fontWeight: 800, textTransform: 'uppercase', letterSpacing: '0.05em' }}>Login</h4>
-            <div style={{ padding: 14, background: '#F8FAFC', border: '1px solid #E8EAF0', borderRadius: 10 }}>
-              <div style={{ marginBottom: 12 }}>
-                <label style={labelStyle}>Account Type</label>
-                <select
-                  value={appRole}
-                  onChange={(e) => handleAppRoleChange(e.target.value)}
-                  style={inputStyle}
-                >
-                  {APP_ROLES.map(r => <option key={r.value} value={r.value}>{r.label}</option>)}
-                </select>
-                <div style={{ fontSize: 11, color: '#8A8FA8', marginTop: 4, lineHeight: 1.5 }}>
-                  Teachers work in Academics only; bursars, accountants and auditors work in Finance only.
-                  Neither can see the other's data.
-                </div>
-              </div>
-              <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 12, marginBottom: 12 }}>
-                <div>
-                  <label style={labelStyle}>Email</label>
-                  <input
-                    type="email"
-                    value={email}
-                    disabled={!!teacher.auth_user_id}
-                    onChange={(e) => setEmail(e.target.value)}
-                    style={{ ...inputStyle, background: teacher.auth_user_id ? '#f5f5f5' : '#fff' }}
-                    placeholder="teacher@example.com"
-                  />
-                </div>
-                <div>
-                  <label style={labelStyle}>{teacher.auth_user_id ? 'New Password' : 'Initial Password'}</label>
-                  <input
-                    type="text"
-                    value={password}
-                    onChange={(e) => setPassword(e.target.value)}
-                    style={inputStyle}
-                    placeholder="At least 6 characters"
-                  />
-                </div>
-              </div>
-              <div style={{ display: 'flex', gap: 10 }}>
-                {teacher.auth_user_id ? (
-                  <button
-                    onClick={handleResetPassword}
-                    disabled={isResetting}
-                    style={{ padding: '8px 16px', borderRadius: 8, border: 'none', background: isResetting ? '#8A8FA8' : '#1A5F9C', color: '#fff', fontSize: 12, fontWeight: 700, cursor: isResetting ? 'not-allowed' : 'pointer' }}
-                  >{isResetting ? 'Resetting…' : 'Reset Password'}</button>
-                ) : (
-                  <button
-                    onClick={handleCreateLogin}
-                    disabled={isCreatingLogin}
-                    style={{ padding: '8px 16px', borderRadius: 8, border: 'none', background: isCreatingLogin ? '#8A8FA8' : '#1B6B3A', color: '#fff', fontSize: 12, fontWeight: 700, cursor: isCreatingLogin ? 'not-allowed' : 'pointer' }}
-                  >{isCreatingLogin ? 'Creating…' : 'Create Login'}</button>
-                )}
-              </div>
-
-              {feedback.kind !== 'idle' && (
-                <div style={{
-                  marginTop: 12, padding: '12px 14px', borderRadius: 10,
-                  background: feedback.kind === 'success' ? '#E8F5EE' : '#FDF0ED',
-                  border: `1.5px solid ${feedback.kind === 'success' ? '#1B6B3A' : '#C0392B'}`,
-                  color: feedback.kind === 'success' ? '#1B6B3A' : '#C0392B',
-                  fontSize: 13, fontWeight: 700, lineHeight: 1.5,
-                }}>
-                  <div>{feedback.message}</div>
-                  {feedback.detail && (
-                    <div style={{ marginTop: 4, fontWeight: 500, fontSize: 12, opacity: 0.85 }}>{feedback.detail}</div>
-                  )}
-                </div>
-              )}
-
-              {savedCreds && feedback.kind === 'success' && (
-                <div style={{
-                  marginTop: 10, padding: 12, borderRadius: 10,
-                  background: '#fefbf2', border: '1.5px dashed #D4AF37',
-                  display: 'flex', flexDirection: 'column', gap: 6,
-                }}>
-                  <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: 8 }}>
-                    <div style={{ fontSize: 11, fontWeight: 800, color: '#8A6A1F', textTransform: 'uppercase', letterSpacing: '0.05em' }}>
-                      Credentials to share
-                    </div>
-                    <button
-                      type="button"
-                      onClick={copyCreds}
-                      style={{
-                        padding: '4px 10px', borderRadius: 6, border: '1px solid #D4AF37',
-                        background: '#fff', color: '#8A6A1F', fontSize: 11, fontWeight: 700, cursor: 'pointer',
-                      }}
-                    >📋 Copy all</button>
-                  </div>
-                  <div style={{ fontSize: 12, color: '#2a2421', fontFamily: 'monospace', lineHeight: 1.7 }}>
-                    <div><strong>Email:</strong> {savedCreds.email}</div>
-                    {teacher.phone && <div><strong>Or phone number:</strong> {teacher.phone}</div>}
-                    <div><strong>Password:</strong> {savedCreds.password}</div>
-                  </div>
-                </div>
-              )}
-            </div>
-          </section>
-
-          {/* Assignments section — class/subject assignments only apply to
-              academic roles; finance sign-ins see Finance only. */}
-          {FINANCE_ROLES.includes(appRole) ? (
-            <section>
-              <div style={{ padding: 16, background: '#EAF2FA', border: '1px solid #B9D4EC', borderRadius: 10, fontSize: 13, color: '#1A5F9C', lineHeight: 1.6 }}>
-                💰 This is a finance account. It works in <strong>Finance</strong> (fee structures,
-                payments, balances) and needs no subject or class assignments. It cannot view exams or marks.
-              </div>
-            </section>
-          ) : (
           <section>
             <h4 style={{ margin: '0 0 12px', fontSize: 13, color: '#1A1A2E', fontWeight: 800, textTransform: 'uppercase', letterSpacing: '0.05em' }}>Assignments</h4>
 
@@ -577,6 +348,7 @@ const TeacherModal = ({ teacher, schoolConfig, subjects, streams, assignments, o
                   style={{ padding: '10px 14px', borderRadius: 8, border: 'none', background: (isAdding || !newAssign.subject_id) ? '#8A8FA8' : '#1B6B3A', color: '#fff', fontSize: 12, fontWeight: 700, cursor: (isAdding || !newAssign.subject_id) ? 'not-allowed' : 'pointer', whiteSpace: 'nowrap', height: 41 }}
                 >+ Add</button>
               </div>
+              {problem && <div role="alert" style={{ marginTop: 10, fontSize: 13, fontWeight: 700, color: '#C0392B' }}>{problem}</div>}
             </div>
 
             {assignments.length === 0 ? (
@@ -610,7 +382,6 @@ const TeacherModal = ({ teacher, schoolConfig, subjects, streams, assignments, o
               </div>
             )}
           </section>
-          )}
         </div>
 
         <div style={{ padding: '14px 24px', background: '#f5f2eb', borderTop: '1px solid #E8EAF0', display: 'flex', justifyContent: 'flex-end' }}>

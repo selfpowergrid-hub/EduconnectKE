@@ -10,16 +10,20 @@
 --   get_class_means()    the means of a year, by class, subject, term and exam
 --   get_fee_position()   billed, paid and still owed, and what came in today
 --
--- No table changes and no access rule changes. Each function checks who asks:
---   - the school's admin gets everything;
---   - a teacher gets the classes and subjects given to them, as in the access
---     rules on students and marks;
+-- No table changes and no access rule changes. Each function checks who asks, as
+-- the access rules on students and marks do:
+--   - whoever may see every class gets everything;
+--   - a teacher gets the classes and subjects given to them, and a class teacher
+--     also the means of their class;
 --   - only finance staff and the auditor get fees;
 --   - nobody gets anything about another school, and visitors who are not
 --     signed in cannot call them at all.
 --
--- Safe to run again. Safe to run before the new app is released: the app that
--- is live now does not use any of it.
+-- The first three ask my_schools() and my_classes(), which
+-- 20261225130000_roles_and_departments.sql makes. Until that one has been run
+-- they give an error. The app that is live now does not use any of it.
+--
+-- Safe to run again.
 
 -- =====================================================================
 -- 1. Registers of one day
@@ -35,15 +39,18 @@ SECURITY DEFINER
 SET search_path = public
 AS $$
 DECLARE
-  v_admin   BOOLEAN := public.is_school_admin(p_school_id);
+  v_all     BOOLEAN := EXISTS (SELECT 1 FROM public.my_schools('academics.see') s WHERE s = p_school_id);
   v_staff   UUID    := public.current_teacher_staff_id();
   v_classes JSONB;
 BEGIN
-  IF NOT v_admin AND NOT public.user_in_school(p_school_id) THEN
+  IF NOT v_all AND NOT EXISTS (SELECT 1 FROM public.my_schools('academics.own') s WHERE s = p_school_id) THEN
     RAISE EXCEPTION 'Not authorized to read the registers of this school';
   END IF;
 
-  WITH counted AS (
+  WITH own AS MATERIALIZED (
+    SELECT DISTINCT c.level_id, c.stream_id FROM public.my_classes() c WHERE c.school_id = p_school_id
+  ),
+  counted AS (
     SELECT s.level_id, s.stream_id,
            count(*)                                         AS learners,
            count(*) FILTER (WHERE a.status = 'present')     AS present,
@@ -82,14 +89,8 @@ BEGIN
   FROM led l
   LEFT JOIN streams st ON st.id = l.stream_id
   LEFT JOIN staff   t  ON t.id  = l.teacher_id
-  WHERE v_admin
-     OR l.teacher_id = v_staff
-     OR EXISTS (
-       SELECT 1 FROM teacher_assignments ta
-       WHERE ta.teacher_staff_id = v_staff AND ta.school_id = p_school_id
-         AND ta.level_id = l.level_id
-         AND (ta.stream_id IS NULL OR ta.stream_id = l.stream_id)
-     );
+  WHERE v_all
+     OR EXISTS (SELECT 1 FROM own o WHERE o.level_id = l.level_id AND (o.stream_id IS NULL OR o.stream_id = l.stream_id));
 
   RETURN jsonb_build_object(
     'date',    p_date,
@@ -129,11 +130,11 @@ SET search_path = public
 SET work_mem = '16MB'  -- the sorts of a large school stay in memory
 AS $$
 DECLARE
-  v_admin  BOOLEAN := public.is_school_admin(p_school_id);
+  v_all    BOOLEAN := EXISTS (SELECT 1 FROM public.my_schools('academics.see') s WHERE s = p_school_id);
   v_staff  UUID    := public.current_teacher_staff_id();
   v_result JSONB;
 BEGIN
-  IF NOT v_admin AND NOT public.user_in_school(p_school_id) THEN
+  IF NOT v_all AND NOT EXISTS (SELECT 1 FROM public.my_schools('academics.own') s WHERE s = p_school_id) THEN
     RAISE EXCEPTION 'Not authorized to read the mark lists of this school';
   END IF;
 
@@ -158,7 +159,7 @@ BEGIN
     JOIN students s ON s.id = m.student_id AND s.school_id = p_school_id AND s.level_id = e.level_id
     WHERE e.school_id = p_school_id
       AND (m.score IS NOT NULL OR m.status IS NOT NULL)
-      AND (v_admin OR m.subject_id IN (SELECT g.subject_id FROM given g WHERE g.teacher_staff_id = v_staff))
+      AND (v_all OR m.subject_id IN (SELECT g.subject_id FROM given g WHERE g.teacher_staff_id = v_staff))
     GROUP BY e.id, m.subject_id, s.stream_id
   ),
   -- An exam has begun when anybody has entered a mark in it.
@@ -191,9 +192,9 @@ BEGIN
           SELECT 1 FROM given g
           WHERE g.level_id = b.level_id AND g.subject_id = sub.id
             AND (g.stream_id IS NULL OR g.stream_id = c.stream_id)
-            AND (v_admin OR g.teacher_staff_id = v_staff)
+            AND (v_all OR g.teacher_staff_id = v_staff)
         )
-        OR (v_admin AND NOT EXISTS (SELECT 1 FROM given g WHERE g.level_id = b.level_id))
+        OR (v_all AND NOT EXISTS (SELECT 1 FROM given g WHERE g.level_id = b.level_id))
       )
       AND (
         COALESCE(to_jsonb(sub) ->> 'type', '') NOT IN ('Optional', 'Elective')
@@ -266,8 +267,10 @@ GRANT EXECUTE ON FUNCTION public.get_mark_lists(UUID, INT, TEXT) TO authenticate
 --   - a subject mean is the mean of everyone who has a score in it.
 -- Each row is for a whole term (exam_id null) or for one exam on its own.
 --
--- The admin gets the classes, and with p_level_id also the subjects of that
--- class. A teacher gets only the subjects and streams given to them.
+-- Whoever may see every class gets the classes, and with p_level_id also the
+-- subjects of that class. A teacher gets only the subjects and streams given to
+-- them, and for a class that is theirs as class teacher the class and all its
+-- subjects. Those are the means of the whole grade, the same as everyone sees.
 
 CREATE OR REPLACE FUNCTION public.get_class_means(p_school_id UUID, p_year INT, p_level_id TEXT DEFAULT NULL)
 RETURNS JSONB
@@ -283,11 +286,10 @@ SET enable_nestloop = off
 SET jit = off
 AS $$
 DECLARE
-  v_admin  BOOLEAN := public.is_school_admin(p_school_id);
-  v_staff  UUID    := public.current_teacher_staff_id();
+  v_all    BOOLEAN := EXISTS (SELECT 1 FROM public.my_schools('academics.see') s WHERE s = p_school_id);
   v_result JSONB;
 BEGIN
-  IF NOT v_admin AND NOT public.user_in_school(p_school_id) THEN
+  IF NOT v_all AND NOT EXISTS (SELECT 1 FROM public.my_schools('academics.own') s WHERE s = p_school_id) THEN
     RAISE EXCEPTION 'Not authorized to read the results of this school';
   END IF;
 
@@ -295,10 +297,12 @@ BEGIN
   -- through several sorts. So what is the same for every mark of an exam is
   -- worked out once, and long texts and ids become numbers: a "part" is one exam
   -- (1, 2, 3 ...) or a whole term of a class (-1, -2, -3 ...).
-  WITH given AS (
-    SELECT ta.level_id, ta.subject_id, ta.stream_id
-    FROM teacher_assignments ta
-    WHERE ta.school_id = p_school_id AND ta.teacher_staff_id = v_staff
+  WITH given AS MATERIALIZED (
+    SELECT c.level_id, c.subject_id, c.stream_id
+    FROM public.my_classes() c WHERE c.school_id = p_school_id AND c.subject_id IS NOT NULL
+  ),
+  led AS MATERIALIZED (
+    SELECT DISTINCT c.level_id FROM public.my_classes() c WHERE c.school_id = p_school_id AND c.subject_id IS NULL
   ),
   exam AS MATERIALIZED (
     SELECT e.id, e.level_id, e.term,
@@ -310,7 +314,7 @@ BEGIN
     FROM exams e
     WHERE e.school_id = p_school_id
       AND (p_level_id IS NULL OR e.level_id = p_level_id)
-      AND (v_admin OR EXISTS (SELECT 1 FROM given g WHERE g.level_id = e.level_id))
+      AND (v_all OR e.level_id IN (SELECT g.level_id FROM given g) OR e.level_id IN (SELECT l.level_id FROM led l))
   ),
   part AS (
     SELECT part, level_id, term, id AS exam_id FROM exam
@@ -322,7 +326,8 @@ BEGIN
            row_number() OVER (ORDER BY sub.id)::int AS no
     FROM subjects sub
     WHERE sub.school_id = p_school_id
-      AND (v_admin OR EXISTS (SELECT 1 FROM given g WHERE g.level_id = sub.level_category AND g.subject_id = sub.id))
+      AND (v_all OR sub.level_category IN (SELECT l.level_id FROM led l)
+           OR EXISTS (SELECT 1 FROM given g WHERE g.level_id = sub.level_category AND g.subject_id = sub.id))
   ),
   learner AS MATERIALIZED (
     SELECT s.id, s.level_id, s.stream_id, row_number() OVER ()::int AS no
@@ -337,7 +342,7 @@ BEGIN
     JOIN subject sub ON sub.id = m.subject_id AND sub.level_id = e.level_id
     WHERE m.exam_id = ANY (ARRAY(SELECT x.id FROM exam x)) AND m.year::int = p_year
       AND m.score IS NOT NULL
-      AND (v_admin OR EXISTS (
+      AND (v_all OR e.level_id IN (SELECT l.level_id FROM led l) OR EXISTS (
             SELECT 1 FROM given g
             WHERE g.level_id = e.level_id AND g.subject_id = sub.id
               AND (g.stream_id IS NULL OR g.stream_id = s.stream_id)
@@ -391,7 +396,7 @@ BEGIN
     JOIN part t            ON t.part = x.part
     LEFT JOIN policy p     ON p.level_id = t.level_id
     LEFT JOIN group_rule g ON g.level_id = t.level_id AND g.grp = x.grp
-    WHERE v_admin
+    WHERE v_all OR t.level_id IN (SELECT l.level_id FROM led l)
   ),
   chosen AS (
     SELECT i.learner, i.part, i.score, i.min_subjects,
@@ -412,7 +417,7 @@ BEGIN
       FROM (SELECT part, count(*) AS learners, avg(mean) AS mean FROM learner_mean GROUP BY part) c
       JOIN part t ON t.part = c.part
     ), '[]'::jsonb),
-    'subjects', CASE WHEN p_level_id IS NULL AND v_admin THEN '[]'::jsonb ELSE COALESCE((
+    'subjects', CASE WHEN p_level_id IS NULL AND v_all THEN '[]'::jsonb ELSE COALESCE((
       SELECT jsonb_agg(jsonb_build_object('level_id', t.level_id, 'subject_id', sub.id, 'term', t.term, 'exam_id', t.exam_id, 'learners', s.learners, 'mean', s.mean)
              ORDER BY t.level_id, t.term, t.exam_id, sub.id)
       FROM subject_means s

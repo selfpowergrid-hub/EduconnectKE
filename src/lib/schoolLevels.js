@@ -59,7 +59,8 @@ export function gradeCodesForSchool(schoolType) {
 }
 
 // The class that a page opens with: the first one of a teacher, or else of the school.
-export function firstClassFor(schoolType, teacherInfo) {
+// classes: the ones given to this person, as in access.classes.
+export function firstClassFor(schoolType, classes) {
   const all = gradeCodesForSchool(schoolType);
-  return all.find(code => teacherInfo?.assignments?.some(a => a.level_id === code)) || all[0];
+  return all.find(code => classes.some(c => c.level_id === code)) || all[0];
 }

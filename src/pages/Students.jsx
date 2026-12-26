@@ -14,8 +14,9 @@ import { addressOf } from '../modules';
 import { PageLink } from '../shell/Menus';
 import { Notice } from '../ui';
 
-const Students = ({ schoolConfig, currentPlan, role, teacherInfo, access, onNavigateTo }) => {
-  const isTeacher = role === 'teacher';
+const Students = ({ schoolConfig, currentPlan, access, onNavigateTo }) => {
+  const mayEdit = access.can('people.edit');
+  const mayRemove = access.can('people.setup');
   // Levels/grades scoped to what this school actually teaches.
   const GRADES_BY_LEVEL = useMemo(
     () => gradesByLevelForSchool(schoolConfig?.schoolType),
@@ -25,8 +26,8 @@ const Students = ({ schoolConfig, currentPlan, role, teacherInfo, access, onNavi
   const [searchTerm, setSearchTerm] = useState("");
   const [boardingFilter, setBoardingFilter] = useState("all"); // all | day | boarder
   const [selectedStream, setSelectedStream] = useState("all"); // "all" or a stream id
-  const [selectedLevel, setSelectedLevel] = useState(() => levelOfClass(firstClassFor(schoolConfig?.schoolType, teacherInfo)));
-  const [selectedGrade, setSelectedGrade] = useState(() => GRADE_CODE_TO_NAME[firstClassFor(schoolConfig?.schoolType, teacherInfo)]);
+  const [selectedLevel, setSelectedLevel] = useState(() => levelOfClass(firstClassFor(schoolConfig?.schoolType, access.classes)));
+  const [selectedGrade, setSelectedGrade] = useState(() => GRADE_CODE_TO_NAME[firstClassFor(schoolConfig?.schoolType, access.classes)]);
   const [currentPage, setCurrentPage] = useState(1);
   const [streams, setStreams] = useState([]);
   const [dorms, setDorms] = useState([]);
@@ -269,7 +270,7 @@ const Students = ({ schoolConfig, currentPlan, role, teacherInfo, access, onNavi
       setCurrentPage(Number(wanted.at) || 1);
       setSortKey(by);
       setSortDir(direction);
-      if (wanted.edit && !isTeacher) {
+      if (wanted.edit && mayEdit) {
         handleEditClick(learner);
         setEditedFrom(learner.id);
       }
@@ -632,7 +633,7 @@ const Students = ({ schoolConfig, currentPlan, role, teacherInfo, access, onNavi
             >
               <span>🖨️</span> Print
             </LoadButton>
-            {!isTeacher && (
+            {mayEdit && (
               <>
                 <button
                   onClick={() => {
@@ -760,7 +761,7 @@ const Students = ({ schoolConfig, currentPlan, role, teacherInfo, access, onNavi
                       </td>
                       <td style={{ padding: "12px 18px", textAlign: "right" }}>
                         <div style={{ display: "flex", gap: 8, justifyContent: "flex-end" }}>
-                          {isTeacher ? (
+                          {!mayEdit ? (
                             <span style={{ fontSize: 11, color: "#8A8FA8" }}>read-only</span>
                           ) : (
                             <>
@@ -771,13 +772,15 @@ const Students = ({ schoolConfig, currentPlan, role, teacherInfo, access, onNavi
                               >
                                 ✏️
                               </button>
-                              <button
-                                onClick={() => handleDeleteStudent(s.id)}
-                                style={{ background: "none", border: "none", color: "#C0392B", cursor: "pointer", fontSize: 16, padding: 4 }}
-                                title="Delete"
-                              >
-                                🗑️
-                              </button>
+                              {mayRemove && (
+                                <button
+                                  onClick={() => handleDeleteStudent(s.id)}
+                                  style={{ background: "none", border: "none", color: "#C0392B", cursor: "pointer", fontSize: 16, padding: 4 }}
+                                  title="Delete"
+                                >
+                                  🗑️
+                                </button>
+                              )}
                             </>
                           )}
                         </div>

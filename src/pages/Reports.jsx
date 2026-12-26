@@ -118,7 +118,7 @@ const trendChartHTML = (chart) => {
     <div style="display:flex;align-items:flex-end;border-left:1px solid #333">${kcpe}${groups}</div></div></div>`;
 };
 
-const Reports = ({ schoolConfig, teacherInfo, examsList, examsStatus, onReloadExams }) => {
+const Reports = ({ schoolConfig, access, examsList, examsStatus, onReloadExams }) => {
   const [students, setStudents] = useState([]);
   const [dbSubjects, setDbSubjects] = useState([]);
   const [dbGrades, setDbGrades] = useState([]);
@@ -144,8 +144,8 @@ const Reports = ({ schoolConfig, teacherInfo, examsList, examsStatus, onReloadEx
     () => gradesByLevelForSchool(schoolConfig?.schoolType),
     [schoolConfig?.schoolType]
   );
-  const [selectedLevel, setSelectedLevel] = useState(() => levelOfClass(firstClassFor(schoolConfig?.schoolType, teacherInfo)));
-  const [selectedClass, setSelectedClass] = useState(() => firstClassFor(schoolConfig?.schoolType, teacherInfo));
+  const [selectedLevel, setSelectedLevel] = useState(() => levelOfClass(firstClassFor(schoolConfig?.schoolType, access.classes)));
+  const [selectedClass, setSelectedClass] = useState(() => firstClassFor(schoolConfig?.schoolType, access.classes));
   // Grades available in the chosen level, as { code, name } for the dropdown.
   const classesForLevel = useMemo(
     () => (gradesByLevel[selectedLevel] || []).map(name => ({ code: GRADE_NAME_TO_CODE[name], name })),
@@ -243,7 +243,7 @@ const Reports = ({ schoolConfig, teacherInfo, examsList, examsStatus, onReloadEx
   const studentsLoad = useLoad(forClass, () => answer(
     supabase.from('students').select('*').eq('school_id', schoolId).eq('level_id', selectedClass)
   ), (rows) => {
-    setStudents(rows || []);
+    setStudents((rows || []).filter(access.seesClassOf));
     setSelectedStudentId(rows?.some(s => s.id === cardFor) ? cardFor : null);
     setCardFor(null);
   });
@@ -1315,15 +1315,18 @@ const Reports = ({ schoolConfig, teacherInfo, examsList, examsStatus, onReloadEx
             Show class &amp; stream position on report
           </label>
 
-          <label style={{ display: 'flex', alignItems: 'center', gap: 8, marginBottom: 12, cursor: 'pointer', fontSize: 12, fontWeight: 600, color: '#1A1A2E' }}>
-            <input
-              type="checkbox"
-              checked={showFees}
-              onChange={e => setShowFees(e.target.checked)}
-              style={{ width: 15, height: 15, accentColor: '#1B6B3A', cursor: 'pointer' }}
-            />
-            Show school fees box on report
-          </label>
+          {/* Someone who may not see fees would print a box that says 0. */}
+          {access.can('finance.see') && (
+            <label style={{ display: 'flex', alignItems: 'center', gap: 8, marginBottom: 12, cursor: 'pointer', fontSize: 12, fontWeight: 600, color: '#1A1A2E' }}>
+              <input
+                type="checkbox"
+                checked={showFees}
+                onChange={e => setShowFees(e.target.checked)}
+                style={{ width: 15, height: 15, accentColor: '#1B6B3A', cursor: 'pointer' }}
+              />
+              Show school fees box on report
+            </label>
+          )}
 
           <LoadButton
             load={cardLoad}

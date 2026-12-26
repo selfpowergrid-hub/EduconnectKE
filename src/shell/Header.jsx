@@ -2,7 +2,7 @@ import { useEffect, useRef, useState } from 'react';
 import { CircleHelp, ListChecks, LockKeyhole, LogOut, Search } from 'lucide-react';
 import { yearlyCost } from '../lib/planConfig';
 import { Button } from '../ui';
-import { ROLE_NAMES } from '../modules';
+import { roleNames } from '../modules/roles';
 import { PageLink, SchoolMark } from './Menus';
 import { initials } from './words';
 
@@ -17,7 +17,7 @@ export default function Header({ title, access, setup, page, school, person, stu
         <SchoolMark name={school.schoolName} />
         <div>
           <p className="sh-head-title">{title}</p>
-          <p className="sh-head-sub">{title === school.schoolName ? ROLE_NAMES[person.role] : school.schoolName}</p>
+          <p className="sh-head-sub">{title === school.schoolName ? roleNames(person.roles) : school.schoolName}</p>
         </div>
       </div>
 
@@ -57,7 +57,7 @@ function Account({ access, school, person, studentCount, onLock, onSignOut }) {
     };
   }, [open]);
 
-  const isAdmin = person.role === 'admin';
+  const runsTheSchool = access.can('settings');
   const setup = access.find('getting-started');
   return (
     <div className="sh-account" ref={box}>
@@ -70,18 +70,18 @@ function Account({ access, school, person, studentCount, onLock, onSignOut }) {
             <p className="sh-account-name">{person.name || school.schoolName}</p>
             {person.name && <p>{school.schoolName}</p>}
             <p className="sh-account-mail">{person.email}</p>
-            <p>{ROLE_NAMES[person.role] || person.role}</p>
+            <p>{roleNames(person.roles)}</p>
           </div>
           <dl>
             {school.schoolCode && <div><dt>School code</dt><dd>{school.schoolCode}</dd></div>}
-            {isAdmin && studentCount !== null && (
+            {runsTheSchool && studentCount !== null && (
               <>
                 <div><dt>Learners</dt><dd>{studentCount.toLocaleString('en-KE')}</dd></div>
                 <div><dt>Cost for a year</dt><dd>KES {yearlyCost(studentCount).toLocaleString('en-KE')}</dd></div>
               </>
             )}
           </dl>
-          {isAdmin && <p className="sh-account-note">KES 35 for each of the first 300 learners, then KES 20 each.</p>}
+          {runsTheSchool && <p className="sh-account-note">KES 35 for each of the first 300 learners, then KES 20 each.</p>}
           {setup && <PageLink page={setup} className="sh-account-link" onClick={() => setOpen(false)}><ListChecks size={18} />Getting started</PageLink>}
           <Button icon={LockKeyhole} onClick={() => { setOpen(false); onLock(); }}>Lock</Button>
           <Button icon={LogOut} onClick={onSignOut}>Sign out</Button>

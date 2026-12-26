@@ -1,12 +1,12 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { matchPath, useLocation, useNavigate } from 'react-router';
-import { Compass } from 'lucide-react';
+import { Compass, Eye } from 'lucide-react';
 import PlanGate from '../components/common/PlanGate';
 import { dayOf, termNow } from '../lib/format';
 import { planMeetsRequirement } from '../lib/planConfig';
 import { gradeCodesForSchool } from '../lib/schoolLevels';
 import { useParts } from '../lib/useParts';
-import { accessFor, addressOf, isAboutOne, setupSteps } from '../modules';
+import { addressOf, isAboutOne, setupSteps } from '../modules';
 import { Button, Drawer, EmptyState, PageHeader } from '../ui';
 import Header from './Header';
 import { helpFor } from './helpLoader';
@@ -22,13 +22,13 @@ const WEEK = 7 * 24 * 60 * 60 * 1000;
 
 // The frame around every page, for whoever is signed in: menus, the top bar, search and
 // help. Which page is open follows from the address.
-//   person     { name, email, role }, role being the job: 'admin', 'teacher', 'bursar'...
+//   person     { name, email, roles }, such as ['bursar', 'teacher']
+//   access     what they can open and do: accessFor in src/modules
 //   locked     the lock covers all this, so Ctrl K must not open anything on top of it
 //   pageProps  what every page gets
-export default function Shell({ school, person, plan, studentCount, locked, pageProps, onLock, onSignOut }) {
+export default function Shell({ school, person, access, plan, studentCount, locked, pageProps, onLock, onSignOut }) {
   const { pathname } = useLocation();
   const navigate = useNavigate();
-  const access = useMemo(() => accessFor(person.role, school.modules), [person.role, school.modules]);
   const page = access.at(pathname);
   const department = access.departments.find((d) => d.key === page?.department) || null;
 
@@ -58,9 +58,8 @@ export default function Shell({ school, person, plan, studentCount, locked, page
     return () => window.removeEventListener('keydown', press);
   }, [locked]);
 
-  const isAdmin = person.role === 'admin';
   const steps = useMemo(() => setupSteps(access.departments), [access]);
-  const setup = useSetup(isAdmin ? school.id : null, steps);
+  const setup = useSetup(access.can('settings') ? school.id : null, steps);
 
   // After a new page is opened: start at its top, and let the keyboard and screen readers
   // go on from its title. Not on the first page, which nobody chose from a menu.
@@ -92,8 +91,9 @@ export default function Shell({ school, person, plan, studentCount, locked, page
   const home = useParts(access.home, () => {
     const now = new Date();
     return {
-      schoolId: school.id, isAdmin, can: (id) => !!access.find(id),
-      classes: isAdmin ? gradeCodesForSchool(school.schoolType) : [...new Set((pageProps.teacherInfo?.assignments || []).map((a) => a.level_id))],
+      schoolId: school.id, can: access.can,
+      classes: access.can('academics.see') ? gradeCodesForSchool(school.schoolType) : [...new Set(access.classes.map((c) => c.level_id))],
+      teaches: access.can('academics.see') || access.classes.some((c) => c.subject_id),
       today: dayOf(now), year: now.getFullYear(), term: termNow(now), weekAgo: new Date(now.getTime() - WEEK).toISOString(),
     };
   }, { isOpen: page?.id === 'home', refresh: !locked });
@@ -107,7 +107,7 @@ export default function Shell({ school, person, plan, studentCount, locked, page
 
   let content;
   if (!page) {
-    content = <NoPage isElsewhere={access.exists(pathname)} onHome={() => go('home')} />;
+    content = <NoPage isElsewhere={access.exists(pathname)} mayOpenAll={access.can('settings')} onHome={() => go('home')} />;
   } else if (page.id === 'home') {
     content = <Home figures={home} {...{ access, setup, school, person, go }} />;
   } else if (page.id === 'more') {
@@ -140,7 +140,10 @@ export default function Shell({ school, person, plan, studentCount, locked, page
         <main ref={main} id="page" className="sh-main" tabIndex={-1}>
           <div className="sh-page">
             {!focusMode && page && page.id !== 'home' && !page.ownTitle && (
-              <div className="ui sh-title"><PageHeader title={title} description={page.about} /></div>
+              <div className="ui sh-title">
+                <PageHeader title={title} description={page.about} />
+                {page.edits && !access.can(page.edits) && <p className="sh-look"><Eye size={18} />You can look here, but not change anything.</p>}
+              </div>
             )}
             {/* On a phone there is no menu beside the page, so a department's front page lists its pages. */}
             {isPhoneFront && (
@@ -166,7 +169,7 @@ export default function Shell({ school, person, plan, studentCount, locked, page
 }
 
 // An address that leads nowhere, or to a page this person may not open.
-function NoPage({ isElsewhere, onHome }) {
+function NoPage({ isElsewhere, mayOpenAll, onHome }) {
   return (
     <div className="ui">
       <EmptyState
@@ -175,7 +178,7 @@ function NoPage({ isElsewhere, onHome }) {
         action={<Button variant="primary" onClick={onHome}>Go to Home</Button>}
       >
         {isElsewhere
-          ? 'Your sign-in does not include it. If you need it, ask the school’s admin.'
+          ? mayOpenAll ? 'Its department is switched off. You can switch it on in Departments, under Settings.' : 'Your sign-in does not include it. If you need it, ask the school’s administrator.'
           : 'Check the address, or find the page from Home.'}
       </EmptyState>
     </div>

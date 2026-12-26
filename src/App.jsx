@@ -1,14 +1,16 @@
-import { useState, useEffect } from 'react';
+import { useState, useEffect, useMemo } from 'react';
 import { BrowserRouter, useLocation, useNavigate } from 'react-router';
 import PageLoader from './shell/PageLoader';
 import Shell from './shell/Shell';
 import { useAuth } from './contexts/AuthContext';
 import { supabase } from './lib/supabase';
+import { accessFor } from './modules';
 import { lockNow } from './signin/device';
 import Lock from './signin/Lock';
 import SignIn from './signin/SignIn';
 import { useParent } from './signin/useParent';
-import { NoAnswer, NotLinked, Waiting } from './signin/Waiting';
+import { FeedbackProvider } from './ui';
+import { Closed, NoAnswer, NotLinked, Outdated, Waiting } from './signin/Waiting';
 
 const newPassword = () => import('./signin/NewPassword');
 const schoolForm = () => import('./signin/SchoolForm');
@@ -49,9 +51,11 @@ function Screens() {
 
   const actions = { onTryAgain: tryAgain, onLeave: () => leave() };
   const screens = {
-    ready: () => <School key={person.id} user={person} account={account} locked={locked} onSignOut={actions.onLeave} />,
+    ready: () => <FeedbackProvider key={person.id}><School user={person} account={account} locked={locked} onSignOut={actions.onLeave} /></FeedbackProvider>,
     new: () => <PageLoader load={schoolForm} user={person} onDone={openSchool} onLeave={actions.onLeave} />,
     unlinked: () => <NotLinked {...actions} />,
+    closed: () => <Closed school={account.school} {...actions} />,
+    outdated: () => <Outdated {...actions} />,
     failed: () => <NoAnswer {...actions} />,
   };
 
@@ -62,7 +66,7 @@ function Screens() {
       {locked && (
         <Lock
           email={person.email}
-          name={account?.teacherInfo?.full_name || account?.school?.schoolName}
+          name={account?.person?.full_name || account?.school?.schoolName}
           isOpen={!!account}
           onLeave={actions.onLeave}
           onForgot={() => leave({ form: 'forgot', who: person.email })}
@@ -74,7 +78,9 @@ function Screens() {
 
 // The app for someone whose school is known, with what several of its pages share.
 function School({ user, account, locked, onSignOut }) {
-  const { school, plan, role, teacherInfo } = account;
+  const { school, plan, person, roles, abilities, classes } = account;
+  const access = useMemo(() => accessFor({ abilities, classes }), [abilities, classes]);
+  const seesPeople = access.can('people.see');
 
   // null = not counted yet, so no page shows a false 0.
   const [studentCount, setStudentCount] = useState(null);
@@ -84,8 +90,8 @@ function School({ user, account, locked, onSignOut }) {
 
   useEffect(() => {
     fetchExams();
-    fetchMetrics();
-  }, [school.id]);
+    if (seesPeople) fetchMetrics();
+  }, [school.id, seesPeople]);
 
   const fetchExams = async () => {
     setExamsStatus('loading');
@@ -133,15 +139,15 @@ function School({ user, account, locked, onSignOut }) {
   return (
     <Shell
       school={school}
-      // role is 'teacher' for everyone on the staff list; app_role is what they work as.
-      person={{ name: teacherInfo?.full_name || '', email: user.email, role: role === 'admin' ? 'admin' : teacherInfo.app_role }}
+      person={{ name: person?.full_name || '', email: user.email, roles }}
+      access={access}
       plan={plan}
       studentCount={studentCount}
       locked={locked}
       onLock={lockNow}
       onSignOut={onSignOut}
       pageProps={{
-        schoolConfig: school, role, teacherInfo, currentPlan: plan, userEmail: user.email,
+        schoolConfig: school, currentPlan: plan, userEmail: user.email,
         examsList, setExamsList, examsStatus, onReloadExams: fetchExams,
         studentCount, staffCount,
       }}

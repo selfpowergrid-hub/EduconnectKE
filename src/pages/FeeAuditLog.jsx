@@ -1,5 +1,7 @@
 import React, { useState, useEffect, useMemo } from 'react';
 import { supabase } from '../lib/supabase';
+import { DEPARTMENTS } from '../modules';
+import { LEVELS, roleNames } from '../modules/roles';
 
 // Human labels for the audited tables.
 const ENTITY_LABEL = {
@@ -13,7 +15,14 @@ const ENTITY_LABEL = {
   fee_adjustments: 'Adjustment',
   fee_bursary_awards: 'Bursary',
   fee_sponsors: 'Sponsor',
+  staff_roles: 'Role of a person',
+  role_levels: 'Role',
+  departments: 'Department',
 };
+
+const ENTITY_LIST = { staff_roles: 'Roles of people', role_levels: 'What roles can open' };
+
+const nameOfDepartment = (key) => DEPARTMENTS.find((d) => d.key === key)?.label || key;
 
 const ACTION_STYLE = {
   insert: { background: '#E8F5EE', color: '#1B6B3A', label: 'CREATE' },
@@ -40,13 +49,19 @@ function changedFields(before, after) {
 // A short human summary of the row involved (best-effort across entities).
 function rowSummary(row) {
   if (!row) return '';
-  return row.invoice_no || row.receipt_no || row.code || row.name || row.description
+  if (row.role && row.department) return `${roleNames([row.role])}, ${nameOfDepartment(row.department)}`;
+  return row.full_name || row.invoice_no || row.receipt_no || row.code || row.name || row.description
     || (row.amount != null ? `KES ${Number(row.amount).toLocaleString()}` : '')
     || '';
 }
 
-const fmtVal = (v) => {
+const FIELD_LABEL = { app_roles: 'Roles', level: 'Can', departments: 'Switched on' };
+
+const fmtVal = (v, key, row) => {
   if (v === null || v === undefined) return '—';
+  if (key === 'app_roles') return roleNames(v) || 'None: the sign-in is switched off';
+  if (key === 'departments') return v.map(nameOfDepartment).join(', ') || 'None';
+  if (key === 'level' && row.department) return LEVELS[row.department]?.find((l) => l.id === v)?.name || v;
   if (typeof v === 'object') return JSON.stringify(v);
   return String(v);
 };
@@ -69,7 +84,7 @@ const FeeAuditLog = ({ schoolConfig }) => {
             .eq('school_id', schoolConfig.id)
             .order('created_at', { ascending: false })
             .limit(400),
-          supabase.from('staff').select('auth_user_id, full_name, app_role')
+          supabase.from('staff').select('auth_user_id, full_name, app_roles')
             .eq('school_id', schoolConfig.id)
             .not('auth_user_id', 'is', null),
         ]);
@@ -88,7 +103,7 @@ const FeeAuditLog = ({ schoolConfig }) => {
   const actorLabel = (id) => {
     if (!id) return 'System';
     const st = staffByAuthId[id];
-    if (st) return `${st.full_name} (${st.app_role})`;
+    if (st) return [st.full_name, st.app_roles.length > 0 && `(${roleNames(st.app_roles)})`].filter(Boolean).join(' ');
     return 'School Admin';
   };
 
@@ -103,7 +118,7 @@ const FeeAuditLog = ({ schoolConfig }) => {
         <select value={entityFilter} onChange={(e) => setEntityFilter(e.target.value)}
           style={{ padding: '8px 12px', borderRadius: 8, border: '1px solid #E8EAF0', fontSize: 13, background: '#fff' }}>
           <option value="all">All records</option>
-          {Object.entries(ENTITY_LABEL).map(([k, v]) => <option key={k} value={k}>{v}s</option>)}
+          {Object.entries(ENTITY_LABEL).map(([k, v]) => <option key={k} value={k}>{ENTITY_LIST[k] || `${v}s`}</option>)}
         </select>
         <select value={actionFilter} onChange={(e) => setActionFilter(e.target.value)}
           style={{ padding: '8px 12px', borderRadius: 8, border: '1px solid #E8EAF0', fontSize: 13, background: '#fff' }}>
@@ -167,14 +182,19 @@ const FeeAuditLog = ({ schoolConfig }) => {
                               <tbody>
                                 {changes.map(c => (
                                   <tr key={c.key}>
-                                    <td style={{ padding: '3px 14px 3px 0', fontWeight: 700, color: '#4A4A6A' }}>{c.key}</td>
-                                    <td style={{ padding: '3px 8px', color: '#C0392B', fontFamily: 'monospace' }}>{fmtVal(c.from)}</td>
+                                    <td style={{ padding: '3px 14px 3px 0', fontWeight: 700, color: '#4A4A6A' }}>{FIELD_LABEL[c.key] || c.key}</td>
+                                    <td style={{ padding: '3px 8px', color: '#C0392B', fontFamily: 'monospace' }}>{fmtVal(c.from, c.key, l.after)}</td>
                                     <td style={{ padding: '3px 4px', color: '#8A8FA8' }}>→</td>
-                                    <td style={{ padding: '3px 8px', color: '#1B6B3A', fontFamily: 'monospace' }}>{fmtVal(c.to)}</td>
+                                    <td style={{ padding: '3px 8px', color: '#1B6B3A', fontFamily: 'monospace' }}>{fmtVal(c.to, c.key, l.after)}</td>
                                   </tr>
                                 ))}
                               </tbody>
                             </table>
+                          ) : l.entity === 'role_levels' ? (
+                            <p style={{ margin: 0, fontSize: 12 }}>
+                              {l.action === 'delete' ? 'Back to the usual level. Before: ' : 'Not the usual level any more: '}
+                              <strong>{fmtVal((l.after || l.before).level, 'level', l.after || l.before)}</strong>
+                            </p>
                           ) : (
                             <pre style={{ margin: 0, fontSize: 11.5, color: '#4A4A6A', whiteSpace: 'pre-wrap', wordBreak: 'break-all' }}>
                               {JSON.stringify(l.after || l.before, null, 2)}

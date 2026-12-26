@@ -5,14 +5,30 @@ export default {
   path: '/settings',
   label: 'Settings',
   icon: SlidersHorizontal,
-  about: 'The school’s own details',
+  about: 'The school’s details, its departments, and who may do what',
+  works: 'settings',
   groups: [
     {
       label: 'School',
       pages: [
         {
+          id: 'departments', path: '/settings/departments', label: 'Departments',
+          about: 'Switch on what your school uses. It joins the menu straight away.',
+          words: 'modules switch on off academics finance',
+          needs: 'settings',
+          load: () => import('../../pages/Departments'),
+        },
+        {
+          id: 'access', path: '/settings/access', label: 'Roles and access',
+          about: 'Who can sign in, and what they can open. A person can hold more than one role.',
+          words: 'staff sign-in signin login logins accounts passwords permissions users administrator secretary bursar accountant auditor teacher',
+          needs: 'settings',
+          load: () => import('../../pages/Access'),
+        },
+        {
           id: 'school-info', path: '/settings/school', label: 'School profile',
           about: 'Name, logo, contacts, how parents pay, and the levels you teach.',
+          needs: 'settings',
           words: 'school information motto paybill bank account term year levels code',
           load: () => import('../../pages/Settings'), tab: 'school',
         },

@@ -12,24 +12,25 @@ const nameOfList = (row) => `${className(row.level_id, row.stream)} ${subjectNam
 const allLists = { page: 'academics', open: { show: 'lists' } };
 const listOf = (row, term) => ({ page: 'exam-entries', open: { grade: GRADE_CODE_TO_NAME[row.level_id], subject: row.subject, stream: row.stream_id, term } });
 
-function listsTile({ exams: begun }, setUp, { isAdmin, term, classes }) {
+function listsTile({ exams: begun }, setUp, { seesAll, term, classes, teaches }) {
   if (!classes.length) return { value: null, note: 'No classes are given to you yet' };
+  if (!teaches) return { value: 'None', note: 'No subjects are given to you' }; // only a class teacher
   if (!begun.length) {
     const names = new Set(setUp.map((exam) => exam.name)).size;
-    return { ...(!isAdmin && { label: 'Exams' }), value: count(names, 'exam'), note: names ? `set up for ${term}, no marks yet` : `set up for ${term}`, open: undefined };
+    return { ...(!seesAll && { label: 'Exams' }), value: count(names, 'exam'), note: names ? `set up for ${term}, no marks yet` : `set up for ${term}`, open: undefined };
   }
   const all = begun.reduce((sum, exam) => sum + exam.lists, 0);
   const done = begun.reduce((sum, exam) => sum + exam.with_marks, 0);
-  if (isAdmin) return { value: `${done} of ${all}`, note: 'mark lists have marks' };
+  if (seesAll) return { value: `${done} of ${all}`, note: 'mark lists have marks' };
   return all > done
     ? { value: count(all - done, 'list'), note: `without marks for ${term}` }
     : { value: 'None', note: `All your lists for ${term} have marks` };
 }
 
-function missingLists({ exams, missing }, { isAdmin, term }) {
+function missingLists({ exams, missing }, { seesAll, term }) {
   const left = exams.reduce((sum, exam) => sum + exam.lists - exam.with_marks, 0);
   if (!left) return [];
-  if (!isAdmin) {
+  if (!seesAll) {
     const rows = left > MOST ? missing.slice(0, MOST - 1) : missing;
     return [
       ...rows.map((row) => ({ id: `${row.exam_id} ${row.subject_id} ${row.stream_id}`, title: `Enter ${nameOfList(row)}`, note: row.exam, button: 'Enter marks', ...listOf(row, term) })),
@@ -65,10 +66,11 @@ function wrongWeights(setUp, { term, classes }) {
 
 const marks = {
   id: 'marks',
-  roles: ['teacher', 'exams_officer'],
+  needs: 'academics.own',
   tiles: [{ id: 'lists', label: 'Marks to enter', main: true, ...allLists }],
   async ask(about) {
-    const { schoolId, year, term, isAdmin, classes } = about;
+    const { schoolId, year, term, can, classes } = about;
+    const what = { ...about, seesAll: can('academics.see') };
     const { lists, exams } = await answers({
       lists: supabase.rpc('get_mark_lists', { p_school_id: schoolId, p_year: year, p_term: term }),
       exams: supabase.from('exams').select('name, level_id, weight').eq('school_id', schoolId).eq('term', term),
@@ -76,8 +78,8 @@ const marks = {
     const setUp = (exams || []).filter((exam) => classes.includes(exam.level_id));
     if (!lists) return { tiles: { lists: NOT_YET } };
     return {
-      tiles: { lists: listsTile(lists, setUp, about) },
-      needs: [...missingLists(lists, about), ...(isAdmin ? wrongWeights(setUp, about) : [])],
+      tiles: { lists: listsTile(lists, setUp, what) },
+      needs: [...missingLists(lists, what), ...(can('academics.setup') ? wrongWeights(setUp, about) : [])],
       news: enteredLists(lists, about),
     };
   },

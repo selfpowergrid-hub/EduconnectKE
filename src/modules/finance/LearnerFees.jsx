@@ -5,7 +5,6 @@ import { isMore, sum } from './amounts';
 
 // What the page of a learner shows for Finance. The figures come from learner.js.
 
-const TAKES_MONEY = ['admin', 'accountant', 'bursar']; // an auditor can only look
 const LATEST = 5; // payments
 const METHODS = { mpesa: 'M-PESA', cash: 'Cash', bank: 'Bank', cheque: 'Cheque' };
 
@@ -13,7 +12,7 @@ const owed = (amount) => (isMore(-amount) ? `${money(-amount)} ahead` : money(is
 
 export default function Fees({ figures, about, find }) {
   const { year, term, terms, all, payments } = figures;
-  const { learner, role } = about;
+  const { learner, can } = about;
   const balances = find('fees');
   const list = [1, 2, 3].map((n) => ({ id: n, name: `Term ${n}`, isLater: n > term, ...terms[n] }));
   // What is not used for a term, so that the lines add up to the total.
@@ -37,7 +36,7 @@ export default function Fees({ figures, about, find }) {
       title="Fees"
       actions={(
         <>
-          {TAKES_MONEY.includes(role) && <PageLink page={balances} open={{ learner: learner.id, year, pay: 1 }} className={`${button}primary`}>Record a payment</PageLink>}
+          {can('finance.edit') && <PageLink page={balances} open={{ learner: learner.id, year, pay: 1 }} className={`${button}primary`}>Record a payment</PageLink>}
           <PageLink page={balances} open={{ learner: learner.id, year }} className={`${button}secondary`}>Statement and details</PageLink>
         </>
       )}

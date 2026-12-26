@@ -38,7 +38,7 @@ export default function Home({ access, figures, setup, school, person, go }) {
     <div className="ui sh-home">
       <PageHeader title={person.name ? `${hello}, ${person.name}` : hello} description={line} />
       {!access.works.length && (
-        <EmptyState icon={School} title="No pages are open to you yet">Ask the school’s admin to choose what you work on.</EmptyState>
+        <EmptyState icon={School} title="No pages are open to you yet">Ask the school’s administrator to choose what you work on.</EmptyState>
       )}
       {figures.hasFailed && (
         <Notice tone="bad" action={<Button small onClick={figures.retry}>Try again</Button>}>

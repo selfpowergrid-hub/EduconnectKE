@@ -32,7 +32,7 @@ export const pages = {
   payroll: {
     what: 'Salaries, with PAYE, NSSF, SHIF and Housing Levy worked out for you.',
     steps: ['Set up what each employee earns.', 'Make the month’s run and check it.', 'Approve it, then pay.'],
-    tips: ['Only the admin and the bursar can open this page.'],
+    tips: ['Only administrators and bursars can open this page.'],
   },
   banking: {
     what: 'The accounts where the school’s money is, with a cashbook for each.',
@@ -45,7 +45,7 @@ export const pages = {
   'final-accounts': {
     what: 'The books of the whole school. Every fee, bill, salary and voucher is in them.',
     steps: ['Choose a statement and its dates, and press Run.', 'Print it.', 'When everything of a year is in, close the year.'],
-    tips: ['Only the admin can close a year. After that, nothing in it can change.'],
+    tips: ['Only an administrator can close a year. After that, nothing in it can change.'],
   },
   'fee-audit': {
     what: 'Every change to a money record: who made it, and what was there before.',
@@ -101,6 +101,6 @@ export const articles = [
     keywords: 'payroll salary staff pay paye nssf shif housing levy p9 payslip statutory',
     what: 'PAYE, NSSF, SHIF and Housing Levy are worked out for you.',
     steps: ['Open Payroll, under Finance.', 'Set up what each employee earns.', 'Make the month’s run, check it and approve it.', 'Pay, and print the payslips.'],
-    tips: ['Only the admin and the bursar can open it.'],
+    tips: ['Only administrators and bursars can open it.'],
   },
 ];

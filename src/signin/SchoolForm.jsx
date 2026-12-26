@@ -1,19 +1,19 @@
 import { useState } from 'react';
 import { yearlyCost } from '../lib/planConfig';
-import { Button, Field, Section } from '../ui';
+import { Button, Choice, Field, Section } from '../ui';
 import { Brand, Trouble } from './Frame';
 import { addSchool, Problem } from './requests';
 import { useForm } from './useForm';
 import './signin.css';
 
-// What is stored for each choice, and how it reads here.
+// What is stored for each choice, and how it reads here. department: what it switches on.
 const LEVELS = [
   { value: 'Primary & JSS', label: 'Primary and junior secondary', note: 'PP1 to Grade 9' },
   { value: 'Secondary', label: 'Senior secondary', note: 'Grade 10 to 12, Form 3 and 4' },
 ];
 const PARTS = [
-  { value: 'Examinations', label: 'Academics', note: 'Marks, report cards and attendance' },
-  { value: 'Accounts', label: 'Finance', note: 'Fees, receipts, payroll and accounts' },
+  { value: 'Examinations', department: 'academics', label: 'Academics', note: 'Marks, report cards and attendance' },
+  { value: 'Accounts', department: 'finance', label: 'Finance', note: 'Fees, receipts, payroll and accounts' },
   { value: 'Library', label: 'Library', note: 'Not ready yet. Tick it, and you get it when it is' },
 ];
 
@@ -23,7 +23,8 @@ export default function SchoolForm({ user, onDone, onLeave }) {
   const [learners, setLearners] = useState(0);
   const { busy, problem, submit } = useForm(async (boxes, data) => {
     const parts = data.getAll('parts');
-    if (!parts.length) throw new Problem('Choose at least one part of the app.');
+    const departments = PARTS.filter((part) => parts.includes(part.value) && part.department).map((part) => part.department);
+    if (!departments.length) throw new Problem('Choose Academics, Finance or both. You can switch the other on later.');
     await addSchool({
       school_name: boxes.name.trim(),
       reg_number: boxes.number.trim(),
@@ -34,6 +35,7 @@ export default function SchoolForm({ user, onDone, onLeave }) {
       address: boxes.address.trim(),
       school_type: boxes.level,
       activated_modules: parts,
+      departments,
       plan: 'enterprise',
       user_id: user.id,
       total_students: learners,
@@ -97,10 +99,7 @@ export default function SchoolForm({ user, onDone, onLeave }) {
 const Choices = ({ label, options, ...box }) => (
   <div className="si-grid" role="group" aria-label={label}>
     {options.map(({ value, label: name, note }) => (
-      <label key={value} className="si-choice">
-        <input value={value} {...box} />
-        <span><strong>{name}</strong>{note}</span>
-      </label>
+      <Choice key={value} value={value} label={name} note={note} {...box} />
     ))}
   </div>
 );

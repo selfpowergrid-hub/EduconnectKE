@@ -2,6 +2,7 @@
 // pretend Supabase for everything, and their emails are kept instead of sent.
 const FILES = {
   'staff-sign-in': () => import('../../supabase/functions/staff-sign-in/index.ts'),
+  'staff-account': () => import('../../supabase/functions/staff-account/index.ts'),
   'parent-portal': () => import('../../supabase/functions/parent-portal/index.ts'),
 };
 

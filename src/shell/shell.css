@@ -17,6 +17,7 @@
 .sh-skip:focus { transform: none; }
 
 .sh-title { margin-bottom: 20px; }
+.ui .sh-look { display: flex; align-items: center; gap: 8px; margin-top: 10px; font-size: 15px; font-weight: 600; color: var(--ui-text); }
 
 /* ---- Department bar ---- */
 .sh-bar { display: flex; flex: none; flex-direction: column; gap: 3px; width: 88px; padding: 14px 7px; overflow-y: auto; scrollbar-width: none; background: var(--ui-deep); }

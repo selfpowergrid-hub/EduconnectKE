@@ -100,6 +100,22 @@
 .ui .ui-input[aria-invalid='true'] { border-color: var(--ui-bad) !important; box-shadow: inset 0 0 0 1px var(--ui-bad); }
 .ui .ui-input:disabled { background: var(--ui-soft); color: var(--ui-muted); cursor: not-allowed; }
 
+/* ---- To choose, and to switch ---- */
+.ui-choices { display: flex; flex-direction: column; gap: 10px; }
+.ui-choice { display: flex; align-items: center; gap: 12px; padding: 14px 16px; border: 1px solid var(--ui-edge); border-radius: 12px; cursor: pointer; }
+.ui-choice:hover { background: var(--ui-hover); }
+.ui-choice:has(:checked) { border-color: var(--ui-primary); background: var(--ui-info-tint); box-shadow: inset 0 0 0 1px var(--ui-primary); }
+.ui-choice:has(:disabled) { border-color: var(--ui-line); cursor: not-allowed; }
+.ui-choice input { flex: none; width: 20px; height: 20px; margin: 0; accent-color: var(--ui-primary); }
+.ui .ui-choice input:focus { box-shadow: none; }
+.ui-choice span { font-size: 15px; color: var(--ui-text); }
+.ui-choice strong { display: block; font-size: 16px; font-weight: 600; color: var(--ui-ink); }
+.ui-switch { flex: none; width: 58px; height: 34px; padding: 4px; border: 0; border-radius: 999px; background: var(--ui-edge); cursor: pointer; }
+.ui-switch > span { display: block; width: 26px; height: 26px; border-radius: 50%; background: #FFFFFF; transition: transform 0.15s; }
+.ui-switch[aria-checked='true'] { background: var(--ui-primary); }
+.ui-switch[aria-checked='true'] > span { transform: translateX(24px); }
+.ui-switch:disabled { opacity: 0.55; cursor: progress; }
+
 /* ---- Tables ---- */
 .ui-table-scroll { overflow-x: auto; }
 .ui-table-long > .ui-button { margin-top: 8px; }

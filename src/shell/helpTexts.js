@@ -15,7 +15,7 @@ export const pages = {
     tips: [
       'To open another learner, search at the top of the page, or press Ctrl K.',
       'The average of a term shows once the exams with marks add up to 100%. Until then you see the average of the last exam.',
-      'Only the admin can change the details, with Edit details.',
+      'Edit details is there for whoever may change learners.',
     ],
   },
   'getting-started': {
@@ -50,7 +50,7 @@ export const articles = [
     keywords: 'forgot forgotten password reset change new link email cannot sign in',
     what: 'You get a link by email. This is also how you change a password that you still know.',
     steps: ['Sign out. On the sign-in page, press Forgot it?', 'Type your email address or your phone number.', 'Open the link in the email, and choose a new password.'],
-    tips: ['No email? Look in the spam folder, or ask your school’s admin for a new password.'],
+    tips: ['No email? Look in the spam folder, or ask an administrator of your school for a new password.'],
   },
   {
     id: 'parent-login', title: 'How parents sign in',

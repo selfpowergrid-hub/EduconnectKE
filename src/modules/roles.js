@@ -1,0 +1,59 @@
+// Roles and levels, in words. What each of them gives is decided by the database, in
+// my_abilities() and access_levels (supabase/migrations/20261225130000). A new role or
+// department goes there first, and then here.
+import { inWords } from '../lib/format';
+
+export const ROLES = [
+  { id: 'admin', name: 'Administrator' },
+  { id: 'secretary', name: 'Secretary' },
+  { id: 'exams_officer', name: 'Exams officer' },
+  { id: 'teacher', name: 'Teacher' },
+  { id: 'bursar', name: 'Bursar' },
+  { id: 'accountant', name: 'Accountant' },
+  { id: 'auditor', name: 'Auditor' },
+];
+
+// ['bursar', 'teacher'] -> "Teacher and bursar"
+export function roleNames(roles = []) {
+  const text = inWords(ROLES.filter((role) => roles.includes(role.id)).map((role) => role.name.toLowerCase()), ROLES.length);
+  return text && text[0].toUpperCase() + text.slice(1);
+}
+
+// The levels of each department, from the least to the most.
+const NONE = { id: 'none', name: 'No access', about: 'The department is not in their menu.' };
+export const LEVELS = {
+  people: [
+    NONE,
+    { id: 'view', name: 'View', about: 'See every learner, their guardians and the staff, and print the school reports.' },
+    { id: 'work', name: 'Work in it', about: 'Also admit learners, and change their details and photos.' },
+    { id: 'full', name: 'Full control', about: 'Also change staff, streams and dorms, and remove learners.' },
+  ],
+  academics: [
+    NONE,
+    { id: 'own', name: 'Own classes', about: 'Marks, registers and report cards of the classes and subjects given to them. A class teacher sees all the marks of the class.' },
+    { id: 'view', name: 'View', about: 'Also see every other class. They still enter marks only for what is given to them.' },
+    { id: 'work', name: 'Work in it', about: 'Also enter and correct the marks and registers of every class.' },
+    { id: 'full', name: 'Full control', about: 'Also set up exams, subjects and grading, and choose who teaches what.' },
+  ],
+  finance: [
+    NONE,
+    { id: 'view', name: 'View', about: 'See fees, bills and accounts, but not salaries.' },
+    { id: 'check', name: 'View and check', about: 'Also see the audit log: who changed what.' },
+    { id: 'work', name: 'Work in it', about: 'Record payments, make invoices and pay bills. No salaries, and no audit log.' },
+    { id: 'full', name: 'Full control', about: 'Also payroll, with everyone’s salary. The audit log stays with administrators and auditors.' },
+  ],
+  settings: [
+    NONE,
+    { id: 'full', name: 'Full control', about: 'The school’s details, its departments, and who may do what.' },
+  ],
+};
+
+// levels: rows of role_levels. What a school chose itself comes before the usual level.
+// The database has no rows for what cannot be chosen: an administrator always has
+// everything, and only an administrator has Settings.
+export function levelOf(levels, role, department) {
+  if (role === 'admin') return LEVELS[department].at(-1);
+  const rows = levels.filter((row) => row.role === role && row.department === department);
+  const id = (rows.find((row) => row.school_id) || rows[0])?.level;
+  return LEVELS[department].find((level) => level.id === id) || NONE;
+}

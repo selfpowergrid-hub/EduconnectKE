@@ -19,26 +19,8 @@ ALTER TABLE students ADD COLUMN IF NOT EXISTS photo_path TEXT;
 --    Run the policies below in the SQL editor *as a single block*:
 
 /*
--- Anyone can read (bucket is public; this just allows the SELECT call)
-CREATE POLICY "student-photos read"
-  ON storage.objects FOR SELECT
-  USING ( bucket_id = 'student-photos' );
-
--- Authenticated users can upload / replace / delete photos
--- (school-level scoping is enforced by the path convention; the app
---  always writes to <school_id>/<student_id>.webp)
-CREATE POLICY "student-photos insert"
-  ON storage.objects FOR INSERT
-  TO authenticated
-  WITH CHECK ( bucket_id = 'student-photos' );
-
-CREATE POLICY "student-photos update"
-  ON storage.objects FOR UPDATE
-  TO authenticated
-  USING ( bucket_id = 'student-photos' );
-
-CREATE POLICY "student-photos delete"
-  ON storage.objects FOR DELETE
-  TO authenticated
-  USING ( bucket_id = 'student-photos' );
+-- The rules that stood here let any signed-in person of any school replace or delete a
+-- photo. 20261225120000_close_open_access.sql and 20261225130000_roles_and_departments.sql
+-- take them away and make the right one. By hand: "Photos of learners" in
+-- docs/app-redesign-plan.md.
 */

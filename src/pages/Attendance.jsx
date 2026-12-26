@@ -20,10 +20,10 @@ const card = { background: '#fff', border: '1px solid #e6dfd8', borderRadius: 12
 const th = { border: '1px solid #e6dfd8', padding: '8px 10px', textAlign: 'left', fontWeight: 700, background: '#faf8f5', fontSize: 11.5, textTransform: 'uppercase' };
 const td = { border: '1px solid #e6dfd8', padding: '6px 10px', fontSize: 12.5 };
 
-const Attendance = ({ schoolConfig, teacherInfo, userEmail }) => {
+const Attendance = ({ schoolConfig, access, userEmail }) => {
   const gradesByLevel = useMemo(() => gradesByLevelForSchool(schoolConfig?.schoolType), [schoolConfig?.schoolType]);
-  const [selectedLevel, setSelectedLevel] = useState(() => levelOfClass(firstClassFor(schoolConfig?.schoolType, teacherInfo)));
-  const [selectedClass, setSelectedClass] = useState(() => firstClassFor(schoolConfig?.schoolType, teacherInfo));
+  const [selectedLevel, setSelectedLevel] = useState(() => levelOfClass(firstClassFor(schoolConfig?.schoolType, access.classes)));
+  const [selectedClass, setSelectedClass] = useState(() => firstClassFor(schoolConfig?.schoolType, access.classes));
   const [selectedStream, setSelectedStream] = useState('all');
   const [date, setDate] = useState(() => dayOf());
   const [viewMode, setViewMode] = useState('register'); // register | summary
@@ -76,7 +76,7 @@ const Attendance = ({ schoolConfig, teacherInfo, userEmail }) => {
     learners: supabase.from('students').select('*').eq('school_id', id).eq('level_id', selectedClass),
     streams: supabase.from('streams').select('*').eq('school_id', id),
   }), ({ learners, streams }) => {
-    setStudents(learners || []);
+    setStudents((learners || []).filter(access.seesClassOf));
     setDbStreams(streams || []);
   });
   const loadedClass = classLoad.status === 'ready' ? forClass : null;
@@ -111,16 +111,20 @@ const Attendance = ({ schoolConfig, teacherInfo, userEmail }) => {
     return dbStreams.filter(s => ids.has(s.id));
   }, [dbStreams, students]);
 
+  // Someone who sees every class may take only the registers of their own.
+  const mayMark = (learner) => access.can('academics.edit') || access.teaches(learner);
+  const isTheirs = scoped.some(mayMark);
+
   const setStatus = (studentId, status) => setDayRecords(prev => ({ ...prev, [studentId]: status }));
   const markAll = (status) => {
     const next = { ...dayRecords };
-    scoped.forEach(s => { next[s.id] = status; });
+    scoped.filter(mayMark).forEach(s => { next[s.id] = status; });
     setDayRecords(next);
   };
 
   const saveRegister = async () => {
     if (!schoolConfig?.id) return;
-    const rows = scoped.filter(s => dayRecords[s.id]).map(s => ({
+    const rows = scoped.filter(s => mayMark(s) && dayRecords[s.id]).map(s => ({
       school_id: schoolConfig.id,
       student_id: s.id,
       att_date: date,
@@ -241,9 +245,13 @@ const Attendance = ({ schoolConfig, teacherInfo, userEmail }) => {
               <label style={filterLabel}>Date</label>
               <input type="date" value={date} max={dayOf()} onChange={e => setDate(e.target.value)} style={filterSelect} />
             </div>
-            <LoadButton load={load} onClick={saveRegister} disabled={saving} style={{ padding: '10px 20px', background: savedFlash ? '#1B6B3A' : '#D35400', color: '#fff', border: 'none', borderRadius: 8, fontSize: 13, fontWeight: 700, cursor: saving ? 'wait' : 'pointer', height: 40, whiteSpace: 'nowrap' }}>
-              {saving ? '⌛ Saving…' : savedFlash ? '✓ Saved' : '💾 Save Register'}
-            </LoadButton>
+            {isTheirs ? (
+              <LoadButton load={load} onClick={saveRegister} disabled={saving} style={{ padding: '10px 20px', background: savedFlash ? '#1B6B3A' : '#D35400', color: '#fff', border: 'none', borderRadius: 8, fontSize: 13, fontWeight: 700, cursor: saving ? 'wait' : 'pointer', height: 40, whiteSpace: 'nowrap' }}>
+                {saving ? '⌛ Saving…' : savedFlash ? '✓ Saved' : '💾 Save Register'}
+              </LoadButton>
+            ) : (
+              <span style={{ fontSize: 12.5, color: '#6B6F87', maxWidth: 170 }}>{scoped.length > 0 && 'You can look at this register, but not change it.'}</span>
+            )}
           </>
         ) : (
           <>
@@ -272,10 +280,10 @@ const Attendance = ({ schoolConfig, teacherInfo, userEmail }) => {
               <div style={{ fontSize: 15, fontWeight: 800, color: '#2a2421' }}>
                 Register — {date} <span style={{ fontWeight: 600, color: '#8a8fa8', fontSize: 12 }}>({dayStats.marked}/{scoped.length} marked · {dayStats.present} present · {dayStats.late} late · {dayStats.absent} absent)</span>
               </div>
-              <div style={{ display: 'flex', gap: 8 }}>
+              {isTheirs && <div style={{ display: 'flex', gap: 8 }}>
                 <button onClick={() => markAll('present')} style={{ padding: '6px 14px', background: '#E8F5EE', color: '#1B6B3A', border: '1px solid #cfe8d9', borderRadius: 8, fontSize: 12, fontWeight: 700, cursor: 'pointer' }}>✓ All Present</button>
                 <button onClick={() => markAll('absent')} style={{ padding: '6px 14px', background: '#FDEDEC', color: '#C0392B', border: '1px solid #f2cfcb', borderRadius: 8, fontSize: 12, fontWeight: 700, cursor: 'pointer' }}>✗ All Absent</button>
-              </div>
+              </div>}
             </div>
             <table style={{ width: '100%', borderCollapse: 'collapse' }}>
               <thead><tr><th style={th}>#</th><th style={th}>ADM</th><th style={th}>Student</th><th style={{ ...th, textAlign: 'center' }}>Status</th></tr></thead>
@@ -290,8 +298,8 @@ const Attendance = ({ schoolConfig, teacherInfo, userEmail }) => {
                       <td style={{ ...td, textAlign: 'center', width: 300 }}>
                         <div style={{ display: 'inline-flex', gap: 6 }}>
                           {STATUSES.map(st => (
-                            <button key={st.key} onClick={() => setStatus(s.id, st.key)} style={{
-                              padding: '5px 14px', borderRadius: 20, fontSize: 11.5, fontWeight: 700, cursor: 'pointer',
+                            <button key={st.key} disabled={!mayMark(s)} onClick={() => setStatus(s.id, st.key)} style={{
+                              padding: '5px 14px', borderRadius: 20, fontSize: 11.5, fontWeight: 700, cursor: mayMark(s) ? 'pointer' : 'default',
                               border: current === st.key ? `2px solid ${st.color}` : '1px solid #e6dfd8',
                               background: current === st.key ? st.bg : '#fff',
                               color: current === st.key ? st.color : '#8a8fa8',

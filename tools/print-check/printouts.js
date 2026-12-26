@@ -253,7 +253,7 @@ export const SCENES = {
       await ui.print('exams-attendance-summary', () => ui.click('🖨️ Print'));
     },
     async (ui) => {
-      await ui.open('Academics', 'School reports');
+      await ui.open('People', 'School reports');
       for (const id of ['students', 'guardians', 'emergency', 'kemis', 'enrolment']) {
         await ui.set(await ui.until(() => ui.field('Report'), 'the report list'), id);
         await ui.print(`school-${id}`, () => ui.click('🖨️ Print'));

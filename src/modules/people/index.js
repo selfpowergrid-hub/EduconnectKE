@@ -1,4 +1,4 @@
-import { Users } from 'lucide-react';
+import { BriefcaseBusiness, FileText, Users } from 'lucide-react';
 import home from './home';
 import learners from './search';
 
@@ -10,28 +10,37 @@ export default {
   label: 'People',
   icon: Users,
   about: 'Learners, their guardians, and staff',
+  works: 'people.edit',
   groups: [
     {
       label: 'Everyone',
       pages: [
         {
-          id: 'students', path: '/people/learners', label: 'Learners',
+          id: 'students', path: '/people/learners', label: 'Learners', icon: Users, main: true,
           about: 'Everyone on the register, with their class, stream and guardians.',
           words: 'students admission admit register guardians parents bulk import excel',
-          roles: ['teacher', 'exams_officer'],
+          needs: ['people.see', 'academics.own'],
           load: () => import('../../pages/Students'),
         },
         {
           // Everyone gets the parts of their own work: see learner in each department.
           id: 'learner', path: '/people/learners/:learner', label: 'Learner', hidden: true, under: 'students', ownTitle: true, parts: 'learner',
-          roles: ['teacher', 'exams_officer', 'accountant', 'bursar', 'auditor'],
+          needs: ['people.see', 'academics.own', 'finance.see'],
           load: () => import('../../pages/Learner'),
         },
         {
-          id: 'teachers', path: '/people/staff', label: 'Staff',
+          id: 'teachers', path: '/people/staff', label: 'Staff', icon: BriefcaseBusiness, main: true,
           about: 'Everyone who works at the school, teaching or not.',
           words: 'teachers employees workers',
+          needs: 'people.see', edits: 'people.setup',
           load: () => import('../../pages/Staff'),
+        },
+        {
+          id: 'school-reports', path: '/people/reports', label: 'School reports', icon: FileText, main: true,
+          about: 'Lists for the whole school: learners, guardians, emergency contacts, KEMIS and enrolment.',
+          words: 'general reports kemis nemis enrolment emergency contacts',
+          needs: 'people.see',
+          load: () => import('../../pages/SchoolReports'),
         },
       ],
     },
@@ -42,6 +51,7 @@ export default {
           id: 'streams-dorms', path: '/people/classes', label: 'Streams and dorms',
           about: 'The streams that classes are split into, and the boarding houses. What you add is saved at once.',
           words: 'classes dormitories boarding houses',
+          needs: 'people.setup',
           load: settings, tab: 'streams',
         },
       ],

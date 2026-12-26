@@ -10,11 +10,11 @@ import { nameOfTerm, rounded } from './words';
 const outOf = (exam) => exam.total_marks || 100;
 
 export function Marks({ figures: results, about, find }) {
-  const { learner, isAdmin, year } = about;
+  const { learner, seesAll, year } = about;
   const [chosen, setChosen] = useState(results[0]?.id);
   const result = results.find((one) => one.id === chosen) || results[0];
   const card = find('reports');
-  const description = isAdmin ? undefined : 'Only the subjects that you teach this class.';
+  const description = seesAll ? undefined : 'Only the subjects that you teach this class.';
   if (!result) {
     return (
       <Section title="Marks" description={description}>
@@ -59,14 +59,14 @@ function Results({ result, about }) {
     level !== about.learner.level_id && `In ${className(level)}${year === about.year ? ', the class before this one' : ''}.`,
     exam && counts < 100 && `The exams with marks count for ${counts}% of ${when}, so the scores are those of ${exam.name} alone.`,
     exam && counts > 100 && `The exams of ${when} add up to ${counts}% in place of 100%, so the scores are those of ${exam.name} alone.`,
-    about.isAdmin && needs > 0 && `This school gives an average from ${count(needs, 'subject')} on.`,
+    about.seesAll && needs > 0 && `This school gives an average from ${count(needs, 'subject')} on.`,
     boxes.includes('X') && 'X: missed the exam.',
     boxes.includes('Y') && 'Y: cheating.',
     !isSame && boxes.includes('–') && '–: no mark. It adds nothing to a term score.',
   ].filter(Boolean);
   return (
     <>
-      <Table label={`Marks of ${when}`} columns={columns} rows={rows} total={about.isAdmin && average ? average : undefined} />
+      <Table label={`Marks of ${when}`} columns={columns} rows={rows} total={about.seesAll && average ? average : undefined} />
       {notes.length > 0 && <p className="lr-note">{notes.join(' ')}</p>}
     </>
   );

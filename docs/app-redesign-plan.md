@@ -1,6 +1,6 @@
 # Plan: new look and layout for the whole app (LogiQ-Taaluma)
 
-**Status:** Phases 1 to 4 are done on branch `facelift/phase-1-clean-start` (25 December 2026). The browser-tab freeze, early printing and mark entry were fixed after Phase 1, and lists cut off at 1,000 rows after Phase 4. Nothing is pushed or deployed. Phases 5 to 7 have not started. What to do at the release is under "Releasing phases 1 to 4".
+**Status:** Phases 1 to 5 are done on branch `facelift/phase-1-clean-start` (26 December 2026). The browser-tab freeze, early printing and mark entry were fixed after Phase 1, and lists cut off at 1,000 rows after Phase 4. Nothing is pushed or deployed. Phases 6 and 7 have not started. What to do at the release is under "Releasing phases 1 to 5". **One migration there should not wait for the release.**
 **Goal:** one clear layout, from sign-in onwards, that Library, Stores, Transport and later modules can join without another redesign.
 **Audience:** whoever builds the next phase, including someone who has not seen the earlier discussion.
 **Preview:** https://claude.ai/artifact/J6RtgMhAeurvu8GRXqLXzd (private, sample data; Library, Stores and Transport are drawings only).
@@ -62,10 +62,10 @@ Still to come:
 
 | Department | In the menu now | Still to come |
 |---|---|---|
-| People | Learners, Staff, Streams and dorms | Guardians |
-| Academics | Overview, Mark entry, Attendance, Report cards, Marksheets, Analysis, School reports, Exams, Subjects, Grading, Report comments, Teacher allocation | |
+| People | Learners, Staff, School reports, Streams and dorms | Guardians |
+| Academics | Overview, Mark entry, Attendance, Report cards, Marksheets, Analysis, Exams, Subjects, Grading, Report comments, Teacher allocation | |
 | Finance | Overview, Fee balances, Invoices, Payments, Discounts and bursaries, Pocket money, Suppliers and bills, Payroll, Banking and cash, Fee reports, Final accounts, Audit log, Fee structure, Finance settings | |
-| Settings | School profile | Terms, Departments, Roles and access, Sign-in, Subscription. Staff sign-ins move here from Teacher allocation in Phase 5 |
+| Settings | Departments, Roles and access, School profile | Terms, Sign-in, Subscription |
 | Library, Stores, Transport | | Everything (Phase 7) |
 
 Each page, its address and who may open it is in `src/modules/<department>/index.js`. Student charges, Fee categories and Opening balances have addresses too. They are not in the menu; the tabs on the fee pages open them.
@@ -86,10 +86,11 @@ A part of Home or of the learner page asks for its own figures and throws if the
 
 To add a module, write its folder, add one line to `DEPARTMENTS` in `src/modules/index.js`, choose its colour in `src/ui/ui.css` (Library, Stores and Transport have one), and write one migration for its tables and access rules.
 
-Until Phase 5, some lists still have to be changed by hand:
+For who may do what in it:
 
-- the modules a school can choose: `PARTS` in `src/signin/SchoolForm.jsx`
-- the jobs a sign-in can have: `ROLE_NAMES` in `src/modules/index.js`, `APP_ROLES` in `TeacherAllocations.jsx`, `APP_ROLES` in the server function `create-teacher-user`, and the rule `staff_app_role_check` in the database
+- In the migration: rows for `access_levels` (the levels of the department, and the abilities that each gives) and for `role_levels` (the usual level of every role, with `school_id` empty). A new role, such as Librarian, is only rows in `role_levels`. The access rules of its tables ask `school_id IN (SELECT public.my_schools('library.see'))`.
+- In the app: the names and explanations of the levels and roles, in `src/modules/roles.js`.
+- When a new school should be able to choose it: `PARTS` in `src/signin/SchoolForm.jsx`.
 
 ## Phases
 
@@ -97,9 +98,9 @@ Until Phase 5, some lists still have to be changed by hand:
 |---|---|---|
 | 1. Clean start (done) | Made-up figures and the Users & Roles screen removed; new colours, icons and shared parts; today's printouts saved | |
 | 2. New layout (done) | Department bar, menus, search and phone layout. A web address for every page. Pages load only when opened. Current pages move in as they are | |
-| 3. Sign-in (done) | One staff form, a parent tab, forgot password. Stay signed in, with a lock. The staff list is no longer public | Deploy a server function: see "Releasing phases 1 to 4" |
-| 4. Home and learner page (done) | Real figures for each role. Class means worked out in the database. One page per learner | Run two migrations: see "Releasing phases 1 to 4" |
-| 5. Roles and departments | A person can hold several roles. Departments switch on or off per school. The database enforces both | Migration, then the access checks |
+| 3. Sign-in (done) | One staff form, a parent tab, forgot password. Stay signed in, with a lock. The staff list is no longer public | Deploy a server function: see "Releasing phases 1 to 5" |
+| 4. Home and learner page (done) | Real figures for each role. Class means worked out in the database. One page per learner | Run two migrations: see "Releasing phases 1 to 5" |
+| 5. Roles and departments (done) | A person can hold several roles. Departments switch on or off per school. The database enforces both | Run two migrations and deploy a server function: see "Releasing phases 1 to 5" |
 | 6. Restyle | Academics, then Finance. Split `Settings.jsx` and `Fees.jsx` | |
 | 7. New modules | Library, then Stores (linked to suppliers and orders), then Transport (fare added to the fee invoice) | One migration per module |
 
@@ -164,7 +165,6 @@ Everything about signing in is in `src/signin`. Who is signed in, their school a
 
 Still open:
 
-- The email address someone signs in with is the one given in Teacher allocation. Changing it on the Staff page does not change the sign-in. The phone number does follow the Staff page. Settle this when staff sign-ins move to Settings (Phase 5).
 - The parent portal keeps its old look until Phase 6. A link such as `/parents?school=SCH-014`, with the code filled in, would spare parents the typing.
 
 ### Phase 4: what changed
@@ -201,31 +201,85 @@ This was tried on a throwaway Postgres 17 with PostgREST 16, all migrations and 
 
 What makes a request slow (one may last 8 seconds):
 
-- The access rules are worked out again for every row. See the first starting point of Phase 5.
+- An access rule that asks a question for each row. A rule such as `school_id IN (SELECT …)` is worked out once for a request, and since Phase 5 all of them are like that. In a school of 1,500 learners, the marks of a class went from 960 to 47 milliseconds for the admin, and from 2,857 to 258 for a teacher.
 - For joined lists, start from the side with few rows. The payment lines of one learner took 7.5 seconds when asked for as lines, and 0.01 when asked for through the learner's invoices.
 - Do not let the database sort a long list that has another one joined to it. The payments of a year took 3.1 seconds in order and 0.3 without. `feePayments` sorts them in the browser.
 - In a function, do not join lists that the same question has just worked out. Postgres does not know how long they are and may compare everything with everything: `get_fee_lines` then took more than 20 seconds. Add up in one go, or switch off that way of joining, as in `get_class_means`. Try a new function also without statistics (`DELETE FROM pg_statistic`, in a throwaway database only).
 
-### Releasing phases 1 to 4
+### Phase 5: what changed
 
-In this order. The released version uses the two old functions, so they go last.
+**What a school sees**
 
-1. Run two migrations, with a backup first, as for every migration: `20261225100000_home_and_learner_figures.sql`, then `20261225110000_class_marks_and_fee_lines.sql`. They add six functions and one index, and change no table and no access rule. The version that is live now does not use them, so they can run any time before the release. Both can be run again. If the first one has been run already, do run it again, because two of its functions are quicker now. Then run the database access checks again.
-2. Deploy the new function: `supabase functions deploy staff-sign-in --no-verify-jwt`.
-3. In the Supabase project, under Authentication, URL Configuration, check that the Site URL is the address of the app. The links in the emails go there.
-4. Check the function secrets `RESEND_API_KEY` and `REPORT_FROM_EMAIL`, the same as for emailing report cards. The domain of the address must be verified in Resend, or emails reach only the owner of the Resend account. Without the key, "Forgot it?" says that it is not switched on.
-5. Release the app.
-6. Try it: sign in with a phone number, then press "Forgot it?" and open the link in the email. On Home, no figure may say "Waits for a database update". Compare a class mean on the Academics overview with "Class Mean Trend" in Analysis, and what a learner owes on their page with Fee balances. In a large school, totals can be higher than before the release. The earlier ones left rows out.
-7. Tell the staff that they need no school code any more: their email or phone number is enough. The first time, everyone has to give their password.
-8. Delete the two old functions: `supabase functions delete list-school-teachers` and `supabase functions delete check-school-code`. Until then anyone with a school code can still list its teachers (mistake 4).
+- **Roles and access** (Settings, `src/pages/Access.jsx`): who has a sign-in, with which roles, and when they last used it. Here an administrator gives a sign-in, a new password or another address, and takes a sign-in away or gives it back. All this was in Teacher allocation, where nobody could take a sign-in away.
+- **Several roles for one person.** They get what each role gives. The roles are Administrator, Secretary (new), Exams officer, Teacher, Bursar, Accountant and Auditor. Librarian and Storekeeper come with their modules.
+- **More than one administrator.** The school's own sign-in always has everything, and other people can be made administrators.
+- **What a role may do** is a table on the same page. A school can change each cell for itself.
+- **Departments** (Settings, `src/pages/Departments.jsx`): Academics and Finance switch on and off. What is off is in nobody's menu, and the database gives nobody its records. Nothing is deleted. People and Settings are always on.
+- **A class teacher sees all the marks of the class,** also of subjects that others teach. They still enter only their own.
+- **An exams officer can now save** exams, subjects, grading, comments and who teaches what.
+- **School reports moved from Academics to People.** They are lists of learners and guardians, so they go to whoever may see those: administrators, secretaries and exams officers. A school that wants its teachers to have them gives Teacher the level View in People.
+- Someone who may look at a page but not change it is told so under the title.
+- Who changed a role, a level or a department is in the audit log.
 
-### Phase 5: starting points
+**How it differs from the drawing.** The first column is Administrator, not Principal: a deputy can be one too. The Administrator column and the Settings row cannot be changed, or a school could lock itself out. A cell opens a short list that explains each level, because one wrong press could open salaries to all teachers. On a narrow screen the table shows one role at a time.
 
-- **Work out the access rules once for a request.** Now the database asks "is this person the admin of this school?" again for every row, and for marks it looks at every learner of every school. A rule such as `school_id IN (SELECT …)` is worked out once. In the test school, 9,270 payments took 7 milliseconds that way instead of 800, and 36,000 invoice lines 25 instead of 3,139. It makes every long list quicker, and Home in the morning: with 60 teachers at once, the last one waits 10 seconds on the test computer, mostly for these rules. A mistake here shows people what they may not see, so change the rules together with the roles, and run the access checks before and after.
-- `fetchMetrics` in `App.jsx` counts all learners and staff each time someone opens the app. Only the admin is shown these numbers. For a teacher in a large school it is the slowest question on Home. Ask it for the admin only, or when it is needed.
-- The six new functions in the database check a person's job themselves, with `is_school_admin`, `current_teacher_staff_id` and `is_finance_reader`. When a person can hold several roles, change these and the access rules together.
-- In the app, `accessFor(role, features)` in `src/modules/index.js` decides what a person can open. It takes one role. The parts of Home and of the learner page get `isAdmin` or `role` from `src/shell/Shell.jsx` and `src/pages/Learner.jsx`.
-- The made-up school keeps to the access rules for learners and marks (`maySee` in `tools/print-check/backend.js`). Change it with them.
+**How it works**
+
+- An **ability** is one thing that someone may do, such as `finance.edit`. A **level** is a set of abilities in one department. A **role** gives a level in each department. All of them are listed at the top of `20261225130000_roles_and_departments.sql`.
+- `my_abilities()` in the database works out what the person who asks may do. The access rules ask it through `my_schools('finance.see')`, and the older functions through `is_school_admin()` and the like, which now ask it too. So there is one place to change, and one place to get wrong.
+- When someone signs in, the app asks `get_my_access()` and shows menus and buttons by it. That is for convenience. The database decides.
+- The roles of a person are in `staff.app_roles`. Nobody can change their own, and only the server can connect a person to a sign-in: `supabase/functions/staff-account`. The older column `app_role` is kept in step, because the version that is live today uses it.
+- The database now refuses rows that point at a learner or a person of another school, and direct changes to payments, invoices and other money records. The app never made such changes; it uses functions.
+
+**How it was checked**
+
+- On a throwaway Postgres 17 with all migrations, for 15 kinds of people of two schools: what each can read, add, change and delete in every table, before and after.
+- The version that is live today, on the old rules and on the new ones: every page in the menu of the admin's first module, two teachers, an exams officer, a bursar, an accountant and an auditor. The pages are the same, except where the exams officer now gets lists that came out empty, and where the old rules were too slow to answer.
+- The new version on the same database: every page for 12 kinds of people.
+- `tools/print-check/access.js` has the same rules for the made-up school. `?as=teacher&job=bursar,teacher` gives other roles, and `&off=finance` switches a department off.
+
+Still open:
+
+- A change of roles shows when the person next opens the app. Until then their menu is the old one, but the database already refuses what they may no longer do.
+- The email address on the Staff page and the one to sign in with are two different things. The Staff page says so. The phone number to sign in with is the one on the Staff page.
+- Someone whose sign-in is taken away stays on the staff list. The app has no way to say that a person has left.
+- Later, when the new version is out everywhere: remove `staff.app_role`, and the part of the trigger `staff_access` that keeps it in step.
+
+### Releasing phases 1 to 5
+
+**Do this one now, not at the release.** `20261225120000_close_open_access.sql` closes gaps that let outsiders in, and the version that is live works with it:
+
+- The function `get_fee_ledger_totals` answered anyone, without a sign-in. With a school code, which is easy to guess, a stranger could find a school's id and read its fee totals.
+- Someone could register a school under another person's email address. Whoever has the address of a school is its administrator.
+- The rules for the photos of learners, as written in July, may let any signed-in person of any school replace or delete them. See "Photos of learners" below.
+
+Make a backup first. At the end it shows a small table. If it says "NOT CLOSED YET", go on with "Photos of learners". Then look at Advisors, Security in the Supabase dashboard. It is an independent check.
+
+**The release,** in this order. The version that is live uses the four old server functions, so they go last.
+
+1. Run the other three migrations, with a backup first: `20261225100000_home_and_learner_figures.sql`, `20261225110000_class_marks_and_fee_lines.sql`, `20261225130000_roles_and_departments.sql`. The third must come last, and must be run again if one of the others is run again. The version that is live goes on working. At the end the third shows a small table: nothing in it may say "LOOK AT THESE" or "NOT DONE". Check that "Schools without Academics" is what you expect.
+2. Run the database access checks again. They were written for the old rules: a bursar, for example, may no longer change a payment directly.
+3. Deploy two functions: `supabase functions deploy staff-sign-in --no-verify-jwt` and `supabase functions deploy staff-account`.
+4. In the Supabase project, under Authentication, URL Configuration, check that the Site URL is the address of the app. The links in the emails go there.
+5. Check the function secrets `RESEND_API_KEY` and `REPORT_FROM_EMAIL`, the same as for emailing report cards. The domain of the address must be verified in Resend, or emails reach only the owner of the Resend account. Without the key, "Forgot it?" says that it is not switched on.
+6. Release the app. Without the third migration it only says "The app is being updated".
+7. Try it: sign in with a phone number, then press "Forgot it?" and open the link in the email. In Roles and access, give someone a sign-in, sign in as them, and take it away. On Home, no figure may say "Waits for a database update". Compare a class mean on the Academics overview with "Class Mean Trend" in Analysis, and what a learner owes on their page with Fee balances. In a large school, totals can be higher than before the release. The earlier ones left rows out.
+8. Tell the staff that they need no school code any more: their email or phone number is enough. The first time, everyone has to give their password. Tell the administrators to look through Roles and access, and to take away the sign-ins of people who have left.
+9. Delete the four old functions: `supabase functions delete` with `list-school-teachers`, `check-school-code`, `create-teacher-user` and `reset-teacher-password`. Until then anyone with a school code can still list its teachers (mistake 4).
+
+**If something is badly wrong after step 1,** `supabase/undo/20261225130000_roles_and_departments.sql` puts back the access rules from before. Its first lines say what is lost. The new version of the app does not work without the migration, so go back to the earlier version too.
+
+### Photos of learners
+
+The photos are in Storage, in the bucket `student-photos`. The migrations change its rules themselves where Supabase allows that. When the result says that it is not done, do it by hand in the dashboard, under Storage, Policies:
+
+1. Under `student-photos`, delete every rule. If the result named a rule for all buckets, look at what else needs it before you change it.
+2. Make one new rule for `student-photos`: all four operations, role `authenticated`. Before `20261225130000` has run, the condition is:
+   `bucket_id = 'student-photos' AND split_part(name, '/', 1) IN (SELECT s.id::text FROM public.school_registrations s WHERE public.is_school_admin(s.id))`
+3. After it has run, change the condition, so that secretaries can add photos too:
+   `bucket_id = 'student-photos' AND split_part(name, '/', 1) IN (SELECT s::text FROM public.my_schools('people.edit') AS s)`
+
+The bucket is public: whoever has the full address of a photo can open it, without a sign-in. The address contains two long random ids, so it cannot be guessed, but it can be passed on. To close that too, make the bucket private and let the app ask for an address that works for an hour (`createSignedUrl`). That is not done yet.
 
 ### Phase 6: starting points
 
@@ -246,7 +300,7 @@ In this order. The released version uses the two old functions, so they go last.
 
 ## Mistakes found in the app
 
-These were there before the redesign. 1, 2, 3, 5, 12, 14, 16, 17, 18, 19, 24, 26, 28 and 29 are fixed, and 4 is once the old functions are deleted. The rest are open. Start with 30, 31, 37 and 39: wrong money, and "saved" where nothing is saved. "Seen" means it shows in the saved printouts or on screen with the sample school.
+These were there before the redesign. 1, 2, 3, 5, 12, 14, 16, 17, 18, 19, 24, 25, 26, 27, 28, 29 and 42 to 47 are fixed, and 4 is once the old functions are deleted. The rest are open. Start with 30, 31, 37 and 39: wrong money, and "saved" where nothing is saved. "Seen" means it shows in the saved printouts or on screen with the sample school.
 
 | | What happens | Where | Checked |
 |---|---|---|---|
@@ -274,9 +328,9 @@ These were there before the redesign. 1, 2, 3, 5, 12, 14, 16, 17, 18, 19, 24, 26
 | 22 | The parent portal shows results without their year, and counts a missed exam as 0 in the total | `supabase/functions/parent-portal/index.ts:172` | In the code; live version not checked |
 | 23 | The year lists on Marksheets, Report Cards and Analysis stop at 2027 | `Marksheets.jsx:435`, `Reports.jsx:1297`, `Analysis.jsx:950` | In the code |
 | 24 | **Fixed in Phase 3.** Opening the app in a second tab, from a bookmark or a typed address, signed the first tab out. The first tab did not say so, and stopped saving | `src/main.jsx` forgot the sign-in, which all tabs share | Seen. Now both tabs are signed in |
-| 25 | An exams officer can open Exams, Subjects, Grading, Report comments and Teacher allocation, but the database lets only the admin save there. The app does not offer this job to anyone yet | `src/modules/academics/index.js` and the access rules in the migrations | In the code. Phase 5 |
+| 25 | **Fixed in Phase 5.** An exams officer could open Exams, Subjects, Grading, Report comments and Teacher allocation, but the database let only the admin save there | The access rules, now in `20261225130000` | Seen on a throwaway database |
 | 26 | **Fixed in Phase 2.** On a phone, Download PDF and Email Parent on Report cards froze the app, and the last columns of about 20 tables could not be reached, among them amounts, "+ Payment" and "Void" | `Reports.jsx`, where the card had no width to be drawn at; `src/index.css` | Seen |
-| 27 | A class teacher who teaches no subject in that class does not see its learners. Home does ask them for its register | The rule `students_teacher_select` goes by `teacher_assignments` only | In the code; live rules not checked. Phase 5 |
+| 27 | **Fixed in Phase 5.** A class teacher who teaches no subject in that class did not see its learners. Home did ask them for its register | The rule went by `teacher_assignments` only. Now `my_classes()` | Seen on a throwaway database |
 | 28 | **Fixed in Phase 4.** On a slow connection, a learner's guardians were deleted when someone changed the learner's details. The window saved the guardians it showed, and they had not arrived yet | `Students.jsx`, `handleSaveStudent` | Seen: two guardians before, none after. Now both stay |
 | 29 | **Fixed in Phase 4.** Teachers' pages opened at a level where they have nobody. Mark entry, Marksheets, Exams and Report cards opened on Term 1, and Analysis on Term 2, at any time of the year | Now `firstClassFor` in `schoolLevels.js` and `termNow` in `format.js` | Seen |
 | 30 | Parents may see another balance than the school does, and an invoice may be made for another amount. The database works these out by itself. It does not know a fee category given for one term, a balance or a credit from before | The functions `get_student_fee_summary` and `generate_invoices`, last changed in `20260706000000_student_specific_charges.sql`. The app's own calculation is `src/lib/feeBalance.js` | In the code; live version not checked |
@@ -291,3 +345,9 @@ These were there before the redesign. 1, 2, 3, 5, 12, 14, 16, 17, 18, 19, 24, 26
 | 39 | An invoice can be cancelled although money was paid on it. The money stays tied to it: the next invoice for that term looks unpaid, and the votehead report counts the money as "Custom charges". See also 33 | The database function `cancel_fee_invoice`. It should refuse, or move the money to the learner's other invoices | In the code |
 | 40 | When an answer does not arrive, some pages show an empty list: "0 of 0 entries" in the audit log, "No voteheads yet" on Fee structure. Suppliers and Payroll show the error, but also "No suppliers yet" and "No staff records yet" | `FeeAuditLog.jsx`, `Settings.jsx:699`, `Suppliers.jsx`, `Payroll.jsx`. Use `LoadNotice` | Seen, with requests made to fail |
 | 41 | "Apply to all shown" on Fee categories puts the ids of all learners into one address. For several hundred learners it may be too long, and then nothing is changed | `writeCategoryAssignment` in `Fees.jsx`. Send them in parts, as `answerFor` does | In the code; not tried |
+| 42 | **Closed by `20261225120000`.** Outsiders could read a school's fee totals, and register a school under someone else's address. The rules for photos may be open to every signed-in person | See "Releasing phases 1 to 5" | Seen on a throwaway database; live rules not checked |
+| 43 | **Fixed in Phase 5.** Everyone with a sign-in could read and change the registers of the whole school, and finance staff could change payments and invoices directly, past the app | The older access rules | Seen on a throwaway database |
+| 44 | **Fixed in Phase 5.** The database took rows that point at a learner or a person of another school. A false guardian would have opened the parent portal for that learner | The older access rules looked only at the school in the row | Seen on a throwaway database |
+| 45 | **Fixed in Phase 5.** Nobody could stop someone from signing in, for example after they had left | There was no page for it. Now Roles and access | In the code |
+| 46 | **Fixed in Phase 5.** For a bursar, "Back to the normal fees" left the learner's old category in place without a word | `Fees.jsx`. Now `clear_old_fee_category` | Seen on a throwaway database |
+| 47 | **Fixed in Phase 5.** In Teacher allocation, the list of streams was always empty, so a teacher could be given only whole grades. Problems while adding a subject were not shown | `TeacherAllocations.jsx` asked streams for a grade they do not have | In the code |

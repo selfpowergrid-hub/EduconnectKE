@@ -1,7 +1,8 @@
 // Opens the real app on the made-up school.
 //
 //   ?as=admin | teacher | bursar | auditor | newschool | parent   who is signed in
-//   &job=accountant | exams_officer | ...                          the same person, in another job
+//   &job=accountant | secretary | bursar,teacher | ...             the same person, with another role or several. &job= and nothing: their sign-in was taken away
+//   &off=finance                                                   that department is switched off
 //   (nothing)                                                      as the browser left it: whoever signed in last, or the sign-in page.
 //                                                                  Any address in school.js or phone number of theirs, password "sample"
 //   &fail=exams  &slow=exams  &empty=exams                        that table gives an error, takes 4 seconds, or has nothing in it
@@ -54,7 +55,8 @@ if (as) { localStorage.clear(); sessionStorage.clear(); }
 if (as || Number(localStorage.getItem('taaluma-used')) > now()) startUse();
 params.getAll('empty').forEach((name) => { tables[name] = []; });
 const backend = createBackend(tables, USERS, { fail, slow: params.getAll('slow'), missing: params.getAll('missing'), max: Number(params.get('max')) || undefined, late: early, child: parentSession.children[0] });
-if (params.has('job')) tables.staff.find((s) => s.auth_user_id === USERS[as].id).app_role = params.get('job');
+if (params.has('job')) tables.staff.find((s) => s.auth_user_id === USERS[as].id).app_roles = params.get('job').split(',').filter(Boolean);
+params.getAll('off').forEach((name) => { const [school] = tables.school_registrations; school.departments = school.departments.filter((d) => d !== name); });
 if (USERS[as]) backend.signIn(USERS[as]);
 if (as === 'parent') sessionStorage.setItem('parent_session', JSON.stringify(parentSession));
 

@@ -3,8 +3,6 @@ import { answer } from '../../lib/useLoad';
 import { NOT_YET } from '../../lib/useParts';
 import { count, dayAfter, kes, longDate, nameOf, percent, shortKes } from '../../lib/format';
 
-const FINANCE = ['accountant', 'bursar', 'auditor'];
-
 /* ---- What came in, and what is still owed ---- */
 
 function feeNeeds({ term, invoices_used: used, term_invoices: invoices, owing_before: owing, owed_before: owed }) {
@@ -22,7 +20,7 @@ function feeNeeds({ term, invoices_used: used, term_invoices: invoices, owing_be
 
 const fees = {
   id: 'fees',
-  roles: FINANCE,
+  needs: 'finance.see',
   tiles: [
     { id: 'today', label: 'Received today', page: 'fee-payments' },
     { id: 'owed', label: 'Still owed', page: 'fee-reports', open: { report: 'arrears' } },
@@ -50,7 +48,7 @@ const fees = {
 
 const payments = {
   id: 'payments',
-  roles: FINANCE,
+  needs: 'finance.see',
   async ask({ schoolId, weekAgo }) {
     const rows = await answer(supabase.from('fee_payments')
       .select('id, year, amount, created_at, students(first_name, last_name)')
@@ -71,7 +69,7 @@ const payments = {
 const openBills = { page: 'suppliers', open: { show: 'bills' } };
 const bills = {
   id: 'bills',
-  roles: FINANCE,
+  needs: 'finance.see',
   tiles: [{ id: 'bills', label: 'Bills this week', ...openBills }],
   async ask({ schoolId, today }) {
     const rows = await answer(supabase.from('supplier_invoices')
@@ -100,7 +98,7 @@ const bills = {
 const nameOfMonth = (month) => new Date(2000, month - 1, 1).toLocaleDateString('en-GB', { month: 'long' });
 const payroll = {
   id: 'payroll',
-  roles: ['bursar'],
+  needs: 'finance.payroll',
   async ask({ schoolId, today }) {
     const runs = await answer(supabase.from('payroll_runs').select('year, month, status')
       .eq('school_id', schoolId).order('year', { ascending: false }).order('month', { ascending: false }).limit(3));

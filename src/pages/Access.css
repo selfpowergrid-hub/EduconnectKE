@@ -1,0 +1,40 @@
+/* Settings: Departments, and Roles and access. */
+
+.ac-departments { max-width: 860px; border-bottom: 1px solid var(--ui-line); }
+.ac-department { display: flex; align-items: center; gap: 16px; padding: 14px 0; border-top: 1px solid var(--ui-line); }
+.ac-department > .ui-link-tile-icon { flex: none; width: 44px; height: 44px; }
+.ac-department > div { flex: 1; min-width: 0; }
+.ac-department strong { font-weight: 600; }
+.ac-department p { color: var(--ui-muted); }
+.ac-always { color: var(--ui-muted); }
+
+.ac-address { overflow-wrap: anywhere; }
+.ui .ac-note { font-size: 15px; color: var(--ui-muted); }
+
+.ac-levels th, .ac-levels td { padding: 10px 6px; }
+.ac-levels th:first-child { padding-left: 14px; }
+.ac-levels td:last-child { padding-right: 14px; }
+.ac-levels thead th { white-space: nowrap; }
+.ac-level { display: flex; align-items: center; justify-content: center; width: 100%; min-width: 92px; min-height: 44px; padding: 4px 6px; border: 1px solid transparent; border-radius: 10px; font-size: 14px; font-weight: 600; line-height: 1.2; text-align: center; }
+button.ac-level { cursor: pointer; }
+button.ac-level:hover { box-shadow: 0 0 0 2px var(--ui-focus); }
+.ac-level-none { border-color: var(--ui-line); background: var(--ui-surface); color: var(--ui-muted); }
+.ac-level-see { background: var(--ui-info-tint); color: var(--ui-primary); }
+.ac-level-work { background: #A9C9E6; color: var(--ui-deep); }
+.ac-level-full { background: var(--ui-primary); color: #FFFFFF; }
+button.ac-level-none { border-color: var(--ui-edge); }
+.ac-pick { display: none; }
+
+.ac-send { margin: 0; border-bottom: 1px solid var(--ui-line); }
+.ac-send > div { display: flex; justify-content: space-between; gap: 16px; padding: 9px 0; border-top: 1px solid var(--ui-line); }
+.ac-send dt { flex: none; color: var(--ui-muted); }
+.ac-send dd { margin: 0; font-weight: 600; text-align: right; overflow-wrap: anywhere; }
+
+/* No room for seven roles beside each other: one at a time. */
+@media (max-width: 1100px) {
+  .ac-pick { display: block; max-width: 320px; }
+  .ac-levels { max-width: 560px; }
+  .ac-levels :is(th, td):not(:first-child, .is-shown) { display: none; }
+  .ac-levels th:first-child { width: 45%; }
+  .ac-levels :is(th, td).is-shown { padding-right: 14px; }
+}

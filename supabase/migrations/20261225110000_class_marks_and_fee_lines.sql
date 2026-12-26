@@ -13,18 +13,20 @@
 --
 -- No table changes and no access rule changes. Everybody gets what the access
 -- rules give them, and no more:
---   - the school's admin gets everything;
---   - a teacher gets the marks of the subjects and classes given to them;
+--   - whoever may see every class gets everything;
+--   - a teacher gets the marks of the subjects and classes given to them, and a
+--     class teacher all the marks of their class;
 --   - only finance staff and the auditor get fees;
 --   - nobody gets anything about another school, and visitors who are not
 --     signed in cannot call them at all.
 --
--- Safe to run again. Safe to run before the new app is released: the app that
--- is live now does not use any of it. The new app also works without them, but
--- its results and fee pages then take much longer to open.
+-- Safe to run again. The app that is live now does not use any of it. The new app
+-- also works without them, but its results and fee pages then take much longer to
+-- open.
 --
 -- Run 20261225100000 first: it makes the index on marks that get_class_marks()
--- needs to be quick.
+-- needs to be quick. And run 20261225130000 after it: that makes my_schools() and
+-- my_classes(), which get_class_marks() asks.
 
 -- =====================================================================
 -- 1. The marks of one class
@@ -41,14 +43,17 @@ SECURITY DEFINER
 SET search_path = public
 AS $$
 DECLARE
-  v_admin BOOLEAN := public.is_school_admin(p_school_id);
-  v_staff UUID    := public.current_teacher_staff_id();
+  v_all   BOOLEAN := EXISTS (SELECT 1 FROM public.my_schools('academics.see') s WHERE s = p_school_id);
   v_marks JSON;
 BEGIN
-  IF NOT v_admin AND NOT public.user_in_school(p_school_id) THEN
+  IF NOT v_all AND NOT EXISTS (SELECT 1 FROM public.my_schools('academics.own') s WHERE s = p_school_id) THEN
     RAISE EXCEPTION 'Not authorized to read the marks of this school';
   END IF;
 
+  -- Without a subject: they are the class teacher.
+  WITH own AS MATERIALIZED (
+    SELECT c.stream_id, c.subject_id FROM public.my_classes() c WHERE c.school_id = p_school_id AND c.level_id = p_level_id
+  )
   SELECT json_agg(json_build_object(
            'student_id', m.student_id, 'exam_id', m.exam_id, 'subject_id', m.subject_id,
            'score', m.score, 'status', m.status,
@@ -59,11 +64,10 @@ BEGIN
   JOIN marks m ON m.student_id = s.id
   WHERE s.school_id = p_school_id AND s.level_id = p_level_id
     AND (p_year IS NULL OR m.year::int = p_year)
-    AND (v_admin OR EXISTS (
-          SELECT 1 FROM teacher_assignments ta
-          WHERE ta.teacher_staff_id = v_staff AND ta.school_id = p_school_id
-            AND ta.subject_id = m.subject_id AND ta.level_id = s.level_id
-            AND (ta.stream_id IS NULL OR ta.stream_id = s.stream_id)
+    AND (v_all OR EXISTS (
+          SELECT 1 FROM own o
+          WHERE (o.subject_id IS NULL OR o.subject_id = m.subject_id)
+            AND (o.stream_id IS NULL OR o.stream_id = s.stream_id)
         ));
 
   RETURN COALESCE(v_marks, '[]'::json);

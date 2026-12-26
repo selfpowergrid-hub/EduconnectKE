@@ -24,24 +24,26 @@ import './Learner.css';
 //                  nothing to show to this person, so the part is left out
 //   tile(figures, about)   gives { value, note }
 //   Panel          a component that gets figures, about, and find(id) for links to pages
-//   about          { learner, schoolId, role, isAdmin, today, year, term, termStart }
+//   about          { learner, schoolId, can(ability), seesAll, today, year, term, termStart }
+//                  seesAll: every mark of this learner, not only those of their own subjects
 export default function Learner({ about, parts, ...props }) {
   return <OneLearner key={about.learner} id={about.learner} parts={[...parts].sort((a, b) => a.place - b.place)} {...props} />;
 }
 
 const LOOKS_LIKE_ID = /^[0-9a-f]{8}(-[0-9a-f]{4}){3}-[0-9a-f]{12}$/i;
 
-function OneLearner({ id, parts, school, person, access }) {
-  const isAdmin = person.role === 'admin';
+function OneLearner({ id, parts, school, access }) {
+  const { can } = access;
+  const seesPeople = can('people.see');
   const [learner, setLearner] = useState(null);
   const [guardians, setGuardians] = useState([]);
   const load = useLoad(id, async () => {
     if (!LOOKS_LIKE_ID.test(id)) return {};
-    // Only the admin may read the list of guardians; the others get the phone number that
-    // is kept with the learner.
+    // Not everyone may read the list of guardians; the others get the phone number that is
+    // kept with the learner.
     const [found, people] = await Promise.all([
       answer(supabase.from('students').select('*, streams(name)').eq('school_id', school.id).eq('id', id).maybeSingle()),
-      isAdmin ? answer(supabase.from('student_guardians').select('*').eq('student_id', id).order('is_primary', { ascending: false })) : [],
+      seesPeople ? answer(supabase.from('student_guardians').select('*').eq('student_id', id).order('is_primary', { ascending: false })) : [],
     ]);
     return { found, people };
   }, ({ found = null, people }) => { setLearner(found); setGuardians(people || []); });
@@ -52,20 +54,20 @@ function OneLearner({ id, parts, school, person, access }) {
   return (
     <div className="ui lr">
       <PageLink page={list} open={learner ? { class: learner.level_id, stream: learner.stream_id } : undefined} {...(from && { to: from })} className="lr-back"><ArrowLeft size={18} />Back to the list</PageLink>
-      {load.status === 'ready' && !learner ? <Missing isTeacher={person.role === 'teacher'} /> : (
-        <Head learner={isHere ? learner : null} guardian={mainGuardian(learner, guardians, person.role)}>
-          {isHere && isAdmin && <PageLink page={access.find('students')} open={{ edit: id }} className="ui-button ui-button-secondary"><PenLine size={18} />Edit details</PageLink>}
+      {load.status === 'ready' && !learner ? <Missing isTeacher={!seesPeople && !can('finance.see') && !can('academics.see')} /> : (
+        <Head learner={isHere ? learner : null} guardian={seesPeople || can('finance.see') ? mainGuardian(learner, guardians) : null}>
+          {isHere && can('people.edit') && <PageLink page={access.find('students')} open={{ edit: id }} className="ui-button ui-button-secondary"><PenLine size={18} />Edit details</PageLink>}
         </Head>
       )}
       {load.status !== 'ready' && <Waiting label="Loading the learner" rows={5} failed={load.status === 'failed'} onRetry={load.reload}>This learner did not load.</Waiting>}
-      {isHere && <Parts {...{ parts, learner, guardians, access }} schoolId={school.id} role={person.role} />}
+      {isHere && <Parts {...{ parts, learner, guardians, access }} schoolId={school.id} />}
     </div>
   );
 }
 
 // A teacher works with the class, not with the family: they do not get a phone number here.
-function mainGuardian(learner, guardians, role) {
-  if (!learner || role === 'teacher') return null;
+function mainGuardian(learner, guardians) {
+  if (!learner) return null;
   const [first] = guardians;
   const guardian = { name: first?.full_name || learner.parent_name || '', phone: first?.phone || learner.parent_phone || '' };
   return guardian.name || guardian.phone ? guardian : null;
@@ -103,14 +105,14 @@ function Missing({ isTeacher }) {
   );
 }
 
-function Parts({ parts, learner, guardians, access, schoolId, role }) {
+function Parts({ parts, learner, guardians, access, schoolId }) {
+  const { can, find } = access;
   const [about] = useState(() => {
     const now = new Date();
-    return { learner, schoolId, role, isAdmin: role === 'admin', today: dayOf(now), year: now.getFullYear(), term: termNow(now), termStart: termStart(now) };
+    return { learner, schoolId, can, seesAll: can('academics.see') || access.leads(learner), today: dayOf(now), year: now.getFullYear(), term: termNow(now), termStart: termStart(now) };
   });
   const figures = useParts(parts, () => about);
   const shown = parts.map((part) => ({ ...part, ...figures.of(part.id) })).filter((part) => part.figures !== null);
-  const find = access.find;
 
   const without = (status) => ({ value: null, note: status === 'failed' ? 'Did not load' : figures.isSlow ? 'Still loading' : 'Loading' });
   const panel = (part) => {
@@ -140,18 +142,18 @@ function Parts({ parts, learner, guardians, access, schoolId, role }) {
         <div>{shown.filter((part) => part.isWide).map(panel)}</div>
         <div>
           {shown.filter((part) => !part.isWide).map(panel)}
-          <About {...{ learner, guardians }} isAdmin={about.isAdmin} />
+          <About {...{ learner, guardians }} seesAll={can('people.see')} />
         </div>
       </div>
     </>
   );
 }
 
-function About({ learner, guardians, isAdmin }) {
+function About({ learner, guardians, seesAll }) {
   const facts = [
     ['Gender', { M: 'Male', F: 'Female' }[learner.gender]],
     ['Lives at', isBoarder(learner) ? 'School (boarder)' : 'Home (day scholar)'],
-    ...(isAdmin ? [
+    ...(seesAll ? [
       ['Born', learner.date_of_birth && longDate(learner.date_of_birth)],
       ['UPI number', learner.upi_number],
       ['Birth certificate', learner.birth_cert_no],
@@ -166,7 +168,7 @@ function About({ learner, guardians, isAdmin }) {
       <Section title="About">
         <dl className="lr-facts">{facts.map(([name, value]) => <div key={name}><dt>{name}</dt><dd>{value}</dd></div>)}</dl>
       </Section>
-      {isAdmin && (
+      {seesAll && (
         <Section title="Guardians" level={3}>
           {guardians.length ? (
             <ul className="lr-list">

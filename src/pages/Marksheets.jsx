@@ -21,7 +21,7 @@ const levelNameForClass = (classId) => {
   return null;
 };
 
-const Marksheets = ({ schoolConfig, teacherInfo, examsList, examsStatus, onReloadExams }) => {
+const Marksheets = ({ schoolConfig, access, examsList, examsStatus, onReloadExams }) => {
   const [students, setStudents] = useState([]);
   const [dbSubjects, setDbSubjects] = useState([]);
   const [aggPolicy, setAggPolicy] = useState(null); // totalling policy row; null = count all
@@ -39,7 +39,7 @@ const Marksheets = ({ schoolConfig, teacherInfo, examsList, examsStatus, onReloa
   }, [currentTypeClasses]);
 
   // Filters
-  const [selectedClass, setSelectedClass] = useState(() => firstClassFor(schoolConfig?.schoolType, teacherInfo));
+  const [selectedClass, setSelectedClass] = useState(() => firstClassFor(schoolConfig?.schoolType, access.classes));
   const [selectedLevel, setSelectedLevel] = useState(() => currentTypeClasses.find(c => c.id === selectedClass)?.type || 'All');
   const [selectedStream, setSelectedStream] = useState('all');
   const [selectedYear, setSelectedYear] = useState(new Date().getFullYear());
@@ -104,7 +104,7 @@ const Marksheets = ({ schoolConfig, teacherInfo, examsList, examsStatus, onReloa
     // Totalling policy for this class; null (no row) = count all subjects.
     policy: supabase.from('aggregation_policies').select('*').eq('school_id', schoolId).eq('level_category', selectedClass).maybeSingle(),
   }), ({ learners, policy }) => {
-    setStudents(learners || []);
+    setStudents((learners || []).filter(access.seesClassOf));
     setAggPolicy(policy || null);
   });
 
