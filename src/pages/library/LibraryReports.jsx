@@ -2,6 +2,7 @@ import { useState } from 'react';
 import '../../components/finance/finance.css';
 import '../../components/library/library.css';
 import Period from '../../components/books/Period';
+import LostReport from '../../components/library/LostReport';
 import { Accessions, Classes, Deliveries, Issued, Left, Stock } from '../../components/library/Reports';
 import { Needs, Years } from '../../components/library/YearReports';
 import { dayOf } from '../../lib/format';
@@ -16,6 +17,7 @@ const REPORTS = {
   years: { name: 'Textbooks, year by year', Part: Years, isAlone: true },
   needs: { name: 'Books and learners', Part: Needs, isAlone: true },
   classes: { name: 'Textbooks by class and subject', Part: Classes, isDay: true },
+  lost: { name: 'Lost books and what became of them', Part: LostReport, isAlone: true },
   received: { name: 'Books received', Part: Deliveries },
   left: { name: 'Books that left', Part: Left },
   register: { name: 'Accession register', Part: Accessions },

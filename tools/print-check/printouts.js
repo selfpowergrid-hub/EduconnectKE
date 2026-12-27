@@ -544,6 +544,61 @@ export const SCENES = {
         await ui.print(`library-${name}`, () => ui.click('Print', ui.page()));
       }
     },
+    async (ui) => {
+      // What is not returned: added up, the whole school, and a note for each learner. Another
+      // class is asked for first, and once it does not load.
+      await ui.open('Library', 'Not returned');
+      await ui.print('library-not-returned', () => ui.click('Print', ui.page()));
+      await ui.pick('Class', 'Grade 10');
+      ui.failing('get_library_standing');
+      await ui.pick('Class', 'The whole school');
+      await ui.refuseButton('library-not-returned-learners', 'Print', 'did not load');
+      ui.failing();
+      await ui.click('Try again', ui.page());
+      await ui.print('library-not-returned-learners', () => ui.click('Print', ui.page()));
+      await ui.print('library-notes-to-parents', async () => { await ui.click('Notes to parents', ui.page()); await ui.click('Print', dialog()); });
+
+      // The lost books: those to decide about, and those that are settled. Once they do not load.
+      ui.failing('get_library_losses');
+      await ui.open('Library', 'Lost books');
+      await ui.refuseButton('library-lost', 'Print', 'did not load');
+      ui.failing();
+      await ui.click('Try again', ui.page());
+      await ui.print('library-lost', () => ui.click('Print', ui.page()));
+      await ui.pick('Show', 'Settled');
+      await ui.print('library-lost-settled', () => ui.click('Print', ui.page()));
+
+      // Who is clear, and a slip for each.
+      await ui.open('Library', 'Clearance');
+      await ui.pick('Class', 'Grade 10');
+      ui.failing('get_library_standing');
+      await ui.pick('Class', 'Form 3');
+      await ui.refuseButton('library-clearance', 'Print', 'did not load');
+      ui.failing();
+      await ui.click('Try again', ui.page());
+      await ui.print('library-clearance', () => ui.click('Print', ui.page()));
+      await ui.print('library-clearance-slips', () => ui.click('slips', ui.page()));
+
+      await ui.open('Library', 'Library reports');
+      ui.failing('get_library_losses');
+      await ui.pick('Report', 'Lost books and what became of them');
+      await ui.refuseButton('library-lost-report', 'Print', 'did not load');
+      ui.failing();
+      await ui.click('Try again', ui.page());
+      await ui.print('library-lost-report', () => ui.click('Print', ui.page()));
+    },
+  ],
+
+  // The bursar, in a school that has the Library too.
+  bursar: [
+    async (ui) => {
+      ui.failing('get_library_charges');
+      await ui.open('Finance', 'Lost books');
+      await ui.refuseButton('finance-lost-books', 'Print', 'did not load');
+      ui.failing();
+      await ui.click('Try again', ui.page());
+      await ui.print('finance-lost-books', () => ui.click('Print', ui.page()));
+    },
   ],
 
   parent: [

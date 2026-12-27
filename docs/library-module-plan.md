@@ -1,6 +1,6 @@
 # Plan: the Library (Phase 7, first module)
 
-**Status:** step 1, Books, step 2, Class textbooks, and step 3, The textbook report, are built (27 December 2026): see "Step 1: what is done" and the two below it. Nothing is pushed, and the three migrations have not run on the live database. The other steps are a plan. Each waits for the owner's yes.
+**Status:** step 1, Books, step 2, Class textbooks, step 3, The textbook report, and step 4, Follow up, are built (27 December 2026): see "Step 1: what is done" and the three below it. Nothing is pushed, and the four migrations have not run on the live database. The other steps are a plan. Each waits for the owner's yes.
 **For:** the owner, who decides, and whoever builds it.
 **Belongs to:** [app-redesign-plan.md](app-redesign-plan.md). Its rules for every phase, and "How a module plugs in", hold here too.
 **Made from:** the school's own textbook report for 2021 to 2026, an Excel file with one sheet for each year. It is a real school's record, so this plan has its figures but not its name.
@@ -95,7 +95,7 @@ Search for the learner or teacher, then for the book, and press Lend. The day to
 
 1. The librarian marks it lost. It leaves the stock and appears under Lost books, with the price of the title.
 2. The outcome is chosen later: **replaced** (a new copy goes into stock), **charged**, **excused** with a reason, or **found**.
-3. Charging is money, so only someone who may work in Finance can do it. They see "3 lost books to charge" on Home. One press adds the amount to the learner's invoice, with the window "Add a charge" that exists already. From then on it counts in what the learner owes, also for the parent. Without an invoice for the term, the page says so and the book stays on the list.
+3. Charging is money, so only someone who may work in Finance can do it. They see "3 lost books to charge" on Home. One press adds the amount to the learner's invoice of this term, as a line of its own. *Built as a page of its own, Finance, Lost books: many can be charged in one go.* From then on it counts in what the learner owes, also for the parent. Without an invoice for the term, the page says so and the book stays on the list.
 4. A charged book that is found stays charged until the bursar takes it back. They get a note for that.
 
 ### The year
@@ -118,17 +118,18 @@ One item in the department bar, purple, as in the preview. Every page works on a
 | Books | Titles (done) | Every title with its stock, history and who has it. Add, change, or bring in from Excel |
 | | Books received (done) | A delivery with several titles |
 | | Stock count | |
-| Follow up | Not returned | |
-| | Lost books | |
-| | Clearance | |
+| Follow up | Not returned (done) | Who still has books, by class or for the whole school. Notes to parents |
+| | Lost books (done) | What is done about each one: found, replaced, paid for, or nobody pays |
+| | Clearance (done) | Who has returned everything, with a slip to sign |
 | Reports | Textbook report (done) | Reports 1 and 2 for any year, with remarks. Close a year, bring in earlier ones |
-| | Library reports (begun) | The others on one page, as in Finance. *There now: 3, 4, 5, 6, 11, and three that were not in the plan* |
+| | Library reports (begun) | The others on one page, as in Finance. *There now: 3, 4, 5, 6, 9, 11, and three that were not in the plan* |
 | Set up | Library settings (begun) | How copies are numbered, and the order of the subjects. *Later: days for a loan, most books for one learner* |
 
 It also adds to pages that exist:
 
-- **Home:** late books and books to charge. For someone who works only in the Library: given out and returned today.
-- **A learner's page:** a tile and a panel "Books": what they have, had and lost, with the clearance slip.
+- **Home:** late books and books to charge. For someone who works only in the Library: given out and returned today. *Done, but for late books, which join in step 5.*
+- **Finance:** a page Lost books, in a school that has both departments. *Done in step 4.*
+- **A learner's page:** a tile and a panel "Library": what they have, what they lost, and whether they are clear. *Done. The slip is one press further, in the window of the learner in the Library.*
 - **Search:** titles, authors and copy numbers.
 - **Help and the setup guide:** titles, first stock, who takes what.
 
@@ -138,10 +139,10 @@ It also adds to pages that exist:
 |---|---|
 | No access | |
 | View | See titles, who has which book, and the reports |
-| Work in it | Also add titles, receive, write in numbers, give out, take back, mark a learner's book as lost or worn out. *Later:* lend, count |
-| Full control | Also take books out of the stock, take back a delivery that was typed wrong, close a year or open it again, bring in earlier years, settings. *Later:* excuse a lost book |
+| Work in it | Also add titles, receive, write in numbers, give out, take back, mark a learner's book as lost or worn out, say that it was found or replaced, ask Finance to charge it. *Later:* lend, count |
+| Full control | Also take books out of the stock, take back a delivery that was typed wrong, close a year or open it again, bring in earlier years, settings, and say that nobody pays for a lost book |
 
-- **New role: Librarian,** usually with full control of the Library and no access to other departments. *Decided in step 2:* the Library does not open the register of learners. It gets only the name, admission number, class and stream. The guardian's phone number joins in step 4, only for learners who have not brought a book back.
+- **New role: Librarian,** usually with full control of the Library and no access to other departments. *Decided in step 2:* the Library does not open the register of learners. It gets only the name, admission number, class and stream. The guardian's name and phone number are there for who works in it, only for learners who still have a book or lost one *(step 4)*.
 - Bursar and accountant see only the lost books that are to be charged. Auditor: View. Secretary, exams officer and teacher: no access. A school can change all of this in Roles and access.
 - Every stock change, loss, excuse and closing is in the audit log.
 
@@ -156,7 +157,7 @@ It also adds to pages that exist:
 
 ## Under the hood
 
-For the builder. One migration, `<date>_library.sql`, for all tables, rules and functions of step 1. Later steps may add one each. They run in order at the release, after the eight that wait. Step 1 is `20261226150000_library.sql`, step 2 `20261227100000_library_loans.sql`, step 3 `20261228100000_library_years.sql`. Whoever runs the first one again runs the second one again after it: it replaces five of its functions. The third need not be run again.
+For the builder. One migration, `<date>_library.sql`, for all tables, rules and functions of step 1. Later steps may add one each. They run in order at the release, after the eight that wait. Step 1 is `20261226150000_library.sql`, step 2 `20261227100000_library_loans.sql`, step 3 `20261228100000_library_years.sql`, step 4 `20261229100000_library_follow_up.sql`. Whoever runs the first one again runs the second one again after it: it replaces five of its functions. The third and the fourth need not be run again.
 
 **Tables,** all with `school_id`, a random `uuid` as `id`, and access rules:
 
@@ -168,7 +169,7 @@ For the builder. One migration, `<date>_library.sql`, for all tables, rules and 
 | `library_moves` (done) | every time a copy came in or went out for good: day, kind, plus or minus, reason, who. The stock of any day is the sum of these |
 | `library_loans` (done) | title, copy, learner, **their name, number, class and stream at that time**, given, ended, how it ended, who. *Step 5 adds staff and the day it is due* |
 | `library_sharers` (done) | who else uses the book of a loan, from when until when |
-| `library_losses` | loan, price, outcome, reason, invoice line |
+| `library_losses` (done) | what was decided about a lost or spoilt book: outcome, day, amount, reason, the delivery of the new copy, the invoice and its line. Without a row nobody has decided yet |
 | `library_years`, `library_year_lines` (done) | a year that is kept: closed here or brought in, when and by whom; and its figures, one row for each class and each of its subjects |
 | `library_remarks` (done) | what someone wrote beside a subject, below a class or below a year |
 | `library_settings` (done) | one row for each school: letters before the number, next number, order of the subjects |
@@ -186,7 +187,7 @@ The subject of a title is text, not a link. The table `subjects` has a row for e
 - A title, copy or learner with history cannot be deleted without a warning. Titles are archived.
 - The reports are counted by functions that send one answer. A school of 1,500 learners with 12 books each has 18,000 loans a year, too many to send to a phone.
 
-**Access:** abilities `library.see`, `library.edit` and `library.setup`. `students_read` stays as it is: the functions of the Library give the few details of a learner that it needs. `library_losses` can also be read with `finance.edit`. Rows for `access_levels` and `role_levels`, names in `src/modules/roles.js`, and in `PARTS` in `SchoolForm.jsx` the Library becomes a real choice. A school that exists switches it on in Settings, Departments. Until then nobody sees it. Schools that ticked Library when they registered have it at once: the form promised them that.
+**Access:** abilities `library.see`, `library.edit` and `library.setup`. `students_read` stays as it is: the functions of the Library give the few details of a learner that it needs. `library_losses` can also be read with `finance.see`. Rows for `access_levels` and `role_levels`, names in `src/modules/roles.js`, and in `PARTS` in `SchoolForm.jsx` the Library becomes a real choice. A school that exists switches it on in Settings, Departments. Until then nobody sees it. Schools that ticked Library when they registered have it at once: the form promised them that.
 
 **Excel:** files are written with the library that is there, `xlsx`. It writes no colours or borders. Columns, order, headings and widths will be the same as in the school's file, but it will look plainer. The printed report has the full look. The import reads the layout of the school's file, which is also the layout the app writes.
 
@@ -199,8 +200,8 @@ Each step is one commit on the branch, after the owner has seen it. Nothing is p
 | 1. Books (done) | Migration, department, Librarian role. Titles, books received, stock of each title. Titles and first stock from Excel | Reports 5 and 6 |
 | 2. Class textbooks (done) | Who takes what. Give to a class, take back, lost, share. Class issue list | A new school year |
 | 3. The textbook report (done) | Reports 1 to 4, remarks, closing a year, bringing in 2021 to 2026 | The report of the school |
-| 4. **Follow up** | Not returned, lost books with charging, clearance. Learner's page, Home, search | End of term, leavers |
-| 5. Library books | Lend and return, staff, late books, reports 12 and 13 | A library with a desk |
+| 4. Follow up (done) | Not returned, lost books with charging, clearance. Learner's page, Home, search | End of term, leavers |
+| 5. **Library books** | Lend and return, staff, late books, reports 12 and 13 | A library with a desk |
 | 6. Stock count and finish | Counting, overview, help, setup guide, a check of everything together | |
 
 **How each step is checked**
@@ -209,7 +210,7 @@ Each step is one commit on the branch, after the owner has seen it. Nothing is p
 - **Step 3 against the school's own file:** on this computer only, bring in the six years. The summaries must show the same issued, returned and lost as the Excel file. The file and its figures by class do not go into the project. A made-up file in the same layout is used for the saved checks.
 - A second calculation in the test, apart from the app's, for a made-up school with 1,500 learners. The reports must agree with it.
 - Export and import again: the same figures.
-- The new prints join the print check. Those that exist stay the same: 68 before step 1, 77 after it, 79 after step 2, 84 after step 3.
+- The new prints join the print check. Those that exist stay the same: 68 before step 1, 77 after it, 79 after step 2, 84 after step 3, 93 after step 4. In step 4 some learners of the made-up school lost a book, so the figures of eleven Library papers changed with it.
 - Every page at 360 wide. Build passes, lint no worse.
 - After the release: the access checks on the live database.
 
@@ -300,6 +301,35 @@ Each step is one commit on the branch, after the owner has seen it. Nothing is p
 - Adding up, remarks, the import and there and back again: 80 checks.
 - Every page and window by clicking through it on that database, and the audit log: 133 checks. With a dead line, a lost answer, someone else closing the year first, and at 360 wide. Steps 1 and 2 again, and the older suites for Fee reports, invoices, suppliers, payroll, the audit log and help.
 - The print check in its three modes. Five papers are new, the other 79 are the same.
+
+**Not checked:** the live database, a real printer.
+
+## Step 4: what is done
+
+**For the school**
+
+- **Not returned** (report 8): how many books each class still has, then who has which, with the guardian's phone number. Books from an earlier year can be shown alone. **Notes to parents** prints a note for each learner, a few on a page to cut apart: which books, their numbers, by which day, what a new copy costs, and room to sign.
+- **Lost books** (report 9): every lost book waits here until someone decides. *It was found:* it goes back on the shelf. *They brought a new copy:* it comes into the stock with a number of its own, and Books received shows it. *The family pays:* it goes to Finance. *Nobody pays:* with the reason, and only with full control. Many can be sent to Finance in one go. A decision can be undone.
+- **Finance, Lost books:** what the Library asks for, with the amount to correct. One press puts each on the invoice of the term. Finance can also send a book back with a reason, or say that it was paid in another way. When a charged book is found, the page says so, and "Take it off" removes the charge again.
+- A school that does not use Finance here writes down in the Library what was paid.
+- **Clearance** (report 10): who is clear and who is not, class by class, as a list and as slips to sign. A learner is clear when no book is out and every lost one is settled. A book that is on the invoice does not count against them: it is a matter of the fees from then on. The app holds nothing back from anyone.
+- Books that came back so spoilt that nobody can use them can be charged or replaced too.
+- **Home, Overview and a learner's page** say what is waiting, and Take back leads to the lost books after one was marked.
+- **Lost books and what became of them** is a new report for a year, by class, subject or title.
+
+**For the builder**
+
+- How a lost book stands is worked out in one place, `library_loss_state()`, and named in one place, `LOSSES` in `src/lib/followUp.js`.
+- A charge is a line of its own on the invoice (`is_custom`), booked by the same functions as every other charge. Taking it off reverses the entry with the day of today. Triggers keep both sides together: cancel the invoice and the book waits to be charged again; take the new copy out of the stock and the book is undecided again.
+- A page or a part of Home can ask for a second department: `with: 'library'` (`src/modules/index.js`).
+- `Listing` takes `first`, boxes in front of its own, and `instead`, what stands there while the list is loading.
+
+**How it was checked**
+
+- The migration on a throwaway database: 433 checks. Every role and visitors, every decision and its undoing, charges in the invoice and in the books, two people at once, the same sent twice, a school without Finance, a closed year, running it again. The 600, 361 and 345 of the earlier steps still pass.
+- A made-up school of 1,500 learners with 29,000 loans and 2,700 lost books: every page gets its answer in one and a half seconds or less, and the figures agree with a second calculation.
+- Every page and window by clicking through it on that database, also at 360 wide and for each role, with the audit log and the search: 161 checks. Steps 1 to 3 again, and the older suites that use the same parts.
+- The print check in its three modes. Nine papers are new.
 
 **Not checked:** the live database, a real printer.
 

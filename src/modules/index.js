@@ -22,6 +22,7 @@
 //             in /people/learners/:learner; go('learner', { learner: id }) fills it
 //   title     the title, when it is not the label
 //   words     what else people may type to find it, such as its name before the redesign
+//   with      another department that has to be switched on too, such as 'library'
 //   needs     the ability to open it, such as 'finance.see', or several of which one is
 //             enough. The database gives everyone their abilities, and they are listed in
 //             supabase/migrations/20261225130000, and for a later department in its own
@@ -39,7 +40,7 @@
 //   plan      the lowest plan that includes it, when not all of them do
 //
 // A part of Home
-//   id, needs    like a page
+//   id, needs, with   like a page
 //   tiles        [{ id, label, page, open }], as they stand while the figures are on their
 //                way. main: the one tile for someone who works in many departments
 //   ask(about)   asks for the figures, throws if they do not arrive, and gives back
@@ -84,6 +85,7 @@ export function addressOf(page, open = {}) {
 
 // What one person can open and do.
 //   can(ability)  whether they may do this, such as can('people.edit')
+//   uses(department)    whether the school has switched it on, such as uses('finance')
 //   classes       the classes given to them: [{ level_id, stream_id, subject_id }]. Without a
 //                 stream: the whole grade. Without a subject: they are the class teacher
 //   teaches(learner)    whether the learner is in one of those classes
@@ -98,10 +100,11 @@ export function addressOf(page, open = {}) {
 //   home          the parts of their Home, each with its department
 //   sources       what their search window looks through
 // abilities, classes: from get_my_access(). They are only about the departments that the
-// school has switched on.
-export function accessFor({ abilities, classes }) {
+// school has switched on. switchedOn: the keys of those departments.
+export function accessFor({ abilities, classes, switchedOn }) {
   const can = (ability) => abilities.includes(ability);
-  const may = ({ needs }) => [needs].flat().some(can);
+  const uses = (department) => switchedOn.includes(department);
+  const may = ({ needs, with: other }) => [needs].flat().some(can) && (!other || uses(other));
   const isIn = (learner) => (c) => c.level_id === learner.level_id && (!c.stream_id || c.stream_id === learner.stream_id);
   const teaches = (learner) => classes.some(isIn(learner));
   // What the departments add to a page comes with it, in one go.
@@ -129,6 +132,7 @@ export function accessFor({ abilities, classes }) {
   const pages = [HOME, MORE, ...(can('settings') ? [SETUP] : []), ...all.flatMap((d) => d.pages)];
   return {
     can,
+    uses,
     classes,
     teaches,
     leads: (learner) => classes.filter((c) => !c.subject_id).some(isIn(learner)),

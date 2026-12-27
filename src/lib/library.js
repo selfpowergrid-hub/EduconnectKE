@@ -1,6 +1,6 @@
 // What the Library calls things, and the rules for what someone types there. What the
 // database knows about books is in supabase/migrations: 20261226150000_library.sql, and
-// 20261227100000_library_loans.sql for who has them.
+// 20261227100000_library_loans.sql for who has them. For books that are missing, see followUp.js.
 
 import { defaultSubjectsFor } from '../data/mockData';
 import { className, count, inWords, subjectName } from './format';
@@ -19,7 +19,10 @@ export const KINDS = {
 };
 export const isSchoolBook = (title) => !!KINDS[title.kind]?.isSchool;
 
-export const SOURCES = { ministry: 'Ministry of Education', bought: 'Bought by the school', given: 'Donated', unknown: 'Not known' };
+// Where books are from, as someone chooses it. The app itself adds one more: a new copy that a
+// learner brought in place of the book they lost.
+export const SOURCES_TO_CHOOSE = { ministry: 'Ministry of Education', bought: 'Bought by the school', given: 'Donated', unknown: 'Not known' };
+export const SOURCES = { ...SOURCES_TO_CHOOSE, replaced: 'In place of a lost book' };
 export const CONDITIONS = { new: 'New', good: 'Good', worn: 'Worn' };
 export const STATES = {
   in: { name: 'On the shelf', tone: 'good' }, out: { name: 'With someone', tone: 'info' }, lost: { name: 'Lost', tone: 'bad' }, gone: { name: 'Taken out', tone: 'neutral' },

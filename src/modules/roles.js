@@ -40,14 +40,14 @@ export const LEVELS = {
     NONE,
     { id: 'view', name: 'View', about: 'See fees, bills and accounts, but not salaries.' },
     { id: 'check', name: 'View and check', about: 'Also see the audit log: who changed what.' },
-    { id: 'work', name: 'Work in it', about: 'Record payments, make invoices and pay bills. No salaries, and no audit log.' },
+    { id: 'work', name: 'Work in it', about: 'Record payments, make invoices, charge lost library books and pay bills. No salaries, and no audit log.' },
     { id: 'full', name: 'Full control', about: 'Also payroll, with everyone’s salary. The audit log stays with administrators and auditors.' },
   ],
   library: [
     NONE,
-    { id: 'view', name: 'View', about: 'See the books and how many there are, and print the reports.' },
-    { id: 'work', name: 'Work in it', about: 'Also add titles, record books that come in, give books out, take them back, and write remarks in the textbook report.' },
-    { id: 'full', name: 'Full control', about: 'Also take out books that are lost or worn out, take back a delivery that was typed wrong, close a year or bring in earlier ones, and choose the settings.' },
+    { id: 'view', name: 'View', about: 'See the books, who has them and who is clear, and print the reports.' },
+    { id: 'work', name: 'Work in it', about: 'Also add titles, record books that come in, give books out, take them back, say what happens about lost ones, and write remarks in the textbook report.' },
+    { id: 'full', name: 'Full control', about: 'Also let a family off for a lost book, take out books that are lost or worn out, take back a delivery that was typed wrong, close a year or bring in earlier ones, and choose the settings.' },
   ],
   settings: [
     NONE,

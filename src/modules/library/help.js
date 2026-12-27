@@ -11,7 +11,22 @@ export const pages = {
   'library-return': {
     what: 'The books that the learners of a class have. Say of each one whether it came back, is lost or is worn out.',
     steps: ['Choose what happened to the books: returned, lost or worn out.', 'Press the books of each learner, or scan them.', 'Press “Save”.'],
-    tips: ['Has everyone brought everything? Press “Tick all”.', 'A scanned book is found in every class, not only in the one on the screen.', 'Press the name of a learner to see all their books, also those from earlier years, or to give one book.', 'A lost book that is found later goes back in stock on the page of its title.'],
+    tips: ['Has everyone brought everything? Press “Tick all”.', 'A scanned book is found in every class, not only in the one on the screen.', 'Press the name of a learner to see all their books, also those from earlier years, or to give one book.', 'What is lost goes to the page Lost books, where you say whether it is replaced or paid for.'],
+  },
+  'library-out': {
+    what: 'The books that learners still have: how many each class has, and learner by learner.',
+    steps: ['Press a class, or choose “The whole school”.', 'To see only what should have come back long ago, choose “Only from earlier years”.', 'Press “Notes to parents” to print a note for each learner, or Print for a list by class.'],
+    tips: ['Press the name of a learner to take a book back, or to say that it is lost.', 'Find looks in names, titles and numbers. What you print is what you see.', 'The phone number of the guardian is there only for who works in the library.'],
+  },
+  'library-lost': {
+    what: 'Every book that a learner lost, and what is done about it.',
+    steps: ['Press the name of the learner.', 'Choose what happens: it was found, they brought a new copy, the family pays, or nobody pays.', 'Several at once? Tick them, and send them to Finance or print a note for each family.'],
+    tips: ['What Finance has to charge stays on this page until it is on an invoice.', 'A new copy gets a number of its own, and the reports say that it came in place of a lost one.', 'Chose the wrong thing? Open the book again and press Undo.', 'A lost book is found after years? Choose “Settled” and its year, open it, and say that it was found.'],
+  },
+  'library-clearance': {
+    what: 'Who has returned everything. A learner is clear when no book is out and no lost book is waiting to be settled.',
+    steps: ['Choose the class.', 'Choose “Not clear” to see who still has something, or “Clear”.', 'Print the slips, one for each learner in the list. Or press Print for one list to sign.'],
+    tips: ['A lost book that is on an invoice is a matter of the fees. The slip names it, but the learner is clear with the library.', 'The app only says who is clear. What follows from it is for the school to decide.', 'For one learner, press the name and then “Clearance slip”.'],
   },
   'library-takers': {
     what: 'Which learners take a subject that not everyone takes. The app gives books to those only.',
@@ -39,7 +54,7 @@ export const pages = {
     tips: ['“Received” is every book that the form has, the same in each of its streams. In the total it counts once.', 'Books that come back after the year was closed go on the shelf as always. The report says how many they were.', 'Reports from before the app can be brought in from your Excel file: press “Bring in earlier years”.', 'The order of the subjects is in Library settings.'],
   },
   'library-reports': {
-    what: 'The years side by side, books and learners, the stock of every title, the textbooks of each class, who has which book, the deliveries, and the register with every single book.',
+    what: 'The years side by side, books and learners, the stock of every title, the textbooks of each class, who has which book, what became of the lost ones, the deliveries, and the register with every single book.',
     steps: ['Choose the report and the time.', 'Press Print, or Excel.'],
     tips: ['“Books and learners” says which books are missing for the learners you have today, and of which there are too many.', '“Books of a class, to sign” can be printed with the numbers, or empty to write them in by hand.', 'Stock at the start, plus what came in, minus what left, is the stock at the end. The app counts it from the books themselves.'],
   },
@@ -80,9 +95,36 @@ export const articles = [
     steps: [
       'Open Library, Take back, and choose the class.',
       'Press each book that comes back, or scan it. Press “Save” from time to time.',
-      'A learner says that a book is lost? Choose “Lost” first, then press the book. It leaves the stock. The app remembers who lost it.',
-      'What is still on the page at the end has not come back. The same list is in Library reports, Books of a class. How many it is for every class is in Textbook report.',
+      'A learner says that a book is lost? Choose “Lost” first, then press the book. It leaves the stock. The app remembers who lost it, and Lost books asks what is done about it.',
+      'What is still on the page at the end has not come back. The page Not returned has it for every class, with notes for the parents.',
       'Saved something wrong? Press “Undo” right after, or open the learner and press “Undo” beside the book.',
+    ],
+  },
+  {
+    id: 'library-lost-book', page: 'library-lost', title: 'A learner has lost a book',
+    keywords: 'lost missing damaged replace new copy pay charge invoice bursar excuse found again fine',
+    what: 'First say that it is lost. Then decide with the family: they bring a new copy, or they pay.',
+    steps: [
+      'Open Library, Take back. Choose “Lost”, press the book of the learner, and save. The book leaves the stock.',
+      'Open Library, Lost books. The book is under “To decide”. Press the name of the learner.',
+      'They brought a new copy? Choose that, and type its number or let the app give one. It is on the shelf at once.',
+      'The family pays? Choose that. The price of a new copy is there already, and you can change it. The book goes to Finance.',
+      'In Finance, Lost books, the bursar ticks it and presses “Charge”. It is then a line on the invoice of the term, and parents see it.',
+      'The book is found later? Open it again and say so. If it was charged, Finance is told to take the charge off.',
+      'Nobody has to pay, for example after a fire? Someone with full rights in the library chooses that, with the reason.',
+    ],
+  },
+  {
+    id: 'library-leavers', page: 'library-clearance', title: 'Clear the learners who leave',
+    keywords: 'clearance slip form four grade 12 leavers transfer certificate end of year not returned missing',
+    what: 'Before learners leave, the library says who has returned everything.',
+    steps: [
+      'Take back every book that comes, in Library, Take back.',
+      'Open Library, Clearance, and choose the class. Choose “Not clear” to see who still has something.',
+      'Library, Not returned prints a note for each of their parents, with the books and what they cost.',
+      'When the books are back, or settled in Lost books, the learner is clear by itself.',
+      'Print the slips. Two are on a page, each to be signed by the librarian and the head of institution.',
+      'A learner who still has books cannot be taken off the register. Take the books back or say that they are lost first.',
     ],
   },
   {

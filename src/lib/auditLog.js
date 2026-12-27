@@ -1,6 +1,6 @@
 // What the audit log says, in words. The database writes a line for every change to a money
 // record, with the whole row before and after (fee_audit_row() in supabase/migrations
-// 20261226130000), to the titles and deliveries of the library (20261226150000), and to who
+// 20261226130000), to the titles, deliveries and lost books of the library (20261226150000 and later), and to who
 // may do what (20261225130000).
 
 import { DEPARTMENTS } from '../modules';
@@ -23,18 +23,19 @@ export const GROUPS = {
     staff_payroll_profiles: record('Pay of an employee', 'Pay of employees'), payroll_runs: record('Payroll of a month', 'Payrolls'), payslips: part('Payslip', 'Payslips'), statutory_payments: record('Payment of tax or funds', 'Payments of tax and funds'),
   },
   'The books': { gl_journals: record('Entry in the books', 'Entries in the books'), gl_accounts: record('Account in the books', 'Accounts in the books'), bank_accounts: record('Bank or cash account'), fiscal_locks: record('Lock of the books', 'Locks of the books') },
-  'The library': { library_titles: record('Title in the library', 'Titles in the library'), library_receipts: record('Delivery of books', 'Deliveries of books'), library_settings: record('Numbers of the books', 'Numbers of the books'), library_loans: record('Book of a learner', 'Books of learners'), library_years: record('Textbook report of a year', 'Textbook reports of years'), library_remarks: record('Remark in a textbook report', 'Remarks in textbook reports') },
+  'The library': { library_titles: record('Title in the library', 'Titles in the library'), library_receipts: record('Delivery of books', 'Deliveries of books'), library_settings: record('Numbers of the books', 'Numbers of the books'), library_loans: record('Book of a learner', 'Books of learners'), library_losses: record('What is done about a lost book', 'What is done about lost books'), library_years: record('Textbook report of a year', 'Textbook reports of years'), library_remarks: record('Remark in a textbook report', 'Remarks in textbook reports') },
   'Who may do what': { staff_roles: record('Roles of a person', 'Roles of people'), role_levels: record('What a role can open', 'What roles can open'), departments: record('Departments', 'Departments') },
 };
 const RECORDS = Object.assign({}, ...Object.values(GROUPS));
 export const PARTS = Object.keys(RECORDS).filter((key) => RECORDS[key].isPart);
 
-const HIDDEN = new Set(['id', 'school_id', 'created_at', 'updated_at', 'gl_journal_id', 'txn_group', 'source_id', 'invoice_id', 'invoice_item_id', 'payment_id', 'adjustment_id', 'bursary_id', 'run_id', 'po_id', 'purchase_order_id', 'allocated_by', 'created_by', 'set_at', 'sys_key', 'is_system', 'copy_id', 'title_id', 'given_batch', 'given_at', 'ended_batch', 'ended_at', 'batch_id', 'earlier', 'made_at']);
+const HIDDEN = new Set(['id', 'school_id', 'created_at', 'updated_at', 'gl_journal_id', 'txn_group', 'source_id', 'invoice_id', 'invoice_item_id', 'payment_id', 'adjustment_id', 'bursary_id', 'run_id', 'po_id', 'purchase_order_id', 'allocated_by', 'created_by', 'set_at', 'sys_key', 'is_system', 'copy_id', 'title_id', 'loan_id', 'receipt_id', 'item_id', 'given_batch', 'given_at', 'ended_batch', 'ended_at', 'batch_id', 'earlier', 'made_at']);
 const FIELDS = {
   t1: 'Term 1', t2: 'Term 2', t3: 'Term 3', level: 'Can', departments: 'Switched on', app_roles: 'Roles', full_name: 'Name', paid_at: 'Paid on', void_reason: 'Why it is void', voided_at: 'Made void at', voided_by: 'Made void by', recorded_by: 'Recorded by',
   posted_by: 'Put in by', approved_by: 'Approved by', method: 'How', applies_to: 'For', fee_level: 'Class', level_id: 'Class', student_id: 'Learner', supplier_id: 'Supplier', staff_id: 'Employee', votehead_id: 'Votehead', category_id: 'Fee category', sponsor_id: 'Sponsor',
-  gl_account_id: 'Account in the books', bank_account_id: 'Paid from', supplier_ref: 'Number of the supplier', lpo_no: 'Order', is_active: 'In use', is_default: 'Fees go here', locked_through: 'Locked up to', set_by: 'By', source_type: 'Kind', txn_at: 'On', terms_days: 'Days to pay', level_ids: 'Classes', isbn: 'ISBN', received_on: 'Came on', source: 'Where from', is_opening: 'Here before the app', from_whom: 'By', reference: 'Delivery note', number_prefix: 'Letters before the number', next_number: 'Next number', reader_name: 'Name', reader_no: 'Admission number', given_on: 'Given on', ended_on: 'Taken back on', ended_how: 'What happened to it', found_on: 'Found on', text: 'Remark', origin: 'How', file_name: 'File', made_by: 'By', issued: 'Books given out', returned: 'Books returned', lost: 'Books lost', paye: 'PAYE', shif: 'SHIF',
+  gl_account_id: 'Account in the books', bank_account_id: 'Paid from', supplier_ref: 'Number of the supplier', lpo_no: 'Order', is_active: 'In use', is_default: 'Fees go here', locked_through: 'Locked up to', set_by: 'By', source_type: 'Kind', txn_at: 'On', terms_days: 'Days to pay', level_ids: 'Classes', isbn: 'ISBN', received_on: 'Came on', source: 'Where from', is_opening: 'Here before the app', from_whom: 'By', reference: 'Delivery note', number_prefix: 'Letters before the number', next_number: 'Next number', reader_name: 'Name', reader_no: 'Admission number', given_on: 'Given on', ended_on: 'Taken back on', ended_how: 'What happened to it', found_on: 'Found on', outcome: 'What is done', asked_by: 'Asked for by', text: 'Remark', origin: 'How', file_name: 'File', made_by: 'By', issued: 'Books given out', returned: 'Books returned', lost: 'Books lost', paye: 'PAYE', shif: 'SHIF',
 };
+const OUTCOMES = { to_charge: 'Finance is asked to charge it', charged: 'Charged', sent_back: 'Sent back by Finance', replaced: 'Replaced', paid: 'Paid', excused: 'Nobody pays' };
 const PLAIN = new Set(['year', 'published_year', 'next_number', 'month', 'term', 'period_year', 'period_month', 'priority', 'display_order', 'terms_days', 'sort_order']); // numbers that are no amount
 
 const inOrder = (key) => key.replace(/_/g, ' ').replace(/\b(kra|nssf|shif|mpesa|id)\b/g, (word) => word.toUpperCase());
@@ -53,6 +54,7 @@ function valueOf(key, value, row, names) {
   if (key === 'level' && row.department) return LEVELS[row.department]?.find((one) => one.id === value)?.name || value;
   if (key === 'fee_level' || key === 'level_id') return className(value);
   if (/_(id|by)$/.test(key)) return names(key, value) || 'Not known';
+  if (key === 'outcome') return OUTCOMES[value] || value;
   if (key === 'origin') return value === 'file' ? 'Brought in from Excel' : 'Closed in the app';
   if (key === 'level_ids') return value.map((code) => className(code)).join(', ') || 'Everyone';
   if (typeof value === 'boolean') return value ? 'Yes' : 'No';

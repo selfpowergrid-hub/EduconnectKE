@@ -33,7 +33,7 @@ export default {
         {
           id: 'library-return', path: '/library/return', label: 'Take back', icon: BookDown, main: true,
           about: 'The books that a class has. Tick them when they come back.',
-          words: 'return collect lost textbooks not returned learner scan barcode worn',
+          words: 'return collect lost textbooks learner scan barcode worn',
           needs: 'library.edit', edits: 'library.edit',
           load: () => import('../../pages/library/TakeBack'),
         },
@@ -43,6 +43,32 @@ export default {
           words: 'subjects electives optional choices takes selection pathway combination',
           needs: 'library.edit', edits: 'library.edit',
           load: () => import('../../pages/library/Takers'),
+        },
+      ],
+    },
+    {
+      label: 'Follow up',
+      pages: [
+        {
+          id: 'library-out', path: '/library/not-returned', label: 'Not returned',
+          about: 'The books that learners still have, class by class or learner by learner.',
+          words: 'outstanding overdue pending unreturned books out with learners missing notes letters parents guardian phone reminder defaulters',
+          needs: 'library.see',
+          load: () => import('../../pages/library/NotReturned'),
+        },
+        {
+          id: 'library-lost', path: '/library/lost', label: 'Lost books',
+          about: 'What is done about each lost book: found, replaced, paid for, or let go.',
+          words: 'lost missing damaged worn replace replacement charge surcharge pay fine excuse waive found bursar',
+          needs: 'library.see', edits: 'library.edit',
+          load: () => import('../../pages/library/LostBooks'),
+        },
+        {
+          id: 'library-clearance', path: '/library/clearance', label: 'Clearance',
+          about: 'Who has returned everything, with a slip to sign for each learner.',
+          words: 'clear cleared clearance form leavers leaving certificate transfer end of year candidates form 4 slip',
+          needs: 'library.see',
+          load: () => import('../../pages/library/Clearance'),
         },
       ],
     },
@@ -83,7 +109,7 @@ export default {
         {
           id: 'library-reports', path: '/library/reports', label: 'Library reports',
           about: 'Lists to look at, print, or open in Excel.',
-          words: 'stock accession register textbooks class subject ministry audit issue list issued signature year by year compare missing surplus shortage needs learners per book kicd',
+          words: 'stock accession register textbooks class subject ministry audit issue list issued signature year by year compare missing surplus shortage needs learners per book kicd lost',
           needs: 'library.see',
           load: () => import('../../pages/library/LibraryReports'),
         },
@@ -103,6 +129,7 @@ export default {
     },
   ],
   home,
+  learner: { needs: 'library.see', load: () => import('./learner') },
   search: [titles, copies, readers],
   setup: [
     { id: 'library-titles', page: 'library-titles', table: 'library_titles', title: 'Add the books of the library', why: 'Bring in the titles from Excel with how many there are of each, or add them one by one.' },

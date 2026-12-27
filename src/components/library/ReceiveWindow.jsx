@@ -2,7 +2,7 @@ import { useState } from 'react';
 import { Plus, X } from 'lucide-react';
 import { amountOf } from '../../lib/feeWork';
 import { count, dayOf, kes } from '../../lib/format';
-import { books, SOURCES, total, wholeIn } from '../../lib/library';
+import { books, SOURCES_TO_CHOOSE, total, wholeIn } from '../../lib/library';
 import { get } from '../../lib/saving';
 import { supabase } from '../../lib/supabase';
 import { useWindow } from '../../lib/useWindow';
@@ -71,7 +71,7 @@ export default function ReceiveWindow({ open, list, school, titleId, onClose, on
         </div>
         <div className="ui-form">
           <Field label={isBefore ? 'Day you counted them' : 'Day they came'} type="date" max={dayOf()} {...box('day')} />
-          <Field as="select" label="Where they are from" {...box('source')}>{Object.entries(SOURCES).map(([key, name]) => <option key={key} value={key}>{name}</option>)}</Field>
+          <Field as="select" label="Where they are from" {...box('source')}>{Object.entries(SOURCES_TO_CHOOSE).map(([key, name]) => <option key={key} value={key}>{name}</option>)}</Field>
           {!isBefore && <Field label={FROM[form.source]} {...box('from')} />}
           {!isBefore && <Field label={form.source === 'bought' ? 'Number of the invoice' : 'Number of the delivery note'} {...box('reference')} />}
         </div>

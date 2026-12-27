@@ -12,6 +12,7 @@ import { useSendId } from '../../lib/useSendId';
 import { useTitles } from '../../lib/useTitles';
 import { useUnsaved } from '../../lib/useUnsaved';
 import { useWanted } from '../../lib/useWanted';
+import { PageLink } from '../../shell/Menus';
 import { Button, EmptyState, Field, Notice, Section, useAsk, useToast, Waiting } from '../../ui';
 
 const ALL = 'all';
@@ -91,7 +92,7 @@ export default function TakeBack({ school, access }) {
 
   const save = async () => {
     const lost = marked.filter((id) => marks[id] === 'lost').length;
-    if (lost && !await ask({ title: `${booksIn(lost)} lost?`, action: 'Save', body: `${lost === 1 ? 'It leaves' : 'They leave'} the stock, and ${lost === 1 ? 'its learner no longer has it' : 'their learners no longer have them'}. When one is found, you can put it back.` })) return;
+    if (lost && !await ask({ title: `${booksIn(lost)} lost?`, action: 'Save', body: `${lost === 1 ? 'It leaves' : 'They leave'} the stock, and ${lost === 1 ? 'its learner no longer has it' : 'their learners no longer have them'}. ${lost === 1 ? 'It goes' : 'They go'} to the page Lost books, where you say whether ${lost === 1 ? 'it is' : 'they are'} replaced or paid for.` })) return;
     setBusy(true);
     setProblem('');
     try {
@@ -99,7 +100,7 @@ export default function TakeBack({ school, access }) {
       const answer = await get(supabase.rpc('take_back_library_books', { p_school_id: school.id, p_id: idFor({ day, lines }), p_day: day, p_lines: lines }));
       arrived();
       const text = inWords(Object.keys(ENDS).filter((key) => answer[key]).map((key) => `${booksIn(answer[key])} ${ENDS[key].did}`));
-      setDone({ ids: marked, text });
+      setDone({ ids: marked, text, lost });
       clear();
       setScan({ text: '', busy: false, says: null });
       await books.refresh();
@@ -156,7 +157,7 @@ export default function TakeBack({ school, access }) {
       <ClassPick {...{ school, books }} onPick={choose}>
         <Field label="Day" type="date" max={today} value={day} error={isDay ? undefined : day ? 'This day is still to come.' : 'Choose the day.'} onChange={(event) => setDay(event.target.value)} />
       </ClassPick>
-      {done && <Notice tone="good" action={<Button small onClick={undo}>Undo</Button>}>{done.text}.</Notice>}
+      {done && <Notice tone="good" action={<Button small onClick={undo}>Undo</Button>}>{done.text}.{done.lost > 0 && <> <PageLink page={access.find('library-lost')} className="ui-link">Decide about the lost {done.lost === 1 ? 'book' : 'books'}</PageLink></>}</Notice>}
       {!klass ? <Waiting label="Loading the class" rows={8} failed={load.status === 'failed'} onRetry={load.reload}>The class did not load.</Waiting> : (
         <>
           <Section title="What happened to the books" description="Choose this first. Then press the books of each learner, or scan them.">

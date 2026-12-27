@@ -82,6 +82,18 @@
 .lb-book.is-marked .ui-small { color: inherit; }
 .lb-book:disabled { cursor: progress; }
 .lb-scan { max-width: 520px; }
+/* Books that are missing. */
+.lb-phone { white-space: nowrap; }
+.lb-lost { display: block; overflow-wrap: anywhere; }
+.lb-lost > .ui-small { display: inline; margin-left: 6px; }
+.lb-lost + .lb-lost, .lb-has + .lb-lost { margin-top: 8px; }
+.lb-choose { display: flex; align-items: flex-start; gap: 12px; }
+.lb-choose > input { flex: none; width: 22px; height: 22px; margin: 1px 0; accent-color: var(--ui-primary); cursor: pointer; }
+.lb-choose > input:disabled { cursor: default; }
+.lb-choose > span { min-width: 0; overflow-wrap: anywhere; }
+.lb-amount { width: 116px; margin-left: auto; }
+.lb-amount .ui-input { min-height: 42px; padding-inline: 10px; text-align: right; font-variant-numeric: tabular-nums; }
+.lb-amount label { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
 /* The textbook report. */
 .lb-rolls { display: grid; grid-template-columns: repeat(auto-fill, minmax(130px, 1fr)); gap: 14px; }
 .lb-note { white-space: pre-line; overflow-wrap: anywhere; }

@@ -7,20 +7,26 @@ import { classesOf, SOURCES, span, total } from './library';
 import { safe } from './printPeople';
 import { receivedHeading, shareBack } from './textbookReport';
 
-const day = (text, month = 'long') => new Date(`${text.slice(0, 10)}T00:00`).toLocaleDateString('en-GB', { day: 'numeric', month, year: 'numeric' });
+export const day = (text, month = 'long') => new Date(`${text.slice(0, 10)}T00:00`).toLocaleDateString('en-GB', { day: 'numeric', month, year: 'numeric' });
 export const shortDay = (text) => (text ? day(text, 'short') : '');
-const whole = (html) => html.replace(/\b(Form|Grade) (?=\d)/g, '$1&nbsp;'); // "Form 3" stays on one line
+export const whole = (html) => html.replace(/\b(Form|Grade) (?=\d)/g, '$1&nbsp;'); // "Form 3" stays on one line
 const inCss = (text) => `"${text.replace(/["\\\r\n<]/g, ' ')}"`;
 
+// The name of the school with its picture and address. corner: what kind of paper it is.
+export function letterhead({ school, logo, corner }) {
+  const place = [school.address, school.county && `${school.county} County`, school.phone].filter(Boolean).join(' · ');
+  return `<header>${logo ? `<img src="${safe(logo)}" alt="">` : ''}<div><h1>${safe(school.schoolName || 'School')}</h1>${place ? `<p>${safe(place)}</p>` : ''}</div><div class="corner">${corner || 'Library'}</div></header>`;
+}
+
 // school: from the sign-in. logo: its picture, if it has one. foot: at the bottom of every page.
-function open({ school, logo, title, isWide, corner = '', foot = title, body }) {
+// isCut: papers that are cut out, each with a letterhead of its own.
+export function openPaper({ school, logo, title, isWide, isCut, corner = '', foot = title, body }) {
   const w = window.open('', '_blank');
   if (!w) return false;
-  const place = [school.address, school.county && `${school.county} County`, school.phone].filter(Boolean).join(' · ');
   w.document.write(`<!doctype html><html lang="en"><head><meta charset="utf-8"><title>${safe(title)}</title><style>
-    @page { size: A4 ${isWide ? 'landscape' : 'portrait'}; margin: 13mm 12mm 16mm;
-      @bottom-left { content: ${inCss(foot)}; font: 9px Arial, sans-serif; color: #555; }
-      @bottom-right { content: "Page " counter(page) " of " counter(pages); font: 9px Arial, sans-serif; color: #555; } }
+    @page { size: A4 ${isWide ? 'landscape' : 'portrait'}; margin: ${isCut ? '9mm 12mm' : '13mm 12mm 16mm'};
+      ${isCut ? '' : `@bottom-left { content: ${inCss(foot)}; font: 9px Arial, sans-serif; color: #555; }
+      @bottom-right { content: "Page " counter(page) " of " counter(pages); font: 9px Arial, sans-serif; color: #555; }`} }
     * { box-sizing: border-box; }
     body { font: 11px/1.4 Arial, sans-serif; color: #111; margin: 0 auto; padding: 24px; max-width: ${isWide ? 1080 : 760}px; print-color-adjust: exact; -webkit-print-color-adjust: exact; }
     header { display: flex; align-items: center; gap: 14px; padding-bottom: 10px; border-bottom: 2px solid #111; }
@@ -42,7 +48,7 @@ function open({ school, logo, title, isWide, corner = '', foot = title, body }) 
     .noprint { text-align: center; margin-top: 22px; } .noprint button { padding: 8px 22px; }
     @media print { body { padding: 0; max-width: none; } .noprint { display: none; } }
   </style></head><body>
-    <header>${logo ? `<img src="${safe(logo)}" alt="">` : ''}<div><h1>${safe(school.schoolName || 'School')}</h1>${place ? `<p>${safe(place)}</p>` : ''}</div><div class="corner">${corner || 'Library'}</div></header>
+    ${isCut ? '' : letterhead({ school, logo, corner })}
     ${body}
     <div class="noprint"><button onclick="window.print()">Print</button></div>
   </body></html>`);
@@ -52,10 +58,10 @@ function open({ school, logo, title, isWide, corner = '', foot = title, body }) 
 }
 
 const printed = () => `Printed ${new Date().toLocaleString('en-GB', { day: 'numeric', month: 'long', year: 'numeric', hour: '2-digit', minute: '2-digit' })}`;
-const signs = (names) => (names?.length ? `<div class="sign">${names.map((name) => `<div>${safe(name)}</div>`).join('')}</div>` : '');
+export const signs = (names) => (names?.length ? `<div class="sign">${names.map((name) => `<div>${safe(name)}</div>`).join('')}</div>` : '');
 
 // A report or a list, as one table.
-//   title, about   above it
+//   title, about   above it. corner: the department, when it is not the Library
 //   columns        [{ label, value(row), under(row), is, of, isSpare }]. is: 'num' stands on the right, 0 is a
 //                  line; 'share' stands on the right as it is; 'code' stays on one line, and so
 //                  does 'number', but not what is under it; 'space' has room to write in. under: small, below the value. of: a heading
@@ -69,17 +75,18 @@ const signs = (names) => (names?.length ? `<div class="sign">${names.map((name) 
 //   sign           who signs below it
 //   tables         more than one table, in place of columns, rows and what follows them:
 //                  [{ title, about, columns, rows, all, isCounted, isLong }]
-export function printList({ school, logo, title, about, isWide, sign, tables, ...one }) {
+export function printList({ school, logo, title, about, isWide, corner, sign, tables, ...one }) {
   const said = (some) => some.filter(Boolean).map(safe).join(' ');
-  return open({
-    school, logo, title, isWide,
+  return openPaper({
+    school, logo, title, isWide, corner,
     body: `<h2>${safe(title)}</h2><p class="about">${said([about, `${printed()}.`])}</p>
     ${(tables || [one]).map((table) => `${table.title ? `<h2 style="margin-top:22px;break-after:avoid">${safe(table.title)}</h2>${table.about ? `<p class="about">${said([table.about])}</p>` : ''}` : ''}${tableOf(table)}`).join('')}${signs(sign)}`,
   });
 }
 
 function tableOf({ columns: asked, rows, all, isCounted, isLong }) {
-  const columns = asked.filter((one) => !one.isSpare || rows.some((row) => one.value(row)));
+  const lines = rows.filter((row) => !row.group && !row.sum);
+  const columns = asked.filter((one) => !one.isSpare || lines.some((row) => one.value(row)));
   const first = columns.findIndex((one) => one.is === 'num'); // a total has its name over the columns before this one
   const text = (value) => (value === null || value === undefined || value === '' ? '' : whole(safe(value)));
   const figure = (value) => (value === null || value === undefined ? '' : value ? money(value) : '<span class="dim">–</span>');
@@ -119,7 +126,7 @@ export function printDelivery({ school, logo, receipt, title }) {
     ['Delivery note or invoice', receipt.reference], ['Notes', receipt.note], ['Recorded by', receipt.who],
   ].filter(([, value]) => value).map(([name, value]) => `<tr><td>${name}</td><td>${safe(value)}</td></tr>`).join('');
   const kind = receipt.is_opening ? 'Books counted' : 'Books received';
-  return open({
+  return openPaper({
     school, logo, title: receipt.receipt_no, foot: `${kind}, ${receipt.receipt_no}`,
     corner: `${kind}<br>${safe(receipt.receipt_no)}${receipt.is_void ? '<br><span class="void">TAKEN BACK</span>' : ''}`,
     body: `${receipt.is_void ? `<p class="about void">This delivery was taken back, so its books are not in the stock. Reason: ${safe(receipt.void_reason)}</p>` : ''}
@@ -172,7 +179,7 @@ export function printYear({ school, logo, report, classes, sum, title, notes }) 
   const shown = classes.filter((one) => one.lines.length || one.note || classes.length === 1); // one without books is only in the summary
   const isForm = new Set(classes.map((one) => one.level_id)).size === 1;
   const from = report.earlier.map((one) => ({ ...one, out: one.books - one.returned - one.lost }));
-  return open({
+  return openPaper({
     school, logo, title, isWide: true, foot: title,
     body: `<style>
       .year { font-size: 9.5px; line-height: 1.35; } .year th { font-size: 9px; } .year th, .year td { padding: 2.5px 6px; } .year thead .num { width: 74px; white-space: normal; }

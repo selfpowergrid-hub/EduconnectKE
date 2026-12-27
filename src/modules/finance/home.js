@@ -116,4 +116,24 @@ const payroll = {
   },
 };
 
-export default [fees, payments, bills, payroll];
+/* ---- Lost books that the Library asks to be charged ---- */
+
+const lostBooks = {
+  id: 'lost-books',
+  needs: 'finance.edit',
+  with: 'library',
+  async ask({ schoolId }) {
+    const figures = await answer(supabase.rpc('get_library_charge_figures', { p_school_id: schoolId }));
+    if (!figures) return { needs: [] };
+    const { to_charge: waiting, amount, back } = figures;
+    const open = { button: 'Open', page: 'fee-lost-books' };
+    return {
+      needs: [
+        ...(waiting ? [{ id: 'charge', title: `${count(waiting, 'lost book')} to charge`, note: `${kes(amount)} in all. The Library asks for it`, ...open }] : []),
+        ...(back ? [{ id: 'back', title: `${count(back, 'lost book was', 'lost books were')} found after ${back === 1 ? 'it was' : 'they were'} charged`, note: 'Take the charge off, so that the family does not pay for it', ...open }] : []),
+      ],
+    };
+  },
+};
+
+export default [fees, payments, bills, payroll, lostBooks];

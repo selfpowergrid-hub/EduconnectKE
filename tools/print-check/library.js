@@ -1,9 +1,10 @@
 // The library of the made-up school, and what the database works out from it: as in
-// supabase/migrations/20261226150000_library.sql, 20261227100000_library_loans.sql and
-// 20261228100000_library_years.sql. Only the functions that read are here, for the printouts. Changing something is tried on a real database.
+// supabase/migrations/20261226150000_library.sql, 20261227100000_library_loans.sql,
+// 20261228100000_library_years.sql and 20261229100000_library_follow_up.sql. Only the functions that read are here, for the printouts. Changing something is tried on a real database.
 
 import { finder } from '../../src/lib/library.js';
 import { className } from '../../src/lib/format.js';
+import { byClass } from '../../src/lib/schoolLevels.js';
 import { uuid } from './school.js';
 
 const refuse = (message, code = '42501') => { throw Object.assign(new Error(message), { code }); };
@@ -41,6 +42,11 @@ const LOANS = [
   [3, 'f3', '2026-02-10', ['1002', '1006', '1001', '1005', '1014', '1007', '1013', '1003', '1011']],
   [4, 'g10', '2026-02-11', ['1015', '1016', '1017', '1018', '1019', '1020']],
   [6, 'f3', '2026-02-24', ['1002', '1008', '1006', '1001', '1012', '1005', '1014', '1007', '1004', '1013', '1003', '1011', '1009']],
+];
+const LOST = [
+  // title, who had it, lost on, then what was decided: how, day, amount, why. The two of Chemistry are those of LEFT
+  [3, '1009', '2026-04-09'], [3, '1010', '2026-04-09', 'charged', '2026-04-28', 800],
+  [6, '1006', '2026-06-08'], [6, '1013', '2026-06-15', 'excused', '2026-06-22', null, 'Burnt in the dormitory'], [1, '1007', '2026-06-29', 'to_charge', '2026-07-06', 720],
 ];
 const SHARES = [[1, '1012', '1008', '2026-02-10']]; // title, who, with whom, since
 
@@ -108,6 +114,27 @@ function fill(tables, { school_id, librarian }) {
       if (!isBack) free[n].state = 'out';
     });
   });
+  // The charge is not on the invoice itself, so that the papers of Finance stay as they are.
+  tables.library_losses = [];
+  LOST.forEach(([title, who, ended_on, outcome, day, amount = null, note = null], i) => {
+    const student = learner(who);
+    let loan = tables.library_loans.find((one) => one.title_id === uuid('lbt', title) && one.student_id === student.id);
+    if (!loan) {
+      const gone = tables.library_copies.find((copy) => copy.title_id === uuid('lbt', title) && copy.state === 'lost' && !tables.library_loans.some((one) => one.copy_id === copy.id));
+      const other = tables.library_loans.find((one) => one.title_id === gone.title_id);
+      loan = { ...other, id: uuid('lbo', tables.library_loans.length + 1), copy_id: gone.id, student_id: student.id, reader_name: nameOf(student), reader_no: who, stream: streamOf(tables, student)?.name || null };
+      tables.library_loans.push(loan);
+    } else {
+      const copy = tables.library_copies.find((one) => one.id === loan.copy_id);
+      copy.state = 'lost';
+      move(copy, ended_on, 'lost', -1, uuid('lbw', i + 1));
+    }
+    Object.assign(loan, { ended_on, ended_how: 'lost', ended_batch: uuid('lbw', i + 1), ended_at: at(ended_on), ended_by: librarian });
+    if (outcome) {
+      const invoice = outcome === 'charged' ? tables.fee_invoices.find((one) => one.student_id === student.id && one.year === 2026 && one.term === 1) : null;
+      tables.library_losses.push({ id: uuid('lbq', i + 1), school_id, loan_id: loan.id, outcome, day, amount, note, receipt_id: null, invoice_id: invoice?.id || null, item_id: null, batch_id: uuid('lbw', i + 1), set_at: at(day), set_by: librarian, asked_at: at(day), asked_by: librarian });
+    }
+  });
   SHARES.forEach(([title, who, other, since], i) => tables.library_sharers.push({
     id: uuid('lbs', i + 1), school_id, loan_id: tables.library_loans.find((one) => one.title_id === uuid('lbt', title) && one.reader_no === other).id, student_id: learner(who).id, since, until: null, batch_id: uuid('lbg', title), set_by: librarian,
   }));
@@ -171,7 +198,7 @@ export function createLibrary(tables, access) {
         return {
           level_id, stream, kind, subject, ...none, learners: !lesson ? null : !isChoice(lesson) ? students.length : takes.length || null,
           received: copies(some).length, ministry: count(copies(some), isMinistry), once: copies(once).length, once_ministry: count(copies(once), isMinistry),
-          issued: loans.length, returned: count(loans, (one) => one.ended_how === 'returned'), lost: 0, worn_out: 0, found: 0, again: 0, shared: count(tables.library_sharers, (one) => loans.some((loan) => loan.id === one.loan_id)),
+          issued: loans.length, returned: count(loans, (one) => one.ended_how === 'returned'), lost: count(loans, (one) => one.ended_how === 'lost'), worn_out: 0, found: 0, again: 0, shared: count(tables.library_sharers, (one) => loans.some((loan) => loan.id === one.loan_id)),
         };
       })];
     });
@@ -185,6 +212,27 @@ export function createLibrary(tables, access) {
       received: rows[0].received, once: rows[0].once ?? rows[0].received, classes: count(rows, (one) => one.kind === 'roll'), unknown: count(rows, (one) => one.issued > 0 && one.returned === null && one.lost === null),
     }));
   };
+  // Whom to call, for those who work in the library: as library_contact().
+  const contactOf = (student) => {
+    const [first] = tables.student_guardians.filter((one) => one.student_id === student.id && one.phone).sort((a, b) => !!b.is_primary - !!a.is_primary);
+    return first ? { name: first.full_name, phone: first.phone } : null;
+  };
+  // The lost and worn out books, each with what became of it: as library_loss_rows().
+  const lossesOf = (test) => tables.library_loans.filter((one) => ['lost', 'worn_out'].includes(one.ended_how) && test(one)).map((loan) => {
+    const student = tables.students.find((one) => one.id === loan.student_id);
+    const loss = tables.library_losses.find((one) => one.loan_id === loan.id);
+    const { name, subject, price } = title(loan.title_id);
+    return {
+      id: loan.id, state: loan.found_on ? (loss?.outcome === 'charged' ? 'charge_back' : 'found') : loss?.outcome || (loan.ended_how === 'lost' ? 'open' : 'worn_out'), student_id: student.id, name: nameOf(student), adm_no: student.adm_no,
+      level_id: student.level_id, stream_id: student.stream_id, stream: streamOf(tables, student)?.name || null, then_level_id: loan.level_id, then_stream: loan.stream,
+      title_id: loan.title_id, title: name, subject, number: copy(loan.copy_id).number, price, given_on: loan.given_on, ended_on: loan.ended_on, how: loan.ended_how, said_by: staffName(loan.ended_by), found_on: loan.found_on,
+      outcome: loss?.outcome || null, day: loss?.day || null, amount: loss?.amount ?? null, note: loss?.note || null, by: staffName(loss?.set_by) || null, asked_by: staffName(loss?.asked_by) || null,
+      receipt_id: null, receipt_no: null, new_number: null, invoice_id: loss?.invoice_id || null, invoice_no: tables.fee_invoices.find((one) => one.id === loss?.invoice_id)?.invoice_no || null,
+    };
+  }).sort((a, b) => (a.ended_on < b.ended_on) - (a.ended_on > b.ended_on) || a.name.localeCompare(b.name) || a.title.localeCompare(b.title));
+  const isUnsettled = (loss) => ['open', 'to_charge'].includes(loss.state);
+  const mayCall = (who) => access.can(who, 'library.edit');
+  const seesMoney = (read) => (args, who) => { if (!access.can(who, 'finance.see')) refuse('You may not do this in the Library of this school'); return read(args); };
   const without = (row, ...keys) => Object.fromEntries(Object.entries(row).filter(([key]) => !keys.includes(key)));
 
   return {
@@ -225,6 +273,48 @@ export function createLibrary(tables, access) {
           sharers: sharesOf((share, loan) => loan.id === one.id).map((share) => ({ id: share.id, student_id: share.student_id, name: nameOf(tables.students.find((other) => other.id === share.student_id)) })),
         })).sort((a, b) => !!a.ended_on - !!b.ended_on || (a.given_on < b.given_on ? 1 : -1)),
       } : null;
+    }),
+    get_library_standing: (args, who) => {
+      may(who);
+      const { p_level_id, p_stream_id, p_student_id, p_only } = args;
+      return tables.students.filter((one) => (!p_level_id || one.level_id === p_level_id) && (!p_stream_id || one.stream_id === p_stream_id) && (!p_student_id || one.id === p_student_id)).map((student) => {
+        const out = open((one) => one.student_id === student.id && (p_only !== 'old' || one.year < thisYear)).map((one) => ({ id: one.id, title_id: one.title_id, title: title(one.title_id).name, number: copy(one.copy_id).number, given_on: one.given_on })).sort((a, b) => a.title.localeCompare(b.title));
+        const lost = lossesOf((one) => one.student_id === student.id);
+        return {
+          id: student.id, name: nameOf(student), adm_no: student.adm_no, level_id: student.level_id, stream_id: student.stream_id, stream: streamOf(tables, student)?.name || null,
+          contact: mayCall(who) && (out.length || lost.some(isUnsettled)) ? contactOf(student) : null, out, lost,
+        };
+      }).filter((one) => !p_only || one.out.length).sort((a, b) => byClass(a, b) || a.name.localeCompare(b.name));
+    },
+    get_library_losses: (args, who) => {
+      may(who);
+      return lossesOf(() => true).filter((one) => isUnsettled(one) || one.state === 'charge_back' || Number(one.ended_on.slice(0, 4)) === args.p_year)
+        .map((one) => (mayCall(who) && isUnsettled(one) ? { ...one, contact: contactOf(tables.students.find((other) => other.id === one.student_id)) } : one));
+    },
+    get_library_follow_up: sees(({ p_today }) => {
+      const out = open(() => true);
+      const old = out.filter((one) => one.year < Number(p_today.slice(0, 4)));
+      const losses = lossesOf(() => true);
+      const undecided = losses.filter((one) => one.state === 'open');
+      const readers = (rows) => new Set(rows.map((one) => one.student_id)).size;
+      return {
+        out: out.length, readers: readers(out), old: old.length, old_readers: readers(old), open: undecided.length, worth: undecided.reduce((total, one) => total + (one.price || 0), 0),
+        to_charge: count(losses, (one) => one.state === 'to_charge'), back: count(losses, (one) => one.state === 'charge_back'), lost: count(losses, (one) => one.how === 'lost' && !one.found_on && one.ended_on.startsWith(p_today.slice(0, 4))),
+        given: count(tables.library_loans, (one) => one.given_on === p_today), returned: count(tables.library_loans, (one) => one.ended_on === p_today && one.ended_how !== 'lost'),
+      };
+    }),
+    get_library_charges: seesMoney(() => {
+      const term = 2;
+      return {
+        year: thisYear, term, rows: lossesOf(() => true).filter((one) => ['to_charge', 'charge_back', 'charged'].includes(one.state)).map((one) => {
+          const invoice = one.state === 'to_charge' && tables.fee_invoices.find((other) => other.student_id === one.student_id && other.year === thisYear && other.term === term && other.status !== 'cancelled');
+          return { ...one, invoice: invoice ? { id: invoice.id, invoice_no: invoice.invoice_no } : null };
+        }).sort((a, b) => (a.day < b.day ? 1 : -1)),
+      };
+    }),
+    get_library_charge_figures: seesMoney(() => {
+      const asked = lossesOf(() => true).filter((one) => one.state === 'to_charge');
+      return { to_charge: asked.length, amount: asked.reduce((total, one) => total + one.amount, 0), back: 0 };
     }),
     get_library_copy: sees(({ p_copy_id }) => tables.library_loans.filter((one) => one.copy_id === p_copy_id).map((one) => ({ id: one.id, ...readerOf(one), given_at: one.given_at, ended_on: one.ended_on, ended_how: one.ended_how, found_on: one.found_on })).reverse()),
     get_library_readers: sees(({ p_title_id }) => Object.fromEntries(open((one) => one.title_id === p_title_id).map((one) => [one.copy_id, readerOf(one)]))),

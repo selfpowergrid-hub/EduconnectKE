@@ -92,7 +92,7 @@ function Screens() {
 // The app for someone whose school is known, with what several of its pages share.
 function School({ user, account, locked, onSignOut }) {
   const { school, plan, person, roles, abilities, classes } = account;
-  const access = useMemo(() => accessFor({ abilities, classes }), [abilities, classes]);
+  const access = useMemo(() => accessFor({ abilities, classes, switchedOn: school.departments }), [abilities, classes, school.departments]);
   const seesPeople = access.can('people.see');
 
   // null = not counted yet, so no page shows a false 0.

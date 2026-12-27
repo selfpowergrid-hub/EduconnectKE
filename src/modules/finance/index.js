@@ -78,6 +78,13 @@ export default {
           words: 'student balances brought forward credit prepayment arrears import',
           needs: 'finance.see', edits: 'finance.edit', load: fees, tab: 'student_balances',
         },
+        {
+          id: 'fee-lost-books', path: '/finance/lost-books', label: 'Lost books',
+          about: 'Lost library books that families pay for. Put them on the invoice, or take a charge off again.',
+          words: 'library textbooks charge lost damaged replacement surcharge refund found',
+          needs: 'finance.see', edits: 'finance.edit', with: 'library',
+          load: () => import('../../pages/LostBookCharges'),
+        },
       ],
     },
     {

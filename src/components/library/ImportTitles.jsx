@@ -2,7 +2,7 @@ import { useMemo, useRef, useState } from 'react';
 import { FileSpreadsheet, FileUp } from 'lucide-react';
 import { checkBooks, deliveriesOf, readBooks, saveEmptyBooks } from '../../lib/bookImport';
 import { className, count, dayOf, inWords, money, subjectName } from '../../lib/format';
-import { bookClasses, books, isSchoolBook, KINDS, placeOf, SOURCES, subjectsFor, total } from '../../lib/library';
+import { bookClasses, books, isSchoolBook, KINDS, placeOf, SOURCES_TO_CHOOSE, subjectsFor, total } from '../../lib/library';
 import { get, saveProblem } from '../../lib/saving';
 import { supabase } from '../../lib/supabase';
 import { Button, Choice, Dialog, Field, Notice, Section, Table } from '../../ui';
@@ -133,7 +133,7 @@ export default function ImportTitles({ open, list, school, onClose }) {
                   </div>
                   <div className="ui-form">
                     <Field label={form.isBefore ? 'Day you counted them' : 'Day they came'} type="date" max={dayOf()} disabled={isLocked} value={form.day} onChange={(event) => setForm({ ...form, day: event.target.value })} />
-                    {hasNot('source') && pick('source', 'Where they are from', Object.entries(SOURCES))}
+                    {hasNot('source') && pick('source', 'Where they are from', Object.entries(SOURCES_TO_CHOOSE))}
                     {hasNot('kind') && pick('kind', 'Kind of book', Object.entries(KINDS).map(([key, kind]) => [key, kind.name]))}
                     {hasNot('classes') && isSchoolBook(usual) && pick('level', 'Class', bookClasses(school.schoolType).map((code) => [code, className(code)]), 'Choose')}
                   </div>

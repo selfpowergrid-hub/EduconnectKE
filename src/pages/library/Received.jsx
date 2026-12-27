@@ -15,7 +15,7 @@ const ALL = 'all';
 const from = (source) => ({ name: SOURCES[source], test: (one) => !one.is_void && !one.is_opening && one.source === source, none: 'Nothing came from there.' });
 const SHOW = {
   all: { name: 'All deliveries' },
-  ministry: from('ministry'), bought: from('bought'), given: from('given'),
+  ministry: from('ministry'), bought: from('bought'), given: from('given'), replaced: from('replaced'),
   before: { name: 'Here before the app', test: (one) => !one.is_void && one.is_opening, none: 'No books were recorded as here before the app.' },
   void: { name: 'Taken back', test: (one) => one.is_void, none: 'No delivery was taken back.' },
 };

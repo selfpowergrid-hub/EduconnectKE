@@ -30,8 +30,11 @@ function useFigures(key, ask) {
 
 const askStock = (school, { from, to }) => get(supabase.rpc('get_library_stock', { p_school_id: school.id, p_from: from, p_to: to }));
 const byName = (a, b) => a.title.name.localeCompare(b.title.name);
-const FROM = [['Ministry', 'ministry'], ['Bought', 'bought'], ['Donated', 'given'], ['Not known', 'unknown']].map(([label, key]) => ({ label, is: 'num', value: (row) => row[key] }));
-const FIGURES = ['opening', 'received', 'back', 'lost', 'worn_out', 'sent_away', 'missing', 'closing', 'out', 'ministry', 'bought', 'given', 'unknown'];
+// Where the books in stock are from. replaced: new copies that learners brought in place of lost ones,
+// which is what is left when the others are taken off.
+const withReplaced = (row) => ({ ...row, replaced: row.closing - row.ministry - row.bought - row.given - row.unknown });
+const FROM = [['Ministry', 'ministry'], ['Bought', 'bought'], ['Donated', 'given'], ['Not known', 'unknown'], ['In place of lost ones', 'replaced']].map(([label, key]) => ({ label, is: 'num', isSpare: key === 'replaced', value: (row) => row[key] }));
+const FIGURES = ['opening', 'received', 'back', 'lost', 'worn_out', 'sent_away', 'missing', 'closing', 'out', 'ministry', 'bought', 'given', 'unknown', 'replaced'];
 const sums = (rows) => Object.fromEntries(FIGURES.map((key) => [key, total(rows, (row) => row[key])]));
 const gone = (row) => row.lost + row.worn_out + row.sent_away + row.missing;
 
@@ -44,7 +47,7 @@ const TitleCell = ({ title, access, children }) => (
 export function Stock({ school, access, list, period }) {
   const { rows: all, waiting } = useFigures(school.id, () => askStock(school, period));
   if (waiting) return waiting;
-  const rows = all.map((row) => ({ ...row, id: row.title_id, title: list.title(row.title_id) })).filter((row) => row.title && (row.opening || row.closing || row.received || row.back || gone(row))).sort(byName);
+  const rows = all.map(withReplaced).map((row) => ({ ...row, id: row.title_id, title: list.title(row.title_id) })).filter((row) => row.title && (row.opening || row.closing || row.received || row.back || gone(row))).sort(byName);
   const sum = sums(rows);
   const figures = (row) => [row.opening, row.received + row.back, gone(row), row.closing, row.out];
   return (
@@ -62,9 +65,9 @@ export function Stock({ school, access, list, period }) {
           { key: 'ministry', label: 'From the Ministry', isWide: true, align: 'right', render: (row) => dash(row.ministry) },
         ],
         paper: `Stock of the library, ${during(period)}`, file: 'Library stock',
-        headings: ['Title', 'Subject', 'Class', 'There was', 'Came in', 'Left', 'There is', 'Of which with learners', 'Of those that left: lost', 'Worn out', 'Given away', 'From the Ministry', 'Bought', 'Donated', 'Source not known'],
-        line: (row) => [row.title.name, subjectName(row.title.subject), classesOf(row.title), ...figures(row), row.lost, row.worn_out, row.sent_away, row.ministry, row.bought, row.given, row.unknown],
-        foot: [['Together', '', '', ...figures(sum), sum.lost, sum.worn_out, sum.sent_away, sum.ministry, sum.bought, sum.given, sum.unknown]],
+        headings: ['Title', 'Subject', 'Class', 'There was', 'Came in', 'Left', 'There is', 'Of which with learners', 'Of those that left: lost', 'Worn out', 'Given away', 'From the Ministry', 'Bought', 'Donated', 'Source not known', 'In place of lost ones'],
+        line: (row) => [row.title.name, subjectName(row.title.subject), classesOf(row.title), ...figures(row), row.lost, row.worn_out, row.sent_away, row.ministry, row.bought, row.given, row.unknown, row.replaced],
+        foot: [['Together', '', '', ...figures(sum), sum.lost, sum.worn_out, sum.sent_away, sum.ministry, sum.bought, sum.given, sum.unknown, sum.replaced]],
         onPrint: (title) => printList({
           school, logo: list.logo, title, about: 'What there was, plus what came in, minus what left, is what there is.', isWide: true, isCounted: true, rows, all: { sum: 'Together', ...sum }, sign: SIGN,
           columns: [
@@ -95,10 +98,10 @@ export function Classes({ school, access, list, period }) {
   if (waiting) return waiting;
   const order = bookClasses(school.schoolType);
   const place = ({ title }) => Math.min(99, ...title.level_ids.map((code) => order.indexOf(code)));
-  const rows = all.map((row) => ({ ...row, id: row.title_id, title: list.title(row.title_id) })).filter((row) => row.title && row.title.kind !== 'guide' && isSchoolBook(row.title) && row.closing)
+  const rows = all.map(withReplaced).map((row) => ({ ...row, id: row.title_id, title: list.title(row.title_id) })).filter((row) => row.title && row.title.kind !== 'guide' && isSchoolBook(row.title) && row.closing)
     .sort((a, b) => place(a) - place(b) || a.title.level_ids.length - b.title.level_ids.length || classesOf(a.title, order).localeCompare(classesOf(b.title, order)) || (a.title.subject || '').localeCompare(b.title.subject || '') || byName(a, b));
   const sum = sums(rows);
-  const figures = (row) => [row.ministry, row.bought, row.given, row.unknown, row.closing];
+  const figures = (row) => [row.ministry, row.bought, row.given, row.unknown, row.replaced, row.closing];
   // On paper each class has its total under it.
   const order2 = rows.flatMap((row, i) => {
     const name = classesOf(row.title, order);
@@ -115,11 +118,11 @@ export function Classes({ school, access, list, period }) {
           { key: 'title', label: 'Title', render: (row) => row.title && <TitleCell {...{ access, title: row.title }}>{row.title.author || ' '}</TitleCell> },
           { key: 'ministry', label: 'From the Ministry', isWide: true, align: 'right', render: (row) => dash(row.ministry) },
           { key: 'bought', label: 'Bought', isWide: true, align: 'right', render: (row) => dash(row.bought) },
-          { key: 'other', label: 'Other', isWide: true, align: 'right', render: (row) => dash(row.given + row.unknown) },
+          { key: 'other', label: 'Other', isWide: true, align: 'right', render: (row) => dash(row.given + row.unknown + row.replaced) },
           { key: 'closing', label: 'Books', align: 'right', render: (row) => <strong>{money(row.closing)}</strong> },
         ],
         paper: `Textbooks and set books by class and subject, ${day(period.to)}`, file: 'Textbooks by class', order: order2,
-        headings: ['Class', 'Subject', 'Title', 'From the Ministry', 'Bought', 'Donated', 'Source not known', 'Books'],
+        headings: ['Class', 'Subject', 'Title', 'From the Ministry', 'Bought', 'Donated', 'Source not known', 'In place of lost ones', 'Books'],
         line: (row) => (row.isSum ? [`${row.name}, together`, '', '', ...figures(row)] : [classesOf(row.title, order), subjectName(row.title.subject), row.title.name, ...figures(row)]),
         foot: [['All classes', '', '', ...figures(sum)]],
         onPrint: (title) => printList({

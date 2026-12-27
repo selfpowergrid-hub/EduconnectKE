@@ -4,7 +4,7 @@
 
 import { amountOf } from './feeWork';
 import { className, dayOf } from './format';
-import { bookClasses, CONDITIONS, isbnIn, isSchoolBook, KINDS, SOURCES, subjectsFor, wholeIn } from './library';
+import { bookClasses, CONDITIONS, isbnIn, isSchoolBook, KINDS, SOURCES_TO_CHOOSE, subjectsFor, wholeIn } from './library';
 import { readFileList } from './listFile';
 import { classOf } from './studentImport';
 
@@ -158,7 +158,7 @@ export function checkBooks(rows, { usual, list, subjects, schoolType }) {
     if (!(quantity >= 0)) wrong.push(`“${row.quantity}” is not a number of books`);
     else if (quantity > 5000) wrong.push('More than 5,000 books of one title');
     let source = sourceIn(text('source'));
-    if (source === null) { notes.push(`“${row.source}” is not clear, so ${SOURCES[usual.source]}`); source = ''; }
+    if (source === null) { notes.push(`“${row.source}” is not clear, so ${SOURCES_TO_CHOOSE[usual.source]}`); source = ''; }
     source ||= usual.source;
     let condition = conditionIn(text('condition'));
     if (condition === null) { notes.push(`Condition “${row.condition}” is read as good`); condition = ''; }
@@ -195,7 +195,7 @@ const MOST_TITLES = 300;
 export function deliveriesOf(rows) {
   const made = new Set();
   const out = [];
-  Object.keys(SOURCES).flatMap((source) => [[source, true], [source, false]]).forEach(([source, hasNumbers]) => {
+  Object.keys(SOURCES_TO_CHOOSE).flatMap((source) => [[source, true], [source, false]]).forEach(([source, hasNumbers]) => {
     let part = null;
     rows.filter((row) => row.source === source && !!row.first === hasNumbers).forEach((row) => {
       if (!part || part.quantity + row.quantity > MOST_BOOKS || part.rows.length >= MOST_TITLES) { part = { id: crypto.randomUUID(), source, hasNumbers, quantity: 0, rows: [] }; out.push(part); }
@@ -231,7 +231,7 @@ export async function saveEmptyBooks({ schoolName, schoolType, subjects }) {
     ['Shelf', 'Where it stands.', 'B3'],
     ['Price', 'What a new one costs, in shillings.', 650],
     ['How many', 'How many there are. Empty means none yet.', 40],
-    ['Where from', `One of: ${Object.values(SOURCES).join(', ')}`, SOURCES.ministry],
+    ['Where from', `One of: ${Object.values(SOURCES_TO_CHOOSE).join(', ')}`, SOURCES_TO_CHOOSE.ministry],
     ['Condition', `One of: ${Object.values(CONDITIONS).join(', ')}`, 'Good'],
     ['First Number', 'Only when the books have numbers already: the first one. The app counts on from it.', 'BIO-001'],
   ]);

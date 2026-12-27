@@ -38,6 +38,11 @@ export const pages = {
     steps: ['Choose the votehead, and how the balances count.', 'Type the amounts, or bring them in from Excel.', 'Press Save the balances.'],
     tips: ['Type a minus for what was paid ahead, such as -1500.', 'You can go from class to class before you save.'],
   },
+  'fee-lost-books': {
+    what: 'Lost library books that a family pays for. The Library asks for it here, and you put it on the invoice.',
+    steps: ['Look at the amount. It is what a new copy costs, and you can change it.', 'Tick the books, and press “Charge”.', 'Is it not right to charge it? Press the name, and send it back to the Library with the reason.'],
+    tips: ['Each book is a line of its own on the invoice of this term. A learner without an invoice for this term gets one first, in Invoices.', 'A book that is found after it was charged comes under “Found again”. Take the charge off there. What was paid for it stays with the learner.', 'Did they pay in cash at the library? Press the name and choose “It is paid already”. The app then only notes it, so record the money itself where it belongs.'],
+  },
   'pocket-money': {
     what: 'Money kept for learners. It never mixes with school fees.',
     steps: ['Find the learner, and press their name.', 'Press “Put money in” or “Give money out”.', 'Press Print if the parent asks for a statement.'],
