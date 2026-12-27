@@ -30,7 +30,7 @@ DO $$
 BEGIN
   IF EXISTS (SELECT 1 FROM access_levels WHERE department = 'library') THEN RETURN; END IF;
   UPDATE school_registrations SET departments = array_append(departments, 'library')
-  WHERE 'Library' = ANY (activated_modules) AND NOT 'library' = ANY (departments);
+  WHERE to_jsonb(activated_modules) ? 'Library' AND NOT 'library' = ANY (departments);
 END;
 $$;
 
