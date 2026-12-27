@@ -18,7 +18,7 @@ import { Badge, Button, EmptyState, Field, IconButton, Notice, Section, Table, u
 
 const NOTHING = { reader: null, lend: [], back: [] };
 const QUIET = { text: '', found: null, busy: false, says: null };
-const GONE = { lost: 'was lost. If it is here again, say so on the page Lost books', gone: 'was taken out of the stock. The page of its title can put it back' };
+const GONE = { lost: 'was lost. If it is here again, say so on the page Lost books, or put it back on the page of its title', missing: 'was missing in a stock count. The page of its title can put it back', gone: 'was taken out of the stock. The page of its title can put it back' };
 
 // Library, Lend and return: one box for everything. A name says who gets books, and the number in a
 // book says whether it goes out or comes back: the app knows whether someone has it.

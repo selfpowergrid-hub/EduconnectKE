@@ -1,4 +1,4 @@
-import { ArrowLeftRight, BookCopy, BookDown, BookOpenCheck, BookUp, LibraryBig, PackagePlus } from 'lucide-react';
+import { ArrowLeftRight, BookCopy, BookDown, BookOpenCheck, BookUp, ClipboardCheck, LibraryBig, PackagePlus } from 'lucide-react';
 import home from './home';
 import { copies, readers, titles } from './search';
 
@@ -106,6 +106,18 @@ export default {
           needs: 'library.see', edits: 'library.edit',
           load: () => import('../../pages/library/Received'),
         },
+        {
+          id: 'library-counts', path: '/library/count', label: 'Stock count', icon: ClipboardCheck,
+          about: 'Count what is on the shelves, and see which books are missing.',
+          words: 'stocktaking stock taking take inventory audit check verify count sheet scan barcode shelves missing books surplus difference physical',
+          needs: 'library.see', edits: 'library.edit',
+          load: () => import('../../pages/library/StockCounts'),
+        },
+        {
+          id: 'library-count', path: '/library/count/:count', label: 'Stock count', hidden: true, under: 'library-counts', ownTitle: true,
+          needs: 'library.see', edits: 'library.edit',
+          load: () => import('../../pages/library/StockCount'),
+        },
       ],
     },
     {
@@ -145,6 +157,8 @@ export default {
   search: [titles, copies, readers],
   setup: [
     { id: 'library-titles', page: 'library-titles', table: 'library_titles', title: 'Add the books of the library', why: 'Bring in the titles from Excel with how many there are of each, or add them one by one.' },
+    { id: 'library-stock', page: 'library-received', table: 'library_receipts', title: 'Say how many books there are', why: 'The import does it for you. For titles that you add yourself, record the books that are here already.' },
+    { id: 'library-takers', page: 'library-takers', table: 'learner_subjects', title: 'Say who takes which subject', why: 'Only for subjects that not everyone in a class takes. The app proposes it from the marks.' },
   ],
   help: () => import('./help'),
 };

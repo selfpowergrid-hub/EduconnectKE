@@ -7,6 +7,7 @@ import { ago, className, count, dayOf, inWords, kes, money } from '../../lib/for
 import { bookClasses, books, classesOf, KINDS, SOURCES, total } from '../../lib/library';
 import { get } from '../../lib/saving';
 import { byClass } from '../../lib/schoolLevels';
+import { progressOf } from '../../lib/stockCount';
 import { supabase } from '../../lib/supabase';
 import { together, useLoad } from '../../lib/useLoad';
 import { useTitles } from '../../lib/useTitles';
@@ -19,13 +20,14 @@ export default function Library({ school, access }) {
   const list = useTitles(school.id);
   const [figures, setFigures] = useState(null);
   const own = useLoad(`${school.id} ${today}`, async () => {
-    const [counts, readers, openYears, missing] = await Promise.all([
+    const [counts, readers, openYears, missing, stockCounts] = await Promise.all([
       get(supabase.rpc('get_library_figures', { p_school_id: school.id, p_today: today })),
       get(supabase.rpc('get_library_classes', { p_school_id: school.id })),
       get(supabase.rpc('get_library_open_years', { p_school_id: school.id })),
       get(supabase.rpc('get_library_follow_up', { p_school_id: school.id, p_today: today })),
+      get(supabase.rpc('get_library_counts', { p_school_id: school.id })),
     ]);
-    return { ...counts, readers, openYears, missing };
+    return { ...counts, readers, openYears, missing, stockCounts };
   }, setFigures);
   const load = together(list.load, own);
   const page = (id) => access.find(id);
@@ -57,15 +59,17 @@ export default function Library({ school, access }) {
   const readers = figures.readers.filter((one) => one.level_id).sort(byClass).map((one) => ({ ...one, id: `${one.level_id} ${one.stream_id}` }));
   const out = stock - shelf;
   const give = page('library-give');
+  const counting = figures.stockCounts.filter((one) => !one.finished_at);
   return (
     <div className="ui ui-page" data-department="library">
       <div className="ui-tiles">
         <StatTile as={PageLink} page={page('library-titles')} icon={BookCopy} label="Books in stock" value={stock} note={`of ${count(figures.titles, 'title')}`} />
         <StatTile as={PageLink} page={page('library-out')} icon={UsersRound} label="Given out" value={out} note={`${money(shelf)} on the shelf${missing.staff ? `, ${money(missing.staff)} with staff` : ''}`} />
         <StatTile as={PageLink} page={page('library-received')} icon={PackagePlus} label="Came in this year" value={received} note={received ? undefined : 'nothing yet'} />
-        <StatTile as={PageLink} page={page('library-reports')} open={{ report: 'left' }} icon={BookX} label="Left this year" value={Math.max(0, left)} note={left > 0 ? 'lost, worn out or given away' : 'none so far'} />
+        <StatTile as={PageLink} page={page('library-reports')} open={{ report: 'left' }} icon={BookX} label="Left this year" value={Math.max(0, left)} note={left > 0 ? 'lost, missing or taken out' : 'none so far'} />
       </div>
       {access.can('library.setup') && figures.openYears.length > 0 && <Notice tone="warn">The textbook report of {inWords([...figures.openYears].sort(), 9)} is not closed yet. Close it before the learners move to their new classes. <PageLink page={page('library-year')} open={{ year: Math.min(...figures.openYears) }} className="ui-link">Open the report</PageLink></Notice>}
+      {counting.map((one) => <Notice key={one.id}>“{one.name}” is being counted: {progressOf(one)} so far. <PageLink page={page('library-count')} open={{ count: one.id }} className="ui-link">{mayEdit ? 'Go on counting' : 'Open it'}</PageLink></Notice>)}
       {mayEdit && unmarked > 0 && <Notice>{count(unmarked, 'book has', 'books have')} no number written in yet. Without it nobody can tell which book a learner has. <PageLink page={page('library-titles')} open={{ show: 'unmarked' }} className="ui-link">See which</PageLink></Notice>}
       {mayEdit && unpriced > 0 && <Notice>{count(unpriced, 'title has', 'titles have')} no price. It is needed when a learner loses a book. <PageLink page={page('library-titles')} open={{ show: 'unpriced' }} className="ui-link">Fill them in</PageLink></Notice>}
       {missing.open > 0 && <Notice tone="warn">{count(missing.open, 'lost book is', 'lost books are')} waiting for a decision{missing.worth > 0 && `, worth ${kes(missing.worth)}`}: found, replaced or paid for? <PageLink page={page('library-lost')} className="ui-link">Open the list</PageLink></Notice>}

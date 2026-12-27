@@ -1,6 +1,6 @@
 # Plan: the Library (Phase 7, first module)
 
-**Status:** step 1, Books, step 2, Class textbooks, step 3, The textbook report, step 4, Follow up, and step 5, Library books, are built (27 December 2026): see "Step 1: what is done" and the four below it. Nothing is pushed, and the five migrations have not run on the live database. Step 6 is a plan, and waits for the owner's yes.
+**Status:** all six steps are built (27 December 2026): see "Step 1: what is done" and the five below it. Nothing is pushed, and the six migrations have not run on the live database.
 **For:** the owner, who decides, and whoever builds it.
 **Belongs to:** [app-redesign-plan.md](app-redesign-plan.md). Its rules for every phase, and "How a module plugs in", hold here too.
 **Made from:** the school's own textbook report for 2021 to 2026, an Excel file with one sheet for each year. It is a real school's record, so this plan has its figures but not its name.
@@ -119,12 +119,12 @@ One item in the department bar, purple, as in the preview. Every page works on a
 | Library books | Lend and return (done) | Lend to a learner or to staff, take back, more time. What is late, and what happened today, with Undo |
 | Books | Titles (done) | Every title with its stock, history and who has it. Add, change, or bring in from Excel |
 | | Books received (done) | A delivery with several titles |
-| | Stock count | |
+| | Stock count (done) | Count the shelves with a scanner or by typing, several people at once. The stock changes when the count is finished |
 | Follow up | Not returned (done) | Who still has books, by class or for the whole school. Notes to parents |
 | | Lost books (done) | What is done about each one: found, replaced, paid for, or nobody pays |
 | | Clearance (done) | Who has returned everything, with a slip to sign |
 | Reports | Textbook report (done) | Reports 1 and 2 for any year, with remarks. Close a year, bring in earlier ones |
-| | Library reports (begun) | The others on one page, as in Finance. *There now: 3, 4, 5, 6, 9, 11, 12, 13, and three that were not in the plan* |
+| | Library reports (done) | The others on one page, as in Finance: 3, 4, 5, 6, 9, 11, 12, 13, and three that were not in the plan. *Report 7 is on the page of each stock count, 8 and 10 on their own pages* |
 | Set up | Library settings (done) | How copies are numbered, days for a loan, most books for one learner, days for staff, and the order of the subjects |
 
 It also adds to pages that exist:
@@ -132,8 +132,8 @@ It also adds to pages that exist:
 - **Home:** late books and books to charge. For someone who works only in the Library: given out and returned today. *Done.*
 - **Finance:** a page Lost books, in a school that has both departments. *Done in step 4.*
 - **A learner's page:** a tile and a panel "Library": what they have, what they lost, and whether they are clear. *Done. The slip is one press further, in the window of the learner in the Library.*
-- **Search:** titles, authors and copy numbers.
-- **Help and the setup guide:** titles, first stock, who takes what.
+- **Search:** titles, authors and copy numbers. *Done.*
+- **Help and the setup guide:** titles, first stock, who takes what. *Done.*
 
 ## Who may do what
 
@@ -141,8 +141,8 @@ It also adds to pages that exist:
 |---|---|
 | No access | |
 | View | See titles, who has which book, and the reports |
-| Work in it | Also add titles, receive, write in numbers, give out, take back, mark a learner's book as lost or worn out, say that it was found or replaced, ask Finance to charge it, lend library books and give more time. *Later:* count |
-| Full control | Also take books out of the stock, take back a delivery that was typed wrong, close a year or open it again, bring in earlier years, settings, say that nobody pays for a lost book, and lend a learner more books than the settings allow |
+| Work in it | Also add titles, receive, write in numbers, give out, take back, mark a learner's book as lost or worn out, say that it was found or replaced, ask Finance to charge it, lend library books, give more time, and count the stock |
+| Full control | Also take books out of the stock, take back a delivery that was typed wrong, close a year or open it again, bring in earlier years, settings, say that nobody pays for a lost book, lend a learner more books than the settings allow, and finish a stock count or open it again |
 
 - **New role: Librarian,** usually with full control of the Library and no access to other departments. *Decided in step 2:* the Library does not open the register of learners. It gets only the name, admission number, class and stream. The guardian's name and phone number are there for who works in it, only for learners who still have a book or lost one *(step 4)*. Of staff it gets only the name and the role *(step 5)*.
 - Bursar and accountant see only the lost books that are to be charged. Auditor: View. Secretary, exams officer and teacher: no access. A school can change all of this in Roles and access.
@@ -159,7 +159,7 @@ It also adds to pages that exist:
 
 ## Under the hood
 
-For the builder. One migration, `<date>_library.sql`, for all tables, rules and functions of step 1. Later steps may add one each. They run in order at the release, after the eight that wait. Step 1 is `20261226150000_library.sql`, step 2 `20261227100000_library_loans.sql`, step 3 `20261228100000_library_years.sql`, step 4 `20261229100000_library_follow_up.sql`, step 5 `20261230100000_library_lending.sql`. **Step 5 also changed the files of steps 2, 3 and 4,** because none of them had run on the live database. A database where they did run gets the new version when all five run again, in order. Whoever runs the first one again runs the second one again after it: it replaces five of its functions. The others need not be run again.
+For the builder. One migration, `<date>_library.sql`, for all tables, rules and functions of step 1. Later steps may add one each. They run in order at the release, after the eight that wait. Step 1 is `20261226150000_library.sql`, step 2 `20261227100000_library_loans.sql`, step 3 `20261228100000_library_years.sql`, step 4 `20261229100000_library_follow_up.sql`, step 5 `20261230100000_library_lending.sql`, step 6 `20261231100000_library_count.sql`. **Step 5 also changed the files of steps 2, 3 and 4, and step 6 those of steps 1 and 2,** because none of them had run on the live database. A database where they did run gets the new version when all six run again, in order. Whoever runs the first one again runs the second one again after it: it replaces five of its functions. The others need not be run again.
 
 **Tables,** all with `school_id`, a random `uuid` as `id`, and access rules:
 
@@ -172,6 +172,7 @@ For the builder. One migration, `<date>_library.sql`, for all tables, rules and 
 | `library_loans` (done) | title, copy, learner, **their name, number, class and stream at that time**, given, the day it is due, how often they got more time, ended, how it ended, who. Or, in place of the learner, someone of the staff |
 | `library_sharers` (done) | who else uses the book of a loan, from when until when |
 | `library_losses` (done) | what was decided about a lost or spoilt book: outcome, day, amount, reason, the delivery of the new copy, the invoice and its line. Without a row nobody has decided yet |
+| `library_counts`, `library_count_lines`, `library_count_copies` (done) | a stock count: name, who began it and when, who finished it and when; its titles, with the amount typed, a remark and what the count found; and every book seen by its number |
 | `library_years`, `library_year_lines` (done) | a year that is kept: closed here or brought in, when and by whom; and its figures, one row for each class and each of its subjects |
 | `library_remarks` (done) | what someone wrote beside a subject, below a class or below a year |
 | `library_settings` (done) | one row for each school: letters before the number, next number, order of the subjects, days for a loan, most books for one learner, days for staff |
@@ -204,7 +205,7 @@ Each step is one commit on the branch, after the owner has seen it. Nothing is p
 | 3. The textbook report (done) | Reports 1 to 4, remarks, closing a year, bringing in 2021 to 2026 | The report of the school |
 | 4. Follow up (done) | Not returned, lost books with charging, clearance. Learner's page, Home, search | End of term, leavers |
 | 5. Library books (done) | Lend and return, staff, late books, reports 12 and 13 | A library with a desk |
-| 6. **Stock count and finish** | Counting, overview, help, setup guide, a check of everything together | |
+| 6. Stock count and finish (done) | Counting, overview, help, setup guide, a check of everything together | Report 7. Knowing what is really on the shelves |
 
 **How each step is checked**
 
@@ -212,7 +213,7 @@ Each step is one commit on the branch, after the owner has seen it. Nothing is p
 - **Step 3 against the school's own file:** on this computer only, bring in the six years. The summaries must show the same issued, returned and lost as the Excel file. The file and its figures by class do not go into the project. A made-up file in the same layout is used for the saved checks.
 - A second calculation in the test, apart from the app's, for a made-up school with 1,500 learners. The reports must agree with it.
 - Export and import again: the same figures.
-- The new prints join the print check. Those that exist stay the same: 68 before step 1, 77 after it, 79 after step 2, 84 after step 3, 93 after step 4, 100 after step 5. In step 4 some learners of the made-up school lost a book, so the figures of eleven Library papers changed with it.
+- The new prints join the print check. Those that exist stay the same: 68 before step 1, 77 after it, 79 after step 2, 84 after step 3, 93 after step 4, 100 after step 5, 104 after step 6. In step 4 some learners of the made-up school lost a book, so the figures of eleven Library papers changed with it.
 - Every page at 360 wide. Build passes, lint no worse.
 - After the release: the access checks on the live database.
 
@@ -235,7 +236,7 @@ Each step is one commit on the branch, after the owner has seen it. Nothing is p
 - Pages in `src/pages/library`, windows and reports in `src/components/library`, words and rules in `src/lib/library.js`, the import in `src/lib/bookImport.js`, the papers in `src/lib/printLibrary.js`. `printList` there is meant for the reports of the next steps too.
 - `src/lib/listFile.js` is new and reads any Excel or CSV list. The import of learners uses it as well.
 - `library_copies.state` already has "out", so step 2 does not have to change the tables of step 1.
-- When step 6 adds the stock count, books that are "missing" need a column of their own in the stock report. The figures are there (`get_library_stock`), and so far always 0.
+- Books that are "missing" after a stock count have a column of their own in the stock report since step 6.
 
 **How it was checked**
 
@@ -363,6 +364,39 @@ Each step is one commit on the branch, after the owner has seen it. Nothing is p
 - A made-up school of 1,500 learners with 50,000 loans: the desk answers in a tenth of a second and a year of reading in a third, and the figures agree with a second calculation.
 - Every page and window by clicking through it on that database, also at 360 wide and for each role: 154 checks, with a lost connection and with a book that someone else lent in the meantime. Steps 1 to 4 again, and the older suites for roles, lists, help and a learner's page.
 - The print check in its three modes. Seven papers are new, and eight of the Library have a new column or heading.
+
+**Not checked:** the live database, a real scanner, a real printer.
+
+## Step 6: what is done
+
+**For the school**
+
+- **Stock count,** a new page. Choose what to count: everything, or only a kind of book, a class, a subject or a shelf. Several people can count at once, each with their own phone, and it can take days. Giving out and taking back go on in the meantime.
+- **Two ways to count,** also mixed. *Scan or type the numbers:* the app then knows which books are missing. *Type how many there are:* quicker, and enough for a whole shelf of the same book. A lost connection does no harm: the numbers wait on the page and go when it is back.
+- **It says at once what is odd:** a book that was lost and stands on the shelf, one that is still given out to someone, a book of a title that is not in this count, or a number that nobody knows.
+- **Nothing in the stock changes while people count.** The page shows the differences: missing, found again, given out but on the shelf. Whoever has full control looks at them and finishes the count. Then it changes in one go: the missing books leave the stock, the found ones come back, and what was given out but stands on the shelf counts as returned. Titles that nobody counted stay as they are, and a title can be left out to look again.
+- **Open again** takes a finished count back, as long as nothing has happened to those books since.
+- **Papers** (report 7): a sheet for counting by hand, one with every number to tick, the differences so far to check before finishing, and the report of the finished count with what the missing books are worth and room for three signatures. The last two also go to Excel.
+- A book that turns up later can be put back on the page of its title. That page also says when the title was last counted, and what came out.
+- **The stock report** has a column Missing. The accession register, the change log, the search and Overview know about counts too.
+- **Help** has an article about counting. The setup guide has two new steps: first stock, and who takes what.
+
+**For the builder**
+
+- The tables hold what people saw. What is missing or found is worked out from that each time, in `library_count_rows()`, and only kept when the count is finished.
+- The page works its figures out in the same way, in `src/lib/stockCount.js`, so that a scan shows at once. It takes the answer of the server as soon as that comes.
+- A book that was received or came back after the counting began is never missing. An amount that someone typed stops counting when more books than that are seen by number.
+- A scan that waited for the connection says how old it is. If the book was given out after that, the scan does not make it "on the shelf".
+- Finishing sends the figures that the person saw. If someone counted on in the meantime, it is refused with the hint `changed`, and the page shows the new ones.
+- `src/lib/stockCount.js`, `library.js` and the other files that `tools/print-check` uses must not load `supabase.js`, not through another file either. The check hangs without a message.
+
+**How it was checked**
+
+- The migration on a throwaway database: 380 checks. Every role and visitors, two people at once, the same sent twice, opening again, a closed year, running all six again, and the way back and forward. The 600, 361, 345, 433 and 291 of the earlier steps still pass.
+- **Everything together:** a made-up school goes through a whole year, by chance: books received, given, shared, lent, lost, charged, counted and returned, the year closed, the classes moved up, the next year begun. A second set of books, kept by the test alone, is compared with every report on the way: 11 such years with about 900 comparisons each, no difference. With one rule broken on purpose the test finds more than 100.
+- A count of 24,000 books: opens in 0.7 seconds, one scan takes 0.03 and finishing 1.2.
+- Every page and window by clicking through it on that database, also at 360 wide and for each role: 191 checks, with a lost connection in the middle of scanning and with someone else counting or finishing at the same time. Steps 1 to 5 again, and the older suites for Home, menus, help, roles, exams, people and fees.
+- The print check in its three modes. Four papers are new, and the other 100 are the same.
 
 **Not checked:** the live database, a real scanner, a real printer.
 

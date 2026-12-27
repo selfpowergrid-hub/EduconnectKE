@@ -125,8 +125,9 @@ CREATE TABLE IF NOT EXISTS public.library_copies (
   number     TEXT NOT NULL CHECK (number <> ''),
   is_marked  BOOLEAN NOT NULL DEFAULT false,          -- the number is written in the book
   condition  TEXT NOT NULL DEFAULT 'good' CHECK (condition IN ('new', 'good', 'worn')),
-  -- in: on the shelf. out: someone has it. lost, gone: no longer in the stock
-  state      TEXT NOT NULL DEFAULT 'in' CHECK (state IN ('in', 'out', 'lost', 'gone'))
+  -- in: on the shelf. out: someone has it. lost, gone, missing: no longer in the stock. missing: not
+  -- there in a stock count (20261231100000)
+  state      TEXT NOT NULL DEFAULT 'in' CHECK (state IN ('in', 'out', 'lost', 'gone', 'missing'))
 );
 CREATE UNIQUE INDEX IF NOT EXISTS library_copies_number ON public.library_copies (school_id, upper(number));
 CREATE INDEX IF NOT EXISTS library_copies_title ON public.library_copies (title_id, state);
@@ -566,7 +567,7 @@ BEGIN
   IF p_day IS NULL OR p_day > library_today() THEN RAISE EXCEPTION 'Choose a day that is not still to come'; END IF;
   SELECT count(DISTINCT u) INTO v_many FROM unnest(p_copy_ids) u;
   IF v_many < 1 THEN RAISE EXCEPTION 'Choose the books that are back'; END IF;
-  IF (SELECT count(*) FROM library_copies WHERE title_id = p_title_id AND state IN ('lost', 'gone') AND id = ANY (p_copy_ids)) < v_many THEN
+  IF (SELECT count(*) FROM library_copies WHERE title_id = p_title_id AND state IN ('lost', 'gone', 'missing') AND id = ANY (p_copy_ids)) < v_many THEN
     RAISE EXCEPTION 'Some of these books are in the stock already. Open the title again';
   END IF;
   SELECT c.number INTO v_late FROM library_copies c WHERE c.id = ANY (p_copy_ids) AND EXISTS (SELECT 1 FROM library_moves m WHERE m.copy_id = c.id AND m.day > p_day) LIMIT 1;
@@ -657,7 +658,7 @@ BEGIN
     FROM library_titles t
     LEFT JOIN (
       SELECT title_id, count(*) FILTER (WHERE state IN ('in', 'out')) AS stock, count(*) FILTER (WHERE state = 'in') AS shelf,
-             count(*) FILTER (WHERE state IN ('in', 'out') AND NOT is_marked) AS unmarked, count(*) FILTER (WHERE state IN ('lost', 'gone')) AS gone
+             count(*) FILTER (WHERE state IN ('in', 'out') AND NOT is_marked) AS unmarked, count(*) FILTER (WHERE state IN ('lost', 'gone', 'missing')) AS gone
       FROM library_copies WHERE school_id = p_school_id GROUP BY title_id
     ) c ON c.title_id = t.id
     WHERE t.school_id = p_school_id
@@ -767,7 +768,7 @@ BEGIN
     JOIN library_receipt_lines l ON l.receipt_id = c.receipt_id AND l.title_id = c.title_id
       AND l.position = (SELECT min(k.position) FROM library_receipt_lines k WHERE k.receipt_id = c.receipt_id AND k.title_id = c.title_id)
     LEFT JOIN LATERAL (
-      SELECT m.day, m.kind FROM library_moves m WHERE c.state IN ('lost', 'gone') AND m.copy_id = c.id AND m.change = -1 ORDER BY m.day DESC, m.created_at DESC LIMIT 1
+      SELECT m.day, m.kind FROM library_moves m WHERE c.state IN ('lost', 'gone', 'missing') AND m.copy_id = c.id AND m.change = -1 ORDER BY m.day DESC, m.created_at DESC LIMIT 1
     ) o ON true
     WHERE c.school_id = p_school_id AND r.received_on BETWEEN p_from AND p_to
   ), '[]');

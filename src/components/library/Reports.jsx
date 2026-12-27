@@ -65,9 +65,9 @@ export function Stock({ school, access, list, period }) {
           { key: 'ministry', label: 'From the Ministry', isWide: true, align: 'right', render: (row) => dash(row.ministry) },
         ],
         paper: `Stock of the library, ${during(period)}`, file: 'Library stock',
-        headings: ['Title', 'Subject', 'Class', 'There was', 'Came in', 'Left', 'There is', 'Of which given out', 'Of those that left: lost', 'Worn out', 'Given away', 'From the Ministry', 'Bought', 'Donated', 'Source not known', 'In place of lost ones'],
-        line: (row) => [row.title.name, subjectName(row.title.subject), classesOf(row.title), ...figures(row), row.lost, row.worn_out, row.sent_away, row.ministry, row.bought, row.given, row.unknown, row.replaced],
-        foot: [['Together', '', '', ...figures(sum), sum.lost, sum.worn_out, sum.sent_away, sum.ministry, sum.bought, sum.given, sum.unknown, sum.replaced]],
+        headings: ['Title', 'Subject', 'Class', 'There was', 'Came in', 'Left', 'There is', 'Of which given out', 'Of those that left: lost', 'Missing in a count', 'Worn out', 'Given away', 'From the Ministry', 'Bought', 'Donated', 'Source not known', 'In place of lost ones'],
+        line: (row) => [row.title.name, subjectName(row.title.subject), classesOf(row.title), ...figures(row), row.lost, row.missing, row.worn_out, row.sent_away, row.ministry, row.bought, row.given, row.unknown, row.replaced],
+        foot: [['Together', '', '', ...figures(sum), sum.lost, sum.missing, sum.worn_out, sum.sent_away, sum.ministry, sum.bought, sum.given, sum.unknown, sum.replaced]],
         onPrint: (title) => printList({
           school, logo: list.logo, title, about: 'What there was, plus what came in, minus what left, is what there is.', isWide: true, isCounted: true, rows, all: { sum: 'Together', ...sum }, sign: SIGN,
           columns: [
@@ -80,6 +80,7 @@ export function Stock({ school, access, list, period }) {
             { label: 'There is', is: 'num', value: (row) => row.closing },
             { label: 'Given out', is: 'num', value: (row) => row.out },
             { label: 'Lost', is: 'num', of: 'Why they left', value: (row) => row.lost },
+            { label: 'Missing in a count', is: 'num', of: 'Why they left', isSpare: true, value: (row) => row.missing },
             { label: 'Worn out', is: 'num', of: 'Why they left', value: (row) => row.worn_out },
             { label: 'Given away', is: 'num', of: 'Why they left', value: (row) => row.sent_away },
             ...FROM.map((one) => ({ ...one, of: 'Where those in stock are from' })),

@@ -2,6 +2,7 @@ import { answer } from '../../lib/useLoad';
 import { NOT_YET } from '../../lib/useParts';
 import { books, SOURCES } from '../../lib/library';
 import { count, inWords, kes } from '../../lib/format';
+import { progressOf } from '../../lib/stockCount';
 import { supabase } from '../../lib/supabase';
 
 /* ---- How many books there are, and what came in ---- */
@@ -14,9 +15,10 @@ const stock = {
     { id: 'received', label: 'Came in this year', page: 'library-received' },
   ],
   async ask({ schoolId, today, weekAgo, can }) {
-    const [figures, open] = await Promise.all([
+    const [figures, open, counts] = await Promise.all([
       answer(supabase.rpc('get_library_figures', { p_school_id: schoolId, p_today: today })),
       can('library.setup') ? answer(supabase.rpc('get_library_open_years', { p_school_id: schoolId })) : [],
+      can('library.edit') ? answer(supabase.rpc('get_library_counts', { p_school_id: schoolId })) : [],
     ]);
     if (!figures) return { tiles: { books: NOT_YET, received: NOT_YET } };
     const { stock: all, titles, unpriced, received, latest } = figures;
@@ -27,7 +29,9 @@ const stock = {
       },
       needs: [...(open?.length ? [{
         id: 'close-year', title: `The textbook report of ${inWords([...open].sort(), 9)} is not closed yet`, note: 'Close it before the learners move to their new classes', button: 'Open', page: 'library-year', open: { year: Math.min(...open) },
-      }] : []), ...(can('library.edit') && unpriced > 0 ? [{
+      }] : []), ...(counts || []).filter((one) => !one.finished_at).map((one) => ({
+        id: `count-${one.id}`, title: `“${one.name}” is still being counted`, note: `${progressOf(one)} so far`, button: 'Go on', page: 'library-count', open: { count: one.id },
+      })), ...(can('library.edit') && unpriced > 0 ? [{
         id: 'prices', title: `${count(unpriced, 'book title has', 'book titles have')} no price`, note: 'It is needed when a learner loses one', button: 'Open', page: 'library-titles', open: { show: 'unpriced' },
       }] : [])],
       news: latest.filter((one) => one.at >= weekAgo && !one.is_opening).map((one) => ({

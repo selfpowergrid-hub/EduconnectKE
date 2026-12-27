@@ -31,7 +31,7 @@ const SHOW = {
   unmarked: { name: 'Number still to write in it', test: (one) => isHere(one) && !one.is_marked, none: 'The numbers are in all the books.' },
   out: { name: 'Given out', test: (one) => one.state === 'out', none: 'Nobody has a book of this title.' },
   worn: { name: 'Worn', test: (one) => isHere(one) && one.condition === 'worn', none: 'No book is worn.' },
-  left: { name: 'Lost or taken out', test: (one) => !isHere(one), none: 'No book was lost or taken out.' },
+  left: { name: 'Lost, missing or taken out', test: (one) => !isHere(one), none: 'No book was lost, is missing or was taken out.' },
   all: { name: 'All that ever came' },
 };
 const printCopies = ({ school, logo, title, rows }) => printList({
@@ -61,13 +61,16 @@ function OneTitle({ id, school, access }) {
   const title = list.title(id);
   const [inside, setInside] = useState(null);
   const past = useLoad(LOOKS_LIKE_ID.test(id) && title ? id : null, async () => {
-    const [copies, history, readers] = await Promise.all([
+    const [copies, history, readers, counted] = await Promise.all([
       get(supabase.from('library_copies').select('id, number, is_marked, condition, state, receipt_id').eq('title_id', id)),
       get(supabase.rpc('get_library_history', { p_title_id: id })),
       get(supabase.rpc('get_library_readers', { p_title_id: id })),
+      get(supabase.rpc('get_library_counted', { p_title_id: id })),
     ]);
     const receipts = new Map(history.filter((one) => one.receipt_id).map((one) => [one.receipt_id, one]));
-    return { history, copies: copies.map((copy) => ({ ...copy, came: receipts.get(copy.receipt_id), reader: readers[copy.id] })).sort(byNumber) };
+    // Stock counts stand among them. What a count changed has a line of its own, on the same day.
+    const all = [...history, ...counted.map((one) => ({ ...one, kind: 'counted', change: 0, quantity: one.counted }))].sort((a, b) => b.day.localeCompare(a.day) || b.at.localeCompare(a.at));
+    return { history: all, copies: copies.map((copy) => ({ ...copy, came: receipts.get(copy.receipt_id), reader: readers[copy.id] })).sort(byNumber) };
   }, setInside);
   const load = together(list.load, past);
   const refresh = () => Promise.all([list.refresh(), past.reload()]);
@@ -171,7 +174,7 @@ function Inside({ title, list, school, access, inside, isLoading, refresh }) {
       <div className="ui-tiles">
         <StatTile icon={BookCopy} label="In stock" value={title.stock} note={title.out ? `${title.shelf_count} on the shelf, ${title.out} given out` : title.stock ? 'all on the shelf' : 'no books now'} />
         <StatTile icon={PackagePlus} label="Ever came in" value={inside ? cameIn : null} />
-        <StatTile icon={BookX} label="Left" value={title.left} note={title.left ? 'lost, worn out or given away' : 'none so far'} />
+        <StatTile icon={BookX} label="Left" value={title.left} note={title.left ? 'lost, missing or taken out' : 'none so far'} />
         <StatTile icon={Coins} label="Price of a new one" value={title.price === null ? null : kes(title.price)} note={title.price === null ? 'not filled in yet' : undefined} />
       </div>
 
@@ -203,8 +206,8 @@ function Inside({ title, list, school, access, inside, isLoading, refresh }) {
                 columns={[
                   { key: 'what', label: 'What', render: (one) => (
                     <>
-                      {one.receipt_id ? <PageLink page={access.find('library-received')} open={{ receipt: one.receipt_id }} className="ui-link">{one.is_opening ? 'Here before the app' : MOVES.received}</PageLink> : MOVES[one.kind]}
-                      <span className="ui-small">{one.receipt_id ? [one.receipt_no, one.from_whom || SOURCES[one.source]].join(', ') : one.reason}</span>
+                      {one.receipt_id ? <PageLink page={access.find('library-received')} open={{ receipt: one.receipt_id }} className="ui-link">{one.is_opening ? 'Here before the app' : MOVES.received}</PageLink> : one.kind === 'counted' ? <PageLink page={access.find('library-count')} open={{ count: one.id }} className="ui-link">Counted</PageLink> : MOVES[one.kind]}
+                      <span className="ui-small">{one.receipt_id ? [one.receipt_no, one.from_whom || SOURCES[one.source]].join(', ') : one.kind === 'counted' ? `${one.name}: ${one.counted} of ${one.expected}` : one.reason}</span>
                       <span className="ui-small ui-phone-only">{longDate(one.day)}</span>
                     </>
                   ) },

@@ -620,7 +620,7 @@ BEGIN
   IF p_day IS NULL OR p_day > library_today() THEN RAISE EXCEPTION 'Choose a day that is not still to come'; END IF;
   SELECT count(DISTINCT u) INTO v_many FROM unnest(p_copy_ids) u;
   IF v_many < 1 THEN RAISE EXCEPTION 'Choose the books that are back'; END IF;
-  IF (SELECT count(*) FROM library_copies WHERE title_id = p_title_id AND state IN ('lost', 'gone') AND id = ANY (p_copy_ids)) < v_many THEN
+  IF (SELECT count(*) FROM library_copies WHERE title_id = p_title_id AND state IN ('lost', 'gone', 'missing') AND id = ANY (p_copy_ids)) < v_many THEN
     RAISE EXCEPTION 'Some of these books are in the stock already. Open the title again';
   END IF;
   SELECT c.number INTO v_late FROM library_copies c WHERE c.id = ANY (p_copy_ids) AND EXISTS (SELECT 1 FROM library_moves m WHERE m.copy_id = c.id AND m.day > p_day) LIMIT 1;

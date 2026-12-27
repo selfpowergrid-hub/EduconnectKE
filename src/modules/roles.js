@@ -46,8 +46,8 @@ export const LEVELS = {
   library: [
     NONE,
     { id: 'view', name: 'View', about: 'See the books, who has them and who is clear, and print the reports.' },
-    { id: 'work', name: 'Work in it', about: 'Also add titles, record books that come in, give textbooks out, lend library books, take them back, say what happens about lost ones, and write remarks in the textbook report.' },
-    { id: 'full', name: 'Full control', about: 'Also let a family off for a lost book, lend more books than allowed, take out books that are lost or worn out, take back a delivery that was typed wrong, close a year or bring in earlier ones, and choose the settings.' },
+    { id: 'work', name: 'Work in it', about: 'Also add titles, record books that come in, give textbooks out, lend library books, take them back, say what happens about lost ones, count the stock, and write remarks in the textbook report.' },
+    { id: 'full', name: 'Full control', about: 'Also let a family off for a lost book, lend more books than allowed, take out books that are lost or worn out, take back a delivery that was typed wrong, finish a stock count, close a year or bring in earlier ones, and choose the settings.' },
   ],
   settings: [
     NONE,

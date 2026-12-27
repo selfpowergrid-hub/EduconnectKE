@@ -86,7 +86,7 @@ export default function TakeBack({ school, access }) {
         const guest = { id: one.loan_id, number: one.number, title_id: one.title_id, title: one.title, given_on: one.given_on, due_on: one.due_on, learner: { id: one.student_id || one.staff_id, isStaff: one.is_staff, name: one.name, place: placeOfReader(one) } };
         setGuests((was) => [...was, guest]);
         say2(tick(guest));
-      } else if (found.length === 1) say2({ tone: 'warn', text: `Nobody has ${found[0].number}, “${found[0].title}”. ${{ in: 'It is on the shelf', lost: 'It was lost', gone: 'It was taken out of the stock' }[found[0].state] || STATES[found[0].state].name}.` });
+      } else if (found.length === 1) say2({ tone: 'warn', text: `Nobody has ${found[0].number}, “${found[0].title}”. ${{ in: 'It is on the shelf', lost: 'It was lost', missing: 'It was missing in a stock count', gone: 'It was taken out of the stock' }[found[0].state] || STATES[found[0].state].name}.` });
       else say2({ tone: 'warn', text: found.length ? `${found.length} books end with ${text}. Type all of the number.` : `There is no book with number ${text}.` }, scan.text);
     } catch (error) {
       console.error('The number was not looked up:', error);

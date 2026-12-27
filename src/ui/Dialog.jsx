@@ -3,7 +3,8 @@ import { X } from 'lucide-react';
 import { IconButton } from './Button';
 
 // A window over the page, built on the browser's own <dialog>: it keeps the
-// keyboard inside, closes on Esc, and puts the keyboard back where it was.
+// keyboard inside, closes on Esc, and puts the keyboard back where it was. It begins in the first
+// box, or on what has data-first if that comes before it.
 //   footer    the buttons; put the main one first
 //   onSubmit  makes the content a form; give the main button type="submit"
 // Show a failed save as a <Notice> inside: nothing outside an open window can be
@@ -16,7 +17,7 @@ export function Dialog({ open, title, onClose, onSubmit, footer, children, class
     const dialog = box.current;
     if (open && !dialog.open) {
       dialog.showModal();
-      dialog.querySelector('.ui-dialog-body :is(input, select, textarea)')?.focus();
+      dialog.querySelector('.ui-dialog-body :is(input, select, textarea, [data-first])')?.focus();
     } else if (!open && dialog.open) {
       dialog.close();
     }

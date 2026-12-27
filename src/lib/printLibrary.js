@@ -57,7 +57,7 @@ export function openPaper({ school, logo, title, isWide, isCut, corner = '', foo
   return true;
 }
 
-const printed = () => `Printed ${new Date().toLocaleString('en-GB', { day: 'numeric', month: 'long', year: 'numeric', hour: '2-digit', minute: '2-digit' })}`;
+export const printed = () => `Printed ${new Date().toLocaleString('en-GB', { day: 'numeric', month: 'long', year: 'numeric', hour: '2-digit', minute: '2-digit' })}`;
 export const signs = (names) => (names?.length ? `<div class="sign">${names.map((name) => `<div>${safe(name)}</div>`).join('')}</div>` : '');
 
 // A report or a list, as one table.

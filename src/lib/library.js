@@ -1,6 +1,7 @@
 // What the Library calls things, and the rules for what someone types there. What the
 // database knows about books is in supabase/migrations: 20261226150000_library.sql, and
-// 20261227100000_library_loans.sql for who has them. For books that are missing, see followUp.js.
+// 20261227100000_library_loans.sql for who has them. For books that are missing, see followUp.js,
+// and for counting them stockCount.js.
 
 import { defaultSubjectsFor } from '../data/mockData';
 import { className, count, inWords, subjectName } from './format';
@@ -25,7 +26,7 @@ export const SOURCES_TO_CHOOSE = { ministry: 'Ministry of Education', bought: 'B
 export const SOURCES = { ...SOURCES_TO_CHOOSE, replaced: 'In place of a lost book' };
 export const CONDITIONS = { new: 'New', good: 'Good', worn: 'Worn' };
 export const STATES = {
-  in: { name: 'On the shelf', tone: 'good' }, out: { name: 'With someone', tone: 'info' }, lost: { name: 'Lost', tone: 'bad' }, gone: { name: 'Taken out', tone: 'neutral' },
+  in: { name: 'On the shelf', tone: 'good' }, out: { name: 'With someone', tone: 'info' }, lost: { name: 'Lost', tone: 'bad' }, missing: { name: 'Missing', tone: 'bad' }, gone: { name: 'Taken out', tone: 'neutral' },
 };
 // Why books leave for good, as someone chooses it.
 export const REASONS = {
@@ -35,7 +36,7 @@ export const REASONS = {
 };
 // How a book comes back from a learner. did: "3 books came back".
 export const ENDS = { returned: { name: 'Returned', did: 'came back' }, lost: { name: 'Lost', did: 'lost' }, worn_out: { name: 'Worn out', did: 'worn out' } };
-export const MOVES = { given: 'Given out', returned: 'Came back', received: 'Came in', found: 'Found again', corrected: 'Put back', lost: 'Lost', worn_out: 'Worn out', sent_away: 'Given away', missing: 'Not there in a count' };
+export const MOVES = { given: 'Given out', returned: 'Came back', received: 'Came in', found: 'Found again', corrected: 'Put back', lost: 'Lost', worn_out: 'Worn out', sent_away: 'Given away', missing: 'Missing in a stock count' };
 
 const SECTIONS = ['Biography', 'Encyclopaedia and dictionary', 'Fiction', 'History and travel', 'Languages', 'Magazines', 'Poetry and drama', 'Religion', 'Revision and past papers', 'Science and technology', 'Story books', 'Swahili fiction'];
 

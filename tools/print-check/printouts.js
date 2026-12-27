@@ -476,7 +476,7 @@ export const SCENES = {
       await ui.refuseButton('library-books-of-a-title', 'Print', 'did not load');
       ui.failing();
       await ui.click('Try again', ui.page());
-      await ui.pick('Show', 'Lost or taken out');
+      await ui.pick('Show', 'Lost, missing or taken out');
       await ui.pick('Show', 'All that ever came');
       await ui.print('library-books-of-a-title', () => ui.click('Print', ui.page()));
 
@@ -610,6 +610,31 @@ export const SCENES = {
       await ui.pick('Added up by', 'Learner');
       await ui.print('library-reading-by-learner', () => ui.click('Print', ui.page()));
       await once('with-staff', 'Books with staff', 'get_library_lent');
+    },
+    async (ui) => {
+      // Stock counts: the sheets to take along, in both orders and with every number, then what
+      // differs so far, and the report of one that is finished. Once a count does not load.
+      await ui.open('Library', 'Stock count');
+      ui.failing('get_library_count');
+      await openLink(ui, 'Textbooks for Biology, April 2026');
+      await ui.refuseButton('library-count', 'Print', 'did not load');
+      ui.failing();
+      await ui.click('Try again', ui.page());
+      await ui.print('library-count', () => ui.click('Print', ui.page()));
+      await ui.open('Library', 'Stock count');
+      (await ui.until(() => [...ui.page().querySelectorAll('a')].find((one) => one.textContent === 'All books, July 2026'), 'the count that goes on')).click();
+      await ui.settle();
+      await ui.click('Sheets to count with', ui.page());
+      const inWindow = (label) => () => ui.field(label, dialog());
+      await ui.pick(inWindow('Titles'), 'All of this count');
+      await ui.pick(inWindow('Order'), 'Shelf');
+      await ui.print('library-count-sheet', () => ui.click('Print', dialog()));
+      dialog().querySelectorAll('input[type="radio"]')[1].click();
+      await ui.pick(inWindow('Titles'), 'Not counted yet');
+      await ui.print('library-count-numbers', () => ui.click('Print', dialog()));
+      await ui.click('Close', dialog());
+      await ui.click('Differences', ui.page());
+      await ui.print('library-count-differences', () => ui.click('Print', ui.page()));
     },
   ],
 

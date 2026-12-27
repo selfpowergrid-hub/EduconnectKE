@@ -82,6 +82,7 @@
 .lb-book.is-marked .ui-small { color: inherit; }
 .lb-book:disabled { cursor: progress; }
 .lb-scan { max-width: 520px; }
+.lb-scan .ui-button { white-space: nowrap; }
 .ui-small.lb-late { font-weight: 600; color: var(--ui-bad); }
 .lb-book.is-marked .ui-small.lb-late { color: inherit; }
 /* The desk: the box, what was found, and who gets what beside what comes back. */
@@ -110,6 +111,26 @@
 .lb-amount { width: 116px; margin-left: auto; }
 .lb-amount .ui-input { min-height: 42px; padding-inline: 10px; text-align: right; font-variant-numeric: tabular-nums; }
 .lb-amount label { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
+/* A stock count. */
+.lb-two { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(200px, 100%), 1fr)); gap: 14px; }
+.lb-tags { display: inline-flex; flex-wrap: wrap; gap: 6px; }
+.lb-progress { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 18px; }
+.lb-progress-line { flex: 1 1 220px; max-width: 520px; height: 12px; border-radius: 999px; background: var(--ui-soft); box-shadow: inset 0 0 0 1px var(--ui-line); overflow: hidden; }
+.lb-progress-line i { display: block; height: 100%; border-radius: inherit; background: var(--ui-primary); }
+.lb-progress .ui-small { display: inline; margin-left: 10px; }
+.lb-counts { display: flex; flex-direction: column; gap: 14px; margin: 0; padding: 0; list-style: none; }
+.lb-counts > li { display: flex; flex-wrap: wrap; align-items: center; gap: 12px 22px; padding: 16px 18px; border: 1px solid var(--ui-line); border-radius: 14px; }
+.lb-counts > li > :first-child { flex: 1 1 240px; min-width: 0; overflow-wrap: anywhere; }
+.lb-counts .lb-progress { flex: 1 1 260px; }
+.lb-last { max-width: 620px; }
+.lb-last > li { align-items: center; padding: 4px 0; }
+.lb-last > li > :first-child { min-width: 0; }
+.lb-short { padding-inline: 11px; font-weight: 600; }
+.lb-many { display: inline-block; width: 92px; }
+.lb-many .ui-input { min-height: 44px; padding-inline: 10px; text-align: right; font-variant-numeric: tabular-nums; }
+.lb-tick-end { justify-content: flex-end; }
+.lb-tags > * { white-space: nowrap; }
+.ui-phone-only > .lb-tags { margin-top: 6px; }
 /* The textbook report. */
 .lb-rolls { display: grid; grid-template-columns: repeat(auto-fill, minmax(130px, 1fr)); gap: 14px; }
 .lb-note { white-space: pre-line; overflow-wrap: anywhere; }

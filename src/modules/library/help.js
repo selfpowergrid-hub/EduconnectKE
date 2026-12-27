@@ -46,12 +46,22 @@ export const pages = {
   'library-title': {
     what: 'One title: its details, every copy with its number, and all that came in and left.',
     steps: ['Press “Record books” when more of them came.', 'Press “Take books out” when some are lost, worn out or given away.', 'Press a number to see who has the book and who had it before, to change it, or to put a book back that was found.'],
-    tips: ['Nothing is deleted. Every change stays in the history with the day, the reason and who did it.'],
+    tips: ['Nothing is deleted. Every change stays in the history with the day, the reason and who did it.', '“Counted” in the history is a stock count: press it to see all of it.'],
   },
   'library-received': {
     what: 'Every delivery of books. Record it on the day it comes: the stock and the reports follow from it.',
     steps: ['Press “Record books”.', 'Choose where they came from, and type the number of the delivery note.', 'Add each title with how many came.', 'Save. The app gives every book a number: write it in the book.'],
     tips: ['Books that were here before the app are recorded in the same way. Choose “They were here before”.', 'Typed something wrong? Open the delivery and press “Take it back”. That works until something happens to one of its books.'],
+  },
+  'library-counts': {
+    what: 'Stock counts: what is really on the shelves, next to what the app says should be there.',
+    steps: ['Press “Start a count” and choose what you want to count: everything, or one class, subject or shelf.', 'Open it and count. Several people can count at the same time, each on their own phone or computer.', 'Press “Finish the count” when all is counted.'],
+    tips: ['Small counts are easier. Count one shelf or one class at a time.', 'Books can be lent and given out as always while you count.', 'A title can be in one open count only.'],
+  },
+  'library-count': {
+    what: 'One stock count. Nothing in the stock changes until somebody with full rights in the library finishes it.',
+    steps: ['Scan the books one after the other. Or type how many there are of a title, all together.', 'Under “Differences” see what is missing, and look for it once more.', 'Press “Finish the count”. The app shows first what it will change.'],
+    tips: ['Books that someone has do not have to be on the shelf. They are not missing.', 'You can count without a connection. What you scan stays on the device and is sent later, so do not clear the browser before that.', 'Without numbers in the books, count them all together. The app then knows how many are missing, but not which ones.', 'The sheets under “Print” are for counting with a pencil first.', 'Finished too early? Press “Open again”.'],
   },
   'library-year': {
     what: 'For a year and every class: the learners, the books there are, and how many were given out, came back and were lost. It is the report that the school hands in.',
@@ -118,6 +128,21 @@ export const articles = [
       'Every morning look at “Late” on the same page. “Notes to parents” prints a note for each learner.',
       'A book is lost? Press “See everything” with its reader, then “Lost” beside the book. The page Lost books asks what is done about it.',
       'How many days, and how many books at once, is for someone with full rights in the library to choose, in Library settings.',
+    ],
+  },
+  {
+    id: 'library-stock-count', page: 'library-counts', title: 'Count the stock',
+    keywords: 'stocktaking stock taking take inventory audit verify physical check shelves missing surplus scan barcode sheet yearly count books',
+    what: 'Once a year or more often, compare the shelves with the app. What is missing leaves the stock, and what turned up again comes back.',
+    steps: [
+      'First take back every book that has come in, so that it is not counted as with a learner.',
+      'Open Library, Stock count, and press “Start a count”. Choose what to count. One shelf or one class at a time is easiest.',
+      'With numbers in the books, scan them or type them. Without numbers, count each title and type how many there are.',
+      'No device at the shelf? Print the sheets, count with a pencil, and type it in afterwards.',
+      'Look under “Differences”. Search again for what is missing: other shelves, the classrooms, the staff room.',
+      'Someone with full rights in the library presses “Finish the count”. A title that is not sure yet can be left as it is.',
+      'Print the report for the head of institution to sign.',
+      'A missing book turns up later? Open the page of its title, press its number, and put it back.',
     ],
   },
   {
