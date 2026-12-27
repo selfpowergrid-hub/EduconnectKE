@@ -1,6 +1,6 @@
 # Plan: the Library (Phase 7, first module)
 
-**Status:** all six steps are built (27 December 2026): see "Step 1: what is done" and the five below it. Nothing is pushed, and the six migrations have not run on the live database.
+**Status:** all six steps are built (27 December 2026): see "Step 1: what is done" and the five below it. Released on 27 December 2026.
 **For:** the owner, who decides, and whoever builds it.
 **Belongs to:** [app-redesign-plan.md](app-redesign-plan.md). Its rules for every phase, and "How a module plugs in", hold here too.
 **Made from:** the school's own textbook report for 2021 to 2026, an Excel file with one sheet for each year. It is a real school's record, so this plan has its figures but not its name.

@@ -1,6 +1,6 @@
 # Plan: new look and layout for the whole app (LogiQ-Taaluma)
 
-**Status:** Phases 1 to 6 are done on branch `facelift/phase-1-clean-start` (26 December 2026). The browser-tab freeze, early printing and mark entry were fixed after Phase 1, and lists cut off at 1,000 rows after Phase 4. Nothing is pushed or deployed. What Phase 6 changed is under "Phase 6: what is done, and what is left". Of Phase 7, the Library is built (titles, books received and stock; textbooks given to a class and taken back; the textbook report; what is not returned or lost, and clearance; library books that are lent; the stock count): [library-module-plan.md](library-module-plan.md). Stores is next. What to do at the release is under "Releasing phases 1 to 5". **One migration there should not wait for the release.**
+**Status:** Phases 1 to 6 are done on branch `facelift/phase-1-clean-start` (26 December 2026). The browser-tab freeze, early printing and mark entry were fixed after Phase 1, and lists cut off at 1,000 rows after Phase 4. **Released on 27 December 2026:** all migrations, three server functions and the app (see "The release of 27 December 2026"). What Phase 6 changed is under "Phase 6: what is done, and what is left". Of Phase 7, the Library is built (titles, books received and stock; textbooks given to a class and taken back; the textbook report; what is not returned or lost, and clearance; library books that are lent; the stock count): [library-module-plan.md](library-module-plan.md). Stores is next. How the release was done is under "Releasing phases 1 to 5".
 **Goal:** one clear layout, from sign-in onwards, that Library, Stores, Transport and later modules can join without another redesign.
 **Audience:** whoever builds the next phase, including someone who has not seen the earlier discussion.
 **Preview:** https://claude.ai/artifact/J6RtgMhAeurvu8GRXqLXzd (private, sample data; Library, Stores and Transport are drawings only).
@@ -244,6 +244,13 @@ Still open:
 - The email address on the Staff page and the one to sign in with are two different things. The Staff page says so. The phone number to sign in with is the one on the Staff page.
 - Someone whose sign-in is taken away stays on the staff list. The app has no way to say that a person has left.
 - Later, when the new version is out everywhere: remove `staff.app_role`, and the part of the trigger `staff_access` that keeps it in step.
+
+### The release of 27 December 2026
+
+Done, in this order: a copy of the data, all migrations, the functions `staff-sign-in`, `staff-account` and `parent-portal`, and the app. First everything was tried on a copy of the live database.
+
+- The live database was not quite what the migrations expect. `20260708150000_help_requests.sql` had never run, and `school_registrations.activated_modules` and `staff.subjects` are `jsonb`, not `text[]`. Try the next migrations on a copy of the live structure, not only on one made from this folder.
+- **Left:** steps 4, 5, 7, 8 and 9 below. `RESEND_API_KEY` is not set, so "Forgot it?" sends nothing yet. The four old server functions are still there.
 
 ### Releasing phases 1 to 5
 
