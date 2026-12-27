@@ -132,7 +132,7 @@ BEGIN
   IF TG_OP = 'UPDATE' AND (NEW.ended_on IS NULL) = (OLD.ended_on IS NULL) THEN RETURN NEW; END IF;
   -- When a whole school is removed, its years go too.
   IF TG_OP = 'DELETE' AND NOT EXISTS (SELECT 1 FROM school_registrations WHERE id = OLD.school_id) THEN RETURN OLD; END IF;
-  IF NOT EXISTS (SELECT 1 FROM library_titles WHERE id = v_loan.title_id AND kind IN ('textbook', 'set_book')) THEN RETURN CASE WHEN TG_OP = 'DELETE' THEN OLD ELSE NEW END; END IF;
+  IF v_loan.is_staff OR NOT EXISTS (SELECT 1 FROM library_titles WHERE id = v_loan.title_id AND kind IN ('textbook', 'set_book')) THEN RETURN CASE WHEN TG_OP = 'DELETE' THEN OLD ELSE NEW END; END IF;
   PERFORM pg_advisory_xact_lock_shared(library_year_key(v_loan.school_id));
 
   -- It comes back. The time is that of now, after the waiting: it says on which side of the
@@ -221,7 +221,7 @@ AS $$
     SELECT o.id, o.title_id, o.student_id, COALESCE(o.student_id::text, concat_ws(' ', o.reader_name, o.reader_no)) AS who, COALESCE(o.level_id, '') AS level_id, COALESCE(btrim(o.stream), '') AS stream, t.kind, t.key, t.subject,
            CASE WHEN o.ended_on IS NULL THEN 'out' WHEN o.ended_how <> 'returned' AND o.found_on IS NOT NULL THEN 'found' ELSE o.ended_how END AS how,
            row_number() OVER (PARTITION BY o.copy_id ORDER BY o.given_at) > 1 AS is_again
-    FROM library_loans o JOIN titles t ON t.id = o.title_id WHERE o.school_id = p_school_id AND o.year = p_year
+    FROM library_loans o JOIN titles t ON t.id = o.title_id WHERE o.school_id = p_school_id AND o.year = p_year AND NOT o.is_staff
   ),
   sharers AS MATERIALIZED (
     SELECT DISTINCT o.level_id, o.stream, o.kind, o.key, o.title_id, h.student_id FROM library_sharers h JOIN loans o ON o.id = h.loan_id
@@ -316,7 +316,7 @@ AS $$
     SELECT o.year, COALESCE(o.level_id, '') AS level_id, COALESCE(btrim(o.stream), '') AS stream, count(*) AS books,
            count(*) FILTER (WHERE o.ended_how IS NOT NULL AND (o.ended_how <> 'lost' OR o.found_on IS NOT NULL)) AS returned, count(*) FILTER (WHERE o.ended_how = 'lost' AND o.found_on IS NULL) AS lost
     FROM before b CROSS JOIN library_loans o JOIN library_titles t ON t.id = o.title_id
-    WHERE o.school_id = p_school_id AND o.year < p_year AND t.kind IN ('textbook', 'set_book')
+    WHERE o.school_id = p_school_id AND o.year < p_year AND NOT o.is_staff AND t.kind IN ('textbook', 'set_book')
       AND (o.ended_on IS NULL OR CASE WHEN b.closed_at IS NULL THEN o.ended_on >= make_date(p_year, 1, 1) ELSE o.ended_at > b.closed_at END)
     GROUP BY 1, 2, 3
   ) x
@@ -347,7 +347,7 @@ BEGIN
     RAISE EXCEPTION '%', CASE WHEN v_kept.origin = 'closed' THEN format('%s is closed already', p_year) ELSE format('%s was brought in from Excel, so there is nothing to close', p_year) END USING HINT = 'changed';
   END IF;
   IF p_year IS NULL OR p_year > EXTRACT(YEAR FROM library_today()) THEN RAISE EXCEPTION 'That year has not begun'; END IF;
-  IF NOT EXISTS (SELECT 1 FROM library_loans o JOIN library_titles t ON t.id = o.title_id WHERE o.school_id = p_school_id AND o.year = p_year AND t.kind IN ('textbook', 'set_book')) THEN
+  IF NOT EXISTS (SELECT 1 FROM library_loans o JOIN library_titles t ON t.id = o.title_id WHERE o.school_id = p_school_id AND o.year = p_year AND NOT o.is_staff AND t.kind IN ('textbook', 'set_book')) THEN
     RAISE EXCEPTION 'No textbooks were given out in %, so there is nothing to close', p_year;
   END IF;
   IF EXISTS (SELECT 1 FROM jsonb_to_recordset(v_rolls) AS r(level_id TEXT, learners INT) WHERE r.level_id IS NULL OR r.learners IS NULL OR r.learners NOT BETWEEN 0 AND 10000) THEN
@@ -540,15 +540,15 @@ BEGIN
     'since', CASE WHEN k.origin = 'closed' THEN (
       SELECT jsonb_build_object('out', count(*) FILTER (WHERE o.ended_on IS NULL), 'returned', count(*) FILTER (WHERE o.ended_at > k.made_at AND (o.ended_how <> 'lost' OR o.found_on IS NOT NULL)), 'lost', count(*) FILTER (WHERE o.ended_at > k.made_at AND o.ended_how = 'lost' AND o.found_on IS NULL),
         'found', greatest(0, k.lost - count(*) FILTER (WHERE o.ended_at <= k.made_at AND o.ended_how = 'lost' AND o.found_on IS NULL)))
-      FROM library_loans o JOIN library_titles t ON t.id = o.title_id WHERE o.school_id = p_school_id AND o.year = p_year AND t.kind IN ('textbook', 'set_book')) END,
-    'own', CASE WHEN k.origin = 'file' THEN (SELECT count(*) FROM library_loans o JOIN library_titles t ON t.id = o.title_id WHERE o.school_id = p_school_id AND o.year = p_year AND t.kind IN ('textbook', 'set_book')) END,
+      FROM library_loans o JOIN library_titles t ON t.id = o.title_id WHERE o.school_id = p_school_id AND o.year = p_year AND NOT o.is_staff AND t.kind IN ('textbook', 'set_book')) END,
+    'own', CASE WHEN k.origin = 'file' THEN (SELECT count(*) FROM library_loans o JOIN library_titles t ON t.id = o.title_id WHERE o.school_id = p_school_id AND o.year = p_year AND NOT o.is_staff AND t.kind IN ('textbook', 'set_book')) END,
     'remarks', COALESCE((SELECT jsonb_agg(jsonb_build_object('level_id', r.level_id, 'stream', r.stream, 'kind', r.kind, 'subject', r.subject, 'text', r.text)) FROM library_remarks r WHERE r.school_id = p_school_id AND r.year = p_year), '[]'),
     'years', (
       SELECT jsonb_agg(jsonb_build_object('year', y.year, 'state', COALESCE(h.origin, 'open'), 'id', h.id, 'at', h.made_at, 'issued', COALESCE(h.issued, y.issued), 'returned', COALESCE(h.returned, y.returned), 'lost', COALESCE(h.lost, y.lost)) ORDER BY y.year DESC)
       FROM (
         SELECT u.year, sum(u.issued) AS issued, sum(u.returned) AS returned, sum(u.lost) AS lost FROM (
           SELECT o.year, 1 AS issued, (o.ended_on IS NOT NULL AND (o.ended_how <> 'lost' OR o.found_on IS NOT NULL))::int AS returned, (COALESCE(o.ended_how, '') = 'lost' AND o.found_on IS NULL)::int AS lost
-          FROM library_loans o JOIN library_titles t ON t.id = o.title_id WHERE o.school_id = p_school_id AND t.kind IN ('textbook', 'set_book')
+          FROM library_loans o JOIN library_titles t ON t.id = o.title_id WHERE o.school_id = p_school_id AND NOT o.is_staff AND t.kind IN ('textbook', 'set_book')
           UNION ALL SELECT year, 0, 0, 0 FROM library_years WHERE school_id = p_school_id
           UNION ALL SELECT EXTRACT(YEAR FROM library_today())::int, 0, 0, 0
         ) u GROUP BY u.year
@@ -573,7 +573,7 @@ BEGIN
   RETURN (
     WITH kept AS (SELECT id, year, origin FROM library_years WHERE school_id = p_school_id),
     open AS (
-      SELECT DISTINCT o.year FROM library_loans o JOIN library_titles t ON t.id = o.title_id WHERE o.school_id = p_school_id AND t.kind IN ('textbook', 'set_book') AND o.year NOT IN (SELECT year FROM kept)
+      SELECT DISTINCT o.year FROM library_loans o JOIN library_titles t ON t.id = o.title_id WHERE o.school_id = p_school_id AND NOT o.is_staff AND t.kind IN ('textbook', 'set_book') AND o.year NOT IN (SELECT year FROM kept)
     ),
     lines AS (
       SELECT k.year, k.origin AS state, l.level_id, l.kind, l.subject, l.learners, l.received, l.once, l.issued, l.returned, l.lost FROM kept k JOIN library_year_lines l ON l.year_id = k.id
@@ -633,7 +633,7 @@ BEGIN
   PERFORM library_check(p_school_id, 'library.see');
   RETURN ARRAY(
     SELECT DISTINCT o.year FROM library_loans o JOIN library_titles t ON t.id = o.title_id
-    WHERE o.school_id = p_school_id AND t.kind IN ('textbook', 'set_book') AND o.year < EXTRACT(YEAR FROM library_today())
+    WHERE o.school_id = p_school_id AND NOT o.is_staff AND t.kind IN ('textbook', 'set_book') AND o.year < EXTRACT(YEAR FROM library_today())
       AND NOT EXISTS (SELECT 1 FROM library_years y WHERE y.school_id = p_school_id AND y.year = o.year) ORDER BY 1 DESC);
 END;
 $$;

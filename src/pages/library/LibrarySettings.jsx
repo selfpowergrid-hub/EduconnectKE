@@ -1,5 +1,6 @@
 import { useState } from 'react';
 import '../../components/library/library.css';
+import LendingRules from '../../components/library/LendingRules';
 import SubjectOrder from '../../components/library/SubjectOrder';
 import { get, saveProblem } from '../../lib/saving';
 import { supabase } from '../../lib/supabase';
@@ -9,15 +10,15 @@ import { Button, Field, Notice, Section, useToast, Waiting } from '../../ui';
 
 const PREFIX = /^([A-Z][A-Z0-9./-]{0,11})?$/; // as in save_library_settings()
 
-// Library, Library settings: how the app numbers the books, and the order of the
-// subjects in the reports.
+// Library, Library settings: how the app numbers the books, how long they are lent, and the order
+// of the subjects in the reports.
 export default function LibrarySettings({ school }) {
   const say = useToast();
-  const [settings, setSettings] = useState({ number_prefix: '', next_number: 1 });
+  const [settings, setSettings] = useState({ number_prefix: '', next_number: 1, loan_days: 14, loan_limit: null, staff_days: null });
   const [typed, setTyped] = useState('');
   const [busy, setBusy] = useState(false);
   const [problem, setProblem] = useState('');
-  const load = useLoad(school.id, async () => (await get(supabase.from('library_settings').select('school_id, number_prefix, next_number').eq('school_id', school.id)))[0], (found) => { if (found) { setSettings(found); setTyped(found.number_prefix); } });
+  const load = useLoad(school.id, async () => (await get(supabase.from('library_settings').select('school_id, number_prefix, next_number, loan_days, loan_limit, staff_days').eq('school_id', school.id)))[0], (found) => { if (found) { setSettings(found); setTyped(found.number_prefix); } });
   const prefix = typed.trim().toUpperCase();
   const isChanged = load.status === 'ready' && prefix !== settings.number_prefix;
   useUnsaved(isChanged);
@@ -31,7 +32,7 @@ export default function LibrarySettings({ school }) {
     setProblem('');
     try {
       await get(supabase.rpc('save_library_settings', { p_school_id: school.id, p_number_prefix: prefix }));
-      setSettings({ ...settings, number_prefix: prefix });
+      setSettings((was) => ({ ...was, number_prefix: prefix }));
       setTyped(prefix);
       say('Saved. The next books get numbers like this.');
     } catch (error) {
@@ -54,6 +55,7 @@ export default function LibrarySettings({ school }) {
           <div className="ui-actions"><Button type="submit" variant="primary" busy={busy} disabled={!isChanged || !isGood}>Save</Button></div>
         </form>
       </Section>
+      <LendingRules school={school} rules={settings} onSaved={(rules) => setSettings((was) => ({ ...was, ...rules }))} />
       <SubjectOrder school={school} />
     </div>
   );

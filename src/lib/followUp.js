@@ -81,7 +81,7 @@ export function missingInWords(learner) {
 
 export const classNow = (one) => className(one.level_id, one.stream);
 // The class of a loss: the one the learner is in, or was in when they got the book.
-export const classOfLoss = (loss) => (loss.level_id ? classNow(loss) : className(loss.then_level_id, loss.then_stream));
+export const classOfLoss = (loss) => (loss.is_staff ? 'Staff' : loss.level_id ? classNow(loss) : className(loss.then_level_id, loss.then_stream));
 
 const whichClass = (loss) => (loss.level_id ? loss : { level_id: loss.then_level_id, stream: loss.then_stream });
 export const inOrder = (losses) => [...losses].sort((a, b) => byClass(whichClass(a), whichClass(b)) || a.name.localeCompare(b.name));
@@ -94,10 +94,10 @@ export function byClassOnPaper(rows, note, nameOf = classNow) {
   return [...groups].flatMap(([name, some]) => [{ group: name, note: note(some) }, ...some]);
 }
 
-// Lost books, learner by learner: for the notes to parents.
+// Lost books, learner by learner: for the notes to parents. Those that staff lost are not in it.
 export function learnersOf(losses) {
   const all = new Map();
-  losses.forEach((loss) => {
+  losses.filter((loss) => !loss.is_staff).forEach((loss) => {
     const id = loss.student_id || loss.id;
     if (!all.has(id)) all.set(id, { id, name: loss.name, adm_no: loss.adm_no, level_id: loss.level_id || loss.then_level_id, stream: loss.level_id ? loss.stream : loss.then_stream, out: [], lost: [] });
     all.get(id).lost.push(loss);

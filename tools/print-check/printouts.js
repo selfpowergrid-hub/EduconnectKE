@@ -557,6 +557,8 @@ export const SCENES = {
       await ui.click('Try again', ui.page());
       await ui.print('library-not-returned-learners', () => ui.click('Print', ui.page()));
       await ui.print('library-notes-to-parents', async () => { await ui.click('Notes to parents', ui.page()); await ui.click('Print', dialog()); });
+      await ui.pick('Show', 'Library books that are late');
+      await ui.print('library-late', () => ui.click('Print', ui.page()));
 
       // The lost books: those to decide about, and those that are settled. Once they do not load.
       ui.failing('get_library_losses');
@@ -586,6 +588,28 @@ export const SCENES = {
       ui.failing();
       await ui.click('Try again', ui.page());
       await ui.print('library-lost-report', () => ui.click('Print', ui.page()));
+    },
+    async (ui) => {
+      // Library books: what is lent and what is late, what was read, and the books with staff. Each
+      // of them once does not load.
+      await ui.open('Library', 'Library reports');
+      const once = async (name, label, reads) => {
+        ui.failing(reads);
+        await ui.pick('Report', label);
+        await ui.refuseButton(`library-${name}`, 'Print', 'did not load');
+        ui.failing();
+        await ui.click('Try again', ui.page());
+        await ui.print(`library-${name}`, () => ui.click('Print', ui.page()));
+      };
+      await once('lent', 'Library books, lent and late', 'get_library_lent');
+      await ui.pick('Books', 'Only late ones');
+      await ui.print('library-lent-late', () => ui.click('Print', ui.page()));
+      await once('reading', 'What is read', 'get_library_reading');
+      await ui.pick('Added up by', 'Class');
+      await ui.print('library-reading-by-class', () => ui.click('Print', ui.page()));
+      await ui.pick('Added up by', 'Learner');
+      await ui.print('library-reading-by-learner', () => ui.click('Print', ui.page()));
+      await once('with-staff', 'Books with staff', 'get_library_lent');
     },
   ],
 

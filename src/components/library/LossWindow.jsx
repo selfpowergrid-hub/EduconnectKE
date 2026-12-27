@@ -82,7 +82,7 @@ export default function LossWindow({ open, loss, school, access, onClose, onChan
       {problem && <Notice tone="bad">{problem}</Notice>}
       <div>
         <p><strong>{loss.name}</strong> <Badge tone={LOSSES[loss.state].tone}>{LOSSES[loss.state].name}</Badge></p>
-        <p className="ui-lead">{[classOfLoss(loss), loss.adm_no && `number ${loss.adm_no}`].filter(Boolean).join(', ')}{!loss.student_id && '. No longer on the register'}</p>
+        <p className="ui-lead">{[classOfLoss(loss), loss.adm_no && `number ${loss.adm_no}`].filter(Boolean).join(', ')}{loss.is_staff ? !loss.staff_id && '. No longer on the list of staff' : !loss.student_id && '. No longer on the register'}</p>
         {moreAbout(loss) && <p>{moreAbout(loss)}.</p>}
       </div>
       <Facts facts={[

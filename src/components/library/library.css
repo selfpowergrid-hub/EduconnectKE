@@ -82,6 +82,22 @@
 .lb-book.is-marked .ui-small { color: inherit; }
 .lb-book:disabled { cursor: progress; }
 .lb-scan { max-width: 520px; }
+.ui-small.lb-late { font-weight: 600; color: var(--ui-bad); }
+.lb-book.is-marked .ui-small.lb-late { color: inherit; }
+/* The desk: the box, what was found, and who gets what beside what comes back. */
+.lb-desk { display: flex; flex-wrap: wrap; align-items: end; gap: 14px; }
+.lb-desk > .lb-find { flex: 1 1 340px; max-width: 620px; }
+.lb-desk > .ui-field { flex: 0 1 180px; }
+.lb-desk-two { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(360px, 100%), 1fr)); align-items: start; gap: 26px 32px; }
+.lb-found { max-width: 620px; }
+.lb-found > li { padding: 0; }
+.lb-found button { display: flex; flex: 1; flex-wrap: wrap; align-items: baseline; justify-content: space-between; gap: 2px 16px; min-width: 0; min-height: 48px; padding: 9px 10px; border: 0; background: none; color: inherit; font: inherit; text-align: left; overflow-wrap: anywhere; cursor: pointer; }
+.lb-found button:hover { background: var(--ui-hover); }
+.lb-found button > .ui-small { display: inline; }
+.lb-line { flex-wrap: wrap; align-items: center; }
+.lb-line > :first-child { flex: 1 1 170px; min-width: 0; }
+.lb-line > .ui-field { flex: 0 1 172px; }
+.lb-line > .ui-actions { flex: none; }
 /* Books that are missing. */
 .lb-phone { white-space: nowrap; }
 .lb-lost { display: block; overflow-wrap: anywhere; }

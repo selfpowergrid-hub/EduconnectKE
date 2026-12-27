@@ -35,7 +35,7 @@ export const REASONS = {
 };
 // How a book comes back from a learner. did: "3 books came back".
 export const ENDS = { returned: { name: 'Returned', did: 'came back' }, lost: { name: 'Lost', did: 'lost' }, worn_out: { name: 'Worn out', did: 'worn out' } };
-export const MOVES = { given: 'Given to a class', returned: 'Came back', received: 'Came in', found: 'Found again', corrected: 'Put back', lost: 'Lost', worn_out: 'Worn out', sent_away: 'Given away', missing: 'Not there in a count' };
+export const MOVES = { given: 'Given out', returned: 'Came back', received: 'Came in', found: 'Found again', corrected: 'Put back', lost: 'Lost', worn_out: 'Worn out', sent_away: 'Given away', missing: 'Not there in a count' };
 
 const SECTIONS = ['Biography', 'Encyclopaedia and dictionary', 'Fiction', 'History and travel', 'Languages', 'Magazines', 'Poetry and drama', 'Religion', 'Revision and past papers', 'Science and technology', 'Story books', 'Swahili fiction'];
 

@@ -1,6 +1,7 @@
 // Who may do what in the made-up school, as the real database works it out:
 // supabase/migrations/20261225130000_roles_and_departments.sql, 20261226150000_library.sql,
-// 20261227100000_library_loans.sql, 20261228100000_library_years.sql and 20261229100000_library_follow_up.sql.
+// 20261227100000_library_loans.sql, 20261228100000_library_years.sql, 20261229100000_library_follow_up.sql
+// and 20261230100000_library_lending.sql.
 
 const LEVELS = {
   people: { none: [], view: ['see'], work: ['see', 'edit'], full: ['see', 'edit', 'setup'] },

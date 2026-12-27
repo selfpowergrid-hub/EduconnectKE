@@ -11,12 +11,17 @@ export const pages = {
   'library-return': {
     what: 'The books that the learners of a class have. Say of each one whether it came back, is lost or is worn out.',
     steps: ['Choose what happened to the books: returned, lost or worn out.', 'Press the books of each learner, or scan them.', 'Press “Save”.'],
-    tips: ['Has everyone brought everything? Press “Tick all”.', 'A scanned book is found in every class, not only in the one on the screen.', 'Press the name of a learner to see all their books, also those from earlier years, or to give one book.', 'What is lost goes to the page Lost books, where you say whether it is replaced or paid for.'],
+    tips: ['Has everyone brought everything? Press “Tick all”. It ticks the textbooks. Library books have their own days, so press those one by one.', 'A scanned book is found in every class, not only in the one on the screen.', 'Press the name of a learner to see all their books, also those from earlier years, or to give one book.', 'What is lost goes to the page Lost books, where you say whether it is replaced or paid for.'],
+  },
+  'library-desk': {
+    what: 'The desk of the library: lend a book to a learner or to someone of the staff, and take books back, one at a time. Under it are the books that are late, and what happened today.',
+    steps: ['Type a name, and choose who it is.', 'Scan the books, or type their numbers. Each says until when they may keep it. You can change the day.', 'Press “Lend”. A book that comes back needs no name: scan it, and press “Take back”.'],
+    tips: ['One box does everything. A book that someone has comes back, and a book from the shelf goes out, in one go if you like.', 'They want to keep it longer? Press “More time” beside the book.', 'Lent it to the wrong person? Press “Undo”, at the top or in the list of today.', 'A teacher keeps a guide until they bring it back, unless you choose a day.', 'How long a book is lent, and how many a learner may have, is in Library settings. There are no fines.'],
   },
   'library-out': {
     what: 'The books that learners still have: how many each class has, and learner by learner.',
-    steps: ['Press a class, or choose “The whole school”.', 'To see only what should have come back long ago, choose “Only from earlier years”.', 'Press “Notes to parents” to print a note for each learner, or Print for a list by class.'],
-    tips: ['Press the name of a learner to take a book back, or to say that it is lost.', 'Find looks in names, titles and numbers. What you print is what you see.', 'The phone number of the guardian is there only for who works in the library.'],
+    steps: ['Press a class, or choose “The whole school”.', 'To see only library books that are late, or textbooks that should have come back long ago, choose that under “Show”.', 'Press “Notes to parents” to print a note for each learner, or Print for a list by class.'],
+    tips: ['Press the name of a learner to take a book back, or to say that it is lost.', 'Find looks in names, titles and numbers. What you print is what you see.', 'The phone number of the guardian is there only for who works in the library.', 'Books with staff are not here. They are in Library reports, “Books with staff”.'],
   },
   'library-lost': {
     what: 'Every book that a learner lost, and what is done about it.',
@@ -54,12 +59,13 @@ export const pages = {
     tips: ['“Received” is every book that the form has, the same in each of its streams. In the total it counts once.', 'Books that come back after the year was closed go on the shelf as always. The report says how many they were.', 'Reports from before the app can be brought in from your Excel file: press “Bring in earlier years”.', 'The order of the subjects is in Library settings.'],
   },
   'library-reports': {
-    what: 'The years side by side, books and learners, the stock of every title, the textbooks of each class, who has which book, what became of the lost ones, the deliveries, and the register with every single book.',
+    what: 'The years side by side, books and learners, the stock of every title, the textbooks of each class, who has which book, the library books that are lent, what is read, the books with staff, what became of the lost ones, the deliveries, and the register with every single book.',
     steps: ['Choose the report and the time.', 'Press Print, or Excel.'],
-    tips: ['“Books and learners” says which books are missing for the learners you have today, and of which there are too many.', '“Books of a class, to sign” can be printed with the numbers, or empty to write them in by hand.', 'Stock at the start, plus what came in, minus what left, is the stock at the end. The app counts it from the books themselves.'],
+    tips: ['“Books and learners” says which books are missing for the learners you have today, and of which there are too many.', '“What is read” shows which library books are lent most, which nobody wants, and how much each class reads.', '“Books of a class, to sign” can be printed with the numbers, or empty to write them in by hand.', 'Stock at the start, plus what came in, minus what left, is the stock at the end. The app counts it from the books themselves.'],
   },
   'library-settings': {
-    what: 'What stands in front of the numbers that the app gives, such as LIB-00125, and the order of the subjects in the textbook report.',
+    what: 'What stands in front of the numbers that the app gives, such as LIB-00125, how long library books are lent, and the order of the subjects in the textbook report.',
+    tips: ['New days for lending count for the books that are lent from then on. Those that are out keep their day.', 'Leave “Most books for one learner” empty when there is no limit.'],
   },
 };
 
@@ -98,6 +104,20 @@ export const articles = [
       'A learner says that a book is lost? Choose “Lost” first, then press the book. It leaves the stock. The app remembers who lost it, and Lost books asks what is done about it.',
       'What is still on the page at the end has not come back. The page Not returned has it for every class, with notes for the parents.',
       'Saved something wrong? Press “Undo” right after, or open the learner and press “Undo” beside the book.',
+    ],
+  },
+  {
+    id: 'library-lend', page: 'library-desk', title: 'Lend a library book',
+    keywords: 'borrow lend loan issue return desk scan story book novel reference overdue late due days renew teacher guide staff',
+    what: 'Library books are lent for some days, one reader at a time. The app knows who has which book, and which ones are late.',
+    steps: [
+      'Open Library, Lend and return. Type the name of the learner or the teacher, and choose it. The app shows what they have already.',
+      'Scan the number in the book, or type it and press Enter. More books? One after the other.',
+      'Look at the day when each is due, change it if you like, and press “Lend”.',
+      'When a book comes back, scan it. There is no need to look for the name. Press “Take back”.',
+      'Every morning look at “Late” on the same page. “Notes to parents” prints a note for each learner.',
+      'A book is lost? Press “See everything” with its reader, then “Lost” beside the book. The page Lost books asks what is done about it.',
+      'How many days, and how many books at once, is for someone with full rights in the library to choose, in Library settings.',
     ],
   },
   {

@@ -1,5 +1,6 @@
 import { count } from '../../lib/format';
 import { isClear, unsettledOf } from '../../lib/followUp';
+import { daysLate } from '../../lib/lending';
 import { books } from '../../lib/library';
 import { supabase } from '../../lib/supabase';
 import { answer } from '../../lib/useLoad';
@@ -20,7 +21,8 @@ const own = {
   tile: (standing) => {
     const lost = unsettledOf(standing).length;
     const has = standing.out.length;
-    return { value: has ? books(has) : isClear(standing) ? 'Clear' : count(lost, 'lost book'), note: has && lost ? `and ${count(lost, 'lost book')} not settled` : has ? 'not returned' : lost ? 'not settled' : 'No books of the school' };
+    const late = standing.out.filter((one) => daysLate(one)).length;
+    return { value: has ? books(has) : isClear(standing) ? 'Clear' : count(lost, 'lost book'), note: has && lost ? `and ${count(lost, 'lost book')} not settled` : late ? `${late} of them late` : has ? 'not returned' : lost ? 'not settled' : 'No books of the school' };
   },
 
   Panel: Books,

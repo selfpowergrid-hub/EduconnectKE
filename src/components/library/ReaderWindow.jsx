@@ -1,7 +1,8 @@
 import { useState } from 'react';
 import { BookOpen, FileCheck2 } from 'lucide-react';
-import { className, dayAfter, dayOf, longDate } from '../../lib/format';
+import { className, count, dayAfter, dayOf, longDate } from '../../lib/format';
 import { isClear } from '../../lib/followUp';
+import { placeOfReader, sendDesk } from '../../lib/lending';
 import { ENDS } from '../../lib/library';
 import { printSlips } from '../../lib/printFollowUp';
 import { get, saveProblem } from '../../lib/saving';
@@ -11,48 +12,61 @@ import { useSendId } from '../../lib/useSendId';
 import { useUnsaved } from '../../lib/useUnsaved';
 import { Badge, Button, Choice, Dialog, EmptyState, Field, Notice, useAsk, useToast, Waiting } from '../../ui';
 import LossWindow from './LossWindow';
-import { LossState } from './Missing';
+import { Due, LossState } from './Missing';
+import RenewWindow from './RenewWindow';
 
 const MISTAKE = 'mistake';
 const NOTES = { returned: 'It goes back on the shelf', lost: 'It leaves the stock. Then say whether they replace it or pay', worn_out: 'It came back, but nobody can use it any more' };
 
-// The window with one learner: the books they have, one more to give, and those they had.
+// The window with one learner, or one of the staff: the books they have, one more to give, and those
+// they had.
+//   isStaff    id is that of someone of the staff
 //   onChanged  asks the page behind it for its figures again
-export default function ReaderWindow({ open, id, school, access, onClose, onChanged }) {
+export default function ReaderWindow({ open, id, isStaff = false, school, access, onClose, onChanged }) {
   const say = useToast();
   const ask = useAsk();
   const today = dayOf();
   const [reader, setReader] = useState(null);
-  // Also how the learner stands: which books were lost and what is done about them.
+  // Also how a learner stands: which books were lost and what is done about them.
   const load = useLoad(id, async () => {
-    const [answer, [standing], info] = await Promise.all([
+    const rules = get(supabase.from('library_settings').select('school_id, loan_days, staff_days').eq('school_id', school.id)).then(([one]) => one || { loan_days: 14, staff_days: null });
+    if (isStaff) {
+      const [answer, own] = await Promise.all([get(supabase.rpc('get_library_staff', { p_school_id: school.id, p_staff_id: id })), rules]);
+      return answer && { ...answer, rules: own };
+    }
+    const [answer, [standing], info, own] = await Promise.all([
       get(supabase.rpc('get_library_reader', { p_school_id: school.id, p_student_id: id })),
       get(supabase.rpc('get_library_standing', { p_school_id: school.id, p_level_id: null, p_stream_id: null, p_student_id: id, p_only: null })),
       supabase.from('school_information').select('logo_url').eq('school_id', school.id).maybeSingle(), // the slip is good without it
+      rules,
     ]);
-    return answer && standing ? { ...answer, standing, logo: info.data?.logo_url } : null;
+    return answer && standing ? { ...answer, standing, lost: standing.lost, rules: own, logo: info.data?.logo_url } : null;
   }, setReader);
   const [loss, setLoss] = useState({ turn: 0 }); // the lost book in a window of its own
+  const [renewing, setRenewing] = useState({ turn: 0 });
   const [idFor, arrived] = useSendId();
   const [chosen, setChosen] = useState(null); // the book that something is said about: { id, how }
   const [number, setNumber] = useState('');
   const [day, setDay] = useState(today);
+  const [due, setDue] = useState(''); // empty: as the settings of the school say
   const [busy, setBusy] = useState(false);
   const [problem, setProblem] = useState('');
   const mayEdit = access.can('library.edit');
   const mayLeave = useUnsaved(open && !!number.trim());
   const isDay = !!day && day <= today;
+  const isDue = !due || due >= day;
 
-  // send gives what to say afterwards, unless that is known before: done.
-  const act = async (send, done) => {
+  // send gives what to say afterwards.
+  const act = async (send) => {
     setBusy(true);
     setProblem('');
     try {
       const text = await send();
+      if (!text) { setBusy(false); return; } // they were asked, and said no
       arrived();
       setChosen(null);
       await Promise.all([load.reload(), onChanged?.()]);
-      say(done || text);
+      say(text);
     } catch (error) {
       setProblem(error.isMine ? error.message : saveProblem(error));
       if (error.hint === 'changed') await load.reload();
@@ -70,21 +84,25 @@ export default function ReaderWindow({ open, id, school, access, onClose, onChan
     const { books } = await get(supabase.rpc('find_in_library', { p_school_id: school.id, p_text: number }));
     if (books.length !== 1) refuse(books.length ? `${books.length} books end with ${number.trim()}. Type all of the number.` : `There is no book with number ${number.trim()}.`);
     const [book] = books;
-    const lines = [{ student_id: id, title_id: book.title_id, number: book.number }];
-    await get(supabase.rpc('give_library_books', { p_school_id: school.id, p_id: idFor({ day, lines }), p_day: day, p_lines: lines, p_shares: [], p_is_marked: true }));
+    const values = { p_day: day, p_back: [], p_student_id: isStaff ? null : id, p_staff_id: isStaff ? id : null, p_lend: [{ number: book.number, ...(due && { due_on: due }) }] };
+    const sent = await sendDesk(values, { school, access, ask, idFor });
+    if (!sent) return null;
     setNumber('');
-    return `${reader.name} has “${book.title}”, ${book.number}.`;
+    setDue('');
+    return `${reader.name} has “${book.title}”, ${book.number}${sent.lent[0]?.due_on ? `, until ${longDate(sent.lent[0].due_on)}` : ''}.`;
   });
   const undo = async (loan) => {
     if (await ask({ title: `Does ${reader.name} still have ${loan.number}?`, action: 'Yes, undo it', body: `It was noted as ${ENDS[loan.ended_how].name.toLowerCase()} on ${longDate(loan.ended_on)}. That is taken away.` })) {
-      act(() => get(supabase.rpc('reopen_library_loans', { p_school_id: school.id, p_loan_ids: [loan.id] })), `${reader.name} has ${loan.number} again.`);
+      act(() => get(supabase.rpc('reopen_library_loans', { p_school_id: school.id, p_loan_ids: [loan.id] })).then(() => `${reader.name} has ${loan.number} again.`));
     }
   };
-  const stop = (share) => act(() => get(supabase.rpc('stop_library_shares', { p_school_id: school.id, p_ids: [share.id], p_day: today })), 'They no longer share.');
+  const stop = (share) => act(() => get(supabase.rpc('stop_library_shares', { p_school_id: school.id, p_ids: [share.id], p_day: today })).then(() => 'They no longer share.'));
 
+  const usual = isStaff ? reader?.rules.staff_days : reader?.rules.loan_days;
+  const usualTime = isStaff ? (usual ? `Empty: ${count(usual, 'day')}` : 'Empty: they keep it') : `Empty: ${count(usual || 14, 'day')}. A textbook stays for the year`;
   const now = (reader?.loans || []).filter((one) => !one.ended_on);
   const before = (reader?.loans || []).filter((one) => one.ended_on);
-  const lost = (reader?.standing.lost || []).filter((one) => one.how === 'lost' && one.state !== 'found');
+  const lost = (reader?.lost || []).filter((one) => one.how === 'lost' && one.state !== 'found');
   const openLoss = lost.find((one) => one.id === loss.id);
   const close = async () => { if (!busy && await mayLeave()) onClose(); };
   const slip = () => {
@@ -93,14 +111,15 @@ export default function ReaderWindow({ open, id, school, access, onClose, onChan
   return (
     <>
       <Dialog
-        open={open} className="ui-dialog-wide" title={reader?.name || 'Learner'} onClose={close} onSubmit={mayEdit && reader && !chosen ? () => { if (number.trim() && isDay && !busy) give(); } : undefined}
-        footer={<>{reader && <Button icon={FileCheck2} disabled={busy || load.status !== 'ready'} onClick={slip}>Clearance slip</Button>}<Button disabled={busy} onClick={close}>Close</Button></>}
+        open={open} className="ui-dialog-wide" title={reader?.name || (isStaff ? 'Staff' : 'Learner')} onClose={close} onSubmit={mayEdit && reader && !chosen ? () => { if (number.trim() && isDay && isDue && !busy) give(); } : undefined}
+        footer={<>{reader && !isStaff && <Button icon={FileCheck2} disabled={busy || load.status !== 'ready'} onClick={slip}>Clearance slip</Button>}<Button disabled={busy} onClick={close}>Close</Button></>}
       >
         {problem && <Notice tone="bad">{problem}</Notice>}
-        {load.status === 'failed' ? <Waiting failed onRetry={load.reload}>The books of this learner did not load.</Waiting>
-          : !reader ? (load.status === 'ready' ? <EmptyState icon={BookOpen} title="This learner is not here">They are no longer on the register.</EmptyState> : <Waiting label="Loading the learner" rows={4} />) : (
+        {load.status === 'failed' ? <Waiting failed onRetry={load.reload}>The books did not load.</Waiting>
+          : !reader ? (load.status === 'ready' ? <EmptyState icon={BookOpen} title={isStaff ? 'This person is not here' : 'This learner is not here'}>They are no longer on the {isStaff ? 'list of staff' : 'register'}.</EmptyState> : <Waiting label="Loading the books" rows={4} />) : (
             <>
-              <p>{[className(reader.level_id, reader.stream), reader.adm_no && `number ${reader.adm_no}`].filter(Boolean).join(', ')} <Badge tone={isClear(reader.standing) ? 'good' : 'warn'}>{isClear(reader.standing) ? 'Clear' : 'Not clear'}</Badge></p>
+              {isStaff ? <p>{placeOfReader(reader)}</p>
+                : <p>{[className(reader.level_id, reader.stream), reader.adm_no && `number ${reader.adm_no}`].filter(Boolean).join(', ')} <Badge tone={isClear(reader.standing) ? 'good' : 'warn'}>{isClear(reader.standing) ? 'Clear' : 'Not clear'}</Badge></p>}
               <section className="lb-part" aria-label="Has now">
                 <h3>{now.length ? `Has ${now.length === 1 ? 'one book' : `${now.length} books`}` : 'Has no books of the school'}</h3>
                 {now.length > 0 && (
@@ -110,8 +129,14 @@ export default function ReaderWindow({ open, id, school, access, onClose, onChan
                         <span>
                           <strong>{loan.title}</strong>
                           <span className="ui-small"><span className="lb-number">{loan.number}</span>, since {longDate(loan.given_on)}{loan.sharers.length > 0 && `. Shared with ${loan.sharers.map((one) => one.name).join(' and ')}`}</span>
+                          <Due loan={loan} />
                         </span>
-                        {mayEdit && chosen?.id !== loan.id && <Button small disabled={busy} onClick={() => { setProblem(''); setChosen({ id: loan.id, how: 'returned' }); }}>Take back<span className="sr-only"> {loan.title}</span></Button>}
+                        {mayEdit && chosen?.id !== loan.id && (
+                          <span className="ui-actions">
+                            {(loan.due_on || isStaff) && <Button small variant="quiet" disabled={busy} onClick={() => { setProblem(''); setRenewing((was) => ({ turn: was.turn + 1, loan, isOpen: true })); }}>More time<span className="sr-only"> for {loan.title}</span></Button>}
+                            <Button small disabled={busy} onClick={() => { setProblem(''); setChosen({ id: loan.id, how: 'returned' }); }}>Take back<span className="sr-only"> {loan.title}</span></Button>
+                          </span>
+                        )}
                         {chosen?.id === loan.id && (
                           <div className="lb-ending">
                             <div className="lb-kinds" role="group" aria-label={`What happened to ${loan.number}`}>
@@ -153,8 +178,9 @@ export default function ReaderWindow({ open, id, school, access, onClose, onChan
                   <div className="ui-form">
                     <Field label="Number in the book" placeholder="Type or scan it" autoComplete="off" value={number} onChange={(event) => { setNumber(event.target.value); setProblem(''); }} />
                     <Field label="Day" type="date" max={today} value={day} error={isDay ? undefined : 'Choose a day that is not still to come.'} onChange={(event) => setDay(event.target.value)} />
+                    <Field label="Back by" type="date" min={day} hint={usualTime} value={due} error={isDue ? undefined : 'This is before the day they get it.'} onChange={(event) => setDue(event.target.value)} />
                   </div>
-                  <div className="ui-actions"><Button type="submit" variant={number.trim() ? 'primary' : undefined} busy={busy} disabled={!number.trim() || !isDay}>Give this book</Button></div>
+                  <div className="ui-actions"><Button type="submit" variant={number.trim() ? 'primary' : undefined} busy={busy} disabled={!number.trim() || !isDay || !isDue}>Give this book</Button></div>
                 </section>
               )}
               {before.length > 0 && (
@@ -178,6 +204,7 @@ export default function ReaderWindow({ open, id, school, access, onClose, onChan
           )}
       </Dialog>
       {openLoss && <LossWindow key={loss.turn} open={loss.isOpen} loss={openLoss} {...{ school, access }} onClose={() => setLoss((was) => ({ ...was, isOpen: false }))} onChanged={() => Promise.all([load.reload(), onChanged?.()])} />}
+      {renewing.turn > 0 && <RenewWindow key={`renew ${renewing.turn}`} open={!!renewing.isOpen} loan={renewing.loan} name={reader?.name} days={usual} {...{ isStaff, school }} onClose={() => setRenewing((was) => ({ ...was, isOpen: false }))} onChanged={() => Promise.all([load.reload(), onChanged?.()])} />}
     </>
   );
 }

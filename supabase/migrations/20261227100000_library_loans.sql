@@ -6,7 +6,8 @@
 --
 --   learner_subjects   who takes a subject that not everyone takes, for each year
 --   library_loans      a book that a learner has, or had. It knows the class of that day,
---                      because a learner is in another class a year later
+--                      because a learner is in another class a year later. It can also be one
+--                      that is with a member of staff (part 5)
 --   library_sharers    a learner who has no book of their own and reads in that of another
 --
 -- Who may do it: "Can record" in the Library. Giving out, taking back, and saying that a
@@ -15,7 +16,8 @@
 -- The Library has no access to the register of learners. It gets their name, admission number
 -- and class from these functions, and nothing else.
 --
--- A learner who still has books cannot be taken off the register while the Library is on.
+-- A learner who still has books cannot be taken off the register while the Library is on, nor can a
+-- member of staff be taken off the list.
 --
 -- Safe to run again. Run it after 20261226150000, and again each time that one is run again.
 
@@ -44,6 +46,8 @@ CREATE TABLE IF NOT EXISTS public.library_loans (
   title_id    UUID NOT NULL REFERENCES library_titles(id),
   copy_id     UUID NOT NULL REFERENCES library_copies(id),
   student_id  UUID REFERENCES students(id) ON DELETE SET NULL,
+  staff_id    UUID REFERENCES staff(id) ON DELETE SET NULL,
+  is_staff    BOOLEAN NOT NULL DEFAULT false,         -- with someone of the staff, also when they are no longer on the list
   -- As they were on that day. The past stays readable when the learner is no longer on the register.
   reader_name TEXT NOT NULL,
   reader_no   TEXT,
@@ -60,12 +64,25 @@ CREATE TABLE IF NOT EXISTS public.library_loans (
   ended_at    TIMESTAMPTZ,
   ended_by    UUID,
   found_on    DATE,                                   -- it was lost, and is there again
+  due_on      DATE,                                   -- the day to bring it back. None: a textbook, or staff who keep it
+  renewals    INT NOT NULL DEFAULT 0,                 -- how often that day was moved to a later one
   CONSTRAINT library_loans_end CHECK ((ended_on IS NULL) = (ended_how IS NULL) AND ended_on >= given_on)
 );
+-- For a database where the table was made before staff and the day were in it.
+ALTER TABLE public.library_loans ADD COLUMN IF NOT EXISTS staff_id UUID REFERENCES staff(id) ON DELETE SET NULL;
+ALTER TABLE public.library_loans ADD COLUMN IF NOT EXISTS is_staff BOOLEAN NOT NULL DEFAULT false;
+ALTER TABLE public.library_loans ADD COLUMN IF NOT EXISTS due_on DATE;
+ALTER TABLE public.library_loans ADD COLUMN IF NOT EXISTS renewals INT NOT NULL DEFAULT 0;
+ALTER TABLE public.library_loans DROP CONSTRAINT IF EXISTS library_loans_reader;
+ALTER TABLE public.library_loans ADD CONSTRAINT library_loans_reader CHECK (CASE WHEN is_staff THEN student_id IS NULL ELSE staff_id IS NULL END);
+ALTER TABLE public.library_loans DROP CONSTRAINT IF EXISTS library_loans_due;
+ALTER TABLE public.library_loans ADD CONSTRAINT library_loans_due CHECK (due_on >= given_on);
 CREATE UNIQUE INDEX IF NOT EXISTS library_loans_copy_open ON public.library_loans (copy_id) WHERE ended_on IS NULL;
 CREATE UNIQUE INDEX IF NOT EXISTS library_loans_reader_open ON public.library_loans (student_id, title_id) WHERE ended_on IS NULL;
 CREATE INDEX IF NOT EXISTS library_loans_copy ON public.library_loans (copy_id);
 CREATE INDEX IF NOT EXISTS library_loans_student ON public.library_loans (student_id);
+CREATE INDEX IF NOT EXISTS library_loans_staff ON public.library_loans (staff_id) WHERE staff_id IS NOT NULL;
+CREATE INDEX IF NOT EXISTS library_loans_due_on ON public.library_loans (school_id, due_on) WHERE ended_on IS NULL AND due_on IS NOT NULL;
 CREATE INDEX IF NOT EXISTS library_loans_title ON public.library_loans (title_id, given_on);
 CREATE INDEX IF NOT EXISTS library_loans_school ON public.library_loans (school_id, given_on);
 CREATE INDEX IF NOT EXISTS library_loans_given ON public.library_loans (given_batch);
@@ -127,7 +144,7 @@ DROP TRIGGER IF EXISTS library_loans_audit_end ON public.library_loans;
 CREATE TRIGGER library_loans_audit_end AFTER UPDATE ON public.library_loans
   FOR EACH ROW WHEN (OLD.ended_how IS NOT NULL AND OLD.ended_how IS DISTINCT FROM NEW.ended_how) EXECUTE FUNCTION public.library_audit_loan();
 
--- A learner who leaves gives the books back first.
+-- A learner who leaves gives the books back first, and so does someone of the staff.
 CREATE OR REPLACE FUNCTION public.library_keep_reader()
 RETURNS TRIGGER
 LANGUAGE plpgsql
@@ -140,9 +157,10 @@ BEGIN
   -- Not when the whole school is removed, or no longer uses the Library. to_jsonb, so that this
   -- still works after supabase/undo has taken the departments away.
   IF EXISTS (SELECT 1 FROM school_registrations r WHERE r.id = OLD.school_id AND to_jsonb(r) -> 'departments' ? 'library') THEN
-    SELECT count(*) INTO v_many FROM library_loans WHERE student_id = OLD.id AND ended_on IS NULL;
+    SELECT count(*) INTO v_many FROM library_loans WHERE (student_id = OLD.id OR staff_id = OLD.id) AND ended_on IS NULL;
     IF v_many > 0 THEN
-      RAISE EXCEPTION '% still has % of the Library. Take % back first, or say that % lost', library_reader_name(OLD.first_name, OLD.last_name),
+      RAISE EXCEPTION '% still has % of the Library. Take % back first, or say that % lost',
+        CASE TG_TABLE_NAME WHEN 'staff' THEN library_staff_name(to_jsonb(OLD) ->> 'full_name') ELSE library_reader_name(to_jsonb(OLD) ->> 'first_name', to_jsonb(OLD) ->> 'last_name') END,
         CASE WHEN v_many = 1 THEN 'a book' ELSE v_many || ' books' END, CASE WHEN v_many = 1 THEN 'it' ELSE 'them' END, CASE WHEN v_many = 1 THEN 'it is' ELSE 'they are' END
         USING HINT = 'library';
     END IF;
@@ -153,6 +171,9 @@ $$;
 DROP TRIGGER IF EXISTS library_keep_reader ON public.students;
 CREATE TRIGGER library_keep_reader BEFORE DELETE ON public.students
   FOR EACH ROW EXECUTE FUNCTION public.library_keep_reader();
+DROP TRIGGER IF EXISTS library_keep_reader ON public.staff;
+CREATE TRIGGER library_keep_reader BEFORE DELETE ON public.staff
+  FOR EACH ROW EXECUTE FUNCTION public.library_keep_reader();
 
 -- =====================================================================
 -- 2. What the functions share. Nobody can call these from outside
@@ -162,6 +183,10 @@ CREATE OR REPLACE FUNCTION public.library_reader_name(p_first TEXT, p_last TEXT)
 RETURNS TEXT LANGUAGE sql IMMUTABLE SET search_path = public
 AS $$ SELECT COALESCE(library_text(concat_ws(' ', p_first, p_last)), 'A learner without a name') $$;
 
+CREATE OR REPLACE FUNCTION public.library_staff_name(p_name TEXT)
+RETURNS TEXT LANGUAGE sql IMMUTABLE SET search_path = public
+AS $$ SELECT COALESCE(library_text(p_name), 'Someone without a name') $$;
+
 -- 'f3', 'East' gives Form 3 East.
 CREATE OR REPLACE FUNCTION public.library_class_name(p_level TEXT, p_stream TEXT)
 RETURNS TEXT LANGUAGE sql IMMUTABLE SET search_path = public
@@ -169,7 +194,7 @@ AS $$
   SELECT NULLIF(concat_ws(' ', CASE WHEN p_level ~ '^pp\d+$' THEN upper(p_level) WHEN p_level ~ '^g\d+$' THEN 'Grade ' || substr(p_level, 2) WHEN p_level ~ '^f\d+$' THEN 'Form ' || substr(p_level, 2) ELSE p_level END, library_text(p_stream)), '')
 $$;
 
--- "Faith Wanjiru, 1023, Form 3 East"
+-- "Faith Wanjiru, 1023, Form 3 East". Staff: only the name
 CREATE OR REPLACE FUNCTION public.library_reader_line(p_name TEXT, p_no TEXT, p_level TEXT, p_stream TEXT)
 RETURNS TEXT LANGUAGE sql IMMUTABLE SET search_path = public
 AS $$ SELECT concat_ws(', ', p_name, library_text(p_no), library_class_name(p_level, p_stream)) $$;
@@ -399,7 +424,7 @@ BEGIN
 END;
 $$;
 
--- It was not taken back after all: the learner has the book again, as before.
+-- It was not taken back after all: the reader has the book again, as before.
 CREATE OR REPLACE FUNCTION public.reopen_library_loans(p_school_id UUID, p_loan_ids UUID[])
 RETURNS INT
 LANGUAGE plpgsql
@@ -415,17 +440,17 @@ BEGIN
   SELECT count(*) INTO v_many FROM library_loans WHERE id = ANY (p_loan_ids) AND school_id = p_school_id;
   IF v_many = 0 OR v_many < (SELECT count(DISTINCT u) FROM unnest(p_loan_ids) u) THEN RAISE EXCEPTION 'One of the books was not found'; END IF;
 
-  SELECT o.reader_name, o.student_id, c.number, c.state, t.name AS title,
+  SELECT o.reader_name, COALESCE(o.student_id, o.staff_id) AS reader_id, o.is_staff, c.number, c.state, t.name AS title,
          EXISTS (SELECT 1 FROM library_loans n WHERE n.student_id = o.student_id AND n.title_id = o.title_id AND n.ended_on IS NULL) AS has_other,
          (SELECT library_reader_line(n.reader_name, n.reader_no, n.level_id, n.stream) FROM library_loans n WHERE n.copy_id = o.copy_id AND n.ended_on IS NULL) AS reader INTO x
   FROM library_loans o JOIN library_copies c ON c.id = o.copy_id JOIN library_titles t ON t.id = o.title_id
   WHERE o.id = ANY (p_loan_ids) AND o.ended_on IS NOT NULL AND (
-    o.student_id IS NULL OR o.found_on IS NOT NULL OR c.state <> CASE o.ended_how WHEN 'returned' THEN 'in' WHEN 'lost' THEN 'lost' ELSE 'gone' END
+    COALESCE(o.student_id, o.staff_id) IS NULL OR o.found_on IS NOT NULL OR c.state <> CASE o.ended_how WHEN 'returned' THEN 'in' WHEN 'lost' THEN 'lost' ELSE 'gone' END
     OR EXISTS (SELECT 1 FROM library_loans n WHERE n.id <> o.id AND ((n.student_id = o.student_id AND n.title_id = o.title_id AND n.ended_on IS NULL) OR (n.copy_id = o.copy_id AND n.given_at > o.given_at)))
     OR EXISTS (SELECT 1 FROM library_moves m WHERE m.copy_id = o.copy_id AND m.created_at > o.ended_at AND m.batch_id <> o.ended_batch))
   LIMIT 1;
   IF FOUND THEN
-    RAISE EXCEPTION '%', CASE WHEN x.student_id IS NULL THEN format('%s is no longer on the register', x.reader_name)
+    RAISE EXCEPTION '%', CASE WHEN x.reader_id IS NULL THEN format('%s is no longer on the %s', x.reader_name, CASE WHEN x.is_staff THEN 'list of staff' ELSE 'register' END)
       WHEN x.has_other THEN format('%s has another copy of "%s" now', x.reader_name, x.title)
       WHEN x.reader IS NOT NULL THEN format('Book %s is with %s now', x.number, x.reader)
       ELSE format('Something has happened to book %s since then, so this cannot be undone', x.number) END;
@@ -566,7 +591,7 @@ BEGIN
   SELECT c.number INTO v_late FROM library_copies c WHERE c.id = ANY (v_ids) AND EXISTS (SELECT 1 FROM library_moves m WHERE m.copy_id = c.id AND m.day > p_day) LIMIT 1;
   IF v_late IS NOT NULL THEN RAISE EXCEPTION 'Book % came in after that day. Choose a later one', v_late; END IF;
   SELECT c.number INTO v_late FROM library_copies c WHERE c.id = ANY (v_ids) AND EXISTS (SELECT 1 FROM library_loans o WHERE o.copy_id = c.id AND o.ended_on > p_day) LIMIT 1;
-  IF v_late IS NOT NULL THEN RAISE EXCEPTION 'Book % was with a learner on that day. Choose a later one', v_late; END IF;
+  IF v_late IS NOT NULL THEN RAISE EXCEPTION 'Book % was with someone on that day. Choose a later one', v_late; END IF;
 
   UPDATE library_copies SET state = CASE WHEN p_kind = 'lost' THEN 'lost' ELSE 'gone' END WHERE id = ANY (v_ids);
   INSERT INTO library_moves (school_id, title_id, copy_id, batch_id, day, kind, change, reason, created_by)
@@ -634,10 +659,10 @@ BEGIN
       FROM (
         SELECT copy_id, batch_id, kind, day, reason, created_by, created_at AS at, change FROM library_moves WHERE title_id = p_title_id
         UNION ALL
-        -- Given to a class, and taken back from it. Books that were lost or worn out then are in library_moves.
-        SELECT copy_id, given_batch, 'given', given_on, library_class_name(level_id, stream), given_by, given_at, 0 FROM library_loans WHERE title_id = p_title_id
+        -- Given to a class or to staff, and taken back. Books that were lost or worn out then are in library_moves.
+        SELECT copy_id, given_batch, 'given', given_on, CASE WHEN is_staff THEN 'Staff' ELSE library_class_name(level_id, stream) END, given_by, given_at, 0 FROM library_loans WHERE title_id = p_title_id
         UNION ALL
-        SELECT copy_id, ended_batch, 'returned', ended_on, library_class_name(level_id, stream), ended_by, ended_at, 0 FROM library_loans WHERE title_id = p_title_id AND ended_how = 'returned'
+        SELECT copy_id, ended_batch, 'returned', ended_on, CASE WHEN is_staff THEN 'Staff' ELSE library_class_name(level_id, stream) END, ended_by, ended_at, 0 FROM library_loans WHERE title_id = p_title_id AND ended_how = 'returned'
       ) m JOIN library_copies c ON c.id = m.copy_id
       GROUP BY m.batch_id, m.kind, m.day, m.reason, m.created_by
     ) h
@@ -649,7 +674,7 @@ $$;
 -- The stock of every title over some days: what there was, what came, what left, what there is.
 -- What was in the school before the app counts as "there was". ministry, bought, given and
 -- unknown: where the books came from that are there at the end. out: how many of those were with
--- learners at the end of the last day.
+-- someone at the end of the last day.
 CREATE OR REPLACE FUNCTION public.get_library_stock(p_school_id UUID, p_from DATE, p_to DATE)
 RETURNS JSONB
 LANGUAGE plpgsql
@@ -692,7 +717,8 @@ $$;
 -- =====================================================================
 
 -- Every class, with the books that its learners have. readers: learners with at least one book.
--- old: books that were given in an earlier year.
+-- old: textbooks that were given in an earlier year. late: library books that should be back by now.
+-- without: learners who have no textbook.
 CREATE OR REPLACE FUNCTION public.get_library_classes(p_school_id UUID)
 RETURNS JSONB
 LANGUAGE plpgsql
@@ -703,13 +729,14 @@ AS $$
 BEGIN
   PERFORM library_check(p_school_id, 'library.see');
   RETURN COALESCE((
-    SELECT jsonb_agg(jsonb_build_object('level_id', c.level_id, 'stream_id', c.stream_id, 'stream', m.name, 'learners', c.learners, 'readers', c.readers, 'books', c.books, 'old', c.old, 'without', c.learners - c.readers))
+    SELECT jsonb_agg(jsonb_build_object('level_id', c.level_id, 'stream_id', c.stream_id, 'stream', m.name, 'learners', c.learners, 'readers', c.readers, 'books', c.books, 'old', c.old, 'late', c.late, 'without', c.learners - c.supplied))
     FROM (
-      SELECT s.level_id, s.stream_id, count(*) AS learners, count(o.student_id) AS readers, COALESCE(sum(o.many), 0) AS books, COALESCE(sum(o.old), 0) AS old
+      SELECT s.level_id, s.stream_id, count(*) AS learners, count(o.student_id) AS readers, COALESCE(sum(o.many), 0) AS books, COALESCE(sum(o.old), 0) AS old, COALESCE(sum(o.late), 0) AS late, count(*) FILTER (WHERE o.texts > 0) AS supplied
       FROM students s
       LEFT JOIN (
-        SELECT student_id, count(*) AS many, count(*) FILTER (WHERE year < EXTRACT(YEAR FROM library_today())) AS old
-        FROM library_loans WHERE school_id = p_school_id AND ended_on IS NULL GROUP BY student_id
+        SELECT l.student_id, count(*) AS many, count(*) FILTER (WHERE l.due_on IS NULL AND l.year < EXTRACT(YEAR FROM library_today())) AS old, count(*) FILTER (WHERE l.due_on < library_today()) AS late,
+               count(*) FILTER (WHERE t.kind IN ('textbook', 'set_book')) AS texts
+        FROM library_loans l JOIN library_titles t ON t.id = l.title_id WHERE l.school_id = p_school_id AND l.ended_on IS NULL AND l.student_id IS NOT NULL GROUP BY 1
       ) o ON o.student_id = s.id
       WHERE s.school_id = p_school_id GROUP BY s.level_id, s.stream_id
     ) c LEFT JOIN streams m ON m.id = c.stream_id
@@ -719,7 +746,7 @@ $$;
 
 -- A class, with everything that is needed to give it books and to take them back.
 --   learners  { id, name, adm_no, stream }
---   loans     the books that they have: { id, student_id, title_id, number, given_on, batch_id }
+--   loans     the books that they have: { id, student_id, title_id, number, given_on, due_on, batch_id }
 --   shares    who reads with whom: { id, student_id, title_id, loan_id, number, with_id, with_name }
 --   subjects  { id, name, is_choice }: is_choice: not everyone takes it
 --   takes     what was said for this year: { student_id, subject_id, takes }
@@ -742,7 +769,7 @@ BEGIN
       SELECT jsonb_agg(jsonb_build_object('id', s.id, 'name', library_reader_name(s.first_name, s.last_name), 'adm_no', s.adm_no, 'stream', m.name) ORDER BY lower(library_reader_name(s.first_name, s.last_name)), s.id)
       FROM students s LEFT JOIN streams m ON m.id = s.stream_id WHERE s.id = ANY (v_ids)), '[]'),
     'loans', COALESCE((
-      SELECT jsonb_agg(jsonb_build_object('id', o.id, 'student_id', o.student_id, 'title_id', o.title_id, 'number', c.number, 'given_on', o.given_on, 'batch_id', o.given_batch) ORDER BY o.given_on, length(c.number), c.number)
+      SELECT jsonb_agg(jsonb_build_object('id', o.id, 'student_id', o.student_id, 'title_id', o.title_id, 'number', c.number, 'given_on', o.given_on, 'due_on', o.due_on, 'batch_id', o.given_batch) ORDER BY o.given_on, length(c.number), c.number)
       FROM library_loans o JOIN library_copies c ON c.id = o.copy_id WHERE o.student_id = ANY (v_ids) AND o.ended_on IS NULL), '[]'),
     'shares', COALESCE((
       SELECT jsonb_agg(jsonb_build_object('id', h.id, 'student_id', h.student_id, 'title_id', o.title_id, 'loan_id', o.id, 'number', c.number, 'with_id', o.student_id, 'with_name', o.reader_name))
@@ -780,6 +807,19 @@ BEGIN
 END;
 $$;
 
+-- The books that a learner or someone of the staff has, and those they had.
+CREATE OR REPLACE FUNCTION public.library_reader_loans(p_school_id UUID, p_reader_id UUID)
+RETURNS JSONB LANGUAGE sql STABLE SECURITY DEFINER SET search_path = public
+AS $$
+  SELECT COALESCE(jsonb_agg(jsonb_build_object('id', o.id, 'title_id', o.title_id, 'title', t.name, 'kind', t.kind, 'copy_id', o.copy_id, 'number', c.number, 'given_on', o.given_on, 'due_on', o.due_on, 'renewals', o.renewals,
+      'level_id', o.level_id, 'stream', o.stream, 'given_by', library_name(p_school_id, o.given_by), 'ended_on', o.ended_on, 'ended_how', o.ended_how, 'ended_by', library_name(p_school_id, o.ended_by), 'found_on', o.found_on,
+      'sharers', (SELECT COALESCE(jsonb_agg(jsonb_build_object('id', h.id, 'student_id', h.student_id, 'name', library_reader_name(w.first_name, w.last_name))), '[]')
+                  FROM library_sharers h JOIN students w ON w.id = h.student_id WHERE h.loan_id = o.id AND h.until IS NULL AND o.ended_on IS NULL))
+    ORDER BY o.ended_on IS NOT NULL, COALESCE(o.ended_on, o.given_on) DESC, t.name), '[]')
+  FROM library_loans o JOIN library_titles t ON t.id = o.title_id JOIN library_copies c ON c.id = o.copy_id
+  WHERE o.school_id = p_school_id AND (o.student_id = p_reader_id OR o.staff_id = p_reader_id)
+$$;
+
 -- One learner: the books they have, those they read with someone, and those they had.
 CREATE OR REPLACE FUNCTION public.get_library_reader(p_school_id UUID, p_student_id UUID)
 RETURNS JSONB
@@ -792,13 +832,7 @@ BEGIN
   PERFORM library_check(p_school_id, 'library.see');
   RETURN (
     SELECT jsonb_build_object('id', s.id, 'name', library_reader_name(s.first_name, s.last_name), 'adm_no', s.adm_no, 'level_id', s.level_id, 'stream', m.name, 'stream_id', s.stream_id,
-      'loans', COALESCE((
-        SELECT jsonb_agg(jsonb_build_object('id', o.id, 'title_id', o.title_id, 'title', t.name, 'copy_id', o.copy_id, 'number', c.number, 'given_on', o.given_on, 'level_id', o.level_id, 'stream', o.stream,
-            'given_by', library_name(p_school_id, o.given_by), 'ended_on', o.ended_on, 'ended_how', o.ended_how, 'ended_by', library_name(p_school_id, o.ended_by), 'found_on', o.found_on,
-            'sharers', (SELECT COALESCE(jsonb_agg(jsonb_build_object('id', h.id, 'student_id', h.student_id, 'name', library_reader_name(w.first_name, w.last_name))), '[]')
-                        FROM library_sharers h JOIN students w ON w.id = h.student_id WHERE h.loan_id = o.id AND h.until IS NULL AND o.ended_on IS NULL))
-          ORDER BY o.ended_on IS NOT NULL, COALESCE(o.ended_on, o.given_on) DESC, t.name)
-        FROM library_loans o JOIN library_titles t ON t.id = o.title_id JOIN library_copies c ON c.id = o.copy_id WHERE o.student_id = s.id), '[]'),
+      'loans', library_reader_loans(p_school_id, s.id),
       'shares', COALESCE((
         SELECT jsonb_agg(jsonb_build_object('id', h.id, 'title_id', o.title_id, 'title', t.name, 'number', c.number, 'with_id', o.student_id, 'with_name', o.reader_name, 'since', h.since) ORDER BY t.name)
         FROM library_sharers h JOIN library_loans o ON o.id = h.loan_id JOIN library_titles t ON t.id = o.title_id JOIN library_copies c ON c.id = o.copy_id
@@ -821,14 +855,15 @@ DECLARE
 BEGIN
   PERFORM library_check(v_school, 'library.see');
   RETURN COALESCE((
-    SELECT jsonb_agg(jsonb_build_object('id', o.id, 'student_id', o.student_id, 'name', o.reader_name, 'adm_no', o.reader_no, 'level_id', o.level_id, 'stream', o.stream,
-      'given_on', o.given_on, 'given_at', o.given_at, 'ended_on', o.ended_on, 'ended_how', o.ended_how, 'found_on', o.found_on) ORDER BY o.given_at DESC)
+    SELECT jsonb_agg(jsonb_build_object('id', o.id, 'student_id', o.student_id, 'staff_id', o.staff_id, 'is_staff', o.is_staff, 'name', o.reader_name, 'adm_no', o.reader_no, 'level_id', o.level_id, 'stream', o.stream,
+      'given_on', o.given_on, 'due_on', o.due_on, 'given_at', o.given_at, 'ended_on', o.ended_on, 'ended_how', o.ended_how, 'found_on', o.found_on) ORDER BY o.given_at DESC)
     FROM library_loans o WHERE o.copy_id = p_copy_id
   ), '[]');
 END;
 $$;
 
--- Who has the books of a title now. { copy_id: { student_id, name, adm_no, level_id, stream, given_on } }
+-- Who has the books of a title now.
+-- { copy_id: { student_id, staff_id, is_staff, name, adm_no, level_id, stream, given_on, due_on } }
 CREATE OR REPLACE FUNCTION public.get_library_readers(p_title_id UUID)
 RETURNS JSONB
 LANGUAGE plpgsql
@@ -841,14 +876,15 @@ DECLARE
 BEGIN
   PERFORM library_check(v_school, 'library.see');
   RETURN COALESCE((
-    SELECT jsonb_object_agg(o.copy_id, jsonb_build_object('student_id', o.student_id, 'name', o.reader_name, 'adm_no', o.reader_no, 'level_id', o.level_id, 'stream', o.stream, 'given_on', o.given_on))
+    SELECT jsonb_object_agg(o.copy_id, jsonb_build_object('student_id', o.student_id, 'staff_id', o.staff_id, 'is_staff', o.is_staff, 'name', o.reader_name, 'adm_no', o.reader_no, 'level_id', o.level_id, 'stream', o.stream, 'given_on', o.given_on, 'due_on', o.due_on))
     FROM library_loans o WHERE o.title_id = p_title_id AND o.ended_on IS NULL
   ), '{}');
 END;
 $$;
 
--- A book by its number, or a learner by name or admission number: { books, learners }.
--- Zeros in front may be left out, and so may what stands before the number.
+-- A book by its number, a learner by name or admission number, or someone of the staff by name:
+-- { books, learners, staff }. Zeros in front may be left out, and so may what stands before the
+-- number. Of the staff it gives the name and the work, and nothing else.
 CREATE OR REPLACE FUNCTION public.find_in_library(p_school_id UUID, p_text TEXT)
 RETURNS JSONB
 LANGUAGE plpgsql
@@ -861,15 +897,15 @@ DECLARE
   v_ids  UUID[];
 BEGIN
   PERFORM library_check(p_school_id, 'library.see');
-  IF v_text IS NULL THEN RETURN '{"books": [], "learners": []}'; END IF;
+  IF v_text IS NULL THEN RETURN '{"books": [], "learners": [], "staff": []}'; END IF;
   v_ids := ARRAY(SELECT id FROM library_copies WHERE school_id = p_school_id AND upper(number) = upper(v_text));
   IF v_ids = '{}' AND v_text ~ '^\d{1,12}$' THEN
     v_ids := ARRAY(SELECT id FROM library_copies WHERE school_id = p_school_id AND number ~ ('(^|[^0-9])0*' || ltrim(v_text, '0') || '$') ORDER BY state = 'out' DESC, length(number), number LIMIT 8);
   END IF;
   RETURN jsonb_build_object(
     'books', COALESCE((
-      SELECT jsonb_agg(jsonb_build_object('copy_id', c.id, 'number', c.number, 'state', c.state, 'title_id', c.title_id, 'title', t.name, 'loan_id', o.id, 'given_on', o.given_on,
-        'student_id', o.student_id, 'name', o.reader_name, 'adm_no', o.reader_no, 'level_id', s.level_id, 'stream_id', s.stream_id, 'stream', m.name) ORDER BY c.state = 'out' DESC, length(c.number), c.number)
+      SELECT jsonb_agg(jsonb_build_object('copy_id', c.id, 'number', c.number, 'state', c.state, 'title_id', c.title_id, 'title', t.name, 'kind', t.kind, 'loan_id', o.id, 'given_on', o.given_on, 'due_on', o.due_on,
+        'student_id', o.student_id, 'staff_id', o.staff_id, 'is_staff', COALESCE(o.is_staff, false), 'name', o.reader_name, 'adm_no', o.reader_no, 'level_id', s.level_id, 'stream_id', s.stream_id, 'stream', m.name) ORDER BY c.state = 'out' DESC, length(c.number), c.number)
       FROM library_copies c JOIN library_titles t ON t.id = c.title_id
       LEFT JOIN library_loans o ON o.copy_id = c.id AND o.ended_on IS NULL LEFT JOIN students s ON s.id = o.student_id LEFT JOIN streams m ON m.id = s.stream_id
       WHERE c.id = ANY (v_ids)), '[]'),
@@ -882,6 +918,12 @@ BEGIN
         WHERE s.school_id = p_school_id AND (lower(s.adm_no) = lower(v_text) OR (length(v_text) > 1 AND (
           SELECT bool_and(strpos(lower(concat_ws(' ', s.first_name, s.last_name, s.adm_no)), w) > 0) FROM regexp_split_to_table(lower(v_text), ' ') w)))
         ORDER BY lower(s.adm_no) = lower(v_text) DESC, 2 LIMIT 12
+      ) r), '[]'),
+    'staff', COALESCE((
+      SELECT jsonb_agg(to_jsonb(r)) FROM (
+        SELECT f.id, library_staff_name(f.full_name) AS name, library_text(f.role) AS job, (SELECT count(*) FROM library_loans o WHERE o.staff_id = f.id AND o.ended_on IS NULL) AS books
+        FROM staff f WHERE f.school_id = p_school_id AND length(v_text) > 1 AND (SELECT bool_and(strpos(lower(f.full_name), w) > 0) FROM regexp_split_to_table(lower(v_text), ' ') w)
+        ORDER BY 2 LIMIT 12
       ) r), '[]')
   );
 END;

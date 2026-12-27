@@ -1,4 +1,4 @@
-import { BookCopy, BookDown, BookOpenCheck, BookUp, LibraryBig, PackagePlus } from 'lucide-react';
+import { ArrowLeftRight, BookCopy, BookDown, BookOpenCheck, BookUp, LibraryBig, PackagePlus } from 'lucide-react';
 import home from './home';
 import { copies, readers, titles } from './search';
 
@@ -47,12 +47,24 @@ export default {
       ],
     },
     {
+      label: 'Library books',
+      pages: [
+        {
+          id: 'library-desk', path: '/library/desk', label: 'Lend and return', icon: ArrowLeftRight, main: true,
+          about: 'Lend one book at a time, to a learner or to staff, and see what is late.',
+          words: 'borrow borrower lend loan issue return desk circulation counter scan barcode overdue late due renew more time teacher guide staff novel story book reference',
+          needs: 'library.edit', edits: 'library.edit',
+          load: () => import('../../pages/library/Desk'),
+        },
+      ],
+    },
+    {
       label: 'Follow up',
       pages: [
         {
           id: 'library-out', path: '/library/not-returned', label: 'Not returned',
           about: 'The books that learners still have, class by class or learner by learner.',
-          words: 'outstanding overdue pending unreturned books out with learners missing notes letters parents guardian phone reminder defaulters',
+          words: 'outstanding overdue late pending unreturned books out with learners missing notes letters parents guardian phone reminder defaulters',
           needs: 'library.see',
           load: () => import('../../pages/library/NotReturned'),
         },
@@ -109,7 +121,7 @@ export default {
         {
           id: 'library-reports', path: '/library/reports', label: 'Library reports',
           about: 'Lists to look at, print, or open in Excel.',
-          words: 'stock accession register textbooks class subject ministry audit issue list issued signature year by year compare missing surplus shortage needs learners per book kicd lost',
+          words: 'stock accession register textbooks class subject ministry audit issue list issued signature year by year compare missing surplus shortage needs learners per book kicd lost borrowed popular reading late overdue staff teachers',
           needs: 'library.see',
           load: () => import('../../pages/library/LibraryReports'),
         },
@@ -120,8 +132,8 @@ export default {
       pages: [
         {
           id: 'library-settings', path: '/library/settings', label: 'Library settings',
-          about: 'How books are numbered, and the order of the subjects in the reports.',
-          words: 'accession number prefix subjects order sort',
+          about: 'How books are numbered, how long they are lent, and the order of the subjects in the reports.',
+          words: 'accession number prefix subjects order sort lending days limit how many borrow rules',
           needs: 'library.setup',
           load: () => import('../../pages/library/LibrarySettings'),
         },

@@ -3,14 +3,15 @@
 --
 -- Plan: docs/library-module-plan.md.
 --
---   library_losses   what was decided about a book that a learner lost, or brought back so
---                    damaged that nobody can use it. A lost book without a row here is one that
+--   library_losses   what was decided about a book that a learner or someone of the staff lost, or
+--                    brought back so damaged that nobody can use it. A lost book without a row here is one that
 --                    nobody has decided about yet
 --
 -- What can be decided:
 --   found      it is here again. It is back in the stock, and the learner who lost it is clear
 --   replaced   they brought a new copy. It comes into the stock with a number of its own
---   to_charge  the family pays. It waits for someone in Finance, who puts it on the invoice
+--   to_charge  the family pays. It waits for someone in Finance, who puts it on the invoice. Only
+--              learners have one
 --   charged    it is on an invoice, as a line of its own
 --   sent_back  Finance did not charge it, and says why. It is to be decided again
 --   paid       the money is there in another way, such as cash in a school without Finance here
@@ -109,9 +110,10 @@ AS $$
 $$;
 
 -- The books that were lost, or came back worn out, each with what became of it.
---   p_student_ids  of these learners, all of them. Or none, and then:
---   p_year         those of this year, and every one that is not settled
-CREATE OR REPLACE FUNCTION public.library_loss_rows(p_school_id UUID, p_student_ids UUID[], p_year INT)
+--   p_reader_ids  of these learners or staff, all of them. Or none, and then:
+--   p_year        those of this year, and every one that is not settled
+DROP FUNCTION IF EXISTS public.library_loss_rows(UUID, UUID[], INT);
+CREATE FUNCTION public.library_loss_rows(p_school_id UUID, p_reader_ids UUID[], p_year INT)
 RETURNS TABLE (loan_id UUID, student_id UUID, state TEXT, line JSONB)
 LANGUAGE sql
 STABLE
@@ -119,21 +121,22 @@ SECURITY DEFINER
 SET search_path = public
 AS $$
   SELECT x.id, x.student_id, x.state, jsonb_build_object(
-    'id', x.id, 'state', x.state, 'student_id', x.student_id, 'name', CASE WHEN s.id IS NULL THEN x.reader_name ELSE library_reader_name(s.first_name, s.last_name) END, 'adm_no', COALESCE(s.adm_no, x.reader_no),
+    'id', x.id, 'state', x.state, 'student_id', x.student_id, 'staff_id', x.staff_id, 'is_staff', x.is_staff, 'adm_no', COALESCE(s.adm_no, x.reader_no),
+    'name', CASE WHEN s.id IS NOT NULL THEN library_reader_name(s.first_name, s.last_name) WHEN f.id IS NOT NULL THEN library_staff_name(f.full_name) ELSE x.reader_name END,
     'level_id', s.level_id, 'stream_id', s.stream_id, 'stream', m.name, 'then_level_id', x.level_id, 'then_stream', x.stream, -- the class now, and that of the day they got it
     'title_id', x.title_id, 'title', t.name, 'subject', t.subject, 'number', c.number, 'price', t.price, 'given_on', x.given_on, 'ended_on', x.ended_on, 'how', x.ended_how, 'said_by', library_name(p_school_id, x.ended_by),
     'found_on', x.found_on, 'outcome', x.outcome, 'day', x.day, 'amount', x.amount, 'note', x.note, 'by', library_name(p_school_id, x.set_by), 'asked_by', library_name(p_school_id, x.asked_by),
     'receipt_id', x.receipt_id, 'receipt_no', r.receipt_no, 'new_number', (SELECT n.number FROM library_copies n WHERE n.receipt_id = x.receipt_id LIMIT 1), 'invoice_id', x.invoice_id, 'invoice_no', i.invoice_no)
   FROM (
-    SELECT o.id, o.student_id, o.title_id, o.copy_id, o.reader_name, o.reader_no, o.level_id, o.stream, o.given_on, o.ended_on, o.ended_how, o.ended_by, o.found_on,
+    SELECT o.id, o.student_id, o.staff_id, o.is_staff, o.title_id, o.copy_id, o.reader_name, o.reader_no, o.level_id, o.stream, o.given_on, o.ended_on, o.ended_how, o.ended_by, o.found_on,
            l.outcome, l.day, l.amount, l.note, l.set_by, l.asked_by, l.receipt_id, l.invoice_id, library_loss_state(o.ended_how, o.found_on, l.outcome) AS state
     FROM library_loans o LEFT JOIN library_losses l ON l.loan_id = o.id
-    WHERE o.school_id = p_school_id AND (o.ended_how IN ('lost', 'worn_out') OR l.id IS NOT NULL) AND (p_student_ids IS NULL OR o.student_id = ANY (p_student_ids))
+    WHERE o.school_id = p_school_id AND (o.ended_how IN ('lost', 'worn_out') OR l.id IS NOT NULL) AND (p_reader_ids IS NULL OR o.student_id = ANY (p_reader_ids) OR o.staff_id = ANY (p_reader_ids))
   ) x
   JOIN library_titles t ON t.id = x.title_id JOIN library_copies c ON c.id = x.copy_id
-  LEFT JOIN students s ON s.id = x.student_id LEFT JOIN streams m ON m.id = s.stream_id
+  LEFT JOIN students s ON s.id = x.student_id LEFT JOIN streams m ON m.id = s.stream_id LEFT JOIN staff f ON f.id = x.staff_id
   LEFT JOIN library_receipts r ON r.id = x.receipt_id LEFT JOIN fee_invoices i ON i.id = x.invoice_id
-  WHERE p_student_ids IS NOT NULL OR x.state IN ('open', 'to_charge', 'charge_back') OR EXTRACT(YEAR FROM x.ended_on) = p_year
+  WHERE p_reader_ids IS NOT NULL OR x.state IN ('open', 'to_charge', 'charge_back') OR EXTRACT(YEAR FROM x.ended_on) = p_year
 $$;
 
 -- =====================================================================
@@ -259,7 +262,7 @@ BEGIN
     IF p_how = 'paid' AND v_note IS NULL THEN RAISE EXCEPTION 'Say how it was paid, such as the number of the receipt'; END IF;
     IF p_how IN ('to_charge', 'paid') AND EXISTS (SELECT 1 FROM jsonb_to_recordset(v_lines) AS l(amount NUMERIC) WHERE NOT COALESCE(round(l.amount, 2) BETWEEN 0.01 AND 1000000, false)) THEN RAISE EXCEPTION 'Every book needs an amount'; END IF;
 
-    SELECT o.id, o.ended_on, o.student_id, o.reader_name, c.number INTO x
+    SELECT o.id, o.ended_on, o.student_id, o.is_staff, o.reader_name, c.number INTO x
     FROM jsonb_to_recordset(v_lines) AS l(loan_id UUID)
     LEFT JOIN library_loans o ON o.id = l.loan_id AND o.school_id = p_school_id LEFT JOIN library_copies c ON c.id = o.copy_id LEFT JOIN library_losses d ON d.loan_id = o.id
     WHERE o.id IS NULL OR o.ended_on IS NULL OR o.ended_on > p_day OR (p_how = 'to_charge' AND o.student_id IS NULL)
@@ -270,6 +273,7 @@ BEGIN
     IF FOUND THEN
       RAISE EXCEPTION '%', CASE WHEN x.id IS NULL THEN 'One of the books was not found. Open the page again'
         WHEN x.ended_on > p_day THEN format('%s lost book %s on %s, after that day. Choose a later one', x.reader_name, x.number, to_char(x.ended_on, 'FMDD FMMonth YYYY'))
+        WHEN p_how = 'to_charge' AND x.is_staff THEN format('%s is no learner and has no invoice, so book %s cannot be charged', x.reader_name, x.number)
         WHEN p_how = 'to_charge' AND x.student_id IS NULL THEN format('%s is no longer on the register, so book %s cannot be charged', x.reader_name, x.number)
         ELSE format('Something was decided about book %s of %s in the meantime', x.number, x.reader_name) END
         USING HINT = CASE WHEN x.ended_on > p_day OR (p_how = 'to_charge' AND x.student_id IS NULL) THEN '' ELSE 'changed' END;
@@ -477,10 +481,11 @@ $$;
 -- Learners with the books they still have and those they lost: for the list of what is not returned,
 -- and to see who is clear.
 --   p_level_id, p_stream_id, p_student_id   which learners. None: all of the school
---   p_only   'out': only those who still have a book. 'old': who has one from an earlier year, and
---            only those books. None: every learner
--- Each: { id, name, adm_no, level_id, stream_id, stream, contact, out: [{ id, title_id, title, number, given_on }],
--- lost: library_loss_rows() }
+--   p_only   'out': only those who still have a book. 'old': who has a textbook from an earlier
+--            year, and only those books. 'late': who has a book that should be back by now, and only
+--            those. None: every learner
+-- Each: { id, name, adm_no, level_id, stream_id, stream, contact, out: [{ id, title_id, title, number,
+-- given_on, due_on }], lost: library_loss_rows() }
 CREATE OR REPLACE FUNCTION public.get_library_standing(p_school_id UUID, p_level_id TEXT, p_stream_id UUID, p_student_id UUID, p_only TEXT)
 RETURNS JSONB
 LANGUAGE plpgsql
@@ -496,9 +501,10 @@ BEGIN
   v_ids := ARRAY(SELECT s.id FROM students s WHERE s.school_id = p_school_id AND (p_level_id IS NULL OR s.level_id = p_level_id) AND (p_stream_id IS NULL OR s.stream_id = p_stream_id) AND (p_student_id IS NULL OR s.id = p_student_id));
   RETURN COALESCE((
     WITH has AS MATERIALIZED (
-      SELECT o.student_id, jsonb_agg(jsonb_build_object('id', o.id, 'title_id', o.title_id, 'title', t.name, 'number', c.number, 'given_on', o.given_on) ORDER BY t.name, c.number) AS books
+      SELECT o.student_id, jsonb_agg(jsonb_build_object('id', o.id, 'title_id', o.title_id, 'title', t.name, 'number', c.number, 'given_on', o.given_on, 'due_on', o.due_on) ORDER BY t.name, c.number) AS books
       FROM library_loans o JOIN library_titles t ON t.id = o.title_id JOIN library_copies c ON c.id = o.copy_id
-      WHERE o.school_id = p_school_id AND o.ended_on IS NULL AND o.student_id = ANY (v_ids) AND (p_only IS DISTINCT FROM 'old' OR o.year < EXTRACT(YEAR FROM library_today()))
+      WHERE o.school_id = p_school_id AND o.ended_on IS NULL AND o.student_id = ANY (v_ids) AND (p_only IS DISTINCT FROM 'old' OR (o.due_on IS NULL AND o.year < EXTRACT(YEAR FROM library_today())))
+        AND (p_only IS DISTINCT FROM 'late' OR o.due_on < library_today())
       GROUP BY 1
     ), lost AS MATERIALIZED (
       SELECT r.student_id, jsonb_agg(r.line ORDER BY r.line ->> 'ended_on' DESC, r.line ->> 'title') AS books, bool_or(r.state IN ('open', 'to_charge')) AS is_open
@@ -535,7 +541,9 @@ END;
 $$;
 
 -- For Home and the overview.
---   out, readers      books that learners have, and how many learners. old, old_readers: from an earlier year
+--   out, readers      books that someone has, and how many learners. staff: how many of them are with staff
+--   old, old_readers  textbooks from an earlier year that learners still have
+--   lent              books with a day to bring them back. late, late_readers: that day is over
 --   open, worth       lost books that nobody has decided about, and what those with a price cost
 --   to_charge, back   that wait for Finance, and charges that are to be taken off
 --   lost              lost this year, and not found again
@@ -554,8 +562,9 @@ BEGIN
       'given', (SELECT count(*) FROM library_loans WHERE school_id = p_school_id AND given_on = p_today),
       'returned', (SELECT count(*) FROM library_loans WHERE school_id = p_school_id AND ended_on = p_today AND ended_how <> 'lost'))
     FROM (
-      SELECT count(*) AS out, count(DISTINCT student_id) AS readers, count(*) FILTER (WHERE year < EXTRACT(YEAR FROM p_today)) AS old, count(DISTINCT student_id) FILTER (WHERE year < EXTRACT(YEAR FROM p_today)) AS old_readers
-      FROM library_loans WHERE school_id = p_school_id AND ended_on IS NULL
+      SELECT count(*) AS out, count(DISTINCT q.student_id) AS readers, count(*) FILTER (WHERE q.is_staff) AS staff, count(*) FILTER (WHERE q.is_old) AS old, count(DISTINCT q.student_id) FILTER (WHERE q.is_old) AS old_readers,
+             count(q.due_on) AS lent, count(*) FILTER (WHERE q.due_on < p_today) AS late, count(DISTINCT COALESCE(q.student_id, q.staff_id)) FILTER (WHERE q.due_on < p_today) AS late_readers
+      FROM (SELECT student_id, staff_id, is_staff, due_on, NOT is_staff AND due_on IS NULL AND year < EXTRACT(YEAR FROM p_today) AS is_old FROM library_loans WHERE school_id = p_school_id AND ended_on IS NULL) q
     ) o, (
       SELECT count(*) FILTER (WHERE x.state = 'open') AS open, COALESCE(sum(x.price) FILTER (WHERE x.state = 'open'), 0) AS worth, count(*) FILTER (WHERE x.state = 'to_charge') AS to_charge, count(*) FILTER (WHERE x.state = 'charge_back') AS back,
              count(*) FILTER (WHERE x.ended_how = 'lost' AND x.found_on IS NULL AND EXTRACT(YEAR FROM x.ended_on) = EXTRACT(YEAR FROM p_today)) AS lost

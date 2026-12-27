@@ -1,16 +1,21 @@
 import { longDate } from '../../lib/format';
 import { LOSSES, moreAbout } from '../../lib/followUp';
+import { daysLate, dueInWords } from '../../lib/lending';
 import { Badge } from '../../ui';
 
 // Small parts of the pages about missing books.
 
 const thisYear = () => String(new Date().getFullYear());
 
-// The books that a learner has, side by side. Those from an earlier year say so.
+// Until when someone has a book. Late: in red.
+export const Due = ({ loan }) => (loan.due_on ? <span className={`ui-small${daysLate(loan) ? ' lb-late' : ''}`}>{dueInWords(loan)}</span> : null);
+
+// The books that a learner has, side by side. Library books say until when, and textbooks from an
+// earlier year say since when.
 export const BooksOut = ({ books }) => (
   <span className="lb-has">
     {books.map((one) => (
-      <span key={one.id} className="lb-has-one">{one.title} <span className="lb-number">{one.number}</span>{one.given_on.slice(0, 4) < thisYear() && <span className="ui-small lb-few">since {longDate(one.given_on)}</span>}</span>
+      <span key={one.id} className="lb-has-one">{one.title} <span className="lb-number">{one.number}</span>{one.due_on ? <Due loan={one} /> : one.given_on.slice(0, 4) < thisYear() && <span className="ui-small lb-few">since {longDate(one.given_on)}</span>}</span>
     ))}
   </span>
 );

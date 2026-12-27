@@ -37,7 +37,8 @@ export const copies = {
   },
 };
 
-// A learner, for the books that they have. The database gives only the name and the class.
+// A learner or one of the staff, for the books that they have. The database gives only the name with
+// the class, or with the role.
 export const readers = {
   needs: 'library.edit',
   finds: 'learner',
@@ -46,9 +47,12 @@ export const readers = {
     if (wordsIn(text).join('').length < 2) return [];
     const { data, error } = await supabase.rpc('find_in_library', { p_school_id: schoolId, p_text: text });
     if (error) throw error;
-    return data.learners.slice(0, 5).map((one) => ({
-      key: `reader ${one.id}`, label: one.name, hint: [one.books ? `Has ${books(one.books)} of the Library` : 'Has no books of the Library', className(one.level_id, one.stream)].join(', '),
+    const has = (one) => (one.books ? `Has ${books(one.books)} of the Library` : 'Has no books of the Library');
+    const learners = data.learners.slice(0, 5).map((one) => ({
+      key: `reader ${one.id}`, label: one.name, hint: [has(one), className(one.level_id, one.stream)].join(', '),
       page: 'library-return', open: { class: one.level_id, stream: one.stream_id, reader: one.id },
     }));
+    const staff = data.staff.slice(0, 3).map((one) => ({ key: `staff reader ${one.id}`, label: one.name, hint: [has(one), one.job].filter(Boolean).join(', '), page: 'library-desk', open: { staff: one.id } }));
+    return [...learners, ...staff];
   },
 };

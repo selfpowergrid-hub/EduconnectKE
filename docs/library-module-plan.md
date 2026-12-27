@@ -1,6 +1,6 @@
 # Plan: the Library (Phase 7, first module)
 
-**Status:** step 1, Books, step 2, Class textbooks, step 3, The textbook report, and step 4, Follow up, are built (27 December 2026): see "Step 1: what is done" and the three below it. Nothing is pushed, and the four migrations have not run on the live database. The other steps are a plan. Each waits for the owner's yes.
+**Status:** step 1, Books, step 2, Class textbooks, step 3, The textbook report, step 4, Follow up, and step 5, Library books, are built (27 December 2026): see "Step 1: what is done" and the four below it. Nothing is pushed, and the five migrations have not run on the live database. Step 6 is a plan, and waits for the owner's yes.
 **For:** the owner, who decides, and whoever builds it.
 **Belongs to:** [app-redesign-plan.md](app-redesign-plan.md). Its rules for every phase, and "How a module plugs in", hold here too.
 **Made from:** the school's own textbook report for 2021 to 2026, an Excel file with one sheet for each year. It is a real school's record, so this plan has its figures but not its name.
@@ -54,7 +54,7 @@ All of them on screen, on paper and in Excel. Those of a class can also be made 
 
 4. **Books and learners.** For each form and subject: the learners who take it, the books, and how many are missing or too many. In April 2026 KICD asked principals for just this for Grade 10: learners by subject, and textbooks received per subject ([report](https://allafrica.com/stories/202604070392.html)). In November a committee of Parliament said that principals must account for the books delivered, and that surplus books go to the sub-county director ([report](https://www.standardmedia.co.ke/education/article/2001563050/pic-flags-faulty-school-data-now-affecting-textbook-capitation-allocations)).
 5. **Books received.** By date and source (Ministry, bought, given), with the delivery note number.
-6. **Stock of each title.** In stock at the start, received, lost, worn out, corrected, in stock now: how many on the shelf and how many with learners.
+6. **Stock of each title.** In stock at the start, received, lost, worn out, corrected, in stock now: how many on the shelf and how many given out.
 7. **Stock count.** A sheet to count with, and afterwards the differences and who confirmed them.
 
 **For daily work**
@@ -89,7 +89,9 @@ Choose the class. The page shows the learners as rows and their books as boxes t
 
 ### Library books
 
-Search for the learner or teacher, then for the book, and press Lend. The day to return it comes from the settings (usually 14 days). Late books come first on the page. There are no fines for late books in this plan (question 6).
+One box for everything. A name says who gets books. The number in a book says whether it goes out or comes back, because the app knows whether someone has it. The day to return it comes from the settings (usually 14 days), and can be changed for each book. Late books stand below, the latest ones first. There are no fines for late books in this plan (question 6).
+
+A textbook or set book has no day: a learner keeps it for the year. Staff keep a book until they bring it, unless a day is chosen, and can have several copies of one title. The textbook report counts only what learners have.
 
 ### A lost book
 
@@ -110,11 +112,11 @@ One item in the department bar, purple, as in the preview. Every page works on a
 
 | Menu | Page | What it is for |
 |---|---|---|
-| | Overview (done) | Books, on the shelf, with learners, late, lost this year. What needs someone now. *Late books join in step 5* |
+| | Overview (done) | Books, on the shelf, with learners, late, lost this year. What needs someone now. |
 | Textbooks | Give to a class (done) | Every title of a class: how many take it, have it and still need it, and how many are on the shelf |
 | | Take back (done) | The books of a class, to tick or scan. Also one learner with all their books |
 | | Who takes what (done) | The learners of each optional subject |
-| Library books | Lend and return | |
+| Library books | Lend and return (done) | Lend to a learner or to staff, take back, more time. What is late, and what happened today, with Undo |
 | Books | Titles (done) | Every title with its stock, history and who has it. Add, change, or bring in from Excel |
 | | Books received (done) | A delivery with several titles |
 | | Stock count | |
@@ -122,12 +124,12 @@ One item in the department bar, purple, as in the preview. Every page works on a
 | | Lost books (done) | What is done about each one: found, replaced, paid for, or nobody pays |
 | | Clearance (done) | Who has returned everything, with a slip to sign |
 | Reports | Textbook report (done) | Reports 1 and 2 for any year, with remarks. Close a year, bring in earlier ones |
-| | Library reports (begun) | The others on one page, as in Finance. *There now: 3, 4, 5, 6, 9, 11, and three that were not in the plan* |
-| Set up | Library settings (begun) | How copies are numbered, and the order of the subjects. *Later: days for a loan, most books for one learner* |
+| | Library reports (begun) | The others on one page, as in Finance. *There now: 3, 4, 5, 6, 9, 11, 12, 13, and three that were not in the plan* |
+| Set up | Library settings (done) | How copies are numbered, days for a loan, most books for one learner, days for staff, and the order of the subjects |
 
 It also adds to pages that exist:
 
-- **Home:** late books and books to charge. For someone who works only in the Library: given out and returned today. *Done, but for late books, which join in step 5.*
+- **Home:** late books and books to charge. For someone who works only in the Library: given out and returned today. *Done.*
 - **Finance:** a page Lost books, in a school that has both departments. *Done in step 4.*
 - **A learner's page:** a tile and a panel "Library": what they have, what they lost, and whether they are clear. *Done. The slip is one press further, in the window of the learner in the Library.*
 - **Search:** titles, authors and copy numbers.
@@ -139,10 +141,10 @@ It also adds to pages that exist:
 |---|---|
 | No access | |
 | View | See titles, who has which book, and the reports |
-| Work in it | Also add titles, receive, write in numbers, give out, take back, mark a learner's book as lost or worn out, say that it was found or replaced, ask Finance to charge it. *Later:* lend, count |
-| Full control | Also take books out of the stock, take back a delivery that was typed wrong, close a year or open it again, bring in earlier years, settings, and say that nobody pays for a lost book |
+| Work in it | Also add titles, receive, write in numbers, give out, take back, mark a learner's book as lost or worn out, say that it was found or replaced, ask Finance to charge it, lend library books and give more time. *Later:* count |
+| Full control | Also take books out of the stock, take back a delivery that was typed wrong, close a year or open it again, bring in earlier years, settings, say that nobody pays for a lost book, and lend a learner more books than the settings allow |
 
-- **New role: Librarian,** usually with full control of the Library and no access to other departments. *Decided in step 2:* the Library does not open the register of learners. It gets only the name, admission number, class and stream. The guardian's name and phone number are there for who works in it, only for learners who still have a book or lost one *(step 4)*.
+- **New role: Librarian,** usually with full control of the Library and no access to other departments. *Decided in step 2:* the Library does not open the register of learners. It gets only the name, admission number, class and stream. The guardian's name and phone number are there for who works in it, only for learners who still have a book or lost one *(step 4)*. Of staff it gets only the name and the role *(step 5)*.
 - Bursar and accountant see only the lost books that are to be charged. Auditor: View. Secretary, exams officer and teacher: no access. A school can change all of this in Roles and access.
 - Every stock change, loss, excuse and closing is in the audit log.
 
@@ -157,7 +159,7 @@ It also adds to pages that exist:
 
 ## Under the hood
 
-For the builder. One migration, `<date>_library.sql`, for all tables, rules and functions of step 1. Later steps may add one each. They run in order at the release, after the eight that wait. Step 1 is `20261226150000_library.sql`, step 2 `20261227100000_library_loans.sql`, step 3 `20261228100000_library_years.sql`, step 4 `20261229100000_library_follow_up.sql`. Whoever runs the first one again runs the second one again after it: it replaces five of its functions. The third and the fourth need not be run again.
+For the builder. One migration, `<date>_library.sql`, for all tables, rules and functions of step 1. Later steps may add one each. They run in order at the release, after the eight that wait. Step 1 is `20261226150000_library.sql`, step 2 `20261227100000_library_loans.sql`, step 3 `20261228100000_library_years.sql`, step 4 `20261229100000_library_follow_up.sql`, step 5 `20261230100000_library_lending.sql`. **Step 5 also changed the files of steps 2, 3 and 4,** because none of them had run on the live database. A database where they did run gets the new version when all five run again, in order. Whoever runs the first one again runs the second one again after it: it replaces five of its functions. The others need not be run again.
 
 **Tables,** all with `school_id`, a random `uuid` as `id`, and access rules:
 
@@ -167,12 +169,12 @@ For the builder. One migration, `<date>_library.sql`, for all tables, rules and 
 | `library_receipts`, `library_receipt_lines` (done) | a delivery: number, day, source, from whom, delivery note; and its titles, how many, price, first and last number |
 | `library_copies` (done) | every copy: number (once in a school), which delivery it came with, how it is, where it is, whether the number is written in it |
 | `library_moves` (done) | every time a copy came in or went out for good: day, kind, plus or minus, reason, who. The stock of any day is the sum of these |
-| `library_loans` (done) | title, copy, learner, **their name, number, class and stream at that time**, given, ended, how it ended, who. *Step 5 adds staff and the day it is due* |
+| `library_loans` (done) | title, copy, learner, **their name, number, class and stream at that time**, given, the day it is due, how often they got more time, ended, how it ended, who. Or, in place of the learner, someone of the staff |
 | `library_sharers` (done) | who else uses the book of a loan, from when until when |
 | `library_losses` (done) | what was decided about a lost or spoilt book: outcome, day, amount, reason, the delivery of the new copy, the invoice and its line. Without a row nobody has decided yet |
 | `library_years`, `library_year_lines` (done) | a year that is kept: closed here or brought in, when and by whom; and its figures, one row for each class and each of its subjects |
 | `library_remarks` (done) | what someone wrote beside a subject, below a class or below a year |
-| `library_settings` (done) | one row for each school: letters before the number, next number, order of the subjects |
+| `library_settings` (done) | one row for each school: letters before the number, next number, order of the subjects, days for a loan, most books for one learner, days for staff |
 | `learner_subjects` (done) | learner, subject, year, takes it or not. Without the prefix, because Academics will use it too |
 
 The subject of a title is text, not a link. The table `subjects` has a row for each class, so a book for Forms 3 and 4 would need two, and a book for Form 1 has none. The text is the same as `subjects.name`, and the page offers only those. Step 2 joins on it.
@@ -181,7 +183,7 @@ The subject of a title is text, not a link. The table `subjects` has a row for e
 
 - The tables cannot be changed directly. Everything goes through functions that check the ability, as in Finance.
 - Stock is the sum of the moves and never below zero. Giving out locks the title first, so two people cannot give the last book twice.
-- A learner has a title once at a time. A copy is with one person at a time. A loan ends once.
+- A learner has a title once at a time. Every library book that a learner has, has a day to come back, also when it was given on another page. A copy is with one person at a time. A loan ends once.
 - `issued = returned + lost + worn out + not yet returned`, always. In the yearly report worn-out books count as returned, and the remark says how many.
 - Every request carries an id made in the browser. When the answer gets lost and someone presses again, nothing is done twice.
 - A title, copy or learner with history cannot be deleted without a warning. Titles are archived.
@@ -201,8 +203,8 @@ Each step is one commit on the branch, after the owner has seen it. Nothing is p
 | 2. Class textbooks (done) | Who takes what. Give to a class, take back, lost, share. Class issue list | A new school year |
 | 3. The textbook report (done) | Reports 1 to 4, remarks, closing a year, bringing in 2021 to 2026 | The report of the school |
 | 4. Follow up (done) | Not returned, lost books with charging, clearance. Learner's page, Home, search | End of term, leavers |
-| 5. **Library books** | Lend and return, staff, late books, reports 12 and 13 | A library with a desk |
-| 6. Stock count and finish | Counting, overview, help, setup guide, a check of everything together | |
+| 5. Library books (done) | Lend and return, staff, late books, reports 12 and 13 | A library with a desk |
+| 6. **Stock count and finish** | Counting, overview, help, setup guide, a check of everything together | |
 
 **How each step is checked**
 
@@ -210,7 +212,7 @@ Each step is one commit on the branch, after the owner has seen it. Nothing is p
 - **Step 3 against the school's own file:** on this computer only, bring in the six years. The summaries must show the same issued, returned and lost as the Excel file. The file and its figures by class do not go into the project. A made-up file in the same layout is used for the saved checks.
 - A second calculation in the test, apart from the app's, for a made-up school with 1,500 learners. The reports must agree with it.
 - Export and import again: the same figures.
-- The new prints join the print check. Those that exist stay the same: 68 before step 1, 77 after it, 79 after step 2, 84 after step 3, 93 after step 4. In step 4 some learners of the made-up school lost a book, so the figures of eleven Library papers changed with it.
+- The new prints join the print check. Those that exist stay the same: 68 before step 1, 77 after it, 79 after step 2, 84 after step 3, 93 after step 4, 100 after step 5. In step 4 some learners of the made-up school lost a book, so the figures of eleven Library papers changed with it.
 - Every page at 360 wide. Build passes, lint no worse.
 - After the release: the access checks on the live database.
 
@@ -332,6 +334,37 @@ Each step is one commit on the branch, after the owner has seen it. Nothing is p
 - The print check in its three modes. Nine papers are new.
 
 **Not checked:** the live database, a real printer.
+
+## Step 5: what is done
+
+**For the school**
+
+- **Lend and return,** a page of its own, and the third button at the bottom on a phone. Type a name, scan the books, press Lend. A book that comes back needs no name: scan it. Both can be done in one go, as when a learner brings one book and takes the next. A scanner works like typing.
+- The page says at once when something is not right: the book is lost, the learner has this title already, their other books are late, or they would have more books than the school allows.
+- **Late books** stand on the same page, with how many days and whom to call. "Notes to parents" leads to Not returned, which can now show late library books alone. The notes say on which day each book was due.
+- **More time** for a book gives it a new day. The window says how often they had more time before.
+- **Undo** takes back everything that was saved in one go, or one book from the list of today.
+- **Staff:** teachers' guides, and any other book. They have a window with their books, as a learner has. A book that a teacher lost can be found, replaced or let go. It cannot be charged to fees.
+- **Library settings:** for how many days a book is lent, how many library books a learner may have at once, and for how many days staff have a book. Until someone changes it: 14 days, no limit, and staff keep a book until they bring it.
+- **Three new reports:** Library books, lent and late · What is read (by title, also those that nobody borrowed; by class; by learner) · Books with staff, with room to sign.
+- **Take back** shows library books too, with their day. "Tick all" leaves them out, because a class brings its textbooks together but not its novels.
+- Overview, Home, a learner's page, the search, the page of a title and the change log know about days and staff. "With learners" is now "Given out", because staff have books too.
+
+**For the builder**
+
+- A loan with a day, or of staff, is a loan of the desk. The rules for days and words are in one place, `src/lib/lending.js`. The database gives a day to every library book of a learner by itself, `library_loan_due()`.
+- More books than allowed is refused with the hint `limit`. The page then asks whoever has full control, and sends it again with `p_is_over`.
+- `get_library_desk`, `get_library_lent` and `library_desk_rows` give lines of one shape. `ReaderWindow` takes `isStaff`.
+- Someone of the staff who still has a book cannot be taken off the list of staff, as with learners.
+
+**How it was checked**
+
+- The migration on a throwaway database: 291 checks. Every role and visitors, the limit, two people at once, the same sent twice, undoing, more time, staff who leave, a closed year, running all five again in any order. The 600, 361, 345 and 433 of the earlier steps still pass.
+- A made-up school of 1,500 learners with 50,000 loans: the desk answers in a tenth of a second and a year of reading in a third, and the figures agree with a second calculation.
+- Every page and window by clicking through it on that database, also at 360 wide and for each role: 154 checks, with a lost connection and with a book that someone else lent in the meantime. Steps 1 to 4 again, and the older suites for roles, lists, help and a learner's page.
+- The print check in its three modes. Seven papers are new, and eight of the Library have a new column or heading.
+
+**Not checked:** the live database, a real scanner, a real printer.
 
 ## Questions
 

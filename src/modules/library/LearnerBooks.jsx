@@ -1,5 +1,5 @@
 import '../../components/library/library.css';
-import { LossState } from '../../components/library/Missing';
+import { Due, LossState } from '../../components/library/Missing';
 import { longDate } from '../../lib/format';
 import { isClear } from '../../lib/followUp';
 import { PageLink } from '../../shell/Menus';
@@ -16,7 +16,7 @@ export default function Books({ figures: standing, about, find }) {
       actions={can('library.edit') && <PageLink page={find('library-return')} open={{ class: learner.level_id, stream: learner.stream_id, reader: learner.id }} className="ui-button ui-button-small ui-button-secondary">Give or take back</PageLink>}
     >
       <p>{isClear(standing) ? <Badge tone="good">Clear with the library</Badge> : <Badge tone="warn">Not clear with the library</Badge>}</p>
-      {out.length > 0 && <ul className="lb-sum" aria-label="Books not returned">{out.map((one) => <li key={one.id}><span><strong>{one.title}</strong><span className="ui-small"><span className="lb-number">{one.number}</span>, since {longDate(one.given_on)}</span></span></li>)}</ul>}
+      {out.length > 0 && <ul className="lb-sum" aria-label="Books not returned">{out.map((one) => <li key={one.id}><span><strong>{one.title}</strong><span className="ui-small"><span className="lb-number">{one.number}</span>, since {longDate(one.given_on)}</span><Due loan={one} /></span></li>)}</ul>}
       {lines.length > 0 && (
         <>
           <h3>Lost books</h3>

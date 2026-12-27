@@ -1,22 +1,24 @@
 import { useState } from 'react';
-import { className, dayOf, longDate } from '../../lib/format';
+import { dayOf, longDate } from '../../lib/format';
+import { dueInWords, placeOfReader, readerId } from '../../lib/lending';
 import { CONDITIONS, ENDS, MOVES, SOURCES, STATES } from '../../lib/library';
 import { get } from '../../lib/saving';
 import { supabase } from '../../lib/supabase';
 import { useLoad } from '../../lib/useLoad';
 import { useWindow } from '../../lib/useWindow';
 import { Badge, Button, Choice, Dialog, Field, Notice, useToast, Waiting } from '../../ui';
+import { Due } from './Missing';
 
-// What happened to a book, the latest first: it came, learners had it, it was lost.
+// What happened to a book, the latest first: it came, someone had it, it was lost.
 function pastOf({ came, moves, loans }) {
-  // Lost by a learner: that is said in the line of the learner already.
+  // Lost by a reader: that is said in the line of the reader already.
   const steps = moves.filter((move) => !loans.some((loan) => loan.ended_how === move.kind && loan.ended_on === move.day)).map((move) => {
     const isFirst = move.kind === 'received';
     return { id: move.id, day: move.day, at: isFirst ? '' : move.created_at, what: isFirst && came.is_opening ? 'Here before the app' : MOVES[move.kind], more: isFirst ? [came.receipt_no, came.from_whom || SOURCES[came.source]].join(', ') : move.reason };
   });
   const readers = loans.map((loan) => ({
     id: loan.id, day: loan.given_on, at: loan.given_at, what: loan.name,
-    more: [loan.adm_no, className(loan.level_id, loan.stream), loan.ended_on ? `${ENDS[loan.ended_how].name.toLowerCase()} on ${longDate(loan.ended_on)}` : 'has it now', loan.found_on && `found on ${longDate(loan.found_on)}`].filter(Boolean).join(', '),
+    more: [placeOfReader(loan), loan.ended_on ? `${ENDS[loan.ended_how].name.toLowerCase()} on ${longDate(loan.ended_on)}` : ['has it now', dueInWords(loan)].filter(Boolean).join(', '), loan.found_on && `found on ${longDate(loan.found_on)}`].filter(Boolean).join(', '),
   }));
   return [...steps, ...readers].sort((a, b) => (a.at < b.at ? 1 : -1));
 }
@@ -62,8 +64,8 @@ export default function CopyWindow({ open, title, copy, access, onTakeOut, onPut
       <p>{title.name} <Badge tone={STATES[copy.state].tone}>{STATES[copy.state].name}</Badge></p>
       {copy.reader && (
         <div className="lb-picked">
-          <p><strong>{copy.reader.name}</strong> has it since {longDate(copy.reader.given_on)}<span className="ui-small">{[copy.reader.adm_no, className(copy.reader.level_id, copy.reader.stream)].filter(Boolean).join(', ')}</span></p>
-          {mayEdit && copy.reader.student_id && <Button small disabled={busy || isChanged} onClick={onReader}>Take back</Button>}
+          <p><strong>{copy.reader.name}</strong> has it since {longDate(copy.reader.given_on)}<span className="ui-small">{placeOfReader(copy.reader)}</span><Due loan={copy.reader} /></p>
+          {mayEdit && readerId(copy.reader) && <Button small disabled={busy || isChanged} onClick={onReader}>Take back</Button>}
         </div>
       )}
       {mayEdit && isHere && (

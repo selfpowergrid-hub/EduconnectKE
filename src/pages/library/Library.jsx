@@ -61,7 +61,7 @@ export default function Library({ school, access }) {
     <div className="ui ui-page" data-department="library">
       <div className="ui-tiles">
         <StatTile as={PageLink} page={page('library-titles')} icon={BookCopy} label="Books in stock" value={stock} note={`of ${count(figures.titles, 'title')}`} />
-        <StatTile as={PageLink} page={page('library-out')} icon={UsersRound} label="With learners" value={out} note={`${money(shelf)} on the shelf`} />
+        <StatTile as={PageLink} page={page('library-out')} icon={UsersRound} label="Given out" value={out} note={`${money(shelf)} on the shelf${missing.staff ? `, ${money(missing.staff)} with staff` : ''}`} />
         <StatTile as={PageLink} page={page('library-received')} icon={PackagePlus} label="Came in this year" value={received} note={received ? undefined : 'nothing yet'} />
         <StatTile as={PageLink} page={page('library-reports')} open={{ report: 'left' }} icon={BookX} label="Left this year" value={Math.max(0, left)} note={left > 0 ? 'lost, worn out or given away' : 'none so far'} />
       </div>
@@ -69,7 +69,8 @@ export default function Library({ school, access }) {
       {mayEdit && unmarked > 0 && <Notice>{count(unmarked, 'book has', 'books have')} no number written in yet. Without it nobody can tell which book a learner has. <PageLink page={page('library-titles')} open={{ show: 'unmarked' }} className="ui-link">See which</PageLink></Notice>}
       {mayEdit && unpriced > 0 && <Notice>{count(unpriced, 'title has', 'titles have')} no price. It is needed when a learner loses a book. <PageLink page={page('library-titles')} open={{ show: 'unpriced' }} className="ui-link">Fill them in</PageLink></Notice>}
       {missing.open > 0 && <Notice tone="warn">{count(missing.open, 'lost book is', 'lost books are')} waiting for a decision{missing.worth > 0 && `, worth ${kes(missing.worth)}`}: found, replaced or paid for? <PageLink page={page('library-lost')} className="ui-link">Open the list</PageLink></Notice>}
-      {missing.old > 0 && <Notice>{count(missing.old, 'book was', 'books were')} given in an earlier year, and {missing.old === 1 ? 'is' : 'are'} not back yet. <PageLink page={page('library-out')} open={{ show: 'old' }} className="ui-link">See who has {missing.old === 1 ? 'it' : 'them'}</PageLink></Notice>}
+      {missing.late > 0 && <Notice tone="warn">{count(missing.late, 'library book is', 'library books are')} late, of {money(missing.lent)} that {missing.lent === 1 ? 'is' : 'are'} lent. <PageLink page={page('library-desk') || page('library-reports')} open={page('library-desk') ? undefined : { report: 'lent', show: 'late' }} className="ui-link">See who has {missing.late === 1 ? 'it' : 'them'}</PageLink></Notice>}
+      {missing.old > 0 && <Notice>{count(missing.old, 'textbook was', 'textbooks were')} given in an earlier year, and {missing.old === 1 ? 'is' : 'are'} not back yet. <PageLink page={page('library-out')} open={{ show: 'old' }} className="ui-link">See who has {missing.old === 1 ? 'it' : 'them'}</PageLink></Notice>}
       {readers.length > 0 && (
         <Section title="Books with each class" description={out ? undefined : 'No class has any books yet.'}>
           <Table
@@ -77,7 +78,7 @@ export default function Library({ school, access }) {
             columns={[
               { key: 'class', label: 'Class', render: (one) => (!one.level_id ? 'All classes' : give ? <PageLink page={give} open={{ class: one.level_id, stream: one.stream_id }}>{className(one.level_id, one.stream)}</PageLink> : <PageLink page={page('library-reports')} open={{ report: 'issued', class: one.level_id, stream: one.stream_id }}>{className(one.level_id, one.stream)}</PageLink>) },
               { key: 'learners', label: 'Learners', isWide: true, align: 'right', render: (one) => money(one.learners) },
-              { key: 'without', label: 'Have no book', align: 'right', render: (one) => (one.without ? money(one.without) : '–') },
+              { key: 'without', label: 'Have no textbook', align: 'right', render: (one) => (one.without ? money(one.without) : '–') },
               { key: 'books', label: 'Books', align: 'right', render: (one) => <strong>{one.books ? money(one.books) : '–'}</strong> },
             ]}
           />

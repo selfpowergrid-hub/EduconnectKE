@@ -69,7 +69,7 @@ export default function LostBooks({ school, access }) {
   const send = async () => {
     const left = chosen.length - toSend.length;
     const sum = total(toSend, (one) => one.price);
-    if (!await ask({ title: `Send ${books(toSend.length)} to Finance?`, action: 'Send', body: `${kes(sum)} in all: what new copies cost. Finance puts it on the invoices of the learners.${left ? ` ${left === 1 ? 'One book stays' : `${left} books stay`} here, because the price is not known or the learner has left. Open ${left === 1 ? 'it' : 'them'} to decide.` : ''}` })) return;
+    if (!await ask({ title: `Send ${books(toSend.length)} to Finance?`, action: 'Send', body: `${kes(sum)} in all: what new copies cost. Finance puts it on the invoices of the learners.${left ? ` ${left === 1 ? 'One book stays' : `${left} books stay`} here, because the price is not known, or because it is not with a learner of the school. Open ${left === 1 ? 'it' : 'them'} to decide.` : ''}` })) return;
     setBusy(true);
     setProblem('');
     try {
@@ -89,13 +89,13 @@ export default function LostBooks({ school, access }) {
   const worth = (some) => total(some, (one) => one.price || 0);
   const title = show === 'worn_out' ? `Books that came back worn out in ${year}` : `Lost books: ${SHOW[show].name.toLowerCase().replace('finance', 'Finance')}${isOfYear ? `, ${year}` : ''}`;
   const sheet = (some) => ({
-    name: title.replace(':', ''), headings: ['Class', 'Learner', 'Admission number', 'Title', 'Subject', 'Number', 'Has it since', show === 'worn_out' ? 'Came back on' : 'Lost on', 'Price of a new one', 'Now', 'More about it', 'Amount', ...(mayEdit && !isOfYear ? ['Guardian', 'Phone'] : [])],
+    name: title.replace(':', ''), headings: ['Class', 'Name', 'Admission number', 'Title', 'Subject', 'Number', 'Has it since', show === 'worn_out' ? 'Came back on' : 'Lost on', 'Price of a new one', 'Now', 'More about it', 'Amount', ...(mayEdit && !isOfYear ? ['Guardian', 'Phone'] : [])],
     rows: inOrder(some).map((one) => [classOfLoss(one), one.name, one.adm_no, one.title, subjectName(one.subject), one.number, one.given_on, one.ended_on, one.price, LOSSES[one.state].name, moreAbout(one), one.amount, ...(mayEdit && !isOfYear ? [one.contact?.name, one.contact?.phone] : [])]),
     onPrint: () => printList({
       school, logo: list.logo, title, isWide: true, isCounted: true, about: `${books(some.length)}, worth ${kes(worth(some))}.`, sign: ['Librarian (name, sign, date)', 'Head of institution (sign, stamp)'],
       rows: byClassOnPaper(inOrder(some), (group) => books(group.length), classOfLoss), all: { sum: 'Together', price: total(some, (one) => one.price || 0), amount: total(some, (one) => one.amount || 0) || null },
       columns: [
-        { label: 'Learner', value: (one) => one.name, under: (one) => one.adm_no },
+        { label: 'Name', value: (one) => one.name, under: (one) => one.adm_no },
         { label: 'Book', value: (one) => one.title, under: (one) => subjectName(one.subject) },
         { label: 'Number', is: 'code', value: (one) => one.number },
         { label: show === 'worn_out' ? 'Came back on' : 'Lost on', value: (one) => shortDay(one.ended_on) },
@@ -127,10 +127,10 @@ export default function LostBooks({ school, access }) {
           const isAll = some.length > 0 && some.every((one) => ticked.includes(one.id));
           return <>{mayEdit && show === 'open' && some.length > 1 && <Button disabled={busy} onClick={() => { setProblem(''); setTicked(isAll ? [] : some.map((one) => one.id)); }}>{isAll ? 'Untick all' : `Tick all ${some.length}`}</Button>}<SheetButtons school={school} disabled={!some.length} sheet={() => sheet(some)} /></>;
         }}
-        empty={{ icon: BookX, title: isOfYear ? `None in ${year}` : none, text: show === 'open' ? 'When a learner says that a book is lost, choose “Lost” in Take back. The book then comes here.' : undefined }}
+        empty={{ icon: BookX, title: isOfYear ? `None in ${year}` : none, text: show === 'open' ? 'When someone says that a book is lost, choose “Lost” in Take back, or in the window with their books. The book then comes here.' : undefined }}
         columns={[
           {
-            key: 'name', label: 'Learner', render: (one) => (
+            key: 'name', label: 'Name', render: (one) => (
               <span className="lb-choose">
                 {mayEdit && show === 'open' && <input type="checkbox" aria-label={`Choose ${one.number} of ${one.name}`} checked={ticked.includes(one.id)} disabled={busy} onChange={(event) => { const { checked } = event.target; setProblem(''); setTicked((was) => (checked ? [...was, one.id] : was.filter((id) => id !== one.id))); }} />}
                 <span><button type="button" className="ui-link" onClick={() => setViewed((was) => ({ turn: was.turn + 1, id: one.id, isOpen: true }))}>{one.name}</button><span className="ui-small">{[classOfLoss(one), one.adm_no].filter(Boolean).join(', ')}</span><span className="ui-small ui-phone-only">{one.title}, {one.number}</span></span>
@@ -148,11 +148,11 @@ export default function LostBooks({ school, access }) {
           {chosen.length > 0 && (
             <>
               {maySend && <Button variant="primary" icon={Send} busy={busy} disabled={!toSend.length} onClick={send}>Send {books(toSend.length)} to Finance</Button>}
-              <Button icon={MailOpen} disabled={busy} onClick={() => setNotes((was) => ({ turn: was.turn + 1, isOpen: true, learners: learnersOf(chosen) }))}>Notes to parents</Button>
+              <Button icon={MailOpen} disabled={busy || chosen.every((one) => one.is_staff)} onClick={() => setNotes((was) => ({ turn: was.turn + 1, isOpen: true, learners: learnersOf(chosen) }))}>Notes to parents</Button>
               <span className="ui-wide-only"><Button variant="quiet" disabled={busy} onClick={() => setTicked([])}>Untick {count(chosen.length, 'book')}</Button></span>
             </>
           )}
-          {problem ? <Notice tone="bad">{problem}</Notice> : maySend && toSend.length < chosen.length && <span className="ui-warn">{count(chosen.length - toSend.length, 'book has', 'books have')} no price, or the learner has left: open {chosen.length - toSend.length === 1 ? 'it' : 'them'} to decide.</span>}
+          {problem ? <Notice tone="bad">{problem}</Notice> : maySend && toSend.length < chosen.length && <span className="ui-warn">{count(chosen.length - toSend.length, 'book has', 'books have')} no price, or no learner to charge: open {chosen.length - toSend.length === 1 ? 'it' : 'them'} to decide.</span>}
         </div>
       )}
       {loss && viewed.turn > 0 && <LossWindow key={viewed.turn} open={!!viewed.isOpen} {...{ loss, school, access }} onClose={() => setViewed((was) => ({ ...was, isOpen: false }))} onChanged={load.reload} />}

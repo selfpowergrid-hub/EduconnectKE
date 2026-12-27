@@ -2,9 +2,11 @@ import { useMemo, useRef, useState } from 'react';
 import { BookDown, Check, CircleCheckBig, Recycle, ScanBarcode, SearchX, Users, X } from 'lucide-react';
 import '../../components/library/library.css';
 import ClassPick from '../../components/library/ClassPick';
+import { Due } from '../../components/library/Missing';
 import ReaderWindow from '../../components/library/ReaderWindow';
-import { className, count, dayOf, inWords } from '../../lib/format';
+import { count, dayOf, inWords } from '../../lib/format';
 import { books as booksIn, ENDS, finder, STATES } from '../../lib/library';
+import { placeOfReader } from '../../lib/lending';
 import { get, saveProblem } from '../../lib/saving';
 import { supabase } from '../../lib/supabase';
 import { useClassBooks } from '../../lib/useClassBooks';
@@ -16,6 +18,8 @@ import { PageLink } from '../../shell/Menus';
 import { Button, EmptyState, Field, Notice, Section, useAsk, useToast, Waiting } from '../../ui';
 
 const ALL = 'all';
+const LENT = 'lent';
+const booksOfClass = (n) => count(n, 'textbook');
 const SIGNS = { returned: Check, lost: X, worn_out: Recycle };
 const TONES = { returned: 'good', lost: 'bad', worn_out: 'neutral' };
 
@@ -40,7 +44,7 @@ export default function TakeBack({ school, access }) {
   const [reader, setReader] = useState({ turn: 0 });
   const box = useRef(null);
 
-  const openReader = (id) => setReader((was) => ({ turn: was.turn + 1, id, isOpen: true }));
+  const openReader = (id, isStaff = false) => setReader((was) => ({ turn: was.turn + 1, id, isStaff, isOpen: true }));
   const [wanted, opened] = useWanted('reader');
   if (wanted) { opened(); openReader(wanted.reader); }
 
@@ -56,7 +60,7 @@ export default function TakeBack({ school, access }) {
   // Pressed once more, it is not ticked any longer.
   const mark = (id) => { setProblem(''); setMarks(({ [id]: was, ...rest }) => (was === how ? rest : { ...rest, [id]: how })); };
 
-  const loans = useMemo(() => (klass ? klass.loans.map((one) => ({ ...one, learner: klass.learner(one.student_id) })) : []), [klass]);
+  const loans = useMemo(() => (klass ? [...klass.loans, ...klass.lent].map((one) => ({ ...one, learner: klass.learner(one.student_id) })) : []), [klass]);
   const find = useMemo(() => finder([...loans, ...guests]), [loans, guests]);
   // A book that came back in the meantime, in the window of the learner, is no longer ticked.
   const marked = klass ? [...loans, ...guests].filter((one) => marks[one.id]).map((one) => one.id) : Object.keys(marks);
@@ -79,7 +83,7 @@ export default function TakeBack({ school, access }) {
       const out = found.filter((one) => one.loan_id);
       if (out.length === 1) {
         const [one] = out;
-        const guest = { id: one.loan_id, number: one.number, title_id: one.title_id, title: one.title, given_on: one.given_on, learner: { id: one.student_id, name: one.name, adm_no: one.adm_no, place: className(one.level_id, one.stream) } };
+        const guest = { id: one.loan_id, number: one.number, title_id: one.title_id, title: one.title, given_on: one.given_on, due_on: one.due_on, learner: { id: one.student_id || one.staff_id, isStaff: one.is_staff, name: one.name, place: placeOfReader(one) } };
         setGuests((was) => [...was, guest]);
         say2(tick(guest));
       } else if (found.length === 1) say2({ tone: 'warn', text: `Nobody has ${found[0].number}, “${found[0].title}”. ${{ in: 'It is on the shelf', lost: 'It was lost', gone: 'It was taken out of the stock' }[found[0].state] || STATES[found[0].state].name}.` });
@@ -125,26 +129,28 @@ export default function TakeBack({ school, access }) {
 
   const isDay = !!day && day <= today;
   const titlesOut = klass ? klass.titles.filter((one) => loans.some((loan) => loan.title_id === one.id)) : [];
-  const title = titlesOut.some((one) => one.id === show.title) ? show.title : ALL;
+  const title = titlesOut.some((one) => one.id === show.title) || (show.title === LENT && klass?.lent.length) ? show.title : ALL;
   const words = show.find.toLowerCase().split(/\s+/).filter(Boolean);
   const fits = (learner) => { const text = `${learner.name} ${learner.adm_no || ''}`.toLowerCase(); return words.every((word) => text.includes(word)); };
-  const seen = loans.filter((one) => title === ALL || one.title_id === title);
+  const seen = loans.filter((one) => title === ALL || (title === LENT ? one.due_on : one.title_id === title));
   const rows = klass ? klass.learners.filter(fits).map((learner) => ({ learner, loans: seen.filter((one) => one.student_id === learner.id) })).filter((row) => row.loans.length) : [];
   const shown = rows.flatMap((row) => row.loans);
-  const free = shown.filter((one) => !marks[one.id]);
+  // Library books come back one at a time. Tick all is for the textbooks, unless only they are shown.
+  const texts = shown.filter((one) => title === LENT || !one.due_on);
+  const free = texts.filter((one) => !marks[one.id]);
   const holders = new Set(loans.map((one) => one.student_id)).size;
   const guestRows = [...new Map(guests.map((one) => [one.learner.id, one.learner])).values()].map((learner) => ({ learner, loans: guests.filter((one) => one.learner.id === learner.id) }));
   const year = today.slice(0, 4);
   const line = ({ learner, loans: own }) => (
     <li key={learner.id}>
-      <span><button type="button" className="ui-link" onClick={() => openReader(learner.id)}>{learner.name}</button><span className="ui-small">{[learner.adm_no, learner.place].filter(Boolean).join(' · ')}</span></span>
+      <span><button type="button" className="ui-link" onClick={() => openReader(learner.id, learner.isStaff)}>{learner.name}</button><span className="ui-small">{[learner.adm_no, learner.place].filter(Boolean).join(' · ')}</span></span>
       <span className="lb-has" role="group" aria-label={`Books of ${learner.name}`}>
         {own.map((loan) => {
           const Sign = SIGNS[marks[loan.id]];
           return (
             <button key={loan.id} type="button" className={`lb-book${marks[loan.id] ? ` is-marked ui-tone-${TONES[marks[loan.id]]}` : ''}`} aria-pressed={!!marks[loan.id]} disabled={busy} onClick={() => mark(loan.id)}>
               {Sign && <Sign size={17} strokeWidth={2.6} aria-label={ENDS[marks[loan.id]].name} />}
-              <span><strong>{nameOfBook(loan)}</strong> <span className="lb-number">{loan.number}</span>{loan.given_on.slice(0, 4) < year && <span className="ui-small">since {loan.given_on.slice(0, 4)}</span>}</span>
+              <span><strong>{nameOfBook(loan)}</strong> <span className="lb-number">{loan.number}</span>{loan.due_on ? <Due loan={loan} /> : loan.given_on.slice(0, 4) < year && <span className="ui-small">since {loan.given_on.slice(0, 4)}</span>}</span>
             </button>
           );
         })}
@@ -170,18 +176,19 @@ export default function TakeBack({ school, access }) {
             </form>
             <p role="status" className={scan.says ? `lb-says ui-tone-${scan.says.tone}` : 'sr-only'}>{scan.says?.text}</p>
           </Section>
-          {guestRows.length > 0 && <Section title="From other classes"><ul className="lb-who lb-readers">{guestRows.map(line)}</ul></Section>}
+          {guestRows.length > 0 && <Section title="From others"><ul className="lb-who lb-readers">{guestRows.map(line)}</ul></Section>}
           {!klass.learners.length ? <EmptyState icon={Users} title={`${name} has no learners`}>You can still scan the books of other classes.</EmptyState>
             : !loans.length ? <EmptyState icon={CircleCheckBig} title={`${name} has no books of the school`}>Everything is back, or nothing was given yet.</EmptyState> : (
               <Section
                 title={`${name}: ${booksIn(loans.length)} with ${count(holders, 'learner')}`}
-                actions={free.length > 0 ? <Button small disabled={busy} onClick={() => setMarks((was) => ({ ...was, ...Object.fromEntries(free.map((one) => [one.id, how])) }))}>Tick {shown.length === free.length ? 'all' : 'the other'} {free.length}</Button>
-                  : shown.length > 0 && <Button small disabled={busy} onClick={() => setMarks((was) => Object.fromEntries(Object.entries(was).filter(([id]) => !shown.some((one) => one.id === id))))}>Untick all</Button>}
+                actions={free.length > 0 ? <Button small disabled={busy} onClick={() => setMarks((was) => ({ ...was, ...Object.fromEntries(free.map((one) => [one.id, how])) }))}>Tick {texts.length === free.length ? 'all' : 'the other'} {title !== LENT && texts.length < shown.length ? booksOfClass(free.length) : free.length}</Button>
+                  : shown.some((one) => marks[one.id]) && <Button small disabled={busy} onClick={() => setMarks((was) => Object.fromEntries(Object.entries(was).filter(([id]) => !shown.some((one) => one.id === id))))}>Untick all</Button>}
               >
                 <div className="ui-filters">
                   <Field label="Find" type="search" placeholder="Name or admission number" value={show.find} onChange={(event) => setShow((was) => ({ ...was, find: event.target.value }))} />
                   <Field as="select" label="Show" value={title} onChange={(event) => setShow((was) => ({ ...was, title: event.target.value }))}>
                     <option value={ALL}>All books</option>
+                    {klass.lent.length > 0 && <option value={LENT}>Library books</option>}
                     {titlesOut.map((one) => <option key={one.id} value={one.id}>{one.title.name}</option>)}
                   </Field>
                 </div>
@@ -197,7 +204,7 @@ export default function TakeBack({ school, access }) {
           {problem ? <Notice tone="bad">{problem}</Notice> : <span className="ui-warn">{inWords(Object.keys(ENDS).map((key) => [marked.filter((id) => marks[id] === key).length, ENDS[key].did]).filter(([n]) => n).map(([n, did]) => `${n} ${did}`))}, not saved yet</span>}
         </div>
       )}
-      {reader.turn > 0 && <ReaderWindow key={reader.turn} open={!!reader.isOpen} id={reader.id} {...{ school, access }} onClose={() => setReader((was) => ({ ...was, isOpen: false }))} onChanged={books.refresh} />}
+      {reader.turn > 0 && <ReaderWindow key={reader.turn} open={!!reader.isOpen} id={reader.id} isStaff={reader.isStaff} {...{ school, access }} onClose={() => setReader((was) => ({ ...was, isOpen: false }))} onChanged={books.refresh} />}
     </div>
   );
 }

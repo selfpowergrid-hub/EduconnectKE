@@ -15,7 +15,9 @@ const byNumber = (a, b) => (a.adm_no || '').localeCompare(b.adm_no || '', 'en', 
 export function readClass(data, { titles, level, order = 'name' }) {
   const { subjects, shelf } = data;
   const learners = order === 'number' ? [...data.learners].sort(byNumber) : data.learners; // they come by name
-  const loansOf = groupBy(data.loans, (one) => one.student_id);
+  // Library books have a day to come back. They are apart: nobody plans or signs for them by class.
+  const [lent, texts] = [true, false].map((isLent) => data.loans.filter((one) => !!one.due_on === isLent));
+  const loansOf = groupBy(texts, (one) => one.student_id);
   const sharesOf = groupBy(data.shares, (one) => one.student_id);
   const said = new Map(data.takes.map((one) => [`${one.student_id} ${one.subject_id}`, one.takes]));
   const likely = new Set(data.likely.map((one) => `${one.student_id} ${one.subject_id}`));
@@ -27,7 +29,7 @@ export function readClass(data, { titles, level, order = 'name' }) {
     return said.has(one) ? (said.get(one) ? 'yes' : 'no') : likely.has(one) ? 'likely' : null;
   };
 
-  const inUse = new Set([...data.loans, ...data.shares].map((one) => one.title_id));
+  const inUse = new Set([...texts, ...data.shares].map((one) => one.title_id));
   const own = titles.filter((one) => ['textbook', 'set_book'].includes(one.kind) && (inUse.has(one.id) || (one.is_active && (!one.level_ids.length || one.level_ids.includes(level)))))
     .map((title) => {
       const subject = subjects.find((one) => key(one.name) === key(title.subject));
@@ -45,11 +47,11 @@ export function readClass(data, { titles, level, order = 'name' }) {
   // "Biology" says enough where the class has one textbook for it.
   const shortName = (id) => {
     const one = byId.get(id);
-    if (!one) return 'A book';
+    if (!one) return titles.find((title) => title.id === id)?.name || 'A book';
     return one.title.kind === 'textbook' && one.subject && own.filter((other) => other.group === one.group).length === 1 ? subjectName(one.title.subject) : one.title.name;
   };
   return {
-    learners, titles: own, subjects, takes, shortName, loans: inPlace(data.loans), shares: inPlace(data.shares),
+    learners, titles: own, subjects, takes, shortName, lent, loans: inPlace(texts), shares: inPlace(data.shares),
     title: (id) => byId.get(id), learner: (id) => learners.find((one) => one.id === id),
     loansOf: (id) => inPlace(loansOf.get(id) || []), sharesOf: (id) => inPlace(sharesOf.get(id) || []),
   };

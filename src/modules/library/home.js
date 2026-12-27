@@ -42,17 +42,18 @@ const stock = {
 const followUp = {
   id: 'library-follow-up',
   needs: 'library.see',
-  tiles: [{ id: 'out', label: 'With learners', page: 'library-out' }],
+  tiles: [{ id: 'out', label: 'Given out', page: 'library-out' }],
   async ask({ schoolId, today, can }) {
     const figures = await answer(supabase.rpc('get_library_follow_up', { p_school_id: schoolId, p_today: today }));
     if (!figures) return { tiles: { out: NOT_YET } };
-    const { out, given, returned, old, old_readers: readers, open, worth } = figures;
+    const { out, given, returned, old, old_readers: readers, late, late_readers: lateReaders, open, worth } = figures;
     const moved = [given && `${given} given`, returned && `${returned} back`].filter(Boolean);
     return {
       tiles: { out: { value: out, note: moved.length ? `${inWords(moved)} today` : out ? 'books not returned' : 'every book is back' } },
       needs: can('library.edit') ? [
         ...(open ? [{ id: 'lost', title: `${count(open, 'lost book')} to decide about`, note: worth > 0 ? `Worth ${kes(worth)}: found, replaced or paid for?` : 'Found, replaced or paid for?', button: 'Open', page: 'library-lost' }] : []),
-        ...(old ? [{ id: 'old', title: `${count(old, 'book')} from an earlier year ${old === 1 ? 'is' : 'are'} not back`, note: `With ${count(readers, 'learner')}`, button: 'See who', page: 'library-out', open: { show: 'old' } }] : []),
+        ...(late ? [{ id: 'late', title: `${count(late, 'library book')} ${late === 1 ? 'is' : 'are'} late`, note: `With ${count(lateReaders, 'person', 'people')}`, button: 'See who', page: 'library-desk' }] : []),
+        ...(old ? [{ id: 'old', title: `${count(old, 'textbook')} from an earlier year ${old === 1 ? 'is' : 'are'} not back`, note: `With ${count(readers, 'learner')}`, button: 'See who', page: 'library-out', open: { show: 'old' } }] : []),
       ] : [],
     };
   },
