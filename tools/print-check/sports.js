@@ -1,5 +1,6 @@
 // Sports in the made-up school, and what the database works out from it: as in
-// supabase/migrations/20270101100000_sports_squads.sql and 20270102100000_sports_talent.sql.
+// supabase/migrations/20270101100000_sports_squads.sql, 20270102100000_sports_talent.sql and
+// 20270103100000_sports_training.sql.
 // Only the functions that read are here, for the printouts. Changing something is tried on a
 // real database, and so is how the talent list is worked out: here it is written out by hand.
 
@@ -49,6 +50,26 @@ const TALENT = [
 ];
 const FIRST_OF = ['new', 'trial', 'watch', 'squad', 'not_now'];
 
+// Training. The made-up today is Wednesday 15 July 2026. Each squad trains on the same days
+// every week: venue name, days of the week (1 is Monday), starting time and minutes.
+const VENUES = [['Main field', 2], ['Netball court', 1], ['Track', 1]];
+const WEEKS = [
+  ['Netball court', [1, 3], '16:00', 90],
+  ['Main field', [2, 4], '16:00', 90],
+  ['Track', [1, 3, 5], '06:30', 60],
+];
+const FIRST_WEEK = '2026-06-08';
+const LAST_DAY = '2026-07-19';
+const TODAY = '2026-07-15';
+const after = (day, n) => new Date(Date.parse(`${day}T12:00:00Z`) + n * 86400000).toISOString().slice(0, 10);
+// Who is not fit: admission number, from, last day out, earliest day back, what they must not do,
+// what the trouble is, the sport and what was noted.
+const UNFIT = [
+  ['1011', '2026-07-08', '2026-07-22', null, 'No running or jumping. Light work for the arms only.', 'injury', 'Netball', 'Twisted the left ankle in a match.'],
+  ['1002', '2026-07-06', null, '2026-07-27', 'No sport until a health worker has seen them. No matches or contact training until cleared.', 'head', 'Football', 'Knocked heads going for a high ball. Sent to the clinic.'],
+  ['1016', '2026-05-04', '2026-05-11', null, 'No training.', 'illness', null, 'A chest infection.'],
+];
+
 export function createSports(tables, access) {
   const [school] = tables.school_registrations;
   const school_id = school.id;
@@ -69,6 +90,20 @@ export function createSports(tables, access) {
   }) : []));
   tables.sport_nominations = [];
   tables.sport_decisions = [];
+  tables.sport_venues = VENUES.map(([name, holds], i) => ({ id: uuid('spv', i + 1), school_id, name, holds, is_active: true }));
+  tables.sport_sessions = WEEKS.flatMap(([venue, days, starts, minutes], i) => Array.from({ length: 42 }, (_, n) => after(FIRST_WEEK, n))
+    .filter((day) => day <= LAST_DAY && days.includes(new Date(`${day}T12:00:00Z`).getUTCDay()))
+    .map((day, n) => ({ id: uuid('sps', i * 100 + n + 1), school_id, squad_id: tables.sport_squads[i].id, day, starts, minutes, venue_id: tables.sport_venues.find((v) => v.name === venue).id, effort: n % 3 === 0 ? 'hard' : 'moderate', note: null, cancelled: false })));
+  const records = UNFIT.map(([adm, from_day, until_day, earliest_back, restriction, kind, sport, note], i) => ({
+    id: uuid('spu', i + 1), student_id: learner(adm).id, from_day, until_day, earliest_back, restriction, kind, sport, note,
+  }));
+  // Registers were taken for every session before today. Who was not fit was excused.
+  tables.sport_attendance = tables.sport_squads.flatMap((squad, i) => tables.sport_sessions.filter((s) => s.squad_id === squad.id && s.day < TODAY).flatMap((session, n) => SQUADS[i][5].map(([adm], m) => {
+    const student_id = learner(adm).id;
+    const out = records.some((r) => r.student_id === student_id && r.from_day <= session.day && (!r.until_day || r.until_day >= session.day));
+    const status = out ? 'excused' : (n + m * 3) % 11 === 0 ? 'absent' : (n + m) % 7 === 0 ? 'late' : m === 2 && n % 5 === 0 ? 'excused' : 'present';
+    return { school_id, session_id: session.id, student_id, status };
+  })));
 
   const check = (person) => { if (!access.can(person, 'sports.own')) refuse('You may not do this in Sports of this school'); };
   const coachedBy = (person) => {
@@ -117,7 +152,90 @@ export function createSports(tables, access) {
     };
   }).sort(byNameAndNumber);
 
+  // Who sees all of Sports gets every record; a coach gets those of their squads.
+  const squadsNow = (student_id, squads) => tables.sport_squad_members.filter((m) => m.student_id === student_id && !m.left_on && squads.some((q) => q.id === m.squad_id))
+    .map((m) => ({ m, q: tables.sport_squads.find((q) => q.id === m.squad_id) }))
+    .sort((a, b) => squadOrder(a.q, b.q))
+    .map(({ m, q }) => ({ id: q.id, member_id: m.id, sport_id: q.sport_id, sport: sportOf(q), name: q.name, gender: q.gender, position: m.position, joined_on: m.joined_on }));
+  const mineIds = (person) => new Set(tables.sport_squad_members.filter((m) => !m.left_on && coachedBy(person).has(m.squad_id)).map((m) => m.student_id));
+  const isLater = (r, day) => !r.until_day || r.until_day >= day;
+  const notFit = (past, person) => records.filter((r) => (access.can(person, 'sports.see') || mineIds(person).has(r.student_id)) && (past ? !isLater(r, TODAY) : isLater(r, TODAY))).map((r) => {
+    const s = tables.students.find((one) => one.id === r.student_id);
+    const health = access.can(person, 'sports.health');
+    return {
+      id: r.id, student_id: r.student_id, from_day: r.from_day, until_day: r.until_day, earliest_back: r.earliest_back, last_day: r.until_day, restriction: r.restriction,
+      cleared_on: null, cleared_name: null, recorded_on: r.from_day, recorded_by: 'Mary Achieng', may_withdraw: health,
+      health: health ? { kind: r.kind, sport: r.sport, notes: [{ note: r.note, on: r.from_day, by: 'Mary Achieng' }] } : null,
+      adm_no: s.adm_no, name: nameOf(s), level_id: s.level_id, stream: streamName(s), squads: squadsNow(r.student_id, seen(person).filter((q) => q.is_active)),
+      may_record: access.can(person, 'sports.see') || mineIds(person).has(r.student_id),
+    };
+  }).sort((a, b) => (past ? byText(b.from_day, a.from_day) : 0) || byText(a.name, b.name) || byText(a.from_day, b.from_day));
+  const sessionRow = (s, person) => {
+    const q = tables.sport_squads.find((one) => one.id === s.squad_id);
+    const marks = tables.sport_attendance.filter((a) => a.session_id === s.id);
+    return {
+      id: s.id, squad_id: q.id, sport: sportOf(q), name: q.name, gender: q.gender, day: s.day, starts: s.starts, minutes: s.minutes, venue_id: s.venue_id,
+      venue: tables.sport_venues.find((v) => v.id === s.venue_id)?.name || null, effort: s.effort, note: s.note, in_run: true, cancelled: s.cancelled,
+      may_work: access.can(person, 'sports.edit') || coachedBy(person).has(q.id),
+      members: inSquad(q).length, marked: marks.length, there: marks.filter((a) => a.status === 'present' || a.status === 'late').length,
+    };
+  };
+  const sessionOrder = (a, b) => byText(a.day, b.day) || byText(a.starts, b.starts) || byText(a.sport, b.sport) || byText(a.name, b.name);
+
   return {
+    get_sports_not_fit: ({ p_past }, person) => {
+      check(person);
+      return notFit(!!p_past, person);
+    },
+    get_sports_day: (args, person) => {
+      check(person);
+      const squads = new Set(seen(person).map((q) => q.id));
+      const mine = coachedBy(person);
+      return {
+        sessions: tables.sport_sessions.filter((s) => s.day === TODAY && !s.cancelled && squads.has(s.squad_id)).map((s) => ({ ...sessionRow(s, person), mine: mine.has(s.squad_id) })).sort(sessionOrder),
+        not_fit: new Set(notFit(false, person).filter((r) => r.from_day <= TODAY).map((r) => r.student_id)).size,
+        to_clear: 0,
+        warnings: 0,
+      };
+    },
+    get_sports_training: ({ p_from, p_to }, person) => {
+      check(person);
+      const squads = seen(person).filter((q) => q.is_active).sort(squadOrder);
+      const ids = new Set(seen(person).map((q) => q.id));
+      return {
+        sessions: tables.sport_sessions.filter((s) => s.day >= p_from && s.day <= p_to && ids.has(s.squad_id)).map((s) => sessionRow(s, person)).sort(sessionOrder),
+        squads: squads.map((q) => ({ id: q.id, sport: sportOf(q), name: q.name, gender: q.gender, may_work: access.can(person, 'sports.edit') || coachedBy(person).has(q.id) })),
+        venues: tables.sport_venues.map(({ id, name, holds, is_active }) => ({ id, name, holds, is_active })),
+      };
+    },
+    // How much training is for the real database to work out: nobody is flagged here.
+    get_sports_load_warnings: (args, person) => {
+      check(person);
+      return [];
+    },
+    get_sports_attendance: ({ p_squad_id, p_from, p_to }, person) => {
+      check(person);
+      const q = seen(person).find((one) => one.id === p_squad_id);
+      if (!q) return null;
+      const held = new Set(tables.sport_sessions.filter((s) => s.squad_id === q.id && s.day >= p_from && s.day <= p_to && tables.sport_attendance.some((a) => a.session_id === s.id)).map((s) => s.id));
+      const marks = tables.sport_attendance.filter((a) => held.has(a.session_id));
+      const students = new Set([...marks.map((a) => a.student_id), ...inSquad(q).map(({ s }) => s.id)]);
+      return {
+        sessions: held.size,
+        people: tables.students.filter((s) => students.has(s.id) && (s.status || 'Active') === 'Active').map((s) => {
+          const of = (status) => marks.filter((a) => a.student_id === s.id && a.status === status).length;
+          return { student_id: s.id, adm_no: s.adm_no, name: nameOf(s), level_id: s.level_id, stream: streamName(s), present: of('present'), late: of('late'), absent: of('absent'), excused: of('excused') };
+        }).sort(byNameAndNumber),
+      };
+    },
+    get_sports_injury_counts: ({ p_from, p_to }, person) => {
+      if (!access.can(person, 'sports.health')) refuse('You may not do this in Sports of this school');
+      const inTime = records.filter((r) => r.from_day >= p_from && r.from_day <= p_to);
+      return [...new Set(inTime.map((r) => r.sport))].sort((a, b) => (a === null) - (b === null) || byText(a || '', b || '')).map((sport) => {
+        const of = (kind) => inTime.filter((r) => r.sport === sport && (!kind || r.kind === kind)).length;
+        return { sport, injury: of('injury'), head: of('head'), illness: of('illness'), other: of('other'), total: of() };
+      });
+    },
     get_sports_overview: ({ p_year }, person) => {
       check(person);
       const squads = seen(person).sort(squadOrder);

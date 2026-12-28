@@ -25,7 +25,7 @@ export const pages = {
   },
   'sports-athletes': {
     what: 'Every learner who is in a squad, with their age, their squads and what their parent agreed to.',
-    steps: ['Press a name to see the learner’s squads and consent.', 'Choose under “Show” to see who has no consent or no date of birth.', 'Press Print or Excel for the list as you see it.'],
+    steps: ['Press a name to see the learner’s fitness, squads, training and consent.', 'Choose under “Show” to see who is not fit, or has no consent or no date of birth.', 'Press Print or Excel for the list as you see it.'],
     tips: ['A date of birth is added in the learner’s details, under People.', 'One learner can be in several squads.'],
   },
   'sports-squads': {
@@ -36,7 +36,22 @@ export const pages = {
   'sports-squad': {
     what: 'One squad: its members, its coaches, and the list of a team for a match or a meet.',
     steps: ['Press “Add learners”, tick who joins, and press Add.', 'Press Change beside a member to give a position or an event, or to take them out.', 'Press “Team list” to choose who plays, then print the list.'],
-    tips: ['The team list leaves out whoever is too old, has no consent form, or whose parent said no. It says why.', 'What a member did in the squad stays when they are taken out.'],
+    tips: ['The team list leaves out whoever is not fit that day, is too old, has no consent form, or whose parent said no. It says why.', 'What a member did in the squad stays when they are taken out.'],
+  },
+  'sports-training': {
+    what: 'The training of each squad in one week: the day, the time, the venue and how hard. Each session has a register.',
+    steps: ['Press “New session” and choose the squad, the day and the venue.', 'To book it every week, give the last week under “Every week until”.', 'Press “Take the register” on the day.', 'Under “Attendance”, see how often each athlete came.'],
+    tips: ['A venue is never booked for more squads than it takes at once.', '“Look out for” names whoever trains more hours than their age or the school’s limit, trains much more than before, or missed three sessions in a row. Days they are not fit do not count, unless the register has them there.'],
+  },
+  'sports-session': {
+    what: 'One training session and its register.',
+    steps: ['Mark each athlete present, late, absent or excused, or press “Mark all present” and change the others.', 'Press “Save the register”.'],
+    tips: ['Athletes who are not fit are marked so, with what they must not do.', 'Excused days do not count against an athlete.', '“Call off” frees the venue. A session with a register cannot be called off.'],
+  },
+  'sports-not-fit': {
+    what: 'Athletes who cannot play for now, until when and what they must not do. What is wrong goes only to the head of sports.',
+    steps: ['Press “Mark an athlete not fit”, choose the athlete and the kind.', 'Say what they must not do. Their coaches read it.', 'When they are well, the head of sports presses “Fit again” and says who decided it.'],
+    tips: ['They are left out of team lists for as long as the record holds.', 'After a knock to the head they stay out until cleared, and at least 21 days.', 'Made by mistake? Who wrote it down can take it back that day, except after a knock to the head.'],
   },
   'sports-consent': {
     what: 'What each parent agreed to for a year of sport: playing, travel and photos. It is signed on paper, and recorded here.',
@@ -44,8 +59,8 @@ export const pages = {
     tips: ['No consent to play: the learner is not picked for a team. No consent to travel: not for a team that goes away.', 'Consent is for one year. The year of sport begins in December, when the schools close.'],
   },
   'sports-settings': {
-    what: 'The sports that the school plays, the fitness tests, who goes on the talent list, and the words of the consent form.',
-    steps: ['Tick the sports and press Add. Type one that is not in the list.', 'Press “Add the usual tests”, or add your own.', 'Press Change beside a sport to say which tests matter for it.', 'Change the words of the consent form if the school has its own, and save.'],
+    what: 'The sports that the school plays, the venues, the training rules, the fitness tests, who goes on the talent list, and the words of the consent form.',
+    steps: ['Tick the sports and press Add. Type one that is not in the list.', 'Add the venues, and say how many squads each takes at once.', 'Under “Training and safety”, say when a coach is warned, and how long a knock to the head keeps someone out.', 'Press “Add the usual tests”, or add your own.', 'Press Change beside a sport to say which tests matter for it.', 'Change the words of the consent form if the school has its own, and save.'],
     tips: ['A sport with a squad that still plays cannot be stopped. Stop the squad first.'],
   },
 };
@@ -92,11 +107,43 @@ export const articles = [
     what: 'The list has each player’s admission number, date of birth, age, UPI, birth certificate number and photo.',
     steps: [
       'Open the squad, and press “Team list”.',
-      'Type which match it is, and check the day under “Born on or after”.',
+      'Type which match it is, and give the day of the match. Check the age rule under “Born on or after”.',
       'Tick “The team goes away from school” if it does.',
       'Untick who does not play, and press “Print the list”.',
     ],
-    tips: ['Who cannot be ticked is shown with the reason: too old, no date of birth, no consent form, or the parent said no.'],
+    tips: ['Who cannot be ticked is shown with the reason: not fit that day, too old, no date of birth, no consent form, or the parent said no.'],
+  },
+  {
+    id: 'sports-register', page: 'sports-training', title: 'Take the register of training',
+    keywords: 'training practice register attendance present absent late coach session today',
+    what: 'The coach marks who came, on a phone, as class registers are taken.',
+    steps: [
+      'Open Training, in Sports, and press “Take the register” on today’s session.',
+      'Press “Mark all present”, then change who was late, absent or excused.',
+      'Press “Save the register”.',
+    ],
+    tips: ['If the session is not there, press “New session” first.'],
+  },
+  {
+    id: 'sports-hurt', page: 'sports-not-fit', title: 'Mark an athlete not fit',
+    keywords: 'injury injured hurt sick ill concussion head knock not fit cannot play rest',
+    what: 'They are left out of team lists until the day you give, or until the head of sports clears them.',
+    steps: [
+      'Open Not fit, in Sports, and press “Mark an athlete not fit”.',
+      'Choose the athlete, the day it began and the kind.',
+      'Say what they must not do. What is wrong is read only by the head of sports.',
+    ],
+    tips: ['After a knock to the head, send them to a health worker the same day.'],
+  },
+  {
+    id: 'sports-return', page: 'sports-not-fit', title: 'Let an athlete play again',
+    keywords: 'clear return fit again concussion doctor head knock recovered',
+    what: 'The head of sports records the day and who decided that the athlete is fit.',
+    steps: [
+      'Open Not fit, and press “Fit again” beside the athlete.',
+      'Give the day and the name of who decided, such as the doctor or clinical officer.',
+    ],
+    tips: ['After a knock to the head, not before the days that the school sets are over.'],
   },
   {
     id: 'sports-consent-forms', page: 'sports-consent', title: 'Get parents to sign consent',

@@ -1,6 +1,6 @@
 # Plan: Sports (Phase 7, second module)
 
-**Status:** steps 1 and 2 are built and not yet on the live app: see "Step 1: what is done" and "Step 2: what is done". Steps 3 to 7 wait for the owner's yes.
+**Status:** steps 1 to 3 are built and not yet on the live app: see "Step 1: what is done" and the two after it. Steps 4 to 7 wait for the owner's yes.
 **For:** the owner, who decides, and whoever builds it.
 **Belongs to:** [app-redesign-plan.md](app-redesign-plan.md). Its rules for every phase, and "How a module plugs in", hold here too.
 **Made from:** a partnership proposal made to a school with a sports academy (the file is in this folder but not in git, because the repository is public), what the app already holds, a 2026 school games notice, and sports-medicine advice on young athletes. **Not yet from a school's own sports records.**
@@ -121,7 +121,8 @@ A school picks its sports from a list of common ones or adds its own. Each sport
 | | Squads | Members and coach |
 | Every week | Training | Sessions and registers |
 | | Fixtures | Picking, team lists, results |
-| Care | Fitness and consent | Who is not fit and until when, and whose consent is missing |
+| Care | Not fit | Who cannot play, until when and what they must not do |
+| | Consent | Whose consent is missing, and the forms to sign |
 | Kit | Kit | Give out, take back, losses |
 | Reports | Sports reports | The list above |
 | Set up | Sports settings | Sports, events, tests, venues, age and training rules |
@@ -136,9 +137,9 @@ Two new roles: **Head of sports** and **Coach**. A person can hold several roles
 |---|---|---|
 | No access | Everyone else | |
 | Nominate | Teachers | Name a learner for the talent list. Nothing else |
-| Own squads | Coach | Run their squads: registers, picking, results, goals. See who is not fit and what they must not do |
+| Own squads | Coach | Run their squads: registers, picking, results, goals. Say who of their athletes is not fit, and see what they must not do |
 | View | | See athletes, fixtures and reports. No health details |
-| Work in it | Games teacher | Also every squad, testing days, the talent list, consent and kit |
+| Work in it | Games teacher | Also every squad, testing days, the talent list, consent and kit, and anyone who is not fit |
 | Full control | Head of sports, Administrator | Also health details, clearing a return, settings, and which coach has which squad |
 
 ## What the app does not know yet
@@ -234,6 +235,45 @@ Two new roles: **Head of sports** and **Coach**. A person can hold several roles
 
 **Not checked:** the live database, a real printer, a school's own testing sheets and figures.
 
+## Step 3: what is done
+
+**For the school**
+
+- **Venues:** the grounds, pools and halls, each with how many squads fit there at once.
+- **Training:** a session has a squad, a day, a time, a venue, how hard it is and a note. It can be booked once, or every week until a day. A time that is taken, for the venue or for the squad, is refused and said why. A session that is called off stays in the list and frees the venue.
+- **Registers:** present, late, absent or excused, taken on the day on a phone. Each squad's attendance over any time, the lowest first, printed or saved as Excel. Excused days are not counted against anyone.
+- **Look out for:** more hours of training in a week than the athlete's age or than 16, half as much again as in the weeks before, or three sessions missed in a row. A day they are marked not fit does not count, unless the register has them there. It warns and blocks nothing. The school can change both numbers.
+- **Not fit:** since when, the last day out or “until cleared”, what they must not do, and what is wrong. A coach records it for their own athletes. They are left out of team lists, which now ask for the day of the match.
+- **The head of sports** alone sees what is wrong, adds notes, records the return and who decided it, and counts injuries by sport and kind without names.
+- **After a knock to the head** an athlete is out until that return is recorded, and never for less than 21 days. A school can make it longer.
+- **Where it shows:** the overview (today's training, who is not fit, who may now be cleared, who to look out for), Home (a coach's registers to take), the athlete, the learner's page, the lists of athletes and squad members, and the audit log.
+
+**As it works, where the plan above did not say**
+
+- “Fitness and consent” became two pages, Not fit and Consent.
+- A coach records that an athlete of theirs is not fit. Only the head of sports says when they are fit again.
+- A record of not fit is not changed. It ends on its day, is cleared, or is taken back: by who wrote it, the same day, and never after a knock to the head; by the head of sports at any time.
+- A weekly booking leaves out the weeks that are taken, and says which.
+- A register that was taken cannot be called off. A mark that is changed later is in the audit log.
+- The list of who is not fit prints names and dates, without what they must not do or what is wrong.
+- The 21 days are what [the United Kingdom's guidance for grassroots sport on concussion, November 2024](https://sportandrecreation.org.uk/files/uk-concussion-guidelines-for-non-elite-grassroots-sport---november-2024-update-accessible-version-061124084259.pdf), gives as the earliest return to competition. It also says that an athlete is taken off at once and does no sport until a health professional has seen them.
+
+**Not in this step:** fixtures and picking for them (step 4), and goals and the athlete's report (step 5).
+
+**For the builder**
+
+- The database: `supabase/migrations/20270103100000_sports_training.sql`, after `20270102100000`. It can be run again. The tables of not fit cannot be read at all except through functions, and a rule of its own hides them in the audit log from who has no health access.
+- `20270102100000` changed a little with this step: run again, it keeps what a later step gave to a level. It is not on a live database yet.
+- To go live: the three Sports migrations on the live database, in order, then the app released, then Sports switched on in Settings, Departments.
+
+**How it was checked**
+
+- The migration on a throwaway database: 198 checks, and the 928 and 411 of steps 1 and 2 again. Five rules were broken on purpose, and the checks caught all five.
+- The pages and windows by clicking through them on that database: 181 checks, as head of sports, coach, teacher and someone who may only view, and at phone size. Step 1's 183 and step 2's 232 were run again, with the expected differences (the two new menu pages and one reworded line).
+- The print check in its three modes: three new documents, and the 113 earlier ones unchanged.
+
+**Not checked:** the live database, a real printer or phone, a school's own training and injury records.
+
 ## Questions
 
 **Answered for now with what the plan recommends.**
@@ -245,6 +285,7 @@ Two new roles: **Head of sports** and **Coach**. A person can hold several roles
 5. **Are there houses with points?** Not at first. Added if the school runs house leagues.
 6. **Is there a school whose sport records can be looked at?** Its team lists, fitness sheets or results would shape steps 1 and 2. The plan does not wait for them.
 7. **May a learner be tested before a parent has signed anything?** Yes for now, as in a games lesson: the app does not look at the consent form when figures are typed. The school's form, or a notice to parents, should say that fitness is tested and height and weight written down.
+8. **May a coach record that an athlete is not fit?** Yes, their own athletes. Only the head of sports says when they are fit again.
 
 ## Sources
 

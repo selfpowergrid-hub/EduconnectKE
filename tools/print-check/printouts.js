@@ -655,14 +655,34 @@ export const SCENES = {
       await ui.open('Sports', 'Athletes');
       await ui.print('sports-athletes', () => ui.click('Print', ui.page()));
 
-      // The team of a squad, at home and away. Once the squad does not load.
+      // Who is not fit, and the injuries counted. Once the list does not load.
+      ui.failing('get_sports_not_fit');
+      await ui.open('Sports', 'Not fit');
+      await ui.refuseButton('sports-not-fit', 'Print', 'did not load');
+      ui.failing();
+      await ui.click('Try again', ui.page());
+      await ui.print('sports-not-fit', () => ui.click('Print', ui.page()));
+      await ui.click('Counted', ui.page());
+      await ui.print('sports-injuries', () => ui.click('Print', ui.page()));
+
+      // The attendance at training of the first squad.
+      await ui.open('Sports', 'Training');
+      await ui.click('Attendance', ui.page());
+      await ui.print('sports-attendance', () => ui.click('Print', ui.page()));
+
+      // The team of a squad, at home and away. Once the squad does not load, and once who is
+      // not fit does not.
       await ui.open('Sports', 'Squads');
       ui.failing('get_sports_squad');
       await openLink(ui, 'Netball, Under 17 girls');
       await ui.refuseButton('sports-team', 'Team list', 'did not load');
       ui.failing();
       await ui.click('Try again', ui.page());
+      ui.failing('get_sports_not_fit');
       await ui.click('Team list', ui.page());
+      await ui.refuse('sports-team-without-the-unfit', async () => { await ui.until(() => ui.button('Try again', dialog()), 'the "Try again" button'); ui.button('Print the list', dialog())?.click(); }, 'did not load');
+      ui.failing();
+      await ui.click('Try again', dialog());
       await ui.set(ui.field('For which match or meet', dialog()), 'County games, Term 2');
       await ui.print('sports-team', () => ui.click('Print the list', dialog()));
       [...dialog().querySelectorAll('label')].find((one) => one.textContent.includes('goes away')).querySelector('input').click();

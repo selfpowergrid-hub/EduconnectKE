@@ -1,26 +1,32 @@
 import { useState } from 'react';
-import { Megaphone } from 'lucide-react';
+import { HeartPulse, Megaphone, ShieldCheck } from 'lucide-react';
 import '../../components/sports/sports.css';
-import { get } from '../../lib/saving';
+import { get, saveProblem } from '../../lib/saving';
 import { className, longDate } from '../../lib/format';
 import { getStudentPhotoUrl } from '../../lib/imageProcessing';
-import { ageOn, consentInWords, fullDate, squadName, sportYear } from '../../lib/sports';
+import { ageOn, attendanceInWords, consentInWords, fullDate, isOpen, kindInWords, loadInWords, squadName, sportYear, untilInWords } from '../../lib/sports';
 import { supabase } from '../../lib/supabase';
 import { useLoad } from '../../lib/useLoad';
 import { PageLink } from '../../shell/Menus';
-import { Badge, Button, Dialog, Notice, Waiting } from '../../ui';
+import { Badge, Button, Dialog, Notice, useAsk, useToast, Waiting } from '../../ui';
 import ConsentWindow from './ConsentWindow';
 import NominateWindow from './NominateWindow';
 import Results from './Results';
+import { ClearWindow, NoteWindow } from './ReturnWindows';
+import UnfitWindow from './UnfitWindow';
 
-// What Sports knows about one learner: age, squads, consent and testing.
-//   onChanged  after a consent was recorded
+// What Sports knows about one learner: age, fitness, squads, training, consent and testing.
+//   onChanged  after a consent or a record of not fit changed
 export default function AthleteWindow({ open, id, school, access, onClose, onChanged }) {
   const year = sportYear();
   const [athlete, setAthlete] = useState(undefined);
   const load = useLoad(open ? `${school.id} ${id} ${year}` : null, () => get(supabase.rpc('get_sports_athlete', { p_school_id: school.id, p_student_id: id, p_year: year })), setAthlete);
   const [form, setForm] = useState(undefined);
   const testing = useLoad(open ? `${school.id} ${id} testing` : null, () => get(supabase.rpc('get_sports_form', { p_school_id: school.id, p_student_id: id })), setForm);
+  const [care, setCare] = useState(undefined);
+  const caring = useLoad(open ? `${school.id} ${id} care` : null, () => get(supabase.rpc('get_sports_care', { p_school_id: school.id, p_student_id: id })), setCare);
+  const [hurt, setHurt] = useState(null); // { what: 'record' | 'clear' | 'note', record }
+  const careChanged = async () => { await caring.reload(); await onChanged?.(); };
   const [recording, setRecording] = useState(false);
   const [naming, setNaming] = useState(false);
   const mayEdit = access.can('sports.edit');
@@ -51,6 +57,10 @@ export default function AthleteWindow({ open, id, school, access, onClose, onCha
               {athlete.photo_path && <img src={getStudentPhotoUrl(athlete.photo_path)} alt={`Photo of ${athlete.name}`} width="80" height="100" style={{ objectFit: 'cover', borderRadius: 10 }} />}
             </div>
             <div className="sp-part">
+              <h3>Fitness to play</h3>
+              {care === undefined ? <Waiting label="Loading" rows={2} failed={caring.status === 'failed'} onRetry={caring.reload}>Whether they are fit did not load.</Waiting> : care && <Fitness care={care} name={athlete.name} school={school} access={access} onOpen={setHurt} onChanged={careChanged} />}
+            </div>
+            <div className="sp-part">
               <h3>Squads</h3>
               {playing.length ? (
                 <ul className="sp-rows">
@@ -59,6 +69,14 @@ export default function AthleteWindow({ open, id, school, access, onClose, onCha
               ) : <p>Not in a squad now.</p>}
               {before.length > 0 && <p className="ui-small">Was in {before.map((one) => `${squadName(one)} from ${longDate(one.joined_on)} to ${longDate(one.left_on)}`).join('; ')}.</p>}
             </div>
+            {care && playing.length > 0 && (
+              <div className="sp-part">
+                <h3>Training</h3>
+                {care.load && <p>{Number(care.load.hours)} {Number(care.load.hours) === 1 ? 'hour' : 'hours'} this week.</p>}
+                {loadInWords(care.load).map((line) => <p key={line} className="ui-warn">{line}</p>)}
+                <p className="ui-small">{attendanceInWords(care.attendance)}</p>
+              </div>
+            )}
             <div className="sp-part">
               <h3>Consent for {year}</h3>
               <p><Badge tone={athlete.consent?.may_play ? 'good' : 'warn'}>{consentInWords(athlete.consent)}</Badge></p>
@@ -74,8 +92,51 @@ export default function AthleteWindow({ open, id, school, access, onClose, onCha
           </>
         )}
       </Dialog>
+      {hurt?.what === 'record' && isHere && <UnfitWindow learner={{ student_id: id, name: athlete.name }} school={school} access={access} onClose={() => { setHurt(null); caring.reload(); }} onSaved={careChanged} />}
+      {hurt?.what === 'clear' && isHere && <ClearWindow record={{ ...hurt.record, name: athlete.name }} school={school} onClose={() => { setHurt(null); caring.reload(); }} onSaved={careChanged} />}
+      {hurt?.what === 'note' && isHere && <NoteWindow record={{ ...hurt.record, name: athlete.name }} school={school} onClose={() => { setHurt(null); caring.reload(); }} onSaved={careChanged} />}
       {naming && isHere && <NominateWindow learner={{ student_id: id, name: athlete.name }} schoolId={school.id} onClose={() => setNaming(false)} onSaved={testing.reload} />}
       {recording && isHere && <ConsentWindow open learners={[{ ...athlete, guardian: guardians[0]?.name }]} year={year} school={school} onClose={() => setRecording(false)} onSaved={async () => { await load.reload(); await onChanged?.(); }} />}
+    </>
+  );
+}
+
+// Whether they may play, and what has kept them out before. What is wrong shows only to who has
+// health details.
+function Fitness({ care, name, school, access, onOpen, onChanged }) {
+  const ask = useAsk();
+  const say = useToast();
+  const health = access.can('sports.health');
+  const open = care.not_fit.filter((one) => isOpen(one));
+  const past = care.not_fit.filter((one) => !isOpen(one));
+  const what = (record) => record.health && [`${kindInWords(record.health.kind)}${record.health.sport ? `, ${record.health.sport}` : ''}`, ...record.health.notes.map((note) => note.note)].join('. ');
+  const withdraw = async (record) => {
+    if (!await ask({ title: `Take back this record of ${name}?`, action: 'Take it back', danger: true, body: 'Use this for a mistake.' })) return;
+    try {
+      await get(supabase.rpc('withdraw_sport_unfit', { p_school_id: school.id, p_id: record.id }));
+      await onChanged();
+      say('The record is taken back.');
+    } catch (error) {
+      say(saveProblem(error), 'bad');
+    }
+  };
+  return (
+    <>
+      {!open.length && <p><Badge tone="good">Fit to play</Badge></p>}
+      {open.map((record) => (
+        <div key={record.id} className="sp-record">
+          <p><Badge tone="bad">Not fit</Badge> {untilInWords(record)}</p>
+          <p>{record.restriction}</p>
+          {record.health && <p className="ui-small">{what(record)}</p>}
+          <div className="sp-acts">
+            {health && !record.cleared_on && <Button small icon={ShieldCheck} onClick={() => onOpen({ what: 'clear', record })}>Fit again</Button>}
+            {health && <Button small variant="quiet" onClick={() => onOpen({ what: 'note', record })}>Add a note</Button>}
+            {record.may_withdraw && <Button small variant="quiet" onClick={() => withdraw(record)}>Take back</Button>}
+          </div>
+        </div>
+      ))}
+      {care.may_record && <div><Button small icon={HeartPulse} onClick={() => onOpen({ what: 'record' })}>Mark not fit</Button></div>}
+      {past.length > 0 && <p className="ui-small">Out before: {past.map((one) => `${longDate(one.from_day)} to ${longDate(one.last_day)}${one.health ? `, ${kindInWords(one.health.kind).toLowerCase()}` : ''}`).join('; ')}.</p>}
     </>
   );
 }

@@ -1,5 +1,5 @@
 // What the Sports pages and papers share. No database here: the print check reads this file.
-import { className, dayOf, inWords, longDate } from './format';
+import { className, dayAfter, dayOf, inWords, longDate } from './format';
 import { byClass } from './schoolLevels';
 
 export const GENDERS = { girls: 'Girls', boys: 'Boys', mixed: 'Boys and girls' };
@@ -32,8 +32,11 @@ export const tooOld = (learner, born) => (born && learner.date_of_birth && learn
 // Why someone may not be picked for a team: a list of reasons, empty when nothing stands in the way.
 //   born   only who was born on or after this day may play, '' when it does not matter
 //   away   the team goes away from the school
-export function reasonsAgainst(member, { born, away }) {
+//   on     the day of the match. member.not_fit: their records of not fit
+export function reasonsAgainst(member, { born, away, on }) {
   const reasons = [];
+  const out = on ? (member.not_fit || []).filter((one) => isOut(one, on)) : [];
+  if (out.length) reasons.push(out.some((one) => !one.last_day) ? 'Not fit, until cleared' : `Not fit until ${longDate(out.map((one) => one.last_day).sort().at(-1))}`);
   if (born && !member.date_of_birth) reasons.push('No date of birth');
   else if (born && member.date_of_birth < born) reasons.push(`Born before ${fullDate(born)}`);
   if (!member.consent) reasons.push('No consent form');
@@ -128,3 +131,71 @@ export function lastTesting(form) {
   if (!day) return null;
   return { day, text: form.tests.filter((test) => test.results[day.id]).map((test) => `${test.name} ${figureWithUnit(test.results[day.id].value, test.unit)}`).join(', ') };
 }
+
+/* ---- Training and care ---- */
+
+export const EFFORTS = [{ id: 'light', label: 'Light' }, { id: 'moderate', label: 'Moderate' }, { id: 'hard', label: 'Hard' }];
+export const effortInWords = (id) => EFFORTS.find((one) => one.id === id)?.label || '';
+export const LENGTHS = [30, 45, 60, 75, 90, 105, 120, 150, 180, 240];
+
+const WEEKDAYS = ['Sunday', 'Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday'];
+export const weekdayOf = (day) => WEEKDAYS[new Date(`${day}T00:00:00Z`).getUTCDay()];
+// The Monday of the week of a day.
+export const mondayOf = (day) => dayAfter(day, -((new Date(`${day}T00:00:00Z`).getUTCDay() + 6) % 7));
+
+// "45 minutes", "1 hour 30 minutes"
+export function lengthInWords(minutes) {
+  const hours = Math.floor(minutes / 60);
+  const rest = minutes % 60;
+  return [hours && `${hours} ${hours === 1 ? 'hour' : 'hours'}`, rest && `${rest} minutes`].filter(Boolean).join(' ');
+}
+
+// "16:00 to 17:30"
+export function timeRange(starts, minutes) {
+  const end = Number(starts.slice(0, 2)) * 60 + Number(starts.slice(3, 5)) + minutes;
+  return `${starts} to ${String(Math.floor(end / 60) % 24).padStart(2, '0')}:${String(end % 60).padStart(2, '0')}`;
+}
+
+// The marks of a training register.
+export const MARKS = [{ id: 'present', label: 'Present' }, { id: 'late', label: 'Late' }, { id: 'absent', label: 'Absent' }, { id: 'excused', label: 'Excused' }];
+
+export const KINDS = [{ id: 'injury', label: 'Injury' }, { id: 'head', label: 'Knock to the head' }, { id: 'illness', label: 'Illness' }, { id: 'other', label: 'Something else' }];
+export const kindInWords = (id) => KINDS.find((one) => one.id === id)?.label || '';
+// What they must not do, to start from. A head knock: nothing until someone has looked.
+export const HEAD_RESTRICTION = 'No sport until a health worker has seen them. No matches or contact training until cleared.';
+
+// Whether a record keeps someone out on a day.
+export const isOut = (record, day) => record.from_day <= day && (!record.last_day || record.last_day >= day);
+// Whether it holds today or on a day to come.
+export const isOpen = (record, day = dayOf()) => !record.last_day || record.last_day >= day;
+
+// The same words in the middle of a sentence: "until 22 July".
+export const inSentence = (words) => words.charAt(0).toLowerCase() + words.slice(1);
+
+// The registers of the last 30 days of one athlete, in a sentence.
+export function attendanceInWords({ present, late, absent, excused }) {
+  const counted = present + late + absent;
+  if (!counted) return excused ? `Last 30 days: excused from ${excused}.` : 'No training register of theirs in the last 30 days.';
+  return `Last 30 days: at ${present + late} of ${counted} ${counted === 1 ? 'session' : 'sessions'}${excused ? `, excused from ${excused}` : ''}.`;
+}
+
+// How long a record lasts, in a few words.
+export function untilInWords({ cleared_on, cleared_name, last_day, earliest_back }) {
+  if (cleared_on) return `Fit again from ${longDate(cleared_on)}${cleared_name ? `, cleared by ${cleared_name}` : ''}`;
+  if (last_day) return `Until ${longDate(last_day)}`;
+  return earliest_back ? `Until cleared, not before ${longDate(earliest_back)}` : 'Until cleared';
+}
+
+const hoursInWords = (hours) => `${Number(hours)} ${Number(hours) === 1 ? 'hour' : 'hours'}`;
+
+// Why someone is worth a look this week, from how much they train. A list, empty when all is well.
+export function loadInWords(load) {
+  if (!load) return [];
+  const { hours, usual, age, cap, over, jump, missed } = load;
+  return [
+    over && `${hoursInWords(hours)} this week: more than ${age !== null && age !== undefined && age < cap ? `their age, ${age}` : cap}`,
+    jump && `Up from about ${hoursInWords(usual)} a week to ${Number(hours)}`,
+    missed && 'Missed the last three sessions',
+  ].filter(Boolean);
+}
+

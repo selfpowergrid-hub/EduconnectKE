@@ -67,3 +67,24 @@ button.sp-chip:disabled { cursor: default; opacity: 0.6; }
 .sp-tabbed { display: flex; flex-direction: column; gap: 22px; }
 .sp-chosen { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 10px; }
 .sp-status .ui-badge { white-space: nowrap; } /* "To look at" stays on one line on a phone */
+
+/* ---- Training and care ---- */
+
+/* The week that is shown, with the buttons to the one before and after. */
+.sp-week { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; min-height: 44px; }
+.sp-week p { font-weight: 600; }
+.sp-off > span:first-child { color: var(--ui-muted); text-decoration: line-through; }
+
+.sp-state { flex: none; white-space: nowrap; }
+.sp-state .ui-badge, .sp-state .ui-button { white-space: nowrap; }
+
+/* One time out of sport, with what can be done about it. */
+.sp-record { display: flex; flex-direction: column; gap: 6px; padding-bottom: 10px; border-bottom: 1px solid var(--ui-line); }
+.sp-acts { display: flex; flex-wrap: wrap; gap: 8px; }
+
+/* A register: on a phone the marks go under the name. */
+.sp-register > li > span:first-child { min-width: 0; overflow-wrap: anywhere; }
+@media (max-width: 640px) {
+  .sp-register > li { flex-wrap: wrap; }
+  .sp-register > li > span:first-child { flex: 1 1 100%; }
+}

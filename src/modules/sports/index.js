@@ -1,4 +1,4 @@
-import { ClipboardCheck, Medal, Megaphone, Star, Timer, Trophy, Users } from 'lucide-react';
+import { CalendarDays, ClipboardCheck, HeartPulse, Medal, Megaphone, Star, Timer, Trophy, Users } from 'lucide-react';
 import home from './home';
 import { athletes } from './search';
 
@@ -7,7 +7,7 @@ export default {
   path: '/sports',
   label: 'Sports',
   icon: Trophy,
-  about: 'Squads, athletes, talent and consent',
+  about: 'Squads, athletes, training, talent and consent',
   works: 'sports.own',
   groups: [
     {
@@ -36,7 +36,7 @@ export default {
           load: () => import('../../pages/sports/TestingDay'),
         },
         {
-          id: 'sports-talent', path: '/sports/talent', label: 'Talent list', icon: Star, main: true,
+          id: 'sports-talent', path: '/sports/talent', label: 'Talent list', icon: Star,
           about: 'Who stands out, why, and what was decided about them.',
           words: 'talent scout gifted trial watch best fastest improved late developers new intake',
           needs: 'sports.own',
@@ -76,8 +76,32 @@ export default {
       ],
     },
     {
+      label: 'Every week',
+      pages: [
+        {
+          id: 'sports-training', path: '/sports/training', label: 'Training', icon: CalendarDays, main: true,
+          about: 'The training of each squad: when and where, its register, and who to look out for.',
+          words: 'sessions practice register attendance venue ground pitch field booking timetable coach',
+          needs: 'sports.own',
+          load: () => import('../../pages/sports/Training'),
+        },
+        {
+          id: 'sports-session', path: '/sports/training/:session', label: 'Training session', hidden: true, under: 'sports-training', ownTitle: true,
+          needs: 'sports.own',
+          load: () => import('../../pages/sports/Session'),
+        },
+      ],
+    },
+    {
       label: 'Care',
       pages: [
+        {
+          id: 'sports-not-fit', path: '/sports/not-fit', label: 'Not fit', icon: HeartPulse,
+          about: 'Athletes who cannot play for now: until when, and what they must not do.',
+          words: 'injury injured hurt sick ill concussion head knock medical fitness health clear return play',
+          needs: 'sports.own',
+          load: () => import('../../pages/sports/NotFit'),
+        },
         {
           id: 'sports-consent', path: '/sports/consent', label: 'Consent', icon: ClipboardCheck,
           about: 'What each parent agreed to this year, and the forms for those who have not signed.',
@@ -92,8 +116,8 @@ export default {
       pages: [
         {
           id: 'sports-settings', path: '/sports/settings', label: 'Sports settings',
-          about: 'The sports that the school plays, the fitness tests, and the words of the consent form.',
-          words: 'sports list add remove rugby football athletics consent form words fitness tests talent rule',
+          about: 'The sports that the school plays, venues, training rules, fitness tests and the consent form.',
+          words: 'sports list add remove rugby football athletics consent form words fitness tests talent rule venue pitch field hall pool hours head knock',
           needs: 'sports.setup',
           load: () => import('../../pages/sports/SportsSettings'),
         },
@@ -106,6 +130,7 @@ export default {
   setup: [
     { id: 'sports-list', page: 'sports-settings', table: 'sports', title: 'Say which sports the school plays', why: 'Tick them in the list, or type one that is not there.' },
     { id: 'sports-squads', page: 'sports-squads', table: 'sport_squads', title: 'Make the squads', why: 'Each sport has its teams, such as the under 17 girls. Then add the learners who are in them.' },
+    { id: 'sports-venues', page: 'sports-settings', table: 'sport_venues', title: 'Say where the squads train', why: 'So that a ground is never booked for two squads at once.', optional: true },
     { id: 'sports-tests', page: 'sports-settings', table: 'sport_tests', title: 'Choose the fitness tests', why: 'Nine usual ones can be added in one press. Testing days find talent with them.', optional: true },
   ],
   help: () => import('./help'),

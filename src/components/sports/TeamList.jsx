@@ -4,22 +4,29 @@ import { saveExcel } from '../../lib/excel';
 import { getStudentPhotoUrl } from '../../lib/imageProcessing';
 import { className, count, dayOf, longDate } from '../../lib/format';
 import { printTeam } from '../../lib/printSports';
+import { get } from '../../lib/saving';
 import { ageOn, reasonsAgainst, squadName } from '../../lib/sports';
 import { supabase } from '../../lib/supabase';
 import { useLoad } from '../../lib/useLoad';
-import { Button, Dialog, Field, Notice, useToast } from '../../ui';
+import { Button, Dialog, Field, Notice, useToast, Waiting } from '../../ui';
 
 // The team for a match or a meet, from the members of a squad. Who may not be picked is shown with
 // the reason, and cannot be ticked. The list is printed or saved, not kept in the app.
+// Who is not fit on the day of the match may not be picked, so the list waits to know.
 export default function TeamList({ open, squad, school, onClose }) {
   const say = useToast();
-  const [form, setForm] = useState({ occasion: '', born: squad.born_from || '', away: false, out: [] });
+  const today = dayOf();
+  const [form, setForm] = useState({ occasion: '', born: squad.born_from || '', on: today, away: false, out: [] });
+  const day = form.on || today;
   const set = (values) => setForm((was) => ({ ...was, ...values }));
   const [logo, setLogo] = useState(null);
   // Print waits for the logo, so that it is not left off. A school without one, or a lost connection, still prints.
   const crest = useLoad(open ? school.id : null, async () => (await supabase.from('school_information').select('logo_url').eq('school_id', school.id).maybeSingle()).data?.logo_url || null, setLogo);
   const [problem, setProblem] = useState('');
-  const members = squad.members.map((one) => ({ ...one, reasons: reasonsAgainst(one, form) }));
+  const [records, setRecords] = useState([]);
+  const unfit = useLoad(open ? `${school.id} unfit` : null, () => get(supabase.rpc('get_sports_not_fit', { p_school_id: school.id, p_past: false })), setRecords);
+  const isKnown = unfit.status === 'ready';
+  const members = squad.members.map((one) => ({ ...one, reasons: reasonsAgainst({ ...one, not_fit: records.filter((record) => record.student_id === one.student_id) }, { ...form, on: day }) }));
   const left = new Set(form.out);
   const picked = members.filter((one) => !one.reasons.length && !left.has(one.member_id));
   const barred = members.filter((one) => one.reasons.length);
@@ -30,7 +37,7 @@ export default function TeamList({ open, squad, school, onClose }) {
     if (!picked.length) return nobody();
     setProblem('');
     const opened = printTeam({
-      school, logo, squad, occasion: form.occasion.trim(), born: form.born, day: dayOf(),
+      school, logo, squad, occasion: form.occasion.trim(), born: form.born, day, match: day === today ? '' : day,
       members: picked.map((one) => ({ ...one, photo: one.photo_path ? getStudentPhotoUrl(one.photo_path) : null })),
     });
     if (!opened) setProblem('The browser did not open the window to print. Allow pop-up windows for this page, then press Print again.');
@@ -43,7 +50,7 @@ export default function TeamList({ open, squad, school, onClose }) {
       await saveExcel({
         name: `Team ${squadName(squad)}`, sheet: 'Team',
         headings: ['Adm. no.', 'Name', 'Class', 'Date of birth', 'Age', 'UPI', 'Birth certificate', 'Position or event'],
-        rows: picked.map((one) => [one.adm_no, one.name, className(one.level_id, one.stream), one.date_of_birth ? longDate(one.date_of_birth, new Date(0)) : '', ageOn(one.date_of_birth) ?? '', one.upi_number || '', one.birth_cert_no || '', one.position || '']),
+        rows: picked.map((one) => [one.adm_no, one.name, className(one.level_id, one.stream), one.date_of_birth ? longDate(one.date_of_birth, new Date(0)) : '', ageOn(one.date_of_birth, day) ?? '', one.upi_number || '', one.birth_cert_no || '', one.position || '']),
       });
     } catch (error) {
       console.error('The Excel file was not made:', error);
@@ -55,19 +62,20 @@ export default function TeamList({ open, squad, school, onClose }) {
   return (
     <Dialog
       open={open} className="ui-dialog-wide" title={`Team list, ${squadName(squad)}`} onClose={onClose}
-      footer={<><Button variant="primary" icon={Printer} disabled={crest.status === 'loading'} onClick={print}>Print the list</Button><Button icon={FileSpreadsheet} onClick={excel}>Excel</Button><Button onClick={onClose}>Close</Button></>}
+      footer={<><Button variant="primary" icon={Printer} disabled={crest.status === 'loading' || !isKnown} onClick={print}>Print the list</Button><Button icon={FileSpreadsheet} disabled={!isKnown} onClick={excel}>Excel</Button><Button onClick={onClose}>Close</Button></>}
     >
       {problem && <Notice tone="bad">{problem}</Notice>}
       <div className="ui-form">
         <Field label="For which match or meet" placeholder="Such as County games, Term 1" value={form.occasion} onChange={(event) => set({ occasion: event.target.value })} />
         <Field type="date" label="Born on or after" hint="The age rule of this competition" value={form.born} onChange={(event) => set({ born: event.target.value })} />
+        <Field type="date" label="Day of the match" hint="Who is not fit that day cannot be picked" min={today} value={form.on} onChange={(event) => set({ on: event.target.value })} />
       </div>
       <label className="sp-tick"><input type="checkbox" checked={form.away} onChange={(event) => set({ away: event.target.checked })} />The team goes away from school</label>
-      <div className="sp-pick-head">
+      {!isKnown ? <Waiting label="Checking who is fit" rows={5} failed={unfit.status === 'failed'} onRetry={unfit.reload}>Who is not fit did not load, so the list cannot be made.</Waiting> : <div className="sp-pick-head">
         <p><strong>{count(picked.length, 'player')}</strong>{barred.length > 0 && `, ${count(barred.length, 'member')} may not play`}</p>
         {left.size > 0 && <Button small variant="quiet" onClick={() => set({ out: [] })}>Tick all who may play</Button>}
-      </div>
-      {!squad.members.length ? <p>Nobody is in this squad yet.</p> : (
+      </div>}
+      {!isKnown ? null : !squad.members.length ? <p>Nobody is in this squad yet.</p> : (
         <ul className="sp-pick" aria-label="Players">
           {members.map((one) => (
             <li key={one.member_id}>

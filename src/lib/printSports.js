@@ -8,10 +8,11 @@ import { safe } from './printPeople';
 import { ageOn, CONSENT_QUESTIONS, CONSENT_WORDS, figure, squadName } from './sports';
 
 // members: in the order of the list, each with photo: the address of the picture, or null.
-// born: the age rule, or ''. day: on which the ages are counted.
-export function printTeam({ school, logo, squad, occasion, born, members, day: today }) {
+// born: the age rule, or ''. day: on which the ages are counted. match: the day of the match when
+// it is not the day of printing, or ''.
+export function printTeam({ school, logo, squad, occasion, born, members, day: today, match }) {
   const rows = members.map((one, i) => `<tr><td class="num dim">${i + 1}</td><td class="code">${safe(one.adm_no)}</td><td>${safe(one.name)}${one.position ? `<small>${safe(one.position)}</small>` : ''}</td><td>${whole(safe(className(one.level_id, one.stream)))}</td><td class="code">${safe(shortDay(one.date_of_birth))}</td><td class="num">${ageOn(one.date_of_birth, today) ?? ''}</td><td class="code">${safe(one.upi_number)}</td><td class="code">${safe(one.birth_cert_no)}</td><td class="face">${one.photo ? `<img src="${safe(one.photo)}" alt="">` : ''}</td></tr>`).join('');
-  const about = [occasion && squadName(squad), born && `Born on or after ${day(born)}`, `${members.length} ${members.length === 1 ? 'player' : 'players'}`].filter(Boolean).join(' · ');
+  const about = [occasion && squadName(squad), match && `On ${day(match)}`, born && `Born on or after ${day(born)}`, `${members.length} ${members.length === 1 ? 'player' : 'players'}`].filter(Boolean).join(' · ');
   return openPaper({
     school, logo, title: `Team list, ${squadName(squad)}`, isWide: true, corner: 'Sports',
     body: `<style>.face { width: 46px; padding: 2px; } .face img { display: block; width: 40px; height: 50px; object-fit: cover; }</style>

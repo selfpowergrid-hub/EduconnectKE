@@ -28,7 +28,9 @@ INSERT INTO public.access_levels (department, level, abilities) VALUES
   ('sports', 'view', '{sports.own,sports.see,sports.nominate}'),
   ('sports', 'work', '{sports.own,sports.see,sports.edit,sports.nominate}'),
   ('sports', 'full', '{sports.own,sports.see,sports.edit,sports.setup,sports.nominate}')
-ON CONFLICT (department, level) DO UPDATE SET abilities = EXCLUDED.abilities;
+-- What a later step added to a level stays, when this one is run again.
+ON CONFLICT (department, level) DO UPDATE SET abilities = EXCLUDED.abilities
+  || ARRAY(SELECT x FROM unnest(access_levels.abilities) AS x WHERE x <> ALL (EXCLUDED.abilities));
 
 -- The usual level of a teacher and of an exams officer. What a school chose itself stays.
 DELETE FROM public.role_levels WHERE school_id IS NULL AND department = 'sports' AND role IN ('teacher', 'exams_officer');

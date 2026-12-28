@@ -2,6 +2,7 @@ import { useState } from 'react';
 import { Plus } from 'lucide-react';
 import '../../components/sports/sports.css';
 import TestWindow from '../../components/sports/TestWindow';
+import VenueWindow from '../../components/sports/VenueWindow';
 import { get, saveProblem } from '../../lib/saving';
 import { count } from '../../lib/format';
 import { COMMON_SPORTS, CONSENT_WORDS, figureWithUnit, MEASURES } from '../../lib/sports';
@@ -11,22 +12,25 @@ import { useUnsaved } from '../../lib/useUnsaved';
 import { useWindow } from '../../lib/useWindow';
 import { Badge, Button, Dialog, Field, Notice, Section, Table, useToast, Waiting } from '../../ui';
 
-// Sports settings: the sports that the school plays, the fitness tests, who goes on the talent
-// list, and what the consent form says.
+// Sports settings: the sports that the school plays, the venues, the training rules, the fitness
+// tests, who goes on the talent list, and what the consent form says.
 export default function SportsSettings({ school }) {
   const [data, setData] = useState(null);
   const load = useLoad(school.id, async () => {
-    const [overview, words, tests] = await Promise.all([
+    const [overview, words, tests, training] = await Promise.all([
       get(supabase.rpc('get_sports_overview', { p_school_id: school.id, p_year: 2000 })), // only the sports are used
       get(supabase.rpc('get_sports_consent_words', { p_school_id: school.id })),
       get(supabase.rpc('get_sports_tests', { p_school_id: school.id })),
+      get(supabase.rpc('get_sports_venues', { p_school_id: school.id })),
     ]);
-    return { sports: overview.sports, words, ...tests };
+    return { sports: overview.sports, words, ...tests, venues: training.venues, training: training.rules };
   }, setData);
   if (!data) return <div className="ui ui-page" data-department="sports"><Waiting label="Loading the sports" rows={5} failed={load.status === 'failed'} onRetry={load.reload}>The sports did not load.</Waiting></div>;
   return (
     <div className="ui ui-page" data-department="sports">
       <Sports school={school} sports={data.sports} tests={data.tests} reload={load.reload} />
+      <Venues school={school} venues={data.venues} reload={load.reload} />
+      <TrainingRules key={JSON.stringify(data.training)} school={school} rules={data.training} reload={load.reload} />
       <Tests school={school} sports={data.sports} tests={data.tests} usualMissing={data.usual_missing} reload={load.reload} />
       <TalentRule key={JSON.stringify(data.rule)} school={school} rule={data.rule} reload={load.reload} />
       <ConsentWords key={data.words ?? ''} school={school} words={data.words} reload={load.reload} />
@@ -176,6 +180,70 @@ function Tests({ school, sports, tests, usualMissing, reload }) {
         />
       )}
       {open && <TestWindow key={open.test?.id || 'new'} test={open.test} school={school} onClose={() => setOpen(null)} onSaved={reload} />}
+    </Section>
+  );
+}
+
+function Venues({ school, venues, reload }) {
+  const [open, setOpen] = useState(null); // { venue } or { venue: null } for a new one
+  return (
+    <Section
+      title="Venues" description={venues.length ? 'Where squads train. A venue is never booked for more squads than it takes at once.' : 'The grounds, pools and halls where squads train. A session books its venue, so that none is booked twice.'}
+      actions={<Button icon={Plus} onClick={() => setOpen({ venue: null })}>Add a venue</Button>}
+    >
+      {venues.length > 0 && (
+        <Table
+          label="Venues" rows={venues}
+          columns={[
+            { key: 'name', label: 'Venue' },
+            { key: 'holds', label: 'Squads at once', align: 'right' },
+            { key: 'to_come', label: 'Sessions to come', align: 'right', isWide: true },
+            { key: 'state', label: '', render: (one) => (one.is_active ? '' : <Badge>Not used now</Badge>) },
+            { key: 'change', label: '', align: 'right', render: (one) => <Button small variant="quiet" aria-label={`Change ${one.name}`} onClick={() => setOpen({ venue: one })}>Change</Button> },
+          ]}
+        />
+      )}
+      {open && <VenueWindow key={open.venue?.id || 'new'} venue={open.venue} school={school} onClose={() => setOpen(null)} onSaved={reload} />}
+    </Section>
+  );
+}
+
+function TrainingRules({ school, rules, reload }) {
+  const say = useToast();
+  const start = { weekly: String(rules.weekly_hours), jump: String(rules.jump_percent), head: String(rules.head_days) };
+  const [form, setForm] = useState(start);
+  const [busy, setBusy] = useState(false);
+  const [problem, setProblem] = useState('');
+  const changed = JSON.stringify(form) !== JSON.stringify(start);
+  useUnsaved(changed);
+  const box = (key) => ({ type: 'number', inputMode: 'numeric', min: 0, value: form[key], onChange: (event) => { setForm((was) => ({ ...was, [key]: event.target.value })); setProblem(''); } });
+  const save = async (event) => {
+    event.preventDefault();
+    const whole = (text) => (/^\d+$/.test(text) ? Number(text) : null);
+    const values = { p_weekly_hours: whole(form.weekly), p_jump_percent: whole(form.jump), p_head_days: whole(form.head) };
+    if (Object.values(values).includes(null)) return setProblem('Type a whole number in each box.');
+    setBusy(true);
+    setProblem('');
+    try {
+      await get(supabase.rpc('save_sport_training_rules', { p_school_id: school.id, ...values }));
+      await reload();
+      say('Saved.');
+    } catch (error) {
+      setProblem(saveProblem(error));
+    }
+    return setBusy(false);
+  };
+  return (
+    <Section title="Training and safety" description="When a coach is warned that a child trains too much, and how long a knock to the head keeps them out. Warnings never stop a session from being booked.">
+      <form className="sp-part" onSubmit={save}>
+        <div className="ui-form">
+          <Field label="Most hours a week" hint="Or their age, when that is less" max={40} {...box('weekly')} />
+          <Field label="Warn at a jump of, in every 100" hint="Such as 50: half as much again" max={300} {...box('jump')} />
+          <Field label="Days out after a knock to the head" hint="21 or more. Cleared by a health worker" max={90} {...box('head')} />
+        </div>
+        {problem && <Notice tone="bad">{problem}</Notice>}
+        <div className="ui-actions"><Button type="submit" variant="primary" busy={busy} disabled={!changed} aria-label="Save the training rules">Save</Button></div>
+      </form>
     </Section>
   );
 }
