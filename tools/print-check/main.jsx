@@ -2,6 +2,7 @@
 //
 //   ?as=admin | teacher | bursar | auditor | newschool | parent   who is signed in
 //   ?as=librarian                                                  the bursar's sign-in, as a librarian. The Library is switched on
+//   ?as=sports                                                     the bursar's sign-in, as the head of sports. Sports is switched on
 //   &job=accountant | secretary | bursar,teacher | ...             the same person, with another role or several. &job= and nothing: their sign-in was taken away
 //   &off=finance  &on=library                                      that department is switched off or on. The Library is off otherwise
 //   (nothing)                                                      as the browser left it: whoever signed in last, or the sign-in page.
@@ -21,8 +22,10 @@ import { startUse } from '../../src/signin/device.js';
 
 const params = new URLSearchParams(location.search);
 const isLibrarian = params.get('as') === 'librarian';
-const as = isLibrarian ? 'bursar' : params.get('as');
+const isSports = params.get('as') === 'sports';
+const as = isLibrarian || isSports ? 'bursar' : params.get('as');
 if (isLibrarian) { params.set('job', params.get('job') || 'librarian'); params.append('on', 'library'); }
+if (isSports) { params.set('job', params.get('job') || 'sports_head'); params.append('on', 'sports'); }
 const capture = params.has('capture');
 const early = params.has('early');
 const fail = params.getAll('fail');

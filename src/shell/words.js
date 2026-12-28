@@ -20,7 +20,7 @@ export function searchWords(sources) {
   const finds = each('finds');
   const all = finds.map((one) => `${one}s`).join(', ').replace(/, (\w+)$/, ' and $1');
   return {
-    box: `Find a ${finds.length > 1 ? either([...finds, 'page']) : either([...finds, `${finds.length ? 'a ' : ''}page`])}`,
+    box: `Find ${/^[aeiou]/.test(finds[0] || '') ? 'an' : 'a'} ${finds.length > 1 ? either([...finds, 'page']) : either([...finds, `${finds.length ? 'a ' : ''}page`])}`,
     type: `Type ${either([...each('type'), 'a page'])}`,
     all: all && all[0].toUpperCase() + all.slice(1),
   };

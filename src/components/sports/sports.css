@@ -1,0 +1,48 @@
+/* Parts of the Sports pages. */
+
+.sp-back { display: inline-flex; align-self: flex-start; align-items: center; gap: 6px; font-weight: 600; color: var(--ui-link); text-decoration: none; }
+.sp-back:hover { text-decoration: underline; }
+
+/* The head of the page of one squad. */
+.sp-head { display: flex; flex-wrap: wrap; align-items: flex-start; justify-content: space-between; gap: 14px 24px; }
+.sp-head > div:first-child { flex: 1 1 300px; min-width: 0; overflow-wrap: anywhere; }
+.sp-head p { margin-top: 4px; color: var(--ui-muted); }
+
+/* Lines with a name and something beside it, such as the squads of a learner. */
+.sp-rows { margin: 0; padding: 0; border-bottom: 1px solid var(--ui-line); list-style: none; }
+.sp-rows > li { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 9px 0; border-top: 1px solid var(--ui-line); overflow-wrap: anywhere; }
+.sp-rows > li > :first-child { min-width: 0; }
+
+/* A box to tick with a name beside it. The whole line can be pressed. */
+.sp-tick { display: flex; align-items: center; gap: 12px; min-width: 0; min-height: 44px; cursor: pointer; overflow-wrap: anywhere; font-weight: 400; text-align: left; }
+.sp-tick input { flex: none; width: 22px; height: 22px; margin: 0; accent-color: var(--ui-primary); cursor: inherit; }
+.sp-tick:has(:disabled) { cursor: default; color: var(--ui-muted); }
+.sp-tick strong { font-weight: 600; }
+
+/* Many learners to choose from, one on each line. */
+.sp-pick { margin: 0; padding: 0; border-bottom: 1px solid var(--ui-line); list-style: none; }
+.sp-pick > li { border-top: 1px solid var(--ui-line); padding: 4px 0; }
+.sp-pick-head { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 8px; }
+
+/* The few things to tick or type at the top of a window. */
+.sp-chips { display: flex; flex-wrap: wrap; gap: 8px; margin: 0; padding: 0; border: 0; }
+.sp-chips legend { margin-bottom: 6px; padding: 0; font-weight: 600; }
+.sp-chip { display: inline-flex; align-items: center; min-height: 44px; padding: 0 14px; border: 1px solid var(--ui-edge); border-radius: 999px; cursor: pointer; }
+.sp-chip:hover { background: var(--ui-hover); }
+.sp-chip:has(:checked) { border-color: var(--ui-primary); background: var(--ui-primary); color: #FFFFFF; font-weight: 600; }
+.sp-chip:has(:focus-visible) { outline: 3px solid var(--ui-focus); outline-offset: 2px; }
+.sp-chip input { position: absolute; width: 1px; height: 1px; margin: 0; opacity: 0; }
+
+/* One coach on a line, with a button to take them off. */
+.sp-coach { display: grid; grid-template-columns: minmax(0, 1fr) 44px; align-items: end; gap: 8px; }
+
+/* The yes and no of a parent. */
+.sp-answer { display: flex; align-items: center; justify-content: space-between; gap: 16px; min-height: 44px; padding: 6px 0; border-top: 1px solid var(--ui-line); }
+.sp-answer > p { min-width: 0; }
+.sp-yesno { display: flex; flex: none; gap: 6px; margin: 0; padding: 0; border: 0; }
+
+.sp-part { display: flex; flex-direction: column; gap: 12px; }
+.sp-part > h3 { font-size: 17px; }
+.sp-facts { display: grid; grid-template-columns: minmax(120px, max-content) minmax(0, 1fr); gap: 6px 16px; margin: 0; }
+.sp-facts dt { color: var(--ui-muted); }
+.sp-facts dd { margin: 0; overflow-wrap: anywhere; }

@@ -1,0 +1,219 @@
+# Plan: Sports (Phase 7, second module)
+
+**Status:** step 1 is built and not yet on the live app: see "Step 1: what is done". Steps 2 to 7 wait for the owner's yes.
+**For:** the owner, who decides, and whoever builds it.
+**Belongs to:** [app-redesign-plan.md](app-redesign-plan.md). Its rules for every phase, and "How a module plugs in", hold here too.
+**Made from:** a partnership proposal made to a school with a sports academy (the file is in this folder but not in git, because the repository is public), what the app already holds, a 2026 school games notice, and sports-medicine advice on young athletes. **Not yet from a school's own sports records.**
+
+## In short
+
+Some schools are known for their sport. They look for talent, develop it, and must look after the children while they do. This module puts that in one place.
+
+- **Find.** A testing day, a word from any teacher or a result puts a learner on the talent list, with the reason.
+- **Develop.** Squads, training registers, goals for the term, personal bests, and a report that goes home.
+- **Protect.** Consent on file, an injured child is not picked, a warning when a child trains too much.
+- **Compete.** Fixtures, team lists with the age check, results, school records.
+
+A school switches it on, as it does the Library. It is built before Stores. The Stores plan is kept for later.
+
+## The path of an athlete
+
+| | What happens | Who | Paper |
+|---|---|---|---|
+| 1 | Noticed: a testing day, a nomination or a result | Games teacher, any teacher | |
+| 2 | Looked at: trial, watch, or not now | Head of sports, coach | |
+| 3 | Joins a squad, with a parent's consent | Coach, parent | Consent form |
+| 4 | Trains | Coach | Register |
+| 5 | Competes | Coach | Team list |
+| 6 | Reviewed each term against their goals | Coach | Athlete's report |
+| 7 | Moves on: a scout, a club or a university | Head of sports, with consent | Portfolio |
+
+## What the proposal asks for
+
+| The proposal | Step | What this plan adds or changes |
+|---|---|---|
+| Athlete profile | 1 | Built on the learner the app already has: photo, date of birth, UPI |
+| Training | 3 | Warnings in plain rules that say why |
+| Performance tracking | 4 | Four kinds of result cover every sport, so a school can add its own |
+| Fitness tests | 2 | Compared within the school. There are no national standards to rely on |
+| Health and injury | 3 | An athlete who is not fit cannot be picked. Health stays out of the parent portal |
+| Fixtures and competitions | 4 | Each competition carries its own age rule |
+| Talent pathway | 2 and 5 | Nominations, late developers, a reason beside every name |
+| Facilities and equipment | 3 and 7 | A session or a fixture books its ground, so nothing is booked twice |
+| Sport beside schoolwork | 5 | A coach sees the term average, not every mark |
+
+## Finding talent
+
+- **A testing day** works like entering marks: choose the tests and the classes, then type the results down the list.
+- **A starting set of tests,** which the school changes: 30 m sprint (speed), standing long jump (power), shuttle run (agility), 600 m run or beep test (endurance), sit and reach (flexibility), ball throw (arm strength). Height, weight and arm span are noted the same day.
+- **Compared fairly:** with others of the same age and sex tested at this school, by date of birth and not by class: "3rd of 41 girls aged 13". A school may also type its own targets.
+- **Late developers:** the list shows the month of birth, and who has improved most since the last testing day, not only who is best today.
+- **Nominations:** any teacher can name a learner and say what they saw.
+- **The talent list** puts these together. A learner is listed for being in the best tenth of their age and sex or among the first three (the school can change this), for a nomination, or for a medal. Each sport names the tests that matter to it, so the list can say "worth a trial: athletics". The coach decides. "Watch" brings a learner back at the next testing day.
+
+## Developing it
+
+- **Goals for the term:** up to three, as a number ("100 m under 13.0 seconds") or in words ("use the weaker foot"). For a number, the app shows how far there is to go.
+- **Training:** a session has a squad, a time, a venue and how hard it is. The coach takes the register on a phone, as class registers are taken now.
+- **Progress:** every result is kept. Personal best and season best work themselves out.
+- **Sport beside schoolwork:** the coach sees each athlete's term average and whether it went up or down, while there is still time to act.
+- **Scholarships:** the money stays a bursary in Finance. Sports records who holds one and shows their attendance, results and average together.
+- **The athlete's report:** a page each term to go home with the report card: training attended, results, bests, goals, the coach's words.
+- **Portfolio:** for a scout or a university. Printed or saved as a file, never a public web page.
+
+## Keeping children safe
+
+This is what a school is judged on when something goes wrong. The Data Protection Act, 2019, asks for a parent's consent before a child's data is used, and treats health data as sensitive.
+
+- **Consent** to play, to travel and to use photographs, recorded for each athlete for each year of sport. From December, the form is for the year that follows. No consent to play: not picked. No consent to travel: not picked for an away fixture.
+- **Not fit:** such an athlete cannot be picked. Their coach sees until when, and what they must not do. What the injury is, only the head of sports sees.
+- **A knock to the head:** rest for at least the days the school sets, and the name of whoever cleared the return.
+- **Too much training:** a warning when a child's organised sport in a week is more hours than their age, or more than 16. It is common sports-medicine advice, but the evidence for the exact number is limited, so it warns and does not block.
+- **Also shown:** a sudden jump in training, and three sessions missed in a row.
+- **The parent portal shows no health details.** It asks only for a school code, a phone number and an admission number, which is not enough for that. The school tells parents directly.
+- **No ranking for parents.** A family sees its own child's results and bests.
+
+## Sports, competitions and results
+
+A school picks its sports from a list of common ones or adds its own. Each sport has events, and each event is one of four kinds.
+
+| Kind | For example | A result is | Best |
+|---|---|---|---|
+| Time | Swimming, track, cycling | A time | The lowest |
+| Distance or height | Jumps and throws | Metres | The highest |
+| Match | Football, netball, hockey, tennis, chess | A score, and for teams who scored | A win |
+| Score | Golf, chess rating | A number | The sport says which way |
+
+- **The age rule** is typed as the organisers write it: "born on or after" a date. For secondary school games in 2026 it was 1 September 2006.
+- **Picking a team** checks age, fitness and consent, and says who fails which.
+- **The team list** has name, admission number, UPI, date of birth, birth certificate number and photo. Players must be on the KSSSA portal before they compete. What the portal asks for has not been checked.
+- **Results** are typed once. Bests, school records and medals follow from them.
+- **By term:** the 2026 notice puts hockey, basketball, rugby 15s, handball, athletics and swimming in Term 1, and soccer, volleyball, netball, rugby 7s, racquet games and 3x3 basketball in Term 2. Squads are standing teams: each member has the date they joined and, when they leave, the date they left. Fixtures, in step 4, carry the year and the term. Rules for junior school games were not found.
+
+## Kit and money
+
+- **Kit:** what the department holds, who has what, what came back. Lost or damaged kit can be charged to the fee account, as lost library books are now.
+- **Sport fees:** a sport may have a fee for a term. A bursar puts it on the accounts of the squad. The app can already charge single learners.
+- **Buying** stays in Finance. When Stores is built, sports goods are received through it.
+
+## The reports
+
+| Report | For |
+|---|---|
+| Team list with the age check | The competition |
+| Testing day results, and the talent list with reasons | Head of sports |
+| Athlete's report, each term | The family |
+| Squads and training attendance | Head of sports |
+| Results of the season, medals and school records | The school and its Board |
+| Scholarship holders: attendance, results, average | Head of school, bursar |
+| Not fit to play (names and dates, no details) | Coaches |
+| Injuries counted, without names | The Board |
+| Portfolio | Scouts and universities, with consent |
+
+## Pages
+
+| Menu | Page | What it is for |
+|---|---|---|
+| | Overview | Today's training and fixtures, who is not fit, consent missing, new names on the talent list |
+| Talent | Testing | Testing days and typing results |
+| | Talent list | Who stands out, why, and what was decided |
+| Athletes | Athletes | Everyone who plays: results, goals, attendance, consent, kit |
+| | Squads | Members and coach |
+| Every week | Training | Sessions and registers |
+| | Fixtures | Picking, team lists, results |
+| Care | Fitness and consent | Who is not fit and until when, and whose consent is missing |
+| Kit | Kit | Give out, take back, losses |
+| Reports | Sports reports | The list above |
+| Set up | Sports settings | Sports, events, tests, venues, age and training rules |
+
+A learner's page gets a Sports part, and Home a Sports tile.
+
+## Who may do what
+
+Two new roles: **Head of sports** and **Coach**. A person can hold several roles, so a teacher who coaches has both.
+
+| Level | Usually | May |
+|---|---|---|
+| No access | Everyone else | |
+| Nominate | Teachers | Name a learner for the talent list. Nothing else |
+| Own squads | Coach | Run their squads: registers, picking, results, goals. See who is not fit and what they must not do |
+| View | | See athletes, fixtures and reports. No health details |
+| Work in it | Games teacher | Also every squad, testing days, the talent list, consent and kit |
+| Full control | Head of sports, Administrator | Also health details, clearing a return, settings, and which coach has which squad |
+
+## What the app does not know yet
+
+| Missing | What the plan does |
+|---|---|
+| The school's sports, events, squads and coaches | Chosen at the start |
+| A date of birth, UPI and birth certificate number for every learner | Lists who lacks them. No date of birth means no age group |
+| Houses | None in the app yet (question 5) |
+| Results and records from before | School records can be typed in |
+| The school's consent form | Its own wording, signed on paper |
+
+## Under the hood
+
+- A new department, `sports`, switched on for each school. Roles and levels are rows, as for the Library.
+- Every change goes through database functions that check who is asking. A school sees only its own records, and a coach changes only their own squads.
+- Nothing is deleted, and who changed what is kept.
+- Health details are kept apart, with stricter rules, so that a page cannot show them by mistake.
+- No outside service and no AI. A child's records do not leave the school's system.
+
+## Steps
+
+| Step | What | Can be used for |
+|---|---|---|
+| 1. Squads | Department, roles, sports, athletes, squads, consent, team list with the age check | Who plays what, and entering a competition |
+| 2. Talent | Tests, testing days, nominations, talent list | Finding talent in a new intake |
+| 3. Training and care | Sessions, registers, venues, not fit, training warnings | Every day |
+| 4. Competitions | Fixtures, picking, results, bests, school records | Match days |
+| 5. Development | Term goals, progress, athlete's report, average beside sport, portfolio | Developing the talent |
+| 6. Parents | A sports page in the parent portal | Families following progress |
+| 7. Kit and money | Kit, losses and sport fees to the fee account | The department and the bursar |
+
+**How each step is checked,** as for the Library: database tests on a throwaway copy with made-up learners, every page clicked through at computer and phone sizes, the printouts looked at, and the build. One commit after the owner has seen it. Nothing goes live without the owner's word.
+
+**Not in this plan:** Android and iPhone store apps (the app already works on phones), AI advice and video analysis, GPS and wearable devices, physiotherapy and nutrition records (they belong with a school clinic), hiring out grounds, and transport to away games (that is Transport).
+
+## Step 1: what is done
+
+**For the school**
+
+- **Sports is a department** with the roles Head of sports and Coach. It is off until someone switches it on.
+- **Sports and squads:** the school says which sports it plays, and makes squads for girls, boys or both, with or without an age rule. Each squad has its coaches.
+- **Athletes:** learners are added to squads, and can be in several. Taking one out keeps the dates.
+- **Consent:** a form for each athlete to print, two to a page, and the answers for the year of sport: to play, to travel, photographs.
+- **Team list:** made from a squad. Who is too old, has no consent or may not travel is left out, with the reason. On paper with date of birth, UPI, birth certificate number and photo, or in Excel.
+- A learner's page has a Sports part. Athletes are in search. The audit log has Sports, with names.
+- **A coach** gets only their own squads. Sports shows them no parent's name or phone number. They do read the note on a consent form.
+
+**For the builder**
+
+- Pages in `src/pages/sports`, windows in `src/components/sports`, words and rules in `src/lib/sports.js`, the papers in `src/lib/printSports.js`, the department in `src/modules/sports`.
+- The database: `supabase/migrations/20270101100000_sports_squads.sql`, after `20261231100000`. Run it again if `20261225130000` or `20261226150000` were run again: they clear the usual levels of the new roles. The tables can only be read; changes go through functions that look who asks. There is no script for the way back.
+- To go live: the migration on the live database, the app released, then Sports switched on in Settings, Departments.
+
+**How it was checked**
+
+- The migration on a throwaway database: 928 checks. Three rules were broken on purpose, and the checks caught all three.
+- Every page and window by clicking through it on that database: 183 checks, as head of sports, coach, administrator and auditor, and at phone size.
+- The print check in its three modes: five new documents, and the 104 earlier ones unchanged.
+
+**Not checked:** the live database, a real printer, a school's own sports records.
+
+## Questions
+
+**Answered for now with what the plan recommends.**
+
+1. **A head of sports with coaches, or one games teacher?** Both roles exist. A small school makes one person Head of sports.
+2. **May a coach see marks?** Only the term average and its direction, for their own athletes.
+3. **May parents see where their child ranks?** No.
+4. **How is consent given?** On paper, recorded by the school.
+5. **Are there houses with points?** Not at first. Added if the school runs house leagues.
+6. **Is there a school whose sport records can be looked at?** Its team lists, fitness sheets or results would shape steps 1 and 2. The plan does not wait for them.
+
+## Sources
+
+- [Nyanza 2026 school sports calendar notice](https://educationnews.co.ke/nyanza-region-releases-2026-secondary-school-sports-calendar/): age rule, portal, sports by term
+- [Australian Institute of Sport: sport specialisation in young athletes](https://www.ais.gov.au/__data/assets/pdf_file/0005/716747/Sport-Specialisation-in-Young-Athletes-Position-Statement.pdf): weekly hours and age
+- [Johns Hopkins: youth sport specialisation](https://www.hopkinsmedicine.org/health/conditions-and-diseases/sports-injuries/youth-sport-specialization): weekly hours, and the 16-hour mark

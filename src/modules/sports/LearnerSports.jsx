@@ -1,0 +1,24 @@
+import '../../components/sports/sports.css';
+import { longDate } from '../../lib/format';
+import { consentInWords, sportYear, squadName } from '../../lib/sports';
+import { PageLink } from '../../shell/Menus';
+import { Badge, Section } from '../../ui';
+
+// What the page of a learner shows for Sports. The figures come from learner.js.
+export default function LearnerSports({ figures: athlete, find }) {
+  const playing = athlete.squads.filter((one) => !one.left_on);
+  const before = athlete.squads.filter((one) => one.left_on);
+  const squad = find('sports-squad');
+  const consent = athlete.consent;
+  return (
+    <Section title="Sports" actions={<PageLink page={find('sports-athletes')} open={{ athlete: athlete.student_id }} className="ui-button ui-button-small ui-button-secondary">Open in Sports</PageLink>}>
+      {playing.length > 0 ? (
+        <ul className="sp-rows" aria-label="Squads">
+          {playing.map((one) => <li key={one.member_id}><span><PageLink page={squad} open={{ squad: one.id }} className="ui-link">{squadName(one)}</PageLink><span className="ui-small">{[one.position, `since ${longDate(one.joined_on)}`].filter(Boolean).join(', ')}</span></span></li>)}
+        </ul>
+      ) : <p>Not in a squad now.</p>}
+      {playing.length > 0 && <p><Badge tone={consent?.may_play ? 'good' : 'warn'}>{consent ? consentInWords(consent) : `No consent form for ${sportYear()}`}</Badge></p>}
+      {before.length > 0 && <p className="ui-small">Was in {before.map((one) => `${squadName(one)} until ${longDate(one.left_on)}`).join(', ')}.</p>}
+    </Section>
+  );
+}

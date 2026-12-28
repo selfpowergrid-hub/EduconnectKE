@@ -36,6 +36,7 @@
 [data-department='academics'] { --dept: #1F5F97; --dept-tint: #DFEBF6; }
 [data-department='finance'] { --dept: #1B6B3A; --dept-tint: #E2F1E8; }
 [data-department='library'] { --dept: #6B4AA0; --dept-tint: #ECE6F6; }
+[data-department='sports'] { --dept: #9E1F47; --dept-tint: #FBE5EC; }
 [data-department='stores'] { --dept: #0E6B62; --dept-tint: #DCF0ED; }
 [data-department='transport'] { --dept: #A34A08; --dept-tint: #FBEADB; }
 

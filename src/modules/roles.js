@@ -11,6 +11,8 @@ export const ROLES = [
   { id: 'bursar', name: 'Bursar' },
   { id: 'accountant', name: 'Accountant' },
   { id: 'librarian', name: 'Librarian' },
+  { id: 'sports_head', name: 'Head of sports' },
+  { id: 'coach', name: 'Coach' },
   { id: 'auditor', name: 'Auditor' },
 ];
 
@@ -48,6 +50,13 @@ export const LEVELS = {
     { id: 'view', name: 'View', about: 'See the books, who has them and who is clear, and print the reports.' },
     { id: 'work', name: 'Work in it', about: 'Also add titles, record books that come in, give textbooks out, lend library books, take them back, say what happens about lost ones, count the stock, and write remarks in the textbook report.' },
     { id: 'full', name: 'Full control', about: 'Also let a family off for a lost book, lend more books than allowed, take out books that are lost or worn out, take back a delivery that was typed wrong, finish a stock count, close a year or bring in earlier ones, and choose the settings.' },
+  ],
+  sports: [
+    NONE,
+    { id: 'own', name: 'Own squads', about: 'See and change the squads that they coach: who is in them, positions and team lists. Nothing of the other squads.' },
+    { id: 'view', name: 'View', about: 'See every squad and athlete, and print the lists.' },
+    { id: 'work', name: 'Work in it', about: 'Also make squads, add learners to any of them, and record what parents agreed to.' },
+    { id: 'full', name: 'Full control', about: 'Also choose the sports that the school plays, who coaches which squad, and the words of the consent form.' },
   ],
   settings: [
     NONE,

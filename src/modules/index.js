@@ -57,9 +57,10 @@ import people from './people';
 import academics from './academics';
 import finance from './finance';
 import library from './library';
+import sports from './sports';
 import settings from './settings';
 
-export const DEPARTMENTS = [people, academics, finance, library, settings];
+export const DEPARTMENTS = [people, academics, finance, library, sports, settings];
 
 // Pages of no department.
 const HOME = { id: 'home', path: '/', label: 'Home' };

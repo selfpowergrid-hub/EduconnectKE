@@ -1,11 +1,12 @@
 // What the audit log says, in words. The database writes a line for every change to a money
 // record, with the whole row before and after (fee_audit_row() in supabase/migrations
-// 20261226130000), to the titles, deliveries and lost books of the library (20261226150000 and later), and to who
-// may do what (20261225130000).
+// 20261226130000), to the titles, deliveries and lost books of the library (20261226150000 and later), to the
+// squads and consents of Sports (20270101100000), and to who may do what (20261225130000).
 
 import { DEPARTMENTS } from '../modules';
 import { LEVELS, roleNames } from '../modules/roles';
 import { className, kes, longDate, money, nameOf, subjectName } from './format';
+import { GENDERS, squadName } from './sports';
 
 // The records, by kind: [one of them, all of them]. isPart: a line of something else. There are
 // thousands of those, so they are left out unless someone asks for them.
@@ -24,16 +25,17 @@ export const GROUPS = {
   },
   'The books': { gl_journals: record('Entry in the books', 'Entries in the books'), gl_accounts: record('Account in the books', 'Accounts in the books'), bank_accounts: record('Bank or cash account'), fiscal_locks: record('Lock of the books', 'Locks of the books') },
   'The library': { library_titles: record('Title in the library', 'Titles in the library'), library_receipts: record('Delivery of books', 'Deliveries of books'), library_settings: record('Settings of the library', 'Settings of the library'), library_loans: record('Book with someone', 'Books with someone'), library_losses: record('What is done about a lost book', 'What is done about lost books'), library_years: record('Textbook report of a year', 'Textbook reports of years'), library_remarks: record('Remark in a textbook report', 'Remarks in textbook reports'), library_counts: record('Stock count') },
+  Sports: { sports: record('Sport'), sport_squads: record('Squad'), sport_squad_members: record('Member of a squad', 'Members of squads'), sport_squad_coaches: record('Coach of a squad', 'Coaches of squads'), sport_consents: record('Consent of a parent', 'Consents of parents'), sport_settings: record('Settings of Sports', 'Settings of Sports') },
   'Who may do what': { staff_roles: record('Roles of a person', 'Roles of people'), role_levels: record('What a role can open', 'What roles can open'), departments: record('Departments', 'Departments') },
 };
 const RECORDS = Object.assign({}, ...Object.values(GROUPS));
 export const PARTS = Object.keys(RECORDS).filter((key) => RECORDS[key].isPart);
 
-const HIDDEN = new Set(['id', 'school_id', 'created_at', 'updated_at', 'gl_journal_id', 'txn_group', 'source_id', 'invoice_id', 'invoice_item_id', 'payment_id', 'adjustment_id', 'bursary_id', 'run_id', 'po_id', 'purchase_order_id', 'allocated_by', 'created_by', 'set_at', 'sys_key', 'is_system', 'copy_id', 'title_id', 'loan_id', 'receipt_id', 'item_id', 'given_batch', 'given_at', 'ended_batch', 'ended_at', 'batch_id', 'earlier', 'made_at', 'finish_id']);
+const HIDDEN = new Set(['id', 'school_id', 'created_at', 'updated_at', 'gl_journal_id', 'txn_group', 'source_id', 'invoice_id', 'invoice_item_id', 'payment_id', 'adjustment_id', 'bursary_id', 'run_id', 'po_id', 'purchase_order_id', 'allocated_by', 'created_by', 'set_at', 'sys_key', 'is_system', 'copy_id', 'title_id', 'loan_id', 'receipt_id', 'item_id', 'given_batch', 'given_at', 'ended_batch', 'ended_at', 'batch_id', 'earlier', 'made_at', 'finish_id', 'left_by']);
 const FIELDS = {
   t1: 'Term 1', t2: 'Term 2', t3: 'Term 3', level: 'Can', departments: 'Switched on', app_roles: 'Roles', full_name: 'Name', paid_at: 'Paid on', void_reason: 'Why it is void', voided_at: 'Made void at', voided_by: 'Made void by', recorded_by: 'Recorded by',
   posted_by: 'Put in by', approved_by: 'Approved by', method: 'How', applies_to: 'For', fee_level: 'Class', level_id: 'Class', student_id: 'Learner', supplier_id: 'Supplier', staff_id: 'Employee', votehead_id: 'Votehead', category_id: 'Fee category', sponsor_id: 'Sponsor',
-  gl_account_id: 'Account in the books', bank_account_id: 'Paid from', supplier_ref: 'Number of the supplier', lpo_no: 'Order', is_active: 'In use', is_default: 'Fees go here', locked_through: 'Locked up to', set_by: 'By', source_type: 'Kind', txn_at: 'On', terms_days: 'Days to pay', level_ids: 'Classes', isbn: 'ISBN', received_on: 'Came on', source: 'Where from', is_opening: 'Here before the app', from_whom: 'By', reference: 'Delivery note', number_prefix: 'Letters before the number', next_number: 'Next number', loan_days: 'Days a learner keeps a book', loan_limit: 'Most books for one learner', staff_days: 'Days for staff', due_on: 'Due back', renewals: 'Times they had more time', is_staff: 'Staff', reader_name: 'Name', reader_no: 'Admission number', given_on: 'Given on', ended_on: 'Taken back on', ended_how: 'What happened to it', found_on: 'Found on', outcome: 'What is done', asked_by: 'Asked for by', text: 'Remark', origin: 'How', file_name: 'File', made_by: 'By', issued: 'Books given out', returned: 'Books returned', lost: 'Books lost', started_at: 'Started at', finished_at: 'Finished at', titles: 'Titles counted', expected: 'Books that should be there', counted: 'Books counted', missing: 'Books missing', found: 'Books here again', back: 'Books taken back', extra: 'Books too many', paye: 'PAYE', shif: 'SHIF',
+  gl_account_id: 'Account in the books', bank_account_id: 'Paid from', supplier_ref: 'Number of the supplier', lpo_no: 'Order', is_active: 'In use', is_default: 'Fees go here', locked_through: 'Locked up to', set_by: 'By', source_type: 'Kind', txn_at: 'On', terms_days: 'Days to pay', level_ids: 'Classes', isbn: 'ISBN', received_on: 'Came on', source: 'Where from', is_opening: 'Here before the app', from_whom: 'By', reference: 'Delivery note', number_prefix: 'Letters before the number', next_number: 'Next number', loan_days: 'Days a learner keeps a book', loan_limit: 'Most books for one learner', staff_days: 'Days for staff', due_on: 'Due back', renewals: 'Times they had more time', is_staff: 'Staff', reader_name: 'Name', reader_no: 'Admission number', given_on: 'Given on', ended_on: 'Taken back on', ended_how: 'What happened to it', found_on: 'Found on', outcome: 'What is done', asked_by: 'Asked for by', text: 'Remark', origin: 'How', file_name: 'File', made_by: 'By', issued: 'Books given out', returned: 'Books returned', lost: 'Books lost', started_at: 'Started at', finished_at: 'Finished at', titles: 'Titles counted', expected: 'Books that should be there', counted: 'Books counted', missing: 'Books missing', found: 'Books here again', back: 'Books taken back', extra: 'Books too many', paye: 'PAYE', shif: 'SHIF', born_from: 'Born on or after', gender: 'For', position: 'Position or event', may_play: 'May play', may_travel: 'May travel', may_photo: 'Photos may be used', given_by: 'Signed by', consent_words: 'Words of the consent form', is_main: 'Main coach',
 };
 const OUTCOMES = { to_charge: 'Finance is asked to charge it', charged: 'Charged', sent_back: 'Sent back by Finance', replaced: 'Replaced', paid: 'Paid', excused: 'Nobody pays' };
 const PLAIN = new Set(['year', 'published_year', 'next_number', 'month', 'term', 'period_year', 'period_month', 'priority', 'display_order', 'terms_days', 'sort_order', 'loan_days', 'loan_limit', 'staff_days', 'renewals']); // numbers that are no amount
@@ -53,6 +55,8 @@ function valueOf(key, value, row, names) {
   if (key === 'role' && row.department) return roleNames([value]);
   if (key === 'level' && row.department) return LEVELS[row.department]?.find((one) => one.id === value)?.name || value;
   if (key === 'fee_level' || key === 'level_id') return className(value);
+  if (key === 'given_by') return value; // the name of a parent, not someone of the app
+  if (key === 'gender') return GENDERS[value] || value;
   if (/_(id|by)$/.test(key)) return names(key, value) || 'Not known';
   if (key === 'outcome') return OUTCOMES[value] || value;
   if (key === 'origin') return value === 'file' ? 'Brought in from Excel' : 'Closed in the app';
@@ -85,12 +89,14 @@ export function readEntry(entry, names) {
   const isVoid = isChange && !before.is_void && after.is_void;
   const ofCount = isChange && entity === 'library_counts' && (after.finished_at ? 'finished' : 'opened again');
   const of = (key) => row[key] && names(key, row[key]);
-  const about = [
+  // What the database writes into a line of Sports: the sport, the squad and the coach by name.
+  const ofSports = entity.startsWith('sport') && [entity === 'sport_squads' ? squadName(row) : entity === 'sports' && row.name, of('student_id'), row.squad, row.coach, entity === 'sport_consents' && String(row.year)];
+  const about = (ofSports || [
     row.invoice_no || row.receipt_no || row.voucher_no || row.bill_no || row.lpo_no || row.journal_no,
     row.role && row.department ? `${roleNames([row.role])}, ${departmentName(row.department)}` : row.full_name || row.name || row.reader_name || row.staff_name || row.payee || row.description || row.memo || row.code,
     !row.reader_name && (of('student_id') || of('supplier_id') || of('staff_id')), row.reader_name && `${row.title}, ${row.number}`, (row.fee_level || row.level_id) && className(row.fee_level || row.level_id), entity === 'fee_structures' && of('votehead_id'),
     row.locked_through && longDate(row.locked_through), ...(entity.startsWith('library_') && row.year && !row.reader_name ? [String(row.year), row.class, row.subject && subjectName(row.subject)] : []), ['amount', 'total'].map((key) => row[key]).find((value) => typeof value === 'number' && value !== 0),
-  ].filter(Boolean).map((one) => (typeof one === 'number' ? kes(one) : one));
+  ]).filter(Boolean).map((one) => (typeof one === 'number' ? kes(one) : one));
   return {
     title: `${RECORDS[entity]?.one || capital(inOrder(entity))} ${status || ofCount || (isVoid ? 'made void' : DONE[action] || action)}`, about: [...new Set(about)].join(', '),
     isChange, changes,

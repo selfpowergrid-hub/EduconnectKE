@@ -11,11 +11,11 @@
 .ac-address { overflow-wrap: anywhere; }
 .ui .ac-note { font-size: 15px; color: var(--ui-muted); }
 
-.ac-levels th, .ac-levels td { padding: 10px 6px; }
+.ac-levels th, .ac-levels td { padding: 10px 3px; }
 .ac-levels th:first-child { padding-left: 14px; }
 .ac-levels td:last-child { padding-right: 14px; }
-.ac-levels thead th { white-space: nowrap; }
-.ac-level { display: flex; align-items: center; justify-content: center; width: 100%; min-width: 92px; min-height: 44px; padding: 4px 6px; border: 1px solid transparent; border-radius: 10px; font-size: 14px; font-weight: 600; line-height: 1.2; text-align: center; }
+.ac-levels thead th { vertical-align: bottom; line-height: 1.25; }
+.ac-level { display: flex; align-items: center; justify-content: center; width: 100%; min-width: 68px; min-height: 44px; padding: 4px 3px; border: 1px solid transparent; border-radius: 10px; font-size: 14px; font-weight: 600; line-height: 1.2; text-align: center; }
 button.ac-level { cursor: pointer; }
 button.ac-level:hover { box-shadow: 0 0 0 2px var(--ui-focus); }
 .ac-level-none { border-color: var(--ui-line); background: var(--ui-surface); color: var(--ui-muted); }

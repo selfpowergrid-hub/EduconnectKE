@@ -9,6 +9,7 @@ import { createAccounts } from './accounts.js';
 import { createBooks } from './books.js';
 import { createFigures } from './figures.js';
 import { createLibrary } from './library.js';
+import { createSports } from './sports.js';
 import { hasFunction, runFunction } from './functions.js';
 import { createMoney } from './money.js';
 import { createMoneyOut } from './moneyOut.js';
@@ -236,6 +237,7 @@ export function createBackend(tables, users, { fail = [], slow = [], late = fals
     ...books.functions,
     ...createMoneyOut(tables, access, books),
     ...createLibrary(tables, access),
+    ...createSports(tables, access),
     resolve_school_by_code: ({ p }) => tables.school_registrations.find(s => s.school_code === p.toUpperCase())?.id,
     // supabase/migrations/20261226140000_parent_tries.sql
     start_parent_try: ({ p_school_id, p_phone, p_adm_no }) => {

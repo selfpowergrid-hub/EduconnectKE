@@ -1,0 +1,51 @@
+// What Sports prints: the team for a match, and the consent forms for parents to sign. Each opens
+// in a window of its own, and gives false when the browser did not let that window open.
+// No database here: the print check reads this file.
+
+import { className } from './format';
+import { day, letterhead, openPaper, printed, shortDay, signs, whole } from './printLibrary';
+import { safe } from './printPeople';
+import { ageOn, CONSENT_QUESTIONS, CONSENT_WORDS, squadName } from './sports';
+
+// members: in the order of the list, each with photo: the address of the picture, or null.
+// born: the age rule, or ''. day: on which the ages are counted.
+export function printTeam({ school, logo, squad, occasion, born, members, day: today }) {
+  const rows = members.map((one, i) => `<tr><td class="num dim">${i + 1}</td><td class="code">${safe(one.adm_no)}</td><td>${safe(one.name)}${one.position ? `<small>${safe(one.position)}</small>` : ''}</td><td>${whole(safe(className(one.level_id, one.stream)))}</td><td class="code">${safe(shortDay(one.date_of_birth))}</td><td class="num">${ageOn(one.date_of_birth, today) ?? ''}</td><td class="code">${safe(one.upi_number)}</td><td class="code">${safe(one.birth_cert_no)}</td><td class="face">${one.photo ? `<img src="${safe(one.photo)}" alt="">` : ''}</td></tr>`).join('');
+  const about = [occasion && squadName(squad), born && `Born on or after ${day(born)}`, `${members.length} ${members.length === 1 ? 'player' : 'players'}`].filter(Boolean).join(' · ');
+  return openPaper({
+    school, logo, title: `Team list, ${squadName(squad)}`, isWide: true, corner: 'Sports',
+    body: `<style>.face { width: 46px; padding: 2px; } .face img { display: block; width: 40px; height: 50px; object-fit: cover; }</style>
+    <h2>${safe(occasion || squadName(squad))}</h2>
+    <p class="about">${safe(about)}. ${printed()}.</p>
+    <table><thead><tr><th></th><th>Adm. no.</th><th>Name</th><th>Class</th><th>Date of birth</th><th class="num">Age</th><th>UPI</th><th>Birth cert. no.</th><th>Photo</th></tr></thead><tbody>${rows}</tbody></table>
+    ${signs(['Coach', 'Head of sports', 'Head of school'])}`,
+  });
+}
+
+// One form for each learner, to cut apart or take out, with what the school says above the questions.
+//   learners  [{ name, adm_no, level_id, stream, date_of_birth, guardian, squads }]
+export function printConsentForms({ school, logo, year, words, learners }) {
+  const line = '<span class="dots"></span>';
+  const form = (one) => `<section class="form">
+    ${letterhead({ school, logo, corner: `Sports ${safe(year)}<br>Consent of a parent` })}
+    <table class="facts"><tr><td>Learner</td><td><strong>${safe(one.name)}</strong></td><td>Adm. no.</td><td>${safe(one.adm_no)}</td></tr>
+      <tr><td>Class</td><td>${whole(safe(className(one.level_id, one.stream)))}</td><td>Date of birth</td><td>${one.date_of_birth ? safe(day(one.date_of_birth)) : line}</td></tr>
+      ${one.squads?.length ? `<tr><td>Squads</td><td colspan="3">${safe(one.squads.map(squadName).join('; '))}</td></tr>` : ''}</table>
+    <p class="words">${safe(words || CONSENT_WORDS)}</p>
+    <table class="ask"><thead><tr><th>Question</th><th>Yes</th><th>No</th></tr></thead><tbody>${CONSENT_QUESTIONS.map((one2) => `<tr><td>${safe(one2.question)}</td><td></td><td></td></tr>`).join('')}</tbody></table>
+    <p class="health">Anything about the child’s health that the games teacher should know:</p><p class="write"></p><p class="write"></p>
+    <div class="sign"><div>Parent or guardian${one.guardian ? `: ${safe(one.guardian)}` : ''}</div><div>Phone</div><div>Signature</div><div>Date</div></div>
+  </section>`;
+  return openPaper({
+    school, logo, title: `Consent forms ${year}`, isCut: true,
+    body: `<style>
+      .form { break-inside: avoid; padding: 4px 0 16px; margin-bottom: 14px; border-bottom: 1px dashed #777; }
+      .form .words { margin: 10px 0 0; white-space: pre-line; }
+      .form .ask { margin-top: 8px; } .form .ask th:not(:first-child), .form .ask td:not(:first-child) { width: 46px; text-align: center; }
+      .form .ask td { height: 22px; }
+      .form .health { margin: 10px 0 0; color: #444; } .form .write { height: 18px; margin: 0; border-bottom: 1px solid #999; }
+      .form .dots { display: inline-block; width: 110px; border-bottom: 1px dotted #555; }
+      .form .sign { margin-top: 34px; gap: 18px; }
+    </style>${learners.map(form).join('')}`,
+  });
+}

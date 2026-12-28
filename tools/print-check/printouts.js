@@ -638,6 +638,39 @@ export const SCENES = {
     },
   ],
 
+  // The bursar's sign-in, as the head of sports; Sports is switched on for this scene only.
+  sports: [
+    async (ui) => {
+      // The consent forms: for those who have not signed, then for everyone. Once the list
+      // does not load.
+      ui.failing('get_sports_athletes');
+      await ui.open('Sports', 'Consent');
+      await ui.refuseButton('sports-consent-forms', 'Print forms for these', 'did not load');
+      ui.failing();
+      await ui.click('Try again', ui.page());
+      await ui.print('sports-consent-forms', () => ui.click('Print forms for these', ui.page()));
+      await ui.pick('Show', 'All athletes');
+      await ui.print('sports-consent-forms-all', () => ui.click('Print forms for these', ui.page()));
+
+      await ui.open('Sports', 'Athletes');
+      await ui.print('sports-athletes', () => ui.click('Print', ui.page()));
+
+      // The team of a squad, at home and away. Once the squad does not load.
+      await ui.open('Sports', 'Squads');
+      ui.failing('get_sports_squad');
+      await openLink(ui, 'Netball, Under 17 girls');
+      await ui.refuseButton('sports-team', 'Team list', 'did not load');
+      ui.failing();
+      await ui.click('Try again', ui.page());
+      await ui.click('Team list', ui.page());
+      await ui.set(ui.field('For which match or meet', dialog()), 'County games, Term 2');
+      await ui.print('sports-team', () => ui.click('Print the list', dialog()));
+      [...dialog().querySelectorAll('label')].find((one) => one.textContent.includes('goes away')).querySelector('input').click();
+      await ui.settle();
+      await ui.print('sports-team-away', () => ui.click('Print the list', dialog()));
+    },
+  ],
+
   // The bursar, in a school that has the Library too.
   bursar: [
     async (ui) => {
