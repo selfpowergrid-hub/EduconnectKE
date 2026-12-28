@@ -1,5 +1,6 @@
 // What the Sports pages and papers share. No database here: the print check reads this file.
-import { dayOf, longDate } from './format';
+import { className, dayOf, inWords, longDate } from './format';
+import { byClass } from './schoolLevels';
 
 export const GENDERS = { girls: 'Girls', boys: 'Boys', mixed: 'Boys and girls' };
 
@@ -57,4 +58,73 @@ export function consentInWords(consent) {
   if (!consent.may_play) return 'May not play';
   const no = [!consent.may_travel && 'not travel', !consent.may_photo && 'no photos'].filter(Boolean);
   return no.length ? `May play, ${no.join(', ')}` : 'Yes to all';
+}
+
+/* ---- Finding talent: tests, figures and the talent list ---- */
+
+export const MEASURES = { speed: 'Speed', power: 'Power', agility: 'Agility', endurance: 'Endurance', flexibility: 'Flexibility', strength: 'Strength', body: 'Body measure' };
+export const UNITS = { s: 'Seconds', min: 'Minutes and seconds', cm: 'Centimetres', m: 'Metres', kg: 'Kilograms', count: 'A count', level: 'A level' };
+
+// A figure as it is typed and listed: 5.2, or 2:05.3 for minutes and seconds.
+export function figure(value, unit) {
+  if (value === null || value === undefined) return '';
+  if (unit !== 'min') return String(value);
+  const minutes = Math.floor(value / 60);
+  const seconds = Math.round((value - minutes * 60) * 100) / 100;
+  return `${minutes}:${seconds < 10 ? '0' : ''}${seconds}`;
+}
+
+// With what it is measured in: "5.2 s", "2:05", "182 cm", "level 9".
+export function figureWithUnit(value, unit) {
+  if (value === null || value === undefined) return '';
+  if (unit === 'min' || unit === 'count') return figure(value, unit);
+  return unit === 'level' ? `level ${value}` : `${value} ${unit}`;
+}
+
+// What was typed for a figure of a test: { value } (null for nothing), or { error }.
+export function readFigure(text, test) {
+  const typed = String(text).trim().replace(',', '.');
+  if (!typed) return { value: null };
+  let value;
+  if (test.unit === 'min') {
+    // "2:05" and "2:05.3". With a point, "2.05" is the same; a number of seconds is 60 or more.
+    const parts = /^(\d{1,2}):([0-5]\d)(\.\d{1,2})?$/.exec(typed) || /^(1?\d)\.([0-5]\d)(\.\d{1,2})?$/.exec(typed);
+    if (parts) value = Number(parts[1]) * 60 + Number(parts[2] + (parts[3] || ''));
+    else if (/^\d+(\.\d+)?$/.test(typed) && Number(typed) >= 60) value = Number(typed);
+    else return { error: 'Type minutes and seconds, such as 2:05' };
+  } else if (/^-?(\d+(\.\d*)?|\.\d+)$/.test(typed)) value = Number(typed);
+  else return { error: 'Type a number' };
+  value = Math.round(value * 100) / 100;
+  if (value < test.lowest || value > test.highest) return { value, error: `From ${figureWithUnit(test.lowest, test.unit)} to ${figureWithUnit(test.highest, test.unit)}` };
+  return { value };
+}
+
+// 1st, 2nd, 3rd, 4th, 11th, 22nd
+export const ordinal = (n) => `${n}${(n % 100 >= 11 && n % 100 <= 13 ? null : ['st', 'nd', 'rd'][(n % 10) - 1]) || 'th'}`;
+
+// "girls aged 13". sex: 'F' or 'M'
+export const groupInWords = (sex, age, of = 2) => `${sex === 'F' ? (of === 1 ? 'girl' : 'girls') : of === 1 ? 'boy' : 'boys'} aged ${age}`;
+export const placeInWords = ({ place, of, sex, age }) => (of === 1 ? `the only ${groupInWords(sex, age, 1)}` : `${ordinal(place)} of ${of} ${groupInWords(sex, age)}`);
+
+// Why a learner is on the talent list, in a sentence.
+export function reasonInWords(reason) {
+  if (reason.kind === 'nomination') return `${reason.by || 'The school'}${reason.sport ? `, for ${reason.sport}` : ''}: “${reason.said}”`;
+  if (reason.kind === 'watched') return 'Tested again since being watched';
+  if (reason.kind === 'best') return `${placeInWords(reason)} in ${reason.test}: ${figureWithUnit(reason.value, reason.unit)}`;
+  const how = reason.place === 1 ? 'Improved the most' : `${ordinal(reason.place)} most improved`;
+  return `${how} of ${reason.of} ${groupInWords(reason.sex, reason.age)} in ${reason.test}: ${figureWithUnit(reason.from, reason.unit)} to ${figureWithUnit(reason.to, reason.unit)}`;
+}
+
+export const STATUSES = { new: 'To look at', trial: 'On trial', watch: 'Watching', squad: 'In a squad', not_now: 'Not now', left: 'Left the school' };
+export const STATUS_TONES = { new: 'info', trial: 'good', watch: 'neutral', squad: 'good', not_now: 'neutral', left: 'neutral' };
+export const DECISIONS = [{ id: 'trial', label: 'Trial' }, { id: 'watch', label: 'Watch' }, { id: 'not_now', label: 'Not now' }];
+
+// The classes of a testing day: "Grade 7, Grade 8 and Form 3".
+export const classesOf = (testing) => inWords(testing.level_ids.map((level_id) => ({ level_id })).sort(byClass).map((one) => className(one.level_id)), 4);
+
+// The last testing day of one learner, in a line. form: from get_sports_form. Null: not tested.
+export function lastTesting(form) {
+  const day = form.days[0];
+  if (!day) return null;
+  return { day, text: form.tests.filter((test) => test.results[day.id]).map((test) => `${test.name} ${figureWithUnit(test.results[day.id].value, test.unit)}`).join(', ') };
 }

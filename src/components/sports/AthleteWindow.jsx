@@ -1,4 +1,5 @@
 import { useState } from 'react';
+import { Megaphone } from 'lucide-react';
 import '../../components/sports/sports.css';
 import { get } from '../../lib/saving';
 import { className, longDate } from '../../lib/format';
@@ -9,14 +10,19 @@ import { useLoad } from '../../lib/useLoad';
 import { PageLink } from '../../shell/Menus';
 import { Badge, Button, Dialog, Notice, Waiting } from '../../ui';
 import ConsentWindow from './ConsentWindow';
+import NominateWindow from './NominateWindow';
+import Results from './Results';
 
-// What Sports knows about one learner: age, squads and consent.
+// What Sports knows about one learner: age, squads, consent and testing.
 //   onChanged  after a consent was recorded
 export default function AthleteWindow({ open, id, school, access, onClose, onChanged }) {
   const year = sportYear();
   const [athlete, setAthlete] = useState(undefined);
   const load = useLoad(open ? `${school.id} ${id} ${year}` : null, () => get(supabase.rpc('get_sports_athlete', { p_school_id: school.id, p_student_id: id, p_year: year })), setAthlete);
+  const [form, setForm] = useState(undefined);
+  const testing = useLoad(open ? `${school.id} ${id} testing` : null, () => get(supabase.rpc('get_sports_form', { p_school_id: school.id, p_student_id: id })), setForm);
   const [recording, setRecording] = useState(false);
+  const [naming, setNaming] = useState(false);
   const mayEdit = access.can('sports.edit');
   // What was loaded stays on the screen while it is asked for again, so that nothing jumps.
   const isHere = !!athlete;
@@ -59,9 +65,16 @@ export default function AthleteWindow({ open, id, school, access, onClose, onCha
               {athlete.consent && <p className="ui-small">{athlete.consent.given_by ? `Signed by ${athlete.consent.given_by}` : 'Signed'} on {longDate(athlete.consent.given_on)}.{athlete.consent.note ? ` ${athlete.consent.note}` : ''}</p>}
               {earlier.length > 0 && <p className="ui-small">Earlier: {earlier.map((one) => `${one.year}, ${consentInWords(one).toLowerCase()}`).join('; ')}.</p>}
             </div>
+            <div className="sp-part">
+              <h3>Testing</h3>
+              {form === undefined ? <Waiting label="Loading the results" rows={2} failed={testing.status === 'failed'} onRetry={testing.reload}>The results did not load.</Waiting> : form && <Results form={form} />}
+              {form?.nominations.length > 0 && <p className="ui-small">Named: {form.nominations.map((one) => `“${one.said}” (${[one.by || 'The school', one.sport].filter(Boolean).join(', ')})`).join('; ')}.</p>}
+              {access.can('sports.nominate') && <div><Button small icon={Megaphone} onClick={() => setNaming(true)}>Name for the talent list</Button></div>}
+            </div>
           </>
         )}
       </Dialog>
+      {naming && isHere && <NominateWindow learner={{ student_id: id, name: athlete.name }} schoolId={school.id} onClose={() => setNaming(false)} onSaved={testing.reload} />}
       {recording && isHere && <ConsentWindow open learners={[{ ...athlete, guardian: guardians[0]?.name }]} year={year} school={school} onClose={() => setRecording(false)} onSaved={async () => { await load.reload(); await onChanged?.(); }} />}
     </>
   );

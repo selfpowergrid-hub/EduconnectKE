@@ -1,6 +1,6 @@
 # Plan: Sports (Phase 7, second module)
 
-**Status:** step 1 is built and not yet on the live app: see "Step 1: what is done". Steps 2 to 7 wait for the owner's yes.
+**Status:** steps 1 and 2 are built and not yet on the live app: see "Step 1: what is done" and "Step 2: what is done". Steps 3 to 7 wait for the owner's yes.
 **For:** the owner, who decides, and whoever builds it.
 **Belongs to:** [app-redesign-plan.md](app-redesign-plan.md). Its rules for every phase, and "How a module plugs in", hold here too.
 **Made from:** a partnership proposal made to a school with a sports academy (the file is in this folder but not in git, because the repository is public), what the app already holds, a 2026 school games notice, and sports-medicine advice on young athletes. **Not yet from a school's own sports records.**
@@ -201,6 +201,39 @@ Two new roles: **Head of sports** and **Coach**. A person can hold several roles
 
 **Not checked:** the live database, a real printer, a school's own sports records.
 
+## Step 2: what is done
+
+**For the school**
+
+- **Fitness tests:** nine usual ones can be added at once, and a school can add its own. Each says whether less or more is better, and which figures can be right, so that a slip of the finger is refused. Each sport names the tests that matter to it.
+- **Testing days:** choose the day, the classes and the tests. Print blank sheets, a page for each class. Type the figures test by test. The day's figures can be printed or saved as Excel.
+- **Nominations:** any teacher names a learner and says what they saw, and later sees what came of it. Teachers and exams officers get a new level, "Nominate", which shows them nothing else of Sports.
+- **Talent list:** each name says why: among the best of their age and sex, improved the most since the testing day before, or named by a teacher. For each sport the coach chooses Trial, Watch or Not now, and can add the learner to a squad.
+- A learner's results, with their place among those of the same age and sex, show on the athlete and on the learner's page. The overview and Home say how many wait to be looked at. The audit log has the new records in words.
+
+**As it works, where the plan above did not say**
+
+- For a test, the list takes the best tenth or the first three, and only where at least eight of that age and sex did it. The school can change all three numbers.
+- "Watch" brings a learner back when they are tested again. "Not now" lasts for its year of sport.
+- A coach sees the list for the sports that they coach, and decides for those.
+- A figure that was changed or taken out afterwards is in the audit log. A figure typed for the first time is not.
+
+**Not in this step:** a school's own target for a test, and listing for a medal (results of competitions come with step 4).
+
+**For the builder**
+
+- The database: `supabase/migrations/20270102100000_sports_talent.sql`, after `20270101100000`. It can be run again, and should be after an earlier migration is run again. The same rules as for step 1: the tables can only be read, and changes go through functions. There is no script for the way back.
+- `20270101100000` changed a little with this step. It is not on a live database yet.
+- To go live: both Sports migrations on the live database, the app released, then Sports switched on in Settings, Departments.
+
+**How it was checked**
+
+- The migration on a throwaway database: 411 checks, and the 928 of step 1 again. Four rules were broken on purpose, and the checks caught all four.
+- The pages and windows by clicking through them on that database: 232 checks, as head of sports, coach, teacher and administrator, and at phone size. Step 1's 183 were run again, with five expected differences (the new menu pages and level, and two reworded lines).
+- The print check in its three modes: four new documents, and the 109 earlier ones unchanged.
+
+**Not checked:** the live database, a real printer, a school's own testing sheets and figures.
+
 ## Questions
 
 **Answered for now with what the plan recommends.**
@@ -211,6 +244,7 @@ Two new roles: **Head of sports** and **Coach**. A person can hold several roles
 4. **How is consent given?** On paper, recorded by the school.
 5. **Are there houses with points?** Not at first. Added if the school runs house leagues.
 6. **Is there a school whose sport records can be looked at?** Its team lists, fitness sheets or results would shape steps 1 and 2. The plan does not wait for them.
+7. **May a learner be tested before a parent has signed anything?** Yes for now, as in a games lesson: the app does not look at the consent form when figures are typed. The school's form, or a notice to parents, should say that fitness is tested and height and weight written down.
 
 ## Sources
 

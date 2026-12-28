@@ -1,15 +1,20 @@
+import { useState } from 'react';
+import { Megaphone } from 'lucide-react';
 import '../../components/sports/sports.css';
+import NominateWindow from '../../components/sports/NominateWindow';
 import { longDate } from '../../lib/format';
-import { consentInWords, sportYear, squadName } from '../../lib/sports';
+import { consentInWords, lastTesting, sportYear, squadName } from '../../lib/sports';
 import { PageLink } from '../../shell/Menus';
-import { Badge, Section } from '../../ui';
+import { Badge, Button, Section } from '../../ui';
 
 // What the page of a learner shows for Sports. The figures come from learner.js.
-export default function LearnerSports({ figures: athlete, find }) {
+export default function LearnerSports({ figures: athlete, about, find }) {
   const playing = athlete.squads.filter((one) => !one.left_on);
   const before = athlete.squads.filter((one) => one.left_on);
   const squad = find('sports-squad');
   const consent = athlete.consent;
+  const last = athlete.form ? lastTesting(athlete.form) : null;
+  const [naming, setNaming] = useState(false);
   return (
     <Section title="Sports" actions={<PageLink page={find('sports-athletes')} open={{ athlete: athlete.student_id }} className="ui-button ui-button-small ui-button-secondary">Open in Sports</PageLink>}>
       {playing.length > 0 ? (
@@ -19,6 +24,9 @@ export default function LearnerSports({ figures: athlete, find }) {
       ) : <p>Not in a squad now.</p>}
       {playing.length > 0 && <p><Badge tone={consent?.may_play ? 'good' : 'warn'}>{consent ? consentInWords(consent) : `No consent form for ${sportYear()}`}</Badge></p>}
       {before.length > 0 && <p className="ui-small">Was in {before.map((one) => `${squadName(one)} until ${longDate(one.left_on)}`).join(', ')}.</p>}
+      {last && <p className="ui-small">Tested on {longDate(last.day.day)}: {last.text}.</p>}
+      {about.can('sports.nominate') && <div><Button small icon={Megaphone} onClick={() => setNaming(true)}>Name for the talent list</Button></div>}
+      {naming && <NominateWindow learner={{ student_id: athlete.student_id, name: athlete.name }} schoolId={about.schoolId} onClose={() => setNaming(false)} />}
     </Section>
   );
 }

@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { CalendarOff, ClipboardList, Medal, Trophy, Users } from 'lucide-react';
+import { CalendarOff, ClipboardList, Medal, Star, Trophy, Users } from 'lucide-react';
 import '../../components/sports/sports.css';
 import { count } from '../../lib/format';
 import { get } from '../../lib/saving';
@@ -14,7 +14,13 @@ import { Badge, EmptyState, Notice, Section, StatTile, Table, Waiting } from '..
 export default function Sports({ school, access }) {
   const year = sportYear();
   const [figures, setFigures] = useState(null);
-  const load = useLoad(`${school.id} ${year}`, () => get(supabase.rpc('get_sports_overview', { p_school_id: school.id, p_year: year })), setFigures);
+  const load = useLoad(`${school.id} ${year}`, async () => {
+    const [overview, toLook] = await Promise.all([
+      get(supabase.rpc('get_sports_overview', { p_school_id: school.id, p_year: year })),
+      get(supabase.rpc('get_sports_talent_count', { p_school_id: school.id, p_year: year })),
+    ]);
+    return { ...overview, toLook };
+  }, setFigures);
   if (load.status !== 'ready') return <div className="ui ui-page" data-department="sports"><Waiting label="Loading the figures" rows={8} failed={load.status === 'failed'} onRetry={load.reload}>The figures did not load.</Waiting></div>;
 
   const page = (id) => access.find(id);
@@ -33,7 +39,7 @@ export default function Sports({ school, access }) {
       </div>
     );
   }
-  const { athletes, without_consent: unsigned, without_birth_date: unknown } = figures;
+  const { athletes, without_consent: unsigned, without_birth_date: unknown, toLook } = figures;
   return (
     <div className="ui ui-page" data-department="sports">
       <div className="ui-tiles">
@@ -41,9 +47,11 @@ export default function Sports({ school, access }) {
         <StatTile as={PageLink} page={page('sports-squads')} icon={Users} label="Squads" value={playing.length} note={count(new Set(playing.map((one) => one.sport_id)).size, 'sport')} />
         <StatTile as={PageLink} page={mayEdit ? page('sports-consent') : page('sports-athletes')} open={mayEdit ? undefined : { show: 'unsigned' }} icon={ClipboardList} label="Without consent" value={unsigned} note={unsigned ? `cannot play in ${year}` : athletes ? 'every athlete may play' : undefined} />
         <StatTile as={PageLink} page={page('sports-athletes')} open={{ show: 'undated' }} icon={CalendarOff} label="No date of birth" value={unknown} note={unknown ? 'age cannot be checked' : undefined} />
+        <StatTile as={PageLink} page={page('sports-talent')} open={{ show: 'new' }} icon={Star} label="Talent to look at" value={toLook} note={toLook ? 'on the talent list' : 'nobody is waiting'} />
       </div>
       {mayEdit && unsigned > 0 && <Notice tone="warn">{count(unsigned, 'athlete has', 'athletes have')} no consent to play in {year}. <PageLink page={page('sports-consent')} className="ui-link">Print the forms or record them</PageLink></Notice>}
       {mayEdit && unknown > 0 && <Notice>{count(unknown, 'athlete has', 'athletes have')} no date of birth. Add it in the learner’s details, so that age rules can be checked. <PageLink page={page('sports-athletes')} open={{ show: 'undated' }} className="ui-link">See who</PageLink></Notice>}
+      {toLook > 0 && <Notice>{count(toLook, 'learner')} on the talent list {toLook === 1 ? 'is' : 'are'} waiting to be looked at. <PageLink page={page('sports-talent')} open={{ show: 'new' }} className="ui-link">See who</PageLink></Notice>}
       <Section title={all ? 'Squads' : 'My squads'} description={playing.length ? undefined : 'No squad plays now.'}>
         <Table
           label="Squads" rows={playing} rowKey={(one) => one.id}

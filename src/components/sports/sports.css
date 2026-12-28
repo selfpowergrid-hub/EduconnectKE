@@ -46,3 +46,24 @@
 .sp-facts { display: grid; grid-template-columns: minmax(120px, max-content) minmax(0, 1fr); gap: 6px 16px; margin: 0; }
 .sp-facts dt { color: var(--ui-muted); }
 .sp-facts dd { margin: 0; overflow-wrap: anywhere; }
+
+/* ---- Finding talent ---- */
+
+/* The answers of the chips that are buttons: a decision about a learner. */
+button.sp-chip { background: none; color: inherit; font: inherit; }
+button.sp-chip[aria-pressed='true'] { border-color: var(--ui-primary); background: var(--ui-primary); color: #FFFFFF; font-weight: 600; }
+button.sp-chip:disabled { cursor: default; opacity: 0.6; }
+.sp-decide > li { flex-wrap: wrap; }
+
+/* Why a learner is on the list: one reason to a line. */
+.sp-why { display: flex; flex-direction: column; gap: 6px; margin: 0; padding-left: 20px; }
+.sp-reason { display: block; }
+.sp-reason + .sp-reason { margin-top: 6px; }
+
+/* The box for one figure of a testing day, and what was understood under it. */
+.sp-figure { display: inline-flex; flex-direction: column; align-items: flex-end; gap: 4px; }
+.ui .sp-figure .ui-input { width: 110px; text-align: right; }
+
+.sp-tabbed { display: flex; flex-direction: column; gap: 22px; }
+.sp-chosen { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 10px; }
+.sp-status .ui-badge { white-space: nowrap; } /* "To look at" stays on one line on a phone */

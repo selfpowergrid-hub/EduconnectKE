@@ -4,7 +4,7 @@ import { supabase } from '../../lib/supabase';
 import { answer } from '../../lib/useLoad';
 import LearnerSports from './LearnerSports';
 
-/* ---- Sports: the squads of this learner, and what their parent agreed to ---- */
+/* ---- Sports: the squads of this learner, what their parent agreed to, and testing ---- */
 
 const own = {
   id: 'sports',
@@ -13,7 +13,9 @@ const own = {
 
   // Nothing comes back for a coach whose squads they are not in: then the page shows nothing of Sports.
   async ask({ learner, schoolId }) {
-    return answer(supabase.rpc('get_sports_athlete', { p_school_id: schoolId, p_student_id: learner.id, p_year: sportYear() }));
+    const athlete = await answer(supabase.rpc('get_sports_athlete', { p_school_id: schoolId, p_student_id: learner.id, p_year: sportYear() }));
+    if (!athlete) return null;
+    return { ...athlete, form: await answer(supabase.rpc('get_sports_form', { p_school_id: schoolId, p_student_id: learner.id })) };
   },
 
   tile: (athlete) => {

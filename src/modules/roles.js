@@ -53,10 +53,11 @@ export const LEVELS = {
   ],
   sports: [
     NONE,
-    { id: 'own', name: 'Own squads', about: 'See and change the squads that they coach: who is in them, positions and team lists. Nothing of the other squads.' },
-    { id: 'view', name: 'View', about: 'See every squad and athlete, and print the lists.' },
-    { id: 'work', name: 'Work in it', about: 'Also make squads, add learners to any of them, and record what parents agreed to.' },
-    { id: 'full', name: 'Full control', about: 'Also choose the sports that the school plays, who coaches which squad, and the words of the consent form.' },
+    { id: 'nominate', name: 'Nominate', about: 'Name a learner for the talent list, and see what came of it. Nothing else of Sports.' },
+    { id: 'own', name: 'Own squads', about: 'See and change the squads that they coach: who is in them, positions and team lists. Also the talent list for their sports.' },
+    { id: 'view', name: 'View', about: 'See every squad, athlete, testing day and the talent list, and print them.' },
+    { id: 'work', name: 'Work in it', about: 'Also run testing days, make squads, add learners to any of them, decide on the talent list and record what parents agreed to.' },
+    { id: 'full', name: 'Full control', about: 'Also choose the sports and the tests, who goes on the talent list, who coaches which squad, and the words of the consent form.' },
   ],
   settings: [
     NONE,

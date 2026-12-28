@@ -87,7 +87,7 @@ export default function SquadWindow({ open, squad, sports, school, access, onClo
               ))}
               {form.coaches.length < 10 && <Button small icon={Plus} onClick={() => set({ coaches: [...form.coaches, ''] })}>{form.coaches.length ? 'Add another coach' : 'Add a coach'}</Button>}
               {!staff.length && <Notice>There is nobody on the staff list yet. Add them in People, Staff.</Notice>}
-              {locked.length > 0 && <Notice>{locked.join(' and ')} cannot open Sports yet. To let them, give them the role “Coach” in Settings, Roles and access.</Notice>}
+              {locked.length > 0 && <Notice>{locked.join(' and ')} cannot see their squads yet. To let them, give them the role “Coach” in Settings, Roles and access.</Notice>}
             </>
           )}
         </div>

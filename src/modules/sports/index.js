@@ -1,4 +1,4 @@
-import { ClipboardCheck, Medal, Trophy, Users } from 'lucide-react';
+import { ClipboardCheck, Medal, Megaphone, Star, Timer, Trophy, Users } from 'lucide-react';
 import home from './home';
 import { athletes } from './search';
 
@@ -7,7 +7,7 @@ export default {
   path: '/sports',
   label: 'Sports',
   icon: Trophy,
-  about: 'Squads, athletes and consent',
+  about: 'Squads, athletes, talent and consent',
   works: 'sports.own',
   groups: [
     {
@@ -17,6 +17,37 @@ export default {
           about: 'The squads, who is in them, and what still has to be done.',
           needs: 'sports.own',
           load: () => import('../../pages/sports/Sports'),
+        },
+      ],
+    },
+    {
+      label: 'Talent',
+      pages: [
+        {
+          id: 'sports-testing', path: '/sports/testing', label: 'Testing', icon: Timer,
+          about: 'Testing days: the fitness tests that classes do, and their figures.',
+          words: 'fitness test sprint jump run shuttle height weight figures results measure games day',
+          needs: 'sports.see',
+          load: () => import('../../pages/sports/Testing'),
+        },
+        {
+          id: 'sports-testing-day', path: '/sports/testing/:day', label: 'Testing day', hidden: true, under: 'sports-testing', ownTitle: true,
+          needs: 'sports.see',
+          load: () => import('../../pages/sports/TestingDay'),
+        },
+        {
+          id: 'sports-talent', path: '/sports/talent', label: 'Talent list', icon: Star, main: true,
+          about: 'Who stands out, why, and what was decided about them.',
+          words: 'talent scout gifted trial watch best fastest improved late developers new intake',
+          needs: 'sports.own',
+          load: () => import('../../pages/sports/Talent'),
+        },
+        {
+          id: 'sports-nominations', path: '/sports/nominations', label: 'Nominations', icon: Megaphone,
+          about: 'Name a learner whom you saw do well, and see what came of it.',
+          words: 'nominate recommend name learner talent seen good at sport',
+          needs: 'sports.nominate',
+          load: () => import('../../pages/sports/Nominations'),
         },
       ],
     },
@@ -48,7 +79,7 @@ export default {
       label: 'Care',
       pages: [
         {
-          id: 'sports-consent', path: '/sports/consent', label: 'Consent', icon: ClipboardCheck, main: true,
+          id: 'sports-consent', path: '/sports/consent', label: 'Consent', icon: ClipboardCheck,
           about: 'What each parent agreed to this year, and the forms for those who have not signed.',
           words: 'parents permission form sign travel photos medical agree guardian',
           needs: 'sports.edit',
@@ -61,8 +92,8 @@ export default {
       pages: [
         {
           id: 'sports-settings', path: '/sports/settings', label: 'Sports settings',
-          about: 'The sports that the school plays, and the words of the consent form.',
-          words: 'sports list add remove rugby football athletics consent form words',
+          about: 'The sports that the school plays, the fitness tests, and the words of the consent form.',
+          words: 'sports list add remove rugby football athletics consent form words fitness tests talent rule',
           needs: 'sports.setup',
           load: () => import('../../pages/sports/SportsSettings'),
         },
@@ -75,6 +106,7 @@ export default {
   setup: [
     { id: 'sports-list', page: 'sports-settings', table: 'sports', title: 'Say which sports the school plays', why: 'Tick them in the list, or type one that is not there.' },
     { id: 'sports-squads', page: 'sports-squads', table: 'sport_squads', title: 'Make the squads', why: 'Each sport has its teams, such as the under 17 girls. Then add the learners who are in them.' },
+    { id: 'sports-tests', page: 'sports-settings', table: 'sport_tests', title: 'Choose the fitness tests', why: 'Nine usual ones can be added in one press. Testing days find talent with them.', optional: true },
   ],
   help: () => import('./help'),
 };

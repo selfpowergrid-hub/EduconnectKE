@@ -668,6 +668,28 @@ export const SCENES = {
       [...dialog().querySelectorAll('label')].find((one) => one.textContent.includes('goes away')).querySelector('input').click();
       await ui.settle();
       await ui.print('sports-team-away', () => ui.click('Print the list', dialog()));
+      await ui.click('Close', dialog());
+
+      // The sheets of a testing day, blank and with the figures. Once the day does not load.
+      await ui.open('Sports', 'Testing');
+      ui.failing('get_sports_testing_day');
+      await openLink(ui, 'Form 3 and Grade 10, Term 1');
+      await ui.refuseButton('sports-testing-sheets', 'Blank sheets', 'did not load');
+      ui.failing();
+      await ui.click('Try again', ui.page());
+      await ui.print('sports-testing-sheets', () => ui.click('Blank sheets', ui.page()));
+      await ui.click('All figures', ui.page());
+      await ui.print('sports-testing-figures', () => ui.click('Print', ui.page()));
+
+      // The talent list: those still to be looked at, then everyone. Once the list does not load.
+      ui.failing('get_sports_talent');
+      await ui.open('Sports', 'Talent list');
+      await ui.refuseButton('sports-talent', 'Print', 'did not load');
+      ui.failing();
+      await ui.click('Try again', ui.page());
+      await ui.print('sports-talent', () => ui.click('Print', ui.page()));
+      await ui.pick('Show', 'Everyone on the list');
+      await ui.print('sports-talent-all', () => ui.click('Print', ui.page()));
     },
   ],
 

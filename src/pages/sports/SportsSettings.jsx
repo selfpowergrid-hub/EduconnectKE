@@ -1,35 +1,40 @@
 import { useState } from 'react';
 import { Plus } from 'lucide-react';
 import '../../components/sports/sports.css';
+import TestWindow from '../../components/sports/TestWindow';
 import { get, saveProblem } from '../../lib/saving';
 import { count } from '../../lib/format';
-import { COMMON_SPORTS, CONSENT_WORDS } from '../../lib/sports';
+import { COMMON_SPORTS, CONSENT_WORDS, figureWithUnit, MEASURES } from '../../lib/sports';
 import { supabase } from '../../lib/supabase';
 import { useLoad } from '../../lib/useLoad';
 import { useUnsaved } from '../../lib/useUnsaved';
 import { useWindow } from '../../lib/useWindow';
 import { Badge, Button, Dialog, Field, Notice, Section, Table, useToast, Waiting } from '../../ui';
 
-// Sports settings: the sports that the school plays, and what the consent form says.
+// Sports settings: the sports that the school plays, the fitness tests, who goes on the talent
+// list, and what the consent form says.
 export default function SportsSettings({ school }) {
   const [data, setData] = useState(null);
   const load = useLoad(school.id, async () => {
-    const [overview, words] = await Promise.all([
+    const [overview, words, tests] = await Promise.all([
       get(supabase.rpc('get_sports_overview', { p_school_id: school.id, p_year: 2000 })), // only the sports are used
       get(supabase.rpc('get_sports_consent_words', { p_school_id: school.id })),
+      get(supabase.rpc('get_sports_tests', { p_school_id: school.id })),
     ]);
-    return { sports: overview.sports, words };
+    return { sports: overview.sports, words, ...tests };
   }, setData);
   if (!data) return <div className="ui ui-page" data-department="sports"><Waiting label="Loading the sports" rows={5} failed={load.status === 'failed'} onRetry={load.reload}>The sports did not load.</Waiting></div>;
   return (
     <div className="ui ui-page" data-department="sports">
-      <Sports school={school} sports={data.sports} reload={load.reload} />
+      <Sports school={school} sports={data.sports} tests={data.tests} reload={load.reload} />
+      <Tests school={school} sports={data.sports} tests={data.tests} usualMissing={data.usual_missing} reload={load.reload} />
+      <TalentRule key={JSON.stringify(data.rule)} school={school} rule={data.rule} reload={load.reload} />
       <ConsentWords key={data.words ?? ''} school={school} words={data.words} reload={load.reload} />
     </div>
   );
 }
 
-function Sports({ school, sports, reload }) {
+function Sports({ school, sports, tests, reload }) {
   const say = useToast();
   const [ticked, setTicked] = useState([]);
   const [other, setOther] = useState('');
@@ -87,19 +92,26 @@ function Sports({ school, sports, reload }) {
           {problem && <Notice tone="bad">{problem}</Notice>}
         </form>
       </Section>
-      {changing && <SportWindow key={changing.id} sport={changing} school={school} onClose={() => setChanging(null)} onSaved={reload} />}
+      {changing && <SportWindow key={changing.id} sport={changing} tests={tests} school={school} onClose={() => setChanging(null)} onSaved={reload} />}
     </>
   );
 }
 
-function SportWindow({ sport, school, onClose, onSaved }) {
+function SportWindow({ sport, tests, school, onClose, onSaved }) {
   const say = useToast();
-  const { form, box, wrong, busy, close, save } = useWindow({ open: true, onClose, start: () => ({ name: sport.name }) });
+  const linked = tests.filter((one) => one.sport_ids.includes(sport.id)).map((one) => one.id);
+  const { form, box, set, wrong, busy, close, save } = useWindow({ open: true, onClose, start: () => ({ name: sport.name, tests: linked }) });
+  const offered = tests.filter((one) => one.best && (one.is_active || linked.includes(one.id)));
+  const flip = (id) => set({ tests: form.tests.includes(id) ? form.tests.filter((one) => one !== id) : [...form.tests, id] });
   const send = (isActive, said) => {
     const name = form.name.trim();
+    const testsChanged = JSON.stringify([...form.tests].sort()) !== JSON.stringify([...linked].sort());
     save({
       found: { ...(!name && { name: 'Type the name of the sport.' }) },
-      send: () => get(supabase.rpc('save_sport', { p_school_id: school.id, p_id: sport.id, p_name: name, p_is_active: isActive })),
+      send: async () => {
+        await get(supabase.rpc('save_sport', { p_school_id: school.id, p_id: sport.id, p_name: name, p_is_active: isActive }));
+        if (testsChanged) await get(supabase.rpc('set_sport_tests', { p_school_id: school.id, p_sport_id: sport.id, p_test_ids: form.tests }));
+      },
       done: async () => { await onSaved(); say(said); onClose(); },
     });
   };
@@ -110,12 +122,101 @@ function SportWindow({ sport, school, onClose, onSaved }) {
     >
       {wrong.save && <Notice tone="bad">{wrong.save}</Notice>}
       <Field label="Name of the sport" maxLength={60} {...box('name')} />
+      {offered.length > 0 && (
+        <fieldset className="sp-chips">
+          <legend>Tests that matter for {sport.name}</legend>
+          {offered.map((one) => <label key={one.id} className="sp-chip"><input type="checkbox" checked={form.tests.includes(one.id)} onChange={() => flip(one.id)} />{one.name}</label>)}
+          <p className="ui-small">A learner who stands out in one of these is suggested for {sport.name} on the talent list.</p>
+        </fieldset>
+      )}
       <div className="sp-part">
         <h3>{sport.is_active ? 'Stop this sport' : 'Play it again'}</h3>
         <p className="ui-small">{sport.is_active ? 'Its squads and what they did stay. A sport with a squad that still plays cannot be stopped.' : 'It comes back with its squads.'}</p>
         <div><Button variant={sport.is_active ? 'danger' : 'secondary'} disabled={busy} onClick={() => send(!sport.is_active, sport.is_active ? `${sport.name} is stopped.` : `${sport.name} is played again.`)}>{sport.is_active ? 'Stop this sport' : 'Bring it back'}</Button></div>
       </div>
     </Dialog>
+  );
+}
+
+function Tests({ school, sports, tests, usualMissing, reload }) {
+  const say = useToast();
+  const [open, setOpen] = useState(null); // { test } or { test: null } for a new one
+  const [busy, setBusy] = useState(false);
+  const [problem, setProblem] = useState('');
+  const sportsOf = (test) => sports.filter((one) => one.is_active && test.sport_ids.includes(one.id)).map((one) => one.name).join(', ');
+  const addUsual = async () => {
+    setBusy(true);
+    setProblem('');
+    try {
+      const added = await get(supabase.rpc('add_usual_sport_tests', { p_school_id: school.id }));
+      await reload();
+      say(`${count(added, 'test')} added.`);
+    } catch (error) {
+      setProblem(saveProblem(error));
+    }
+    setBusy(false);
+  };
+  return (
+    <Section
+      title="Fitness tests" description={tests.length ? 'What testing days measure. Height, weight and arm span are noted, but nobody is better for them.' : 'What testing days measure. The usual ones need a stopwatch, a tape and a ball.'}
+      actions={<>{usualMissing > 0 && <Button busy={busy} onClick={addUsual}>Add the usual tests</Button>}<Button icon={Plus} onClick={() => setOpen({ test: null })}>Add a test</Button></>}
+    >
+      {problem && <Notice tone="bad">{problem}</Notice>}
+      {tests.length > 0 && (
+        <Table
+          label="Fitness tests" rows={tests}
+          columns={[
+            { key: 'name', label: 'Test', render: (one) => <>{one.name}<span className="ui-small ui-phone-only">{MEASURES[one.measures]}</span></> },
+            { key: 'measures', label: 'Measures', isWide: true, render: (one) => MEASURES[one.measures] },
+            { key: 'limits', label: 'Figures', isWide: true, render: (one) => `${figureWithUnit(one.lowest, one.unit)} to ${figureWithUnit(one.highest, one.unit)}${one.best ? `, ${one.best} is better` : ''}` },
+            { key: 'sports', label: 'For', render: (one) => sportsOf(one) || <span className="ui-small">{one.best ? 'No sport' : ''}</span> },
+            { key: 'state', label: '', render: (one) => (one.is_active ? '' : <Badge>Not used now</Badge>) },
+            { key: 'change', label: '', align: 'right', render: (one) => <Button small variant="quiet" aria-label={`Change ${one.name}`} onClick={() => setOpen({ test: one })}>Change</Button> },
+          ]}
+        />
+      )}
+      {open && <TestWindow key={open.test?.id || 'new'} test={open.test} school={school} onClose={() => setOpen(null)} onSaved={reload} />}
+    </Section>
+  );
+}
+
+function TalentRule({ school, rule, reload }) {
+  const say = useToast();
+  const start = { percent: String(rule.percent), places: String(rule.places), least: String(rule.least) };
+  const [form, setForm] = useState(start);
+  const [busy, setBusy] = useState(false);
+  const [problem, setProblem] = useState('');
+  const changed = JSON.stringify(form) !== JSON.stringify(start);
+  useUnsaved(changed);
+  const box = (key) => ({ type: 'number', inputMode: 'numeric', min: 0, value: form[key], onChange: (event) => { setForm((was) => ({ ...was, [key]: event.target.value })); setProblem(''); } });
+  const save = async (event) => {
+    event.preventDefault();
+    const whole = (text) => (/^\d+$/.test(text) ? Number(text) : null);
+    const values = { p_percent: whole(form.percent), p_places: whole(form.places), p_least: whole(form.least) };
+    if (Object.values(values).includes(null)) return setProblem('Type a whole number in each box.');
+    setBusy(true);
+    setProblem('');
+    try {
+      await get(supabase.rpc('save_sport_talent_rule', { p_school_id: school.id, ...values }));
+      await reload();
+      say('Saved.');
+    } catch (error) {
+      setProblem(saveProblem(error));
+    }
+    return setBusy(false);
+  };
+  return (
+    <Section title="Who goes on the talent list for a test" description="Learners are compared with those of the same age and sex who did the test this year. The most improved, and those a teacher names, are listed too.">
+      <form className="sp-part" onSubmit={save}>
+        <div className="ui-form">
+          <Field label="The best, in every 100" hint="Such as 10, for the best tenth" max={50} {...box('percent')} />
+          <Field label="Or among the first" hint="Such as 3, for the first three" max={20} {...box('places')} />
+          <Field label="Only where at least this many did it" hint="A small group says little" max={100} {...box('least')} />
+        </div>
+        {problem && <Notice tone="bad">{problem}</Notice>}
+        <div className="ui-actions"><Button type="submit" variant="primary" busy={busy} disabled={!changed}>Save</Button></div>
+      </form>
+    </Section>
   );
 }
 

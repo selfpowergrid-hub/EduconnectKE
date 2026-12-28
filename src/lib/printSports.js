@@ -5,7 +5,7 @@
 import { className } from './format';
 import { day, letterhead, openPaper, printed, shortDay, signs, whole } from './printLibrary';
 import { safe } from './printPeople';
-import { ageOn, CONSENT_QUESTIONS, CONSENT_WORDS, squadName } from './sports';
+import { ageOn, CONSENT_QUESTIONS, CONSENT_WORDS, figure, squadName } from './sports';
 
 // members: in the order of the list, each with photo: the address of the picture, or null.
 // born: the age rule, or ''. day: on which the ages are counted.
@@ -47,5 +47,25 @@ export function printConsentForms({ school, logo, year, words, learners }) {
       .form .dots { display: inline-block; width: 110px; border-bottom: 1px dotted #555; }
       .form .sign { margin-top: 34px; gap: 18px; }
     </style>${learners.map(form).join('')}`,
+  });
+}
+
+// The sheets of a testing day, a page for each class: blank, to write on beside the track, or
+// with the figures that were typed.
+//   testing  { name, day }. tests: [{ id, name, unit }]. results: { learner id: { test id: figure } }
+//   groups   [{ title: 'Form 3 East', learners: [{ id, adm_no, name, gender }] }]
+export function printTestingDay({ school, logo, testing, tests, groups, results, isBlank }) {
+  const unitOf = (test) => (test.unit === 'min' ? 'min:sec' : test.unit === 'count' || test.unit === 'level' ? '' : test.unit);
+  const head = `<tr><th></th><th>Adm. no.</th><th>Name</th><th>B/G</th>${tests.map((test) => `<th class="figure">${safe(test.name)}${unitOf(test) ? `<small>${safe(unitOf(test))}</small>` : ''}</th>`).join('')}</tr>`;
+  const line = (one, i) => `<tr><td class="num dim">${i + 1}</td><td class="code">${safe(one.adm_no)}</td><td>${safe(one.name)}</td><td>${one.gender === 'M' ? 'B' : one.gender === 'F' ? 'G' : ''}</td>${tests.map((test) => `<td class="figure">${isBlank ? '' : safe(figure(results[one.id]?.[test.id], test.unit))}</td>`).join('')}</tr>`;
+  const sheet = ({ title, learners }) => `<section>
+    <h2>${safe(testing.name)}: ${whole(safe(title))}</h2>
+    <p class="about">${safe(day(testing.day))} · ${learners.length} ${learners.length === 1 ? 'learner' : 'learners'}. ${printed()}.</p>
+    <table${isBlank ? ' class="blank"' : ''}><thead>${head}</thead><tbody>${learners.map(line).join('')}</tbody></table>
+    ${signs(isBlank ? ['Tested by', 'Signature'] : ['Games teacher', 'Head of sports'])}
+  </section>`;
+  return openPaper({
+    school, logo, title: `${testing.name}, ${isBlank ? 'sheets' : 'figures'}`, isWide: tests.length > 4, corner: 'Sports',
+    body: `<style>section + section { break-before: page; } th.figure, td.figure { width: ${Math.min(90, Math.floor(520 / tests.length))}px; text-align: right; font-variant-numeric: tabular-nums; } .blank td { height: 24px; } .sign { margin-top: 36px; }</style>${groups.map(sheet).join('')}`,
   });
 }

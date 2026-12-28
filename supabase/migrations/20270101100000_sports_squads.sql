@@ -30,15 +30,17 @@ INSERT INTO public.access_levels (department, level, abilities) VALUES
   ('sports', 'view', '{sports.own,sports.see}'),
   ('sports', 'work', '{sports.own,sports.see,sports.edit}'),
   ('sports', 'full', '{sports.own,sports.see,sports.edit,sports.setup}')
-ON CONFLICT (department, level) DO UPDATE SET abilities = EXCLUDED.abilities;
+ON CONFLICT (department, level) DO NOTHING;
 
-DELETE FROM public.role_levels WHERE school_id IS NULL AND (department = 'sports' OR role IN ('sports_head', 'coach'));
+-- Rows that are there already are left: step 2 gives more to some of them.
 INSERT INTO public.role_levels (role, department, level)
 SELECT r, d, CASE WHEN d <> 'sports' THEN 'none' WHEN r = 'sports_head' THEN 'full' ELSE 'own' END
-FROM unnest(ARRAY['sports_head', 'coach']) AS r CROSS JOIN unnest(ARRAY['people', 'academics', 'finance', 'library', 'sports']) AS d;
+FROM unnest(ARRAY['sports_head', 'coach']) AS r CROSS JOIN unnest(ARRAY['people', 'academics', 'finance', 'library', 'sports']) AS d
+ON CONFLICT DO NOTHING;
 INSERT INTO public.role_levels (role, department, level) VALUES
   ('secretary', 'sports', 'none'), ('exams_officer', 'sports', 'none'), ('teacher', 'sports', 'none'),
-  ('bursar', 'sports', 'none'), ('accountant', 'sports', 'none'), ('auditor', 'sports', 'none'), ('librarian', 'sports', 'none');
+  ('bursar', 'sports', 'none'), ('accountant', 'sports', 'none'), ('auditor', 'sports', 'none'), ('librarian', 'sports', 'none')
+ON CONFLICT DO NOTHING;
 
 -- =====================================================================
 -- 2. The tables
@@ -476,7 +478,7 @@ BEGIN
 END;
 $$;
 
--- The staff, to choose coaches from. can_open: their sign-in opens Sports.
+-- The staff, to choose coaches from. can_open: their sign-in opens their squads.
 CREATE OR REPLACE FUNCTION public.get_sports_staff(p_school_id UUID)
 RETURNS JSONB
 LANGUAGE plpgsql
@@ -489,8 +491,9 @@ BEGIN
   RETURN (
     SELECT COALESCE(jsonb_agg(jsonb_build_object('id', st.id, 'name', st.full_name, 'job', st.role, 'can_open', EXISTS (
         SELECT 1 FROM unnest(st.app_roles) AS r(role)
-        WHERE r.role = 'admin' OR COALESCE((SELECT l.level FROM role_levels l WHERE l.role = r.role AND l.department = 'sports' AND (l.school_id = p_school_id OR l.school_id IS NULL)
-                                            ORDER BY l.school_id NULLS LAST LIMIT 1), 'none') <> 'none'))
+        WHERE r.role = 'admin' OR 'sports.own' = ANY (COALESCE((SELECT a.abilities FROM role_levels l JOIN access_levels a ON a.department = l.department AND a.level = l.level
+                                            WHERE l.role = r.role AND l.department = 'sports' AND (l.school_id = p_school_id OR l.school_id IS NULL)
+                                            ORDER BY l.school_id NULLS LAST LIMIT 1), '{}'))))
       ORDER BY lower(st.full_name)), '[]')
     FROM staff st WHERE st.school_id = p_school_id
   );
