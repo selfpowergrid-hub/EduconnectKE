@@ -1,7 +1,8 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
-import { ClipboardList, LogOut, Phone, Plus, RefreshCw, UserRoundX, Wallet } from 'lucide-react';
+import { ClipboardList, LogOut, Phone, Plus, RefreshCw, Trophy, UserRoundX, Wallet } from 'lucide-react';
 import { useSearchParams } from 'react-router';
 import { termNow } from '../../lib/format';
+import { sportsTile } from '../../lib/parentSports';
 import { isMark, resultsOf, termsWith, tileOf } from '../../lib/termResults';
 import { dueBy, feeTile } from '../../modules/finance/amounts';
 import { initials } from '../../shell/words';
@@ -10,12 +11,14 @@ import { Button, EmptyState, Notice, StatTile, Tabs, Waiting } from '../../ui';
 import AddChild from './AddChild';
 import ParentFees from './ParentFees';
 import ParentResults from './ParentResults';
+import ParentSports from './ParentSports';
 import './parent.css';
 
 const OLD = 10 * 60 * 1000; // after ten minutes the figures are asked for again
-const TABS = [{ id: 'results', label: 'Results' }, { id: 'fees', label: 'Fees' }];
+const TABS = [{ id: 'results', label: 'Results' }, { id: 'fees', label: 'Fees' }, { id: 'sports', label: 'Sports' }];
 
-// What a parent or guardian sees: the results and the fees of each of their children.
+// What a parent or guardian sees: the results and the fees of each of their children, and Sports
+// for a child who takes part, when the school shows it.
 // parent: from signin/useParent.js.
 export default function ParentPortal({ parent, onSignOut }) {
   const { kept, show, addChild } = parent;
@@ -72,7 +75,9 @@ function Child({ one: { creds, at, found }, refresh }) {
   const [problem, setProblem] = useState(''); // why the last question brought nothing
   const running = useRef(false);
   const child = childIn({ found });
-  const tab = params.get('show') === 'fees' ? 'fees' : 'results';
+  const sports = child.sports && !child.sports.failed ? child.sports : null;
+  const tabs = TABS.filter((one) => one.id !== 'sports' || sports);
+  const tab = tabs.find((one) => one.id === params.get('show'))?.id || 'results';
 
   // year: the fees of another year. The figures that are there stay until the new ones are.
   const ask = useCallback(async (year) => {
@@ -130,14 +135,16 @@ function Child({ one: { creds, at, found }, refresh }) {
     <>
       {head}
       {problem && <Notice tone="warn">{problem} What you see is from {timeOf(at)}.</Notice>}
-      <div className="pp-tiles">
+      {child.sports?.failed && <Notice tone="warn">Sports did not load. Press “Look again” below.</Notice>}
+      <div className={sports ? 'pp-tiles is-three' : 'pp-tiles'}>
         <StatTile data-department="academics" icon={ClipboardList} label="Results" {...(results.length ? tileOf(results[0], now) : { value: null, note: 'No marks yet' })} />
         <StatTile data-department="finance" icon={Wallet} label="Fees" {...feeTile({ year: found.year, term: found.term, owed: Number(fees.billed), paid: Number(fees.paid), balance: Number(fees.balance), due })} />
+        {sports && <StatTile data-department="sports" icon={Trophy} label="Sports" {...sportsTile(sports)} />}
       </div>
-      <Tabs label="What to see" tabs={TABS} value={tab} onChange={(id) => setParams((was) => { const next = new URLSearchParams(was); next.set('show', id); return next; })}>
-        {tab === 'results'
-          ? <ParentResults results={results} levelNow={child.level_id} yearNow={now.year} />
-          : <ParentFees fees={fees} found={found} child={child} due={due} busy={busy} onYear={ask} />}
+      <Tabs label="What to see" tabs={tabs} value={tab} onChange={(id) => setParams((was) => { const next = new URLSearchParams(was); next.set('show', id); return next; })}>
+        {tab === 'results' && <ParentResults results={results} levelNow={child.level_id} yearNow={now.year} />}
+        {tab === 'fees' && <ParentFees fees={fees} found={found} child={child} due={due} busy={busy} onYear={ask} />}
+        {tab === 'sports' && <ParentSports sports={sports} school={found.school} name={child.name} />}
       </Tabs>
       <p className="pp-time ui-note">
         From {timeOf(at)}

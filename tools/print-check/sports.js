@@ -119,7 +119,7 @@ export function createSports(tables, access) {
   tables.sport_squad_coaches = SQUADS.flatMap(([, , , , coaches], i) => coaches.map((coach, n) => ({ school_id, squad_id: tables.sport_squads[i].id, staff_id: tables.staff.find((s) => s.full_name === coach).id, is_main: n === 0 })));
   tables.sport_squad_members = SQUADS.flatMap(([, , , , , members], i) => members.map(([adm, position], n) => ({ id: uuid('spm', i * 20 + n + 1), school_id, squad_id: tables.sport_squads[i].id, student_id: learner(adm).id, position, joined_on: '2026-02-02', left_on: null })));
   tables.sport_consents = Object.entries(SIGNED).map(([adm, no]) => ({ school_id, student_id: learner(adm).id, year: 2026, may_play: !no.includes('may_play'), may_travel: !no.includes('may_travel'), may_photo: !no.includes('may_photo'), given_by: 'A parent', given_on: '2026-01-15', note: null }));
-  tables.sport_settings = [];
+  tables.sport_settings = [{ school_id, consent_words: null, for_parents: true }];
   tables.sport_tests = TESTS.map(([name, measures, unit, best, lowest, highest], i) => ({ id: uuid('spt', i + 1), school_id, name, measures, unit, best, lowest, highest, is_active: true }));
   tables.sport_test_links = TESTS.flatMap(([, , , , , , sports], i) => sports.map((sport) => ({ school_id, test_id: tables.sport_tests[i].id, sport_id: tables.sports.find((s) => s.name === sport).id })));
   tables.sport_testing_days = [{ id: uuid('std', 1), school_id, name: DAY.name, day: DAY.day, level_ids: DAY.level_ids, test_ids: DAY.tests.map((i) => tables.sport_tests[i].id) }];
@@ -451,6 +451,33 @@ export function createSports(tables, access) {
       check(person);
       if (p_student_ids.length > 50) refuse('Ask for up to 50 at once', 'P0001');
       return p_student_ids.map((id) => athletesOf(person).find((s) => s.id === id)).filter(Boolean).map((s) => termReport(s, p_year, p_term));
+    },
+    get_sports_for_parents: (args, person) => {
+      check(person);
+      return tables.sport_settings[0].for_parents;
+    },
+    save_sports_for_parents: ({ p_on }, person) => {
+      if (!access.can(person, 'sports.setup')) refuse('You may not do this in Sports of this school');
+      tables.sport_settings[0].for_parents = p_on;
+    },
+    // Only for the server function parent-portal, which comes with the key of the server.
+    sport_for_parent: ({ p_student_id }, person) => {
+      if (person) refuse('permission denied for function sport_for_parent');
+      const s = studentBy(p_student_id);
+      const squads = squadRows(s);
+      if (!school.departments.includes('sports') || !tables.sport_settings[0].for_parents || !squads.length) return null;
+      const picked = tables.sport_entries.filter((e) => e.student_id === s.id);
+      const own = counted().filter((e) => e.student_id === s.id);
+      const consent = consentOf(s.id, 2026, false);
+      return {
+        year: 2026, term: 2, squads, consent: consent && { may_play: consent.may_play, may_travel: consent.may_travel, may_photo: consent.may_photo, given_on: consent.given_on },
+        fixtures: tables.sport_fixtures.filter((f) => f.day >= TODAY && picked.some((e) => e.fixture_id === f.id) && !records.some((r) => r.student_id === s.id && r.from_day <= f.day && (!r.until_day || f.day <= r.until_day)))
+          .map((f) => ({ id: f.id, day: f.day, starts: f.starts, minutes: f.minutes, is_away: f.is_away, sport: tables.sports.find((p) => p.id === f.sport_id).name, title: titleOf(f), is_reserve: picked.find((e) => e.fixture_id === f.id).is_reserve, events: [] })),
+        sessions: tables.sport_sessions.filter((one) => !one.cancelled && one.day >= TODAY && one.day <= after(TODAY, 13) && squads.some((q) => q.id === one.squad_id))
+          .map(({ id, day, starts, minutes, squad_id }) => ({ id, day, starts, minutes, squad_id })).sort((a, b) => byText(a.day, b.day) || byText(a.starts, b.starts)),
+        terms: [termReport(s, 2026, 2), termReport(s, 2026, 1)],
+        bests: tables.sport_events.filter((v) => own.some((e) => e.event_id === v.id)).map((v) => { const best = bestOf(v, own.filter((e) => e.event_id === v.id)); return { event_id: v.id, event: v.name, sport: 'Athletics', measured: v.measured, best: best.value, day: best.day }; }),
+      };
     },
     get_sports_words_due: (args, person) => {
       check(person);

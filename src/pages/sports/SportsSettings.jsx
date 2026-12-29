@@ -11,25 +11,26 @@ import { supabase } from '../../lib/supabase';
 import { useLoad } from '../../lib/useLoad';
 import { useUnsaved } from '../../lib/useUnsaved';
 import { useWindow } from '../../lib/useWindow';
-import { Badge, Button, Dialog, Field, Notice, Section, Table, useToast, Waiting } from '../../ui';
+import { Badge, Button, Dialog, Field, Notice, Section, Table, useAsk, useToast, Waiting } from '../../ui';
 
 // Sports settings: the sports that the school plays and their events, the venues, the training rules,
-// the fitness tests, who goes on the talent list, and what the consent form says.
+// the fitness tests, who goes on the talent list, what the consent form says, and what parents see.
 export default function SportsSettings({ school }) {
   const [data, setData] = useState(null);
   const load = useLoad(school.id, async () => {
-    const [overview, words, tests, training, competitions] = await Promise.all([
+    const [overview, words, tests, training, competitions, forParents] = await Promise.all([
       get(supabase.rpc('get_sports_overview', { p_school_id: school.id, p_year: 2000 })), // only the sports are used
       get(supabase.rpc('get_sports_consent_words', { p_school_id: school.id })),
       get(supabase.rpc('get_sports_tests', { p_school_id: school.id })),
       get(supabase.rpc('get_sports_venues', { p_school_id: school.id })),
       get(supabase.rpc('get_sports_events', { p_school_id: school.id })),
+      get(supabase.rpc('get_sports_for_parents', { p_school_id: school.id })),
     ]);
     // The overview does not say how a sport's results are kept; the events do.
     const resultsBy = new Map(competitions.sports.map((one) => [one.id, one.results_by]));
     return {
       sports: overview.sports.map((one) => ({ ...one, results_by: resultsBy.get(one.id) })),
-      words, ...tests, venues: training.venues, training: training.rules, events: competitions.events,
+      words, ...tests, venues: training.venues, training: training.rules, events: competitions.events, forParents,
     };
   }, setData);
   if (!data) return <div className="ui ui-page" data-department="sports"><Waiting label="Loading the sports" rows={5} failed={load.status === 'failed'} onRetry={load.reload}>The sports did not load.</Waiting></div>;
@@ -42,6 +43,7 @@ export default function SportsSettings({ school }) {
       <Tests school={school} sports={data.sports} tests={data.tests} usualMissing={data.usual_missing} reload={load.reload} />
       <TalentRule key={JSON.stringify(data.rule)} school={school} rule={data.rule} reload={load.reload} />
       <ConsentWords key={data.words ?? ''} school={school} words={data.words} reload={load.reload} />
+      <ForParents school={school} isOn={data.forParents} reload={load.reload} />
     </div>
   );
 }
@@ -366,6 +368,40 @@ function ConsentWords({ school, words, reload }) {
           <Button variant="primary" busy={busy} disabled={!changed} onClick={() => save(text)}>Save the words</Button>
           {(words !== null || changed) && <Button disabled={busy} onClick={() => (words === null ? setText(CONSENT_WORDS) : save(''))}>Use the words of the app</Button>}
         </div>
+      </div>
+    </Section>
+  );
+}
+
+// Whether parents see Sports in the parent portal. The school decides: the words of the coaches
+// show there as soon as they are saved.
+function ForParents({ school, isOn, reload }) {
+  const say = useToast();
+  const ask = useAsk();
+  const [busy, setBusy] = useState(false);
+  const [problem, setProblem] = useState('');
+  const flip = async () => {
+    if (!isOn && !await ask({ title: 'Show Sports to parents?', action: 'Show it', body: 'Parents of children in a squad see it at once, with what the coaches wrote this term and before. You can stop it at any time.' })) return;
+    setBusy(true);
+    setProblem('');
+    try {
+      await get(supabase.rpc('save_sports_for_parents', { p_school_id: school.id, p_on: !isOn }));
+      await reload();
+      say(isOn ? 'Parents no longer see Sports.' : 'Parents see Sports now.');
+    } catch (error) {
+      setProblem(saveProblem(error));
+    }
+    setBusy(false);
+  };
+  return (
+    <Section
+      title="Parent portal" description={isOn ? 'Parents see Sports of their own child.' : 'Parents do not see Sports.'}
+      actions={<Button variant={isOn ? 'secondary' : 'primary'} busy={busy} onClick={flip}>{isOn ? 'Stop showing it' : 'Show Sports to parents'}</Button>}
+    >
+      <div className="sp-part">
+        <p><strong>They see</strong> the squads, matches and training to come, training attended, results, bests, medals, goals, the words of the coach, and what the consent form says.</p>
+        <p><strong>They never see</strong> anything about health, the names or results of other children, or where an away match is, because a phone number and an admission number are enough to open the portal.</p>
+        {problem && <Notice tone="bad">{problem}</Notice>}
       </div>
     </Section>
   );

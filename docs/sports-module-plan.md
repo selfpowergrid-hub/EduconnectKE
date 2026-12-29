@@ -354,6 +354,44 @@ Built and checked, not yet on the live app.
 
 **Not checked:** the live database, a real printer or phone, a school's own marks.
 
+## Step 6: what is done
+
+Built and checked, not yet on the live app.
+
+**For parents**
+
+- **Sports**, a third page in the parent portal beside Results and Fees, for a child who is or was in a squad.
+- **Coming up:** the matches and meets that the child is picked for, in the next 60 days, and training in the next two weeks.
+- **The term:** training attended, medals, the coach's words, goals and how far there is to go, results, bests and fitness tests. Up to four terms can be chosen, and the report prints or saves as a file.
+- **Personal bests**, and what the consent form of this year says. When there is no signed form, the page says that the child cannot play in a match without it.
+
+**For the school**
+
+- Sports settings has a new part, "Parent portal", to switch this on and off. It is off until the school switches it on. The audit log keeps who did.
+
+**As it works, where the plan above did not say**
+
+- Never shown: anything about health, the names or results of other children, the average beside the sport, who signed the consent form and the note on it, scholarships and portfolios.
+- A match is "Away", without the place. The portal opens with a phone number and an admission number, and it should tell nobody where a child will be. A place that someone types in the name of a match does show.
+- A child who is not fit on the day of a match does not see that match, and nothing says why. The school tells the parents.
+- What a coach writes shows as soon as it is saved. The window where they write says so.
+- When Sports does not load, the results and fees still show, and the page says that Sports is missing.
+
+**For the builder**
+
+- The database: `supabase/migrations/20270106100000_sports_parents.sql`, after `20270105100000`. It can be run again.
+- The server function `parent-portal` changed and has to be deployed again. It also works before the migration has run, and the older app works with the new function, so the order does not matter.
+- `sport_for_parent()` can only be called with the key of the server. Its name has to keep beginning with `sport_`: each Sports migration opens every other Sports function to whoever is signed in.
+
+**How it was checked**
+
+- The migration on a throwaway database: 61 checks, and those of step 5 again. Seventeen rules were broken on purpose, and the checks caught all seventeen.
+- The pages by clicking through them on that database: 69 checks, as a parent and as head of sports. The 121 of the parent portal and the parts of steps 1 to 5 that changed were run again.
+- One child of a made-up school with 600 athletes: about a tenth of a second.
+- The print check in its three modes: one new document, and the 125 earlier ones unchanged.
+
+**Not checked:** the live database and server function, a real phone.
+
 ## On the live app, 29 December 2026
 
 - **The database:** the three migrations were first run, twice over, on a copy of the live database made that day. Every Sports function was then used on the copy (93 calls, none failed), and then the three were run on the live database.

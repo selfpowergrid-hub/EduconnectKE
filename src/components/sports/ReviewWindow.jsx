@@ -25,7 +25,7 @@ export default function ReviewWindow({ review, athlete, term, school, onClose, o
       {wrong.save && <Notice tone="bad">{wrong.save}</Notice>}
       <Field
         as="textarea" rows={6} maxLength={MOST} label={`About ${athlete.name}`}
-        hint="What went well, and what to work on next. It goes home, so nothing about health." {...box('words')}
+        hint="What went well, and what to work on next. Nothing about health: it goes home, and shows in the parent portal at once when the school has that on." {...box('words')}
       />
       <p className="ui-small">{MOST - form.words.length} letters left</p>
     </Dialog>

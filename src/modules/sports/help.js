@@ -94,8 +94,8 @@ export const pages = {
     tips: ['No consent to play: the learner is not picked for a team. No consent to travel: not for a team that goes away.', 'Consent is for one year. The year of sport begins in December, when the schools close.'],
   },
   'sports-settings': {
-    what: 'The sports that the school plays and their events, the venues, the training rules, the fitness tests, who goes on the talent list, and the words of the consent form.',
-    steps: ['Tick the sports and press Add. Type one that is not in the list.', 'Press Change beside a sport to say whether its results are a match score or events such as races.', 'Under “Events”, add or stop the races, jumps and throws.', 'Add the venues, and say how many squads each takes at once.', 'Under “Training and safety”, say when a coach is warned, and how long a knock to the head keeps someone out.', 'Press “Add the usual tests”, or add your own.', 'Press Change beside a sport to say which tests matter for it.', 'Change the words of the consent form if the school has its own, and save.'],
+    what: 'The sports that the school plays and their events, the venues, the training rules, the fitness tests, who goes on the talent list, the words of the consent form, and whether parents see Sports.',
+    steps: ['Tick the sports and press Add. Type one that is not in the list.', 'Press Change beside a sport to say whether its results are a match score or events such as races.', 'Under “Events”, add or stop the races, jumps and throws.', 'Add the venues, and say how many squads each takes at once.', 'Under “Training and safety”, say when a coach is warned, and how long a knock to the head keeps someone out.', 'Press “Add the usual tests”, or add your own.', 'Press Change beside a sport to say which tests matter for it.', 'Change the words of the consent form if the school has its own, and save.', 'Under “Parent portal”, say whether parents see Sports of their child.'],
     tips: ['A sport with a squad that still plays cannot be stopped. Stop the squad first.'],
   },
 };
@@ -216,6 +216,17 @@ export const articles = [
       'Press “Print the report”, or print all of them from the list.',
     ],
     tips: ['In the last weeks of a term, Home reminds the coach whom to write about.'],
+  },
+  {
+    id: 'sports-parents', page: 'sports-settings', title: 'Show Sports to parents',
+    keywords: 'parents portal guardian family see show matches training results report coach words switch on off',
+    what: 'A parent whose child is in a squad gets a Sports page in the parent portal. It is off until you switch it on.',
+    steps: [
+      'Open Sports settings and go to “Parent portal”, at the end.',
+      'Read what parents see, and what they never see.',
+      'Press “Show Sports to parents”.',
+    ],
+    tips: ['What a coach writes in a report shows there as soon as it is saved.', 'Parents see that a match is away, not where. They ask the school.', 'Children who never were in a squad have no Sports page.'],
   },
   {
     id: 'sports-portfolio', page: 'sports-portfolios', title: 'Make a portfolio for a scout or a university',

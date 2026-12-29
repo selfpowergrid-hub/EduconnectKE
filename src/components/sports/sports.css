@@ -12,6 +12,7 @@
 .sp-rows { margin: 0; padding: 0; border-bottom: 1px solid var(--ui-line); list-style: none; }
 .sp-rows > li { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 9px 0; border-top: 1px solid var(--ui-line); overflow-wrap: anywhere; }
 .sp-rows > li > :first-child { min-width: 0; }
+.sp-rows > li > .ui-badge { flex: none; white-space: nowrap; }
 
 /* A box to tick with a name beside it. The whole line can be pressed. */
 .sp-tick { display: flex; align-items: center; gap: 12px; min-width: 0; min-height: 44px; cursor: pointer; overflow-wrap: anywhere; font-weight: 400; text-align: left; }

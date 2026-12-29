@@ -787,6 +787,9 @@ export const SCENES = {
       await ui.until(receipt, 'a receipt button');
       await ui.print('parent-receipt', async () => { receipt().click(); });
       await ui.print('parent-statement', () => ui.click('Statement'));
+      await ui.click('Sports');
+      await ui.until(() => ui.button('Print the report'), 'the page of Sports');
+      await ui.print('parent-sports-report', () => ui.click('Print the report'));
     },
   ],
 };

@@ -5,8 +5,9 @@
 //
 //   { school_code, phone, adm_no, year? }
 //       Gives the child with that admission number, if the phone number is that of one of its
-//       parents or guardians: results of all years, and the fees of one year. Without a year
-//       it is the year that the school works in (Finance settings).
+//       parents or guardians: results of all years, the fees of one year, and Sports when the
+//       child takes part and the school shows it. Without a year it is the year that the school
+//       works in (Finance settings).
 //
 // Only ever that one child. Other children with the same phone number are not looked up, so a
 // shared or mistyped number never shows a child of another family. For a second child a parent
@@ -192,6 +193,17 @@ async function feesOf(childId: string, year: number) {
   return { ...fees, payments: (fees.payments || []).map((p: { id: string }) => ({ ...p, payer_name: payerOf.get(p.id) || null })) };
 }
 
+// What the child does in Sports. null: nothing to show (not switched on, not shown to parents, or
+// the child never took part). When it does not load, the results and the fees still go out, and
+// the page says that this is missing.
+async function sportsOf(schoolId: string, childId: string) {
+  const { data, error } = await admin.rpc("sport_for_parent", { p_school_id: schoolId, p_student_id: childId });
+  if (!error) return data;
+  if (error.code === "PGRST202") return null; // before the migration 20270106100000_sports_parents.sql
+  console.error("parent-portal, sports:", error);
+  return { failed: true };
+}
+
 async function answer({ code, phone, admNo, year: wanted }: Asked) {
   const schoolId = await rows(admin.rpc("resolve_school_by_code", { p: code }));
   if (!schoolId) throw new Refused("no_school", 404);
@@ -208,9 +220,10 @@ async function answer({ code, phone, admNo, year: wanted }: Asked) {
   const year = wanted || workingYear;
   const byCalendar = year < today.getUTCFullYear() ? 3 : year > today.getUTCFullYear() ? 1 : Math.floor(today.getUTCMonth() / 4) + 1;
 
-  const [results, fees, stream] = await Promise.all([
+  const [results, fees, sports, stream] = await Promise.all([
     resultsOf(schoolId, child),
     feesOf(child.id, year),
+    sportsOf(schoolId, child.id),
     child.stream_id ? rows(admin.from("streams").select("name").eq("id", child.stream_id).maybeSingle()) : null,
   ]);
 
@@ -235,6 +248,7 @@ async function answer({ code, phone, admNo, year: wanted }: Asked) {
       photo_url: child.photo_path ? `${SUPABASE_URL}/storage/v1/object/public/student-photos/${child.photo_path}` : null,
       facts: results,
       fees,
+      sports,
       results: listOfExams(results),
     }],
   };

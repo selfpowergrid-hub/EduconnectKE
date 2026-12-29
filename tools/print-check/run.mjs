@@ -145,7 +145,7 @@ try {
   const queue = { next: 0 };
   const tabs = await Promise.all([
     ...Array.from({ length: TABS }, () => runTab(browser, port, `${base}admin`, queue)),
-    runTab(browser, port, `${base}parent`, { next: 0 }),
+    runTab(browser, port, `${base}parent&on=sports`, { next: 0 }),
     runTab(browser, port, `${base}teacher`, { next: 0 }),
     runTab(browser, port, `${base}librarian`, { next: 0 }),
     runTab(browser, port, `${base}bursar&on=library`, { next: 0 }),

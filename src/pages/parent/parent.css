@@ -19,6 +19,7 @@
 .pp-child p { color: var(--ui-muted); }
 .pp-photo { display: flex; flex: none; align-items: center; justify-content: center; width: 68px; height: 68px; border-radius: 18px; background: var(--ui-primary); color: #FFFFFF; font-size: 24px; font-weight: 700; object-fit: cover; }
 .pp-tiles { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 14px; }
+.pp-tiles.is-three { grid-template-columns: repeat(3, minmax(0, 1fr)); }
 
 .pp-time { display: flex; flex-wrap: wrap; align-items: center; gap: 4px; }
 .pp-contact { display: flex; gap: 10px; padding-top: 18px; border-top: 1px solid var(--ui-line); color: var(--ui-text); }
@@ -28,6 +29,6 @@
 @media (max-width: 640px) {
   .ui .pp-child h1 { font-size: 22px; }
   .pp-photo { width: 56px; height: 56px; border-radius: 16px; font-size: 20px; }
-  .pp-tiles { grid-template-columns: minmax(0, 1fr); gap: 10px; }
+  .pp-tiles, .pp-tiles.is-three { grid-template-columns: minmax(0, 1fr); gap: 10px; }
   .pp-tiles > .ui-stat { min-height: 0; gap: 6px; }
 }

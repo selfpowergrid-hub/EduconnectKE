@@ -89,8 +89,8 @@ const facts = (rows) => `<table class="facts">${rows.filter(([, value]) => value
 
 // The reports of a term, one page for each athlete, to go home with the report card. They say what
 // this child did and what comes next. Nothing compares them with others, and nothing is about health.
-//   reports  from get_sports_term_reports
-export function printReports({ school, logo, reports }) {
+//   reports  from get_sports_term_reports. isForParent: printed by a parent, so nobody signs it
+export function printReports({ school, logo, reports, isForParent }) {
   const report = (one) => {
     const squads = one.squads.map((squad) => `${squadName(squad)}${squad.position ? ` (${squad.position})` : ''}`).join('; ');
     const several = new Set(one.goals.map((goal) => goal.sport_id)).size > 1;
@@ -108,7 +108,7 @@ export function printReports({ school, logo, reports }) {
       ${part('Fitness tests', table([['Test'], ['Result', 'num'], ['On', 'code']], one.tests.map((test) => [test.test, figureWithUnit(test.value, test.unit), shortDay(test.day)])))}
       ${part('From the coach', one.reviews.map((review) => `<div class="said"><strong>${safe(review.sport)}</strong>${safe(review.words)}${review.by ? `<small>${safe(review.by)}</small>` : ''}</div>`).join(''))}
       ${part(`Goals for ${termInWords(termAfter(one))}`, one.next_goals.length ? `<ul>${one.next_goals.map((goal) => `<li>${safe(goal.title)}</li>`).join('')}</ul>` : '')}
-      ${signs(['Coach', 'Head of sports', 'Parent or guardian'])}
+      ${isForParent ? `<p class="about" style="margin-top:16px">From the parent portal. ${printed()}.</p>` : signs(['Coach', 'Head of sports', 'Parent or guardian'])}
     </section>`;
   };
   return openPaper({
