@@ -2,8 +2,8 @@ import { useState } from 'react';
 import { Megaphone } from 'lucide-react';
 import '../../components/sports/sports.css';
 import NominateWindow from '../../components/sports/NominateWindow';
-import { longDate } from '../../lib/format';
-import { attendanceInWords, consentInWords, inSentence, isOpen, lastTesting, sportYear, squadName, untilInWords } from '../../lib/sports';
+import { count, longDate } from '../../lib/format';
+import { attendanceInWords, consentInWords, inSentence, isOpen, lastTesting, markInWords, sportYear, squadName, untilInWords } from '../../lib/sports';
 import { PageLink } from '../../shell/Menus';
 import { Badge, Button, Section } from '../../ui';
 
@@ -15,6 +15,10 @@ export default function LearnerSports({ figures: athlete, about, find }) {
   const consent = athlete.consent;
   const last = athlete.form ? lastTesting(athlete.form) : null;
   const [naming, setNaming] = useState(false);
+  const done = athlete.done;
+  const bests = done?.bests.slice(0, 3).map((one) => `${one.event} ${markInWords(one.best, one.measured)}`).join(', ');
+  const took = done && [done.played > 0 && `${count(done.played, 'match or meet', 'matches and meets')} in ${done.year}`, done.medals.length > 0 && count(done.medals.length, 'medal')].filter(Boolean).join(', ');
+  const competed = [took && `${took}.`, bests && `Best: ${bests}.`].filter(Boolean).join(' ');
   return (
     <Section title="Sports" actions={<PageLink page={find('sports-athletes')} open={{ athlete: athlete.student_id }} className="ui-button ui-button-small ui-button-secondary">Open in Sports</PageLink>}>
       {athlete.care?.not_fit.filter((one) => isOpen(one)).map((one) => <p key={one.id}><Badge tone="bad">Not fit</Badge> {one.restriction} ({inSentence(untilInWords(one))})</p>)}
@@ -26,6 +30,7 @@ export default function LearnerSports({ figures: athlete, about, find }) {
       {playing.length > 0 && <p><Badge tone={consent?.may_play ? 'good' : 'warn'}>{consent ? consentInWords(consent) : `No consent form for ${sportYear()}`}</Badge></p>}
       {before.length > 0 && <p className="ui-small">Was in {before.map((one) => `${squadName(one)} until ${longDate(one.left_on)}`).join(', ')}.</p>}
       {playing.length > 0 && athlete.care && <p className="ui-small">{attendanceInWords(athlete.care.attendance)}</p>}
+      {competed && <p className="ui-small">{competed}</p>}
       {last && <p className="ui-small">Tested on {longDate(last.day.day)}: {last.text}.</p>}
       {about.can('sports.nominate') && <div><Button small icon={Megaphone} onClick={() => setNaming(true)}>Name for the talent list</Button></div>}
       {naming && <NominateWindow learner={{ student_id: athlete.student_id, name: athlete.name }} schoolId={about.schoolId} onClose={() => setNaming(false)} />}

@@ -113,6 +113,7 @@ export const placeInWords = ({ place, of, sex, age }) => (of === 1 ? `the only $
 export function reasonInWords(reason) {
   if (reason.kind === 'nomination') return `${reason.by || 'The school'}${reason.sport ? `, for ${reason.sport}` : ''}: “${reason.said}”`;
   if (reason.kind === 'watched') return 'Tested again since being watched';
+  if (reason.kind === 'medal') return `${ordinal(reason.place)} ${reason.event ? `in ${reason.event}` : `with the ${reason.sport.toLowerCase()} team`}, ${reason.competition}`;
   if (reason.kind === 'best') return `${placeInWords(reason)} in ${reason.test}: ${figureWithUnit(reason.value, reason.unit)}`;
   const how = reason.place === 1 ? 'Improved the most' : `${ordinal(reason.place)} most improved`;
   return `${how} of ${reason.of} ${groupInWords(reason.sex, reason.age)} in ${reason.test}: ${figureWithUnit(reason.from, reason.unit)} to ${figureWithUnit(reason.to, reason.unit)}`;
@@ -199,3 +200,62 @@ export function loadInWords(load) {
   ].filter(Boolean);
 }
 
+/* ---- Competitions ---- */
+
+export const STAGES = [
+  { id: 'friendly', label: 'Friendly' }, { id: 'league', label: 'League match' }, { id: 'sports_day', label: 'Sports day' }, { id: 'tournament', label: 'Tournament' },
+  { id: 'zone', label: 'Zone games' }, { id: 'sub_county', label: 'Sub-county games' }, { id: 'county', label: 'County games' }, { id: 'regional', label: 'Regional games' }, { id: 'national', label: 'National games' },
+];
+export const stageInWords = (id) => STAGES.find((one) => one.id === id)?.label || '';
+// A friendly and a league match end without a place, so without medals.
+export const hasPlaces = (stage) => stage !== 'friendly' && stage !== 'league';
+export const RESULTS_BY = { match: 'A score for the team, and who scored', events: 'Times, distances or scores in events' };
+export const MEASURED = { time: 'A time', distance: 'A distance or height, in metres', score: 'A score' };
+export const OUTCOMES = [{ id: 'dns', label: 'Did not start' }, { id: 'dnf', label: 'Did not finish' }, { id: 'dq', label: 'Disqualified' }];
+export const outcomeInWords = (id) => OUTCOMES.find((one) => one.id === id)?.label || '';
+// How long a match or a meet takes. A meet can take the whole day.
+export const FIXTURE_LENGTHS = [...LENGTHS, 360, 480];
+
+// A result of an event as it is written: "11.24 s", "2:05.3", "1:02:05", "4.52 m", "72".
+export function markInWords(value, measured) {
+  if (value === null || value === undefined) return '';
+  const n = Number(value);
+  if (measured === 'distance') return `${Math.abs(n * 100 - Math.round(n * 100)) < 1e-6 ? n.toFixed(2) : n} m`; // to the centimetre
+  if (measured === 'score') return String(n);
+  if (n < 60) return `${n} s`;
+  const hours = Math.floor(n / 3600);
+  const minutes = Math.floor(n / 60) - hours * 60;
+  const seconds = Math.round((n - Math.floor(n / 60) * 60) * 1000) / 1000;
+  return `${hours ? `${hours}:${String(minutes).padStart(2, '0')}` : minutes}:${seconds < 10 ? '0' : ''}${seconds}`;
+}
+
+// What was typed for a result of an event: { value } (null for nothing), or { error }. A time may be
+// typed as 11.24, 1:02.3, 1:02:05, or 2.05 for two minutes five, where 2.05 seconds cannot be meant.
+export function readMark(text, event) {
+  const typed = String(text).trim().replace(',', '.').replace(/\s*(s|sec|secs|m|metres)$/i, '');
+  if (!typed) return { value: null };
+  const inRange = (v) => v >= event.lowest && v <= event.highest;
+  let value;
+  if (event.measured === 'time') {
+    const clock = /^(?:(\d{1,2}):)?(\d{1,3}):([0-5]\d(?:\.\d{1,3})?)$/.exec(typed);
+    const dotted = /^(\d{1,2})\.([0-5]\d(?:\.\d{1,3})?)$/.exec(typed);
+    if (clock) value = Number(clock[1] || 0) * 3600 + Number(clock[2]) * 60 + Number(clock[3]);
+    else if (/^\d+(\.\d{1,3})?$/.test(typed) && (inRange(Number(typed)) || !dotted)) value = Number(typed);
+    else if (dotted) value = Number(dotted[1]) * 60 + Number(dotted[2]);
+    else return { error: 'Type a time, such as 12.4 or 2:05.3' };
+  } else if (/^(\d+(\.\d*)?|\.\d+)$/.test(typed)) value = Number(typed);
+  else return { error: 'Type a number' };
+  value = Math.round(value * 1000) / 1000;
+  if (!inRange(value)) return { value, error: `From ${markInWords(event.lowest, event.measured)} to ${markInWords(event.highest, event.measured)}` };
+  return { value };
+}
+
+// "Won 3–1", "Lost 0–2", "Drew 1–1", or '' when no score was typed.
+export function matchInWords({ our_score: us, their_score: them }) {
+  if (us === null || us === undefined) return '';
+  return `${us > them ? 'Won' : us < them ? 'Lost' : 'Drew'} ${us}–${them}`;
+}
+
+// Where a fixture is, and whose it is, in a few words.
+export const whereInWords = (fixture) => (fixture.is_away ? `Away${fixture.location ? ` at ${fixture.location}` : ''}` : fixture.venue || 'At school');
+export const whoseInWords = (fixture) => fixture.squad || `All of ${fixture.sport}`;

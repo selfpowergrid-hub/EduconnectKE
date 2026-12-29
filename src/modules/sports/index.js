@@ -1,4 +1,4 @@
-import { CalendarDays, ClipboardCheck, HeartPulse, Medal, Megaphone, Star, Timer, Trophy, Users } from 'lucide-react';
+import { Award, CalendarDays, ClipboardCheck, Flag, HeartPulse, Medal, Megaphone, Star, Timer, Trophy, Users } from 'lucide-react';
 import home from './home';
 import { athletes } from './search';
 
@@ -7,14 +7,14 @@ export default {
   path: '/sports',
   label: 'Sports',
   icon: Trophy,
-  about: 'Squads, athletes, training, talent and consent',
+  about: 'Squads, athletes, training, fixtures, records, talent and consent',
   works: 'sports.own',
   groups: [
     {
       pages: [
         {
           id: 'sports', path: '/sports', label: 'Overview', title: 'Sports', overview: true,
-          about: 'The squads, who is in them, and what still has to be done.',
+          about: 'Today’s training, the matches to come, the squads, and what still has to be done.',
           needs: 'sports.own',
           load: () => import('../../pages/sports/Sports'),
         },
@@ -55,7 +55,7 @@ export default {
       label: 'Athletes',
       pages: [
         {
-          id: 'sports-athletes', path: '/sports/athletes', label: 'Athletes', icon: Medal, main: true,
+          id: 'sports-athletes', path: '/sports/athletes', label: 'Athletes', icon: Medal,
           about: 'Every learner who is in a squad, with their age and what their parent agreed to.',
           words: 'players sportsmen sportswomen age date of birth talent learners who play',
           needs: 'sports.own',
@@ -90,6 +90,18 @@ export default {
           needs: 'sports.own',
           load: () => import('../../pages/sports/Session'),
         },
+        {
+          id: 'sports-fixtures', path: '/sports/fixtures', label: 'Fixtures', icon: Flag, main: true,
+          about: 'Matches and meets: who was picked, the team list, and the results.',
+          words: 'fixture match game meet competition county sub county regional national friendly league tournament pick team results score goals times',
+          needs: 'sports.own',
+          load: () => import('../../pages/sports/Fixtures'),
+        },
+        {
+          id: 'sports-fixture', path: '/sports/fixtures/:fixture', label: 'Fixture', hidden: true, under: 'sports-fixtures', ownTitle: true,
+          needs: 'sports.own',
+          load: () => import('../../pages/sports/Fixture'),
+        },
       ],
     },
     {
@@ -112,12 +124,24 @@ export default {
       ],
     },
     {
+      label: 'Reports',
+      pages: [
+        {
+          id: 'sports-records', path: '/sports/records', label: 'Results and records', icon: Award,
+          about: 'The school records, the results of the year, and the medals.',
+          words: 'school record best time distance medals results season trophies certificates',
+          needs: 'sports.own',
+          load: () => import('../../pages/sports/Records'),
+        },
+      ],
+    },
+    {
       label: 'Set up',
       pages: [
         {
           id: 'sports-settings', path: '/sports/settings', label: 'Sports settings',
-          about: 'The sports that the school plays, venues, training rules, fitness tests and the consent form.',
-          words: 'sports list add remove rugby football athletics consent form words fitness tests talent rule venue pitch field hall pool hours head knock',
+          about: 'The sports that the school plays and their events, venues, training rules, fitness tests and the consent form.',
+          words: 'sports list add remove rugby football athletics events race relay jump throw consent form words fitness tests talent rule venue pitch field hall pool hours head knock',
           needs: 'sports.setup',
           load: () => import('../../pages/sports/SportsSettings'),
         },

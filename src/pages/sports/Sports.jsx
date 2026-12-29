@@ -1,26 +1,28 @@
 import { useState } from 'react';
 import { CalendarOff, ClipboardList, HeartPulse, Medal, Star, Trophy, Users } from 'lucide-react';
 import '../../components/sports/sports.css';
-import { count } from '../../lib/format';
+import { count, dayAfter, dayOf, longDate } from '../../lib/format';
 import { get } from '../../lib/saving';
-import { squadName, sportYear, timeRange } from '../../lib/sports';
+import { squadName, sportYear, timeRange, weekdayOf, whereInWords, whoseInWords } from '../../lib/sports';
 import { supabase } from '../../lib/supabase';
 import { useLoad } from '../../lib/useLoad';
 import { PageLink } from '../../shell/Menus';
 import { Badge, EmptyState, Notice, Section, StatTile, Table, Waiting } from '../../ui';
 
-// Sports, Overview: today's training, the squads, who is in them, and what still has to be done. A
-// coach sees their own squads; the figures are of those.
+// Sports, Overview: today's training, the matches and meets to come, the squads, who is in them, and
+// what still has to be done. A coach sees their own squads; the figures are of those.
 export default function Sports({ school, access }) {
   const year = sportYear();
+  const day = dayOf();
   const [figures, setFigures] = useState(null);
   const load = useLoad(`${school.id} ${year}`, async () => {
-    const [overview, toLook, today] = await Promise.all([
+    const [overview, toLook, today, competing] = await Promise.all([
       get(supabase.rpc('get_sports_overview', { p_school_id: school.id, p_year: year })),
       get(supabase.rpc('get_sports_talent_count', { p_school_id: school.id, p_year: year })),
       get(supabase.rpc('get_sports_day', { p_school_id: school.id })),
+      get(supabase.rpc('get_sports_fixtures', { p_school_id: school.id, p_from: dayAfter(day, -14), p_to: dayAfter(day, 14) })),
     ]);
-    return { ...overview, toLook, today };
+    return { ...overview, toLook, today, fixtures: competing.fixtures };
   }, setFigures);
   if (load.status !== 'ready') return <div className="ui ui-page" data-department="sports"><Waiting label="Loading the figures" rows={8} failed={load.status === 'failed'} onRetry={load.reload}>The figures did not load.</Waiting></div>;
 
@@ -40,7 +42,10 @@ export default function Sports({ school, access }) {
       </div>
     );
   }
-  const { athletes, without_consent: unsigned, without_birth_date: unknown, toLook, today } = figures;
+  const { athletes, without_consent: unsigned, without_birth_date: unknown, toLook, today, fixtures } = figures;
+  const on = fixtures.filter((one) => !one.cancelled);
+  const soon = on.filter((one) => one.day >= day && !one.results);
+  const unreported = on.filter((one) => one.day < day && one.may_work && one.picked > 0 && !one.results);
   const statusOf = (one) => {
     if (one.marked) return <Badge tone="good">{one.there} of {one.members} there</Badge>;
     if (!one.may_work) return <span className="ui-small">No register yet</span>;
@@ -60,6 +65,7 @@ export default function Sports({ school, access }) {
       {today.warnings > 0 && <Notice>{count(today.warnings, 'athlete')} to look out for in training: more than usual, or missing it. <PageLink page={page('sports-training')} className="ui-link">See who</PageLink></Notice>}
       {mayEdit && unsigned > 0 && <Notice tone="warn">{count(unsigned, 'athlete has', 'athletes have')} no consent to play in {year}. <PageLink page={page('sports-consent')} className="ui-link">Print the forms or record them</PageLink></Notice>}
       {mayEdit && unknown > 0 && <Notice>{count(unknown, 'athlete has', 'athletes have')} no date of birth. Add it in the learner’s details, so that age rules can be checked. <PageLink page={page('sports-athletes')} open={{ show: 'undated' }} className="ui-link">See who</PageLink></Notice>}
+      {unreported.length > 0 && <Notice tone="warn">{count(unreported.length, 'match or meet has', 'matches and meets have')} no result yet. <PageLink page={page('sports-fixtures')} open={{ show: 'played' }} className="ui-link">Type the results</PageLink></Notice>}
       {toLook > 0 && <Notice>{count(toLook, 'learner')} on the talent list {toLook === 1 ? 'is' : 'are'} waiting to be looked at. <PageLink page={page('sports-talent')} open={{ show: 'new' }} className="ui-link">See who</PageLink></Notice>}
       {today.sessions.length > 0 && (
         <Section title="Training today">
@@ -71,6 +77,21 @@ export default function Sports({ school, access }) {
                   <span className="ui-small">{one.venue || 'Venue not said'}</span>
                 </span>
                 <span className="sp-state">{statusOf(one)}</span>
+              </li>
+            ))}
+          </ul>
+        </Section>
+      )}
+      {soon.length > 0 && (
+        <Section title="Matches and meets to come" description={soon.length > 5 ? `The next 5 of ${soon.length} in two weeks.` : undefined} actions={<PageLink page={page('sports-fixtures')} className="ui-button ui-button-small ui-button-secondary">All fixtures</PageLink>}>
+          <ul className="sp-rows" aria-label="Matches and meets to come">
+            {soon.slice(0, 5).map((one) => (
+              <li key={one.id}>
+                <span>
+                  <PageLink page={page('sports-fixture')} open={{ fixture: one.id }} className="ui-link">{one.title}</PageLink>
+                  <span className="ui-small">{[one.day === day ? 'Today' : `${weekdayOf(one.day)} ${longDate(one.day)}`, whoseInWords(one), one.starts && timeRange(one.starts, one.minutes), whereInWords(one)].filter(Boolean).join(' · ')}</span>
+                </span>
+                <span className="sp-state">{one.picked ? <span className="ui-small">{one.picked} picked</span> : <Badge tone="warn">Not picked yet</Badge>}</span>
               </li>
             ))}
           </ul>

@@ -88,3 +88,29 @@ button.sp-chip:disabled { cursor: default; opacity: 0.6; }
   .sp-register > li { flex-wrap: wrap; }
   .sp-register > li > span:first-child { flex: 1 1 100%; }
 }
+
+/* ---- Competitions ---- */
+
+/* Under a ticked player: reserve, and where they play. */
+.sp-pick-more { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 18px; padding: 0 0 6px 34px; }
+.sp-pick-more .ui-input { flex: 1 1 160px; max-width: 260px; }
+
+/* The score of both sides, side by side on a phone too. */
+.sp-score { display: flex; flex-wrap: wrap; align-items: end; gap: 12px 18px; }
+.sp-score .ui-field { width: 140px; }
+.sp-score .ui-field:last-child { width: 240px; }
+.ui .sp-score .ui-input { text-align: right; font-variant-numeric: tabular-nums; }
+.sp-final { font-size: 20px; font-weight: 700; }
+
+/* What is typed for one athlete: beside the name, or under it on a phone. */
+.sp-marks { display: flex; flex: none; flex-wrap: wrap; align-items: center; justify-content: flex-end; gap: 8px 12px; }
+.ui .sp-marks .ui-input { width: 92px; text-align: right; font-variant-numeric: tabular-nums; }
+.ui .sp-marks select.ui-input { width: 150px; text-align: left; }
+.sp-marks .sp-tick { min-height: 44px; gap: 8px; }
+.sp-marks .sp-figure { align-items: flex-end; }
+.sp-sheet > li > span:first-child { min-width: 0; overflow-wrap: anywhere; }
+@media (max-width: 640px) {
+  .sp-sheet > li { flex-wrap: wrap; }
+  .sp-sheet > li > span:first-child { flex: 1 1 100%; }
+  .sp-marks { flex: 1 1 100%; justify-content: flex-start; }
+}

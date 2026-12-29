@@ -9,14 +9,15 @@ import { ageOn, CONSENT_QUESTIONS, CONSENT_WORDS, figure, squadName } from './sp
 
 // members: in the order of the list, each with photo: the address of the picture, or null.
 // born: the age rule, or ''. day: on which the ages are counted. match: the day of the match when
-// it is not the day of printing, or ''.
-export function printTeam({ school, logo, squad, occasion, born, members, day: today, match }) {
+// it is not the day of printing, or ''. heading: whose team it is, in place of the squad.
+export function printTeam({ school, logo, squad, heading, occasion, born, members, day: today, match }) {
+  const who = heading || squadName(squad);
   const rows = members.map((one, i) => `<tr><td class="num dim">${i + 1}</td><td class="code">${safe(one.adm_no)}</td><td>${safe(one.name)}${one.position ? `<small>${safe(one.position)}</small>` : ''}</td><td>${whole(safe(className(one.level_id, one.stream)))}</td><td class="code">${safe(shortDay(one.date_of_birth))}</td><td class="num">${ageOn(one.date_of_birth, today) ?? ''}</td><td class="code">${safe(one.upi_number)}</td><td class="code">${safe(one.birth_cert_no)}</td><td class="face">${one.photo ? `<img src="${safe(one.photo)}" alt="">` : ''}</td></tr>`).join('');
-  const about = [occasion && squadName(squad), match && `On ${day(match)}`, born && `Born on or after ${day(born)}`, `${members.length} ${members.length === 1 ? 'player' : 'players'}`].filter(Boolean).join(' · ');
+  const about = [occasion && who, match && `On ${day(match)}`, born && `Born on or after ${day(born)}`, `${members.length} ${members.length === 1 ? 'player' : 'players'}`].filter(Boolean).join(' · ');
   return openPaper({
-    school, logo, title: `Team list, ${squadName(squad)}`, isWide: true, corner: 'Sports',
+    school, logo, title: `Team list, ${who}`, isWide: true, corner: 'Sports',
     body: `<style>.face { width: 46px; padding: 2px; } .face img { display: block; width: 40px; height: 50px; object-fit: cover; }</style>
-    <h2>${safe(occasion || squadName(squad))}</h2>
+    <h2>${safe(occasion || who)}</h2>
     <p class="about">${safe(about)}. ${printed()}.</p>
     <table><thead><tr><th></th><th>Adm. no.</th><th>Name</th><th>Class</th><th>Date of birth</th><th class="num">Age</th><th>UPI</th><th>Birth cert. no.</th><th>Photo</th></tr></thead><tbody>${rows}</tbody></table>
     ${signs(['Coach', 'Head of sports', 'Head of school'])}`,

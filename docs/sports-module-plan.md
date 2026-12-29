@@ -1,6 +1,6 @@
 # Plan: Sports (Phase 7, second module)
 
-**Status:** steps 1 to 3 went live on 29 December 2026, with Sports switched off: see "On the live app" below. The owner said yes to step 4 the same day. Steps 5 to 7 wait for the owner's yes.
+**Status:** steps 1 to 3 went live on 29 December 2026, with Sports switched off: see "On the live app" below. The owner said yes to step 4 the same day. It is built and tested on the owner's computer, and waits for the owner to look at it. Steps 5 to 7 wait for the owner's yes.
 **For:** the owner, who decides, and whoever builds it.
 **Belongs to:** [app-redesign-plan.md](app-redesign-plan.md). Its rules for every phase, and "How a module plugs in", hold here too.
 **Made from:** a partnership proposal made to a school with a sports academy (the file is in this folder but not in git, because the repository is public), what the app already holds, a 2026 school games notice, and sports-medicine advice on young athletes. **Not yet from a school's own sports records.**
@@ -270,6 +270,47 @@ Two new roles: **Head of sports** and **Coach**. A person can hold several roles
 - The print check in its three modes: three new documents, and the 113 earlier ones unchanged.
 
 **Not checked:** the live database, a real printer or phone, a school's own training and injury records.
+
+## Step 4: what is done
+
+**For the school**
+
+- **Fixtures:** a match or a meet, of one squad or of a whole sport. It has a kind (friendly, league, sports day, tournament, or zone, sub-county, county, regional and national games), who it is against, the day, the time, at school or away, the age rule and the term. At school it books its venue: a time that is taken is refused and said why, and no training can be booked on top of it.
+- **Picking:** tick who plays, who is a reserve and where; for a meet, who is in which event. Whoever may not play is shown with the reason and cannot be ticked: not fit on that day, too old, no date of birth, no consent to play, or no consent to travel when the team goes away. The team list, with ages, UPI and photos, prints or saves as Excel. Who may no longer play is left off, and said.
+- **Results:** for a match, the score, who played, who scored, and where the team came. For a meet, each athlete's time, distance or score and place, or that they did not start, did not finish or were disqualified. Times are typed as 12.4 or 2:05.3. A slip, such as 100 m in 1.2 seconds, is refused at once.
+- **What follows by itself:** personal bests and the best of this year, school records for girls and for boys, medals, and the results of the season. All print or save as Excel. A record from before the app is typed in.
+- **The talent list** has a fourth reason: a medal this year.
+- **Training warnings** count the time of a match in the hours of the week.
+- **Where it shows:** the overview (what is to come, what has no result), Home (a coach's results to type and teams to pick), the athlete, the learner's page, settings (how the results of a sport are kept, and its events), and the audit log.
+
+**As it works, where the plan above did not say**
+
+- A sport is played as matches or in events. Athletics, swimming, cross country, cycling and golf start with their usual events, 30 in all. The school can add events, stop using one, and change how a sport is played.
+- Only members of a squad can be picked.
+- What has passed is written as it was. A fixture of the past takes the team that played, and the page says who should not have.
+- A fixture at school takes the whole venue, also one with room for several squads.
+- A meet does not count in the hours of training. It takes a day, of which an athlete is busy for a short time.
+- Bests and records count every fixture, friendlies too. Medals are for the first three of an event, and for those who played in a team that came first, second or third. Friendlies and league matches have none.
+- A coach works on the fixtures of their own squads. They see those, and the ones where an athlete of theirs takes part, with their results and medals. School records are for everyone who works in Sports. A fixture of a whole sport is for who works in all of Sports.
+- Home reminds the coach of a squad. The head of sports is reminded only where a squad has no coach.
+- An event that the school adds itself has wide limits, so a slip of the finger is not caught there.
+- A fixture is called off, not deleted, and only while it has no result.
+- On a phone, the bar at the bottom now has Fixtures in place of Athletes, which is in the menu.
+
+**Not in this step:** goals and the athlete's report each term (step 5), and results for parents (step 6).
+
+**For the builder**
+
+- The database: `supabase/migrations/20270104100000_sports_competitions.sql`, after `20270103100000`. It can be run again. It changes four things that steps 2 and 3 made: the talent list, the clashes of time and place, the venues and the training warnings. If one of those files is run again, run this one after it.
+- Bests, records and medals are not kept anywhere. They are worked out from the results each time.
+
+**How it was checked**
+
+- The migration on a throwaway database: 196 checks, and the 928, 411 and 198 of steps 1 to 3 again. Twelve rules were broken on purpose, and the checks caught all twelve.
+- The pages and windows by clicking through them on that database: 125 checks, as head of sports, coach and someone who may only view, and at phone size. The 183, 232 and 181 of steps 1 to 3 were run again, with the expected differences (the new menu pages and a few reworded lines).
+- The print check in its three modes: four new documents, and the 116 earlier ones unchanged.
+
+**Not checked:** the live database, a real printer or phone, a school's own fixtures and results.
 
 ## On the live app, 29 December 2026
 

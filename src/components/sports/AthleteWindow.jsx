@@ -9,13 +9,14 @@ import { supabase } from '../../lib/supabase';
 import { useLoad } from '../../lib/useLoad';
 import { PageLink } from '../../shell/Menus';
 import { Badge, Button, Dialog, Notice, useAsk, useToast, Waiting } from '../../ui';
+import Competitions from './Competitions';
 import ConsentWindow from './ConsentWindow';
 import NominateWindow from './NominateWindow';
 import Results from './Results';
 import { ClearWindow, NoteWindow } from './ReturnWindows';
 import UnfitWindow from './UnfitWindow';
 
-// What Sports knows about one learner: age, fitness, squads, training, consent and testing.
+// What Sports knows about one learner: age, fitness, squads, training, consent, matches and testing.
 //   onChanged  after a consent or a record of not fit changed
 export default function AthleteWindow({ open, id, school, access, onClose, onChanged }) {
   const year = sportYear();
@@ -25,6 +26,8 @@ export default function AthleteWindow({ open, id, school, access, onClose, onCha
   const testing = useLoad(open ? `${school.id} ${id} testing` : null, () => get(supabase.rpc('get_sports_form', { p_school_id: school.id, p_student_id: id })), setForm);
   const [care, setCare] = useState(undefined);
   const caring = useLoad(open ? `${school.id} ${id} care` : null, () => get(supabase.rpc('get_sports_care', { p_school_id: school.id, p_student_id: id })), setCare);
+  const [done, setDone] = useState(undefined);
+  const doing = useLoad(open ? `${school.id} ${id} competitions` : null, () => get(supabase.rpc('get_sports_athlete_competitions', { p_school_id: school.id, p_student_id: id })), setDone);
   const [hurt, setHurt] = useState(null); // { what: 'record' | 'clear' | 'note', record }
   const careChanged = async () => { await caring.reload(); await onChanged?.(); };
   const [recording, setRecording] = useState(false);
@@ -83,6 +86,12 @@ export default function AthleteWindow({ open, id, school, access, onClose, onCha
               {athlete.consent && <p className="ui-small">{athlete.consent.given_by ? `Signed by ${athlete.consent.given_by}` : 'Signed'} on {longDate(athlete.consent.given_on)}.{athlete.consent.note ? ` ${athlete.consent.note}` : ''}</p>}
               {earlier.length > 0 && <p className="ui-small">Earlier: {earlier.map((one) => `${one.year}, ${consentInWords(one).toLowerCase()}`).join('; ')}.</p>}
             </div>
+            {done !== null && (
+              <div className="sp-part">
+                <h3>Matches and meets</h3>
+                {done === undefined ? <Waiting label="Loading the matches" rows={2} failed={doing.status === 'failed'} onRetry={doing.reload}>The matches did not load.</Waiting> : <Competitions data={done} find={access.find} />}
+              </div>
+            )}
             <div className="sp-part">
               <h3>Testing</h3>
               {form === undefined ? <Waiting label="Loading the results" rows={2} failed={testing.status === 'failed'} onRetry={testing.reload}>The results did not load.</Waiting> : form && <Results form={form} />}

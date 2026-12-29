@@ -30,7 +30,7 @@ export default function VenueWindow({ venue, school, onClose, onSaved }) {
       {venue && (
         <div className="sp-part">
           <h3>{venue.is_active ? 'Stop using it' : 'Use it again'}</h3>
-          <p className="ui-small">{venue.is_active ? 'What was held there stays. A venue with sessions to come cannot be stopped.' : 'It can be booked again.'}</p>
+          <p className="ui-small">{venue.is_active ? 'What was held there stays. A venue with sessions or fixtures to come cannot be stopped.' : 'It can be booked again.'}</p>
           <div><Button variant={venue.is_active ? 'danger' : 'secondary'} disabled={busy} onClick={() => send(!venue.is_active, venue.is_active ? `${venue.name} is no longer used.` : `${venue.name} is used again.`)}>{venue.is_active ? 'Stop using it' : 'Use it again'}</Button></div>
         </div>
       )}

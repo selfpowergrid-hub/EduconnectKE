@@ -1,6 +1,6 @@
 // Sports in the made-up school, and what the database works out from it: as in
-// supabase/migrations/20270101100000_sports_squads.sql, 20270102100000_sports_talent.sql and
-// 20270103100000_sports_training.sql.
+// supabase/migrations/20270101100000_sports_squads.sql, 20270102100000_sports_talent.sql,
+// 20270103100000_sports_training.sql and 20270104100000_sports_competitions.sql.
 // Only the functions that read are here, for the printouts. Changing something is tried on a
 // real database, and so is how the talent list is worked out: here it is written out by hand.
 
@@ -70,11 +70,33 @@ const UNFIT = [
   ['1016', '2026-05-04', '2026-05-11', null, 'No training.', 'illness', null, 'A chest infection.'],
 ];
 
+// Matches and meets around the made-up today. A team: [admission number, reserve, position, played,
+// scored]. Entries of a meet: [event, admission number, result, place].
+const EVENTS = [
+  // sport, name, measured, best, smallest and largest result
+  ['Athletics', '100 m', 'time', 'less', 9, 40], ['Athletics', '200 m', 'time', 'less', 19, 90],
+  ['Athletics', 'Long jump', 'distance', 'more', 1, 9.5], ['Athletics', 'Shot put', 'distance', 'more', 1, 25],
+];
+const FIXTURES = [
+  { squad: 'Netball', stage: 'county', opponent: 'Example Girls School', day: '2026-06-20', starts: '10:00', minutes: 90, away: true, location: 'Sample stadium', our: 24, their: 18, team_place: 2,
+    team: [['1001', false, 'Goal shooter', true, 16], ['1003', false, 'Centre', true, 0], ['1005', false, 'Goal keeper', true, null], ['1009', false, 'Wing defence', true, 8], ['1015', true, null, false, null]] },
+  { squad: 'Athletics', stage: 'sub_county', day: '2026-07-04', starts: '09:00', minutes: 360, away: true, location: 'Sample stadium',
+    entries: [['100 m', '1001', 13.2, 1], ['100 m', '1002', 11.9, 2], ['200 m', '1001', 27.4, 2], ['Long jump', '1016', 4.52, 3]] },
+  // To come: one of its team is not fit that day.
+  { squad: 'Netball', stage: 'league', opponent: 'Example Academy', day: '2026-07-18', starts: '10:00', minutes: 90, venue: 'Netball court',
+    team: [['1003', false, 'Centre'], ['1005', false, 'Goal keeper'], ['1015', false, 'Goal attack'], ['1009', true, 'Wing defence'], ['1011', false, null]] },
+];
+// School records from before: event, for, result, held by, year.
+const TYPED = [['Long jump', 'F', 4.6, 'Grace Sample', 2019], ['100 m', 'M', 11.5, 'Daniel Sample', 2018]];
+const STAGES = { friendly: 'Friendly', league: 'League match', sports_day: 'Sports day', tournament: 'Tournament', zone: 'Zone games', sub_county: 'Sub-county games', county: 'County games', regional: 'Regional games', national: 'National games' };
+const yearOf = (day) => Number(day.slice(0, 4)) + (day.slice(5, 7) === '12' ? 1 : 0);
+const dayWords = (day, withYear) => new Date(`${day}T12:00:00Z`).toLocaleDateString('en-GB', { day: 'numeric', month: 'long', year: withYear ? 'numeric' : undefined, timeZone: 'UTC' });
+
 export function createSports(tables, access) {
   const [school] = tables.school_registrations;
   const school_id = school.id;
   const learner = (adm) => tables.students.find((s) => s.adm_no === adm);
-  tables.sports = SPORTS.map((name, i) => ({ id: uuid('spo', i + 1), school_id, name, is_active: true }));
+  tables.sports = SPORTS.map((name, i) => ({ id: uuid('spo', i + 1), school_id, name, is_active: true, results_by: name === 'Athletics' ? 'events' : 'match' }));
   tables.sport_squads = SQUADS.map(([sport, name, gender, born_from], i) => ({ id: uuid('sqd', i + 1), school_id, sport_id: tables.sports.find((s) => s.name === sport).id, name, gender, born_from, is_active: true }));
   tables.sport_squad_coaches = SQUADS.flatMap(([, , , , coaches], i) => coaches.map((coach, n) => ({ school_id, squad_id: tables.sport_squads[i].id, staff_id: tables.staff.find((s) => s.full_name === coach).id, is_main: n === 0 })));
   tables.sport_squad_members = SQUADS.flatMap(([, , , , , members], i) => members.map(([adm, position], n) => ({ id: uuid('spm', i * 20 + n + 1), school_id, squad_id: tables.sport_squads[i].id, student_id: learner(adm).id, position, joined_on: '2026-02-02', left_on: null })));
@@ -104,6 +126,23 @@ export function createSports(tables, access) {
     const status = out ? 'excused' : (n + m * 3) % 11 === 0 ? 'absent' : (n + m) % 7 === 0 ? 'late' : m === 2 && n % 5 === 0 ? 'excused' : 'present';
     return { school_id, session_id: session.id, student_id, status };
   })));
+
+  tables.sport_events = EVENTS.map(([sport, name, measured, best, lowest, highest], i) => ({ id: uuid('spe', i + 1), school_id, sport_id: tables.sports.find((p) => p.name === sport).id, name, measured, best, lowest, highest, sort_order: i, is_active: true }));
+  tables.sport_fixtures = FIXTURES.map((f, i) => {
+    const squad = tables.sport_squads.find((q) => tables.sports.find((p) => p.id === q.sport_id).name === f.squad);
+    return {
+      id: uuid('sfx', i + 1), school_id, sport_id: squad.sport_id, squad_id: squad.id, results_by: tables.sports.find((p) => p.id === squad.sport_id).results_by,
+      stage: f.stage, name: null, opponent: f.opponent || null, day: f.day, starts: f.starts, minutes: f.minutes, is_away: !!f.away,
+      venue_id: tables.sport_venues.find((v) => v.name === f.venue)?.id || null, location: f.location || null, born_from: squad.born_from || null,
+      term: Math.floor((Number(f.day.slice(5, 7)) - 1) / 4) + 1, our_score: f.our ?? null, their_score: f.their ?? null, team_place: f.team_place ?? null, note: null, cancelled: false,
+    };
+  });
+  tables.sport_entries = FIXTURES.flatMap((f, i) => (f.team || f.entries).map((row, n) => {
+    const [event, adm, value, place] = f.entries ? row : [];
+    const [num, is_reserve = false, position = null, played = null, scored = null] = f.entries ? [adm] : row;
+    return { id: uuid('spn', i * 30 + n + 1), school_id, fixture_id: tables.sport_fixtures[i].id, student_id: learner(num).id, event_id: event ? tables.sport_events.find((v) => v.name === event).id : null, is_reserve, position, played, scored, value: value ?? null, place: place ?? null, outcome: null };
+  }));
+  tables.sport_records = TYPED.map(([event, sex, value, holder, year], i) => ({ id: uuid('spr', i + 1), school_id, event_id: tables.sport_events.find((v) => v.name === event).id, sex, value, holder, year, note: null }));
 
   const check = (person) => { if (!access.can(person, 'sports.own')) refuse('You may not do this in Sports of this school'); };
   const coachedBy = (person) => {
@@ -182,7 +221,132 @@ export function createSports(tables, access) {
   };
   const sessionOrder = (a, b) => byText(a.day, b.day) || byText(a.starts, b.starts) || byText(a.sport, b.sport) || byText(a.name, b.name);
 
+  // Matches and meets, as the database words them.
+  const titleOf = (f) => `${f.name || STAGES[f.stage]}${f.opponent ? ` against ${f.opponent}` : ''}`;
+  const squadWords = (q) => (q ? `${sportOf(q)}, ${q.name}${q.gender === 'mixed' ? '' : ` ${q.gender}`}` : null);
+  const hasResults = (f) => f.our_score !== null || f.team_place !== null || tables.sport_entries.some((e) => e.fixture_id === f.id && [e.value, e.place, e.outcome, e.scored, e.played].some((v) => v !== null));
+  const mayWorkOn = (f, person) => access.can(person, 'sports.edit') || coachedBy(person).has(f.squad_id);
+  const fixtureRow = (f, person) => {
+    const sport = tables.sports.find((p) => p.id === f.sport_id);
+    const q = tables.sport_squads.find((one) => one.id === f.squad_id);
+    return {
+      id: f.id, sport_id: f.sport_id, sport: sport.name, squad_id: f.squad_id, squad: squadWords(q), results_by: f.results_by, stage: f.stage, name: f.name, opponent: f.opponent,
+      title: titleOf(f), day: f.day, starts: f.starts, minutes: f.minutes, is_away: f.is_away, venue_id: f.venue_id, venue: tables.sport_venues.find((v) => v.id === f.venue_id)?.name || null,
+      location: f.location, born_from: f.born_from, term: f.term, our_score: f.our_score, their_score: f.their_score, team_place: f.team_place, note: f.note,
+      cancelled: f.cancelled, may_work: mayWorkOn(f, person), picked: new Set(tables.sport_entries.filter((e) => e.fixture_id === f.id).map((e) => e.student_id)).size, results: hasResults(f),
+    };
+  };
+  const seenFixtures = (person) => {
+    const squads = new Set(seen(person).map((q) => q.id));
+    return tables.sport_fixtures.filter((f) => access.can(person, 'sports.see') || squads.has(f.squad_id));
+  };
+  const reasonsFor = (f, s) => {
+    const why = [];
+    const out = records.filter((r) => r.student_id === s.id && r.from_day <= f.day && (!r.until_day || f.day <= r.until_day));
+    if (out.some((r) => !r.until_day)) why.push('Not fit, until cleared');
+    else if (out.length) why.push(`Not fit until ${dayWords(out.map((r) => r.until_day).sort().at(-1))}`);
+    if (f.born_from && !s.date_of_birth) why.push('No date of birth');
+    else if (s.date_of_birth && f.born_from && s.date_of_birth < f.born_from) why.push(`Born before ${dayWords(f.born_from, true)}`);
+    const consent = consentOf(s.id, yearOf(f.day));
+    if (!consent) why.push(`No consent form for ${yearOf(f.day)}`);
+    else if (!consent.may_play) why.push('Parent said no to playing');
+    else if (f.is_away && !consent.may_travel) why.push('No consent to travel');
+    return why;
+  };
+  const athleteOf = (s) => ({ student_id: s.id, adm_no: s.adm_no, name: nameOf(s), gender: genderOf(s.gender), level_id: s.level_id, stream: streamName(s), date_of_birth: s.date_of_birth });
+  const studentBy = (id) => tables.students.find((s) => s.id === id);
+  const eventBy = (id) => tables.sport_events.find((v) => v.id === id);
+  const counted = () => tables.sport_entries.filter((e) => e.event_id && e.value !== null && !e.outcome).map((e) => ({ ...e, day: tables.sport_fixtures.find((f) => f.id === e.fixture_id).day }));
+  const medals = () => tables.sport_entries.flatMap((e) => {
+    const f = tables.sport_fixtures.find((one) => one.id === e.fixture_id);
+    const place = f.results_by === 'events' ? e.place : (e.played ?? !e.is_reserve) ? f.team_place : null;
+    return !['friendly', 'league'].includes(f.stage) && place && place <= 3 ? [{ student_id: e.student_id, sport_id: f.sport_id, day: f.day, title: titleOf(f), event_id: e.event_id, place }] : [];
+  });
+  const better = (event, a, b) => (event.best === 'less' ? a < b : a > b);
+
   return {
+    get_sports_fixtures: ({ p_from, p_to }, person) => {
+      check(person);
+      const edit = access.can(person, 'sports.edit');
+      return {
+        whole_sports: edit,
+        fixtures: seenFixtures(person).filter((f) => f.day >= p_from && f.day <= p_to)
+          .map((f) => ({ ...fixtureRow(f, person), mine: coachedBy(person).has(f.squad_id) || (edit && !tables.sport_squad_coaches.some((c) => c.squad_id === f.squad_id)) })).sort((a, b) => byText(a.day, b.day) || byText(a.starts, b.starts)),
+        squads: seen(person).filter((q) => q.is_active && (edit || coachedBy(person).has(q.id))).sort(squadOrder).map((q) => ({ id: q.id, sport_id: q.sport_id, sport: sportOf(q), name: q.name, gender: q.gender, born_from: q.born_from })),
+        sports: [...tables.sports].sort((a, b) => byText(a.name, b.name)).map(({ id, name, results_by, is_active }) => ({ id, name, results_by, is_active })),
+        venues: tables.sport_venues.map(({ id, name, is_active }) => ({ id, name, is_active })),
+      };
+    },
+    get_sports_fixture: ({ p_id }, person) => {
+      check(person);
+      const f = seenFixtures(person).find((one) => one.id === p_id);
+      if (!f) return null;
+      const may = mayWorkOn(f, person);
+      return {
+        ...fixtureRow(f, person),
+        events: tables.sport_events.filter((v) => v.sport_id === f.sport_id).map(({ id, name, measured, best, lowest, highest, is_active }) => ({ id, name, measured, best, lowest, highest, is_active })),
+        entries: tables.sport_entries.filter((e) => e.fixture_id === f.id).map((e) => {
+          const s = studentBy(e.student_id);
+          return {
+            id: e.id, ...athleteOf(s), ...(!may && { date_of_birth: null }), upi_number: may ? s.upi_number : null, birth_cert_no: may ? s.birth_cert_no : null,
+            // One learner has a photo here, as on the team list of a squad.
+            photo_path: may ? (s.adm_no === '1003' ? 'sample/1003.jpg' : s.photo_path) : null,
+            event_id: e.event_id, is_reserve: e.is_reserve, position: e.position, played: e.played, scored: e.scored, value: e.value, place: e.place, outcome: e.outcome,
+            reasons: may ? reasonsFor(f, s) : [],
+          };
+        }).sort((a, b) => a.is_reserve - b.is_reserve || byNameAndNumber(a, b)),
+        candidates: may && !f.cancelled ? inSquad(tables.sport_squads.find((q) => q.id === f.squad_id))
+          .map(({ m, s }) => ({ ...athleteOf(s), position: m.position, squads: [tables.sport_squads.find((q) => q.id === f.squad_id).name], reasons: reasonsFor(f, s) })).sort(byNameAndNumber) : [],
+      };
+    },
+    get_sports_records: (args, person) => {
+      check(person);
+      const holders = new Map(); // by event and sex: the best result, and who holds it
+      const offer = (event, sex, one) => {
+        const key = `${event.id} ${sex}`;
+        if (!holders.has(key) || better(event, one.value, holders.get(key).value)) holders.set(key, { ...one, event_id: event.id, sex });
+      };
+      for (const r of tables.sport_records) offer(eventBy(r.event_id), r.sex, { value: r.value, holder: r.holder, year: r.year, day: null, record_id: r.id, competition: null });
+      for (const e of counted().sort((a, b) => byText(a.day, b.day))) {
+        const s = studentBy(e.student_id);
+        offer(eventBy(e.event_id), genderOf(s.gender), { value: e.value, holder: nameOf(s), year: Number(e.day.slice(0, 4)), day: e.day, record_id: null, competition: titleOf(tables.sport_fixtures.find((f) => f.id === e.fixture_id)) });
+      }
+      const sportName = (id) => tables.sports.find((p) => p.id === id).name;
+      const named = (one) => { const v = eventBy(one.event_id); return { ...one, event: v.name, sport: sportName(v.sport_id), measured: v.measured }; };
+      return {
+        records: [...holders.values()].sort((a, b) => eventBy(a.event_id).sort_order - eventBy(b.event_id).sort_order || byText(a.sex, b.sex)).map(named),
+        typed: tables.sport_records.map((r) => named({ id: r.id, event_id: r.event_id, sex: r.sex, value: r.value, holder: r.holder, year: r.year, note: r.note })),
+        events: tables.sport_events.filter((v) => v.is_active).map((v) => ({ id: v.id, sport: sportName(v.sport_id), name: v.name, measured: v.measured, lowest: v.lowest, highest: v.highest })),
+      };
+    },
+    get_sports_results: ({ p_year }, person) => {
+      check(person);
+      const fixtures = seenFixtures(person).filter((f) => !f.cancelled && yearOf(f.day) === p_year && hasResults(f)).sort((a, b) => byText(a.day, b.day));
+      return {
+        fixtures: fixtures.map((f) => ({
+          ...fixtureRow(f, person), may_work: false,
+          lines: tables.sport_entries.filter((e) => e.fixture_id === f.id && ([e.value, e.place, e.outcome].some((v) => v !== null) || e.scored > 0))
+            .map((e) => ({ name: nameOf(studentBy(e.student_id)), adm_no: studentBy(e.student_id).adm_no, event: eventBy(e.event_id)?.name || null, measured: eventBy(e.event_id)?.measured || null, value: e.value, place: e.place, outcome: e.outcome, scored: e.scored, order: eventBy(e.event_id)?.sort_order ?? 0 }))
+            .sort((a, b) => a.order - b.order || (a.place ?? 99) - (b.place ?? 99) || (b.scored ?? -1) - (a.scored ?? -1) || byText(a.name, b.name)),
+        })),
+        medals: medals().filter((m) => yearOf(m.day) === p_year).map((m) => {
+          const s = studentBy(m.student_id);
+          return { student_id: s.id, name: nameOf(s), adm_no: s.adm_no, level_id: s.level_id, stream: streamName(s), sport: tables.sports.find((p) => p.id === m.sport_id).name, event: eventBy(m.event_id)?.name || null, place: m.place, title: m.title, day: m.day };
+        }).sort((a, b) => a.place - b.place || byText(a.day, b.day) || byText(a.sport, b.sport) || byText(a.name, b.name)),
+      };
+    },
+    get_sports_events: (args, person) => {
+      check(person);
+      return {
+        sports: [...tables.sports].sort((a, b) => byText(a.name, b.name)).map(({ id, name, results_by, is_active }) => ({ id, name, results_by, is_active })),
+        events: tables.sport_events.map(({ id, sport_id, name, measured, best, is_active }) => ({ id, sport_id, name, measured, best, is_active, used: counted().some((e) => e.event_id === id) || tables.sport_records.some((r) => r.event_id === id) })),
+      };
+    },
+    // Only the window of one athlete reads this: nothing of it is printed.
+    get_sports_athlete_competitions: (args, person) => {
+      check(person);
+      return { year: 2026, bests: [], medals: [], played: 0, results: [] };
+    },
     get_sports_not_fit: ({ p_past }, person) => {
       check(person);
       return notFit(!!p_past, person);

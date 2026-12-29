@@ -1,6 +1,6 @@
 export const pages = {
   sports: {
-    what: 'The squads of the school, who is in them, and what still has to be done. A coach sees their own squads.',
+    what: 'The squads of the school, today’s training, the matches and meets to come, and what still has to be done. A coach sees their own squads.',
     tips: ['Press a figure to see what it is made of.', 'Press a squad to see its members.'],
   },
   'sports-testing': {
@@ -48,6 +48,21 @@ export const pages = {
     steps: ['Mark each athlete present, late, absent or excused, or press “Mark all present” and change the others.', 'Press “Save the register”.'],
     tips: ['Athletes who are not fit are marked so, with what they must not do.', 'Excused days do not count against an athlete.', '“Call off” frees the venue. A session with a register cannot be called off.'],
   },
+  'sports-fixtures': {
+    what: 'The matches and meets of the squads: those to come, and those played.',
+    steps: ['Press “New fixture” and choose the squad, the kind of match or meet and the day.', 'Press the fixture to pick the team, print the team list and type the result.'],
+    tips: ['A fixture at a venue of the school takes the whole of it.', 'Friendlies and league matches give no medals.'],
+  },
+  'sports-fixture': {
+    what: 'One match or meet: who was picked, how they did, and the list of the team.',
+    steps: ['For a match, press “Pick the team”. For a meet, press “Enter athletes” under each event.', 'Press “Print the team list” to take it with you.', 'Afterwards, type the score, or the times, distances and places, then press Save.'],
+    tips: ['Who is not fit that day, is too old, has no consent form, or whose parent said no cannot be picked. The reason shows beside their name.', 'A fixture that has passed takes the team as it played.'],
+  },
+  'sports-records': {
+    what: 'The school records of each event, the results of a year of sport, and its medals.',
+    steps: ['Choose “School records”, “Season results” or “Medals”.', 'Press “Add a record from before” to type a record that was set before the school used the app.'],
+    tips: ['Records are worked out from the results. A better time, distance or score replaces the old one.', 'The first three of an event, and a team placed first, second or third, earn medals. Friendlies and league matches give none.'],
+  },
   'sports-not-fit': {
     what: 'Athletes who cannot play for now, until when and what they must not do. What is wrong goes only to the head of sports.',
     steps: ['Press “Mark an athlete not fit”, choose the athlete and the kind.', 'Say what they must not do. Their coaches read it.', 'When they are well, the head of sports presses “Fit again” and says who decided it.'],
@@ -59,8 +74,8 @@ export const pages = {
     tips: ['No consent to play: the learner is not picked for a team. No consent to travel: not for a team that goes away.', 'Consent is for one year. The year of sport begins in December, when the schools close.'],
   },
   'sports-settings': {
-    what: 'The sports that the school plays, the venues, the training rules, the fitness tests, who goes on the talent list, and the words of the consent form.',
-    steps: ['Tick the sports and press Add. Type one that is not in the list.', 'Add the venues, and say how many squads each takes at once.', 'Under “Training and safety”, say when a coach is warned, and how long a knock to the head keeps someone out.', 'Press “Add the usual tests”, or add your own.', 'Press Change beside a sport to say which tests matter for it.', 'Change the words of the consent form if the school has its own, and save.'],
+    what: 'The sports that the school plays and their events, the venues, the training rules, the fitness tests, who goes on the talent list, and the words of the consent form.',
+    steps: ['Tick the sports and press Add. Type one that is not in the list.', 'Press Change beside a sport to say whether its results are a match score or events such as races.', 'Under “Events”, add or stop the races, jumps and throws.', 'Add the venues, and say how many squads each takes at once.', 'Under “Training and safety”, say when a coach is warned, and how long a knock to the head keeps someone out.', 'Press “Add the usual tests”, or add your own.', 'Press Change beside a sport to say which tests matter for it.', 'Change the words of the consent form if the school has its own, and save.'],
     tips: ['A sport with a squad that still plays cannot be stopped. Stop the squad first.'],
   },
 };
@@ -112,6 +127,30 @@ export const articles = [
       'Untick who does not play, and press “Print the list”.',
     ],
     tips: ['Who cannot be ticked is shown with the reason: not fit that day, too old, no date of birth, no consent form, or the parent said no.'],
+  },
+  {
+    id: 'sports-match', page: 'sports-fixtures', title: 'Record a match and its result',
+    keywords: 'fixture match game friendly league tournament county result score goals win lose draw scorer pick team',
+    what: 'Add the match, pick the team, and type the score afterwards. The athletes’ results and medals follow from it.',
+    steps: [
+      'Open Fixtures, in Sports, and press “New fixture”. Choose the squad, the kind, who it is against and the day.',
+      'Press “Pick the team”, tick who plays, and mark reserves.',
+      'Press “Print the team list” to take it to the match.',
+      'Afterwards, type our score and theirs, who played and who scored, then press “Save the result”.',
+    ],
+    tips: ['In a competition, give the place the school finished, for the medals.'],
+  },
+  {
+    id: 'sports-meet', page: 'sports-fixtures', title: 'Record a meet: athletics or swimming',
+    keywords: 'meet athletics swimming race relay jump throw time distance heats sports day county zone events entries records personal best',
+    what: 'Enter athletes in events, and type their times or distances afterwards. Personal bests and school records are worked out.',
+    steps: [
+      'In Fixtures, press “New fixture” and choose the athletics or swimming squad, or the whole sport.',
+      'Press the fixture, then “Enter athletes” and choose who takes part in each event.',
+      'Afterwards, type each result and place, such as 2:05.3 or 4.52, then press “Save the results”.',
+      'Open Results and records to see the records and the medals.',
+    ],
+    tips: ['A relay counts as one record, held by the runners together.'],
   },
   {
     id: 'sports-register', page: 'sports-training', title: 'Take the register of training',

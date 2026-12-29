@@ -710,6 +710,29 @@ export const SCENES = {
       await ui.print('sports-talent', () => ui.click('Print', ui.page()));
       await ui.pick('Show', 'Everyone on the list');
       await ui.print('sports-talent-all', () => ui.click('Print', ui.page()));
+
+      // The team list of a fixture to come: whoever is not fit that day is left off. Once the
+      // fixture does not load.
+      await ui.open('Sports', 'Fixtures');
+      ui.failing('get_sports_fixture');
+      (await ui.until(() => [...ui.page().querySelectorAll('a')].find((one) => one.textContent === 'League match against Example Academy'), 'the league match')).click();
+      await ui.settle();
+      await ui.refuseButton('sports-fixture-team', 'Print the team list', 'did not load');
+      ui.failing();
+      await ui.click('Try again', ui.page());
+      await ui.print('sports-fixture-team', () => ui.click('Print the team list', ui.page()));
+
+      // The school records, the results of the year and its medals. Once the records do not load.
+      ui.failing('get_sports_records');
+      await ui.open('Sports', 'Results and records');
+      await ui.refuseButton('sports-records', 'Print', 'did not load');
+      ui.failing();
+      await ui.click('Try again', ui.page());
+      await ui.print('sports-records', () => ui.click('Print', ui.page()));
+      await ui.click('Season results', ui.page());
+      await ui.print('sports-season', () => ui.click('Print', ui.page()));
+      await ui.click('Medals', ui.page());
+      await ui.print('sports-medals', () => ui.click('Print', ui.page()));
     },
   ],
 

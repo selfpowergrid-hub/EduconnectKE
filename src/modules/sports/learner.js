@@ -4,7 +4,7 @@ import { supabase } from '../../lib/supabase';
 import { answer } from '../../lib/useLoad';
 import LearnerSports from './LearnerSports';
 
-/* ---- Sports: the squads of this learner, fitness, training, consent and testing ---- */
+/* ---- Sports: the squads of this learner, fitness, training, consent, matches and testing ---- */
 
 const own = {
   id: 'sports',
@@ -15,11 +15,12 @@ const own = {
   async ask({ learner, schoolId }) {
     const athlete = await answer(supabase.rpc('get_sports_athlete', { p_school_id: schoolId, p_student_id: learner.id, p_year: sportYear() }));
     if (!athlete) return null;
-    const [form, care] = await Promise.all([
+    const [form, care, done] = await Promise.all([
       answer(supabase.rpc('get_sports_form', { p_school_id: schoolId, p_student_id: learner.id })),
       answer(supabase.rpc('get_sports_care', { p_school_id: schoolId, p_student_id: learner.id })),
+      answer(supabase.rpc('get_sports_athlete_competitions', { p_school_id: schoolId, p_student_id: learner.id })),
     ]);
-    return { ...athlete, form, care };
+    return { ...athlete, form, care, done };
   },
 
   tile: (athlete) => {

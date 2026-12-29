@@ -1,13 +1,13 @@
 // What the audit log says, in words. The database writes a line for every change to a money
 // record, with the whole row before and after (fee_audit_row() in supabase/migrations
 // 20261226130000), to the titles, deliveries and lost books of the library (20261226150000 and later), to the
-// squads and consents of Sports (20270101100000), its testing and talent list (20270102100000), and to who may
-// do what (20261225130000).
+// squads and consents of Sports (20270101100000), its testing and talent list (20270102100000), its training
+// (20270103100000) and competitions (20270104100000), and to who may do what (20261225130000).
 
 import { DEPARTMENTS } from '../modules';
 import { LEVELS, roleNames } from '../modules/roles';
 import { className, kes, longDate, money, nameOf, subjectName } from './format';
-import { DECISIONS, figureWithUnit, GENDERS, MEASURES, squadName, UNITS } from './sports';
+import { DECISIONS, figureWithUnit, GENDERS, MEASURED, MEASURES, outcomeInWords, RESULTS_BY, squadName, stageInWords, UNITS } from './sports';
 
 // The records, by kind: [one of them, all of them]. isPart: a line of something else. There are
 // thousands of those, so they are left out unless someone asks for them.
@@ -26,7 +26,7 @@ export const GROUPS = {
   },
   'The books': { gl_journals: record('Entry in the books', 'Entries in the books'), gl_accounts: record('Account in the books', 'Accounts in the books'), bank_accounts: record('Bank or cash account'), fiscal_locks: record('Lock of the books', 'Locks of the books') },
   'The library': { library_titles: record('Title in the library', 'Titles in the library'), library_receipts: record('Delivery of books', 'Deliveries of books'), library_settings: record('Settings of the library', 'Settings of the library'), library_loans: record('Book with someone', 'Books with someone'), library_losses: record('What is done about a lost book', 'What is done about lost books'), library_years: record('Textbook report of a year', 'Textbook reports of years'), library_remarks: record('Remark in a textbook report', 'Remarks in textbook reports'), library_counts: record('Stock count') },
-  Sports: { sports: record('Sport'), sport_squads: record('Squad'), sport_squad_members: record('Member of a squad', 'Members of squads'), sport_squad_coaches: record('Coach of a squad', 'Coaches of squads'), sport_consents: record('Consent of a parent', 'Consents of parents'), sport_tests: record('Fitness test'), sport_test_links: record('Tests that matter to a sport', 'Tests that matter to sports'), sport_testing_days: record('Testing day'), sport_results: record('Figure of a testing day', 'Figures of testing days'), sport_nominations: record('Nomination'), sport_decisions: record('Decision about a learner', 'Decisions about learners'), sport_settings: record('Settings of Sports', 'Settings of Sports'), sport_venues: record('Training venue'), sport_sessions: record('Training session'), sport_attendance: record('Mark of a training register', 'Marks of training registers'), sport_unfit: record('Not fit record') },
+  Sports: { sports: record('Sport'), sport_squads: record('Squad'), sport_squad_members: record('Member of a squad', 'Members of squads'), sport_squad_coaches: record('Coach of a squad', 'Coaches of squads'), sport_consents: record('Consent of a parent', 'Consents of parents'), sport_tests: record('Fitness test'), sport_test_links: record('Tests that matter to a sport', 'Tests that matter to sports'), sport_testing_days: record('Testing day'), sport_results: record('Figure of a testing day', 'Figures of testing days'), sport_nominations: record('Nomination'), sport_decisions: record('Decision about a learner', 'Decisions about learners'), sport_settings: record('Settings of Sports', 'Settings of Sports'), sport_venues: record('Training venue'), sport_sessions: record('Training session'), sport_attendance: record('Mark of a training register', 'Marks of training registers'), sport_unfit: record('Not fit record'), sport_events: record('Event of a sport', 'Events of sports'), sport_fixtures: record('Fixture'), sport_entries: record('Athlete in a fixture', 'Athletes in fixtures'), sport_records: record('School record') },
   'Who may do what': { staff_roles: record('Roles of a person', 'Roles of people'), role_levels: record('What a role can open', 'What roles can open'), departments: record('Departments', 'Departments') },
 };
 const RECORDS = Object.assign({}, ...Object.values(GROUPS));
@@ -37,14 +37,18 @@ const FIELDS = {
   t1: 'Term 1', t2: 'Term 2', t3: 'Term 3', level: 'Can', departments: 'Switched on', app_roles: 'Roles', full_name: 'Name', paid_at: 'Paid on', void_reason: 'Why it is void', voided_at: 'Made void at', voided_by: 'Made void by', recorded_by: 'Recorded by',
   posted_by: 'Put in by', approved_by: 'Approved by', method: 'How', applies_to: 'For', fee_level: 'Class', level_id: 'Class', student_id: 'Learner', supplier_id: 'Supplier', staff_id: 'Employee', votehead_id: 'Votehead', category_id: 'Fee category', sponsor_id: 'Sponsor',
   gl_account_id: 'Account in the books', bank_account_id: 'Paid from', supplier_ref: 'Number of the supplier', lpo_no: 'Order', is_active: 'In use', is_default: 'Fees go here', locked_through: 'Locked up to', set_by: 'By', source_type: 'Kind', txn_at: 'On', terms_days: 'Days to pay', level_ids: 'Classes', isbn: 'ISBN', received_on: 'Came on', source: 'Where from', is_opening: 'Here before the app', from_whom: 'By', reference: 'Delivery note', number_prefix: 'Letters before the number', next_number: 'Next number', loan_days: 'Days a learner keeps a book', loan_limit: 'Most books for one learner', staff_days: 'Days for staff', due_on: 'Due back', renewals: 'Times they had more time', is_staff: 'Staff', reader_name: 'Name', reader_no: 'Admission number', given_on: 'Given on', ended_on: 'Taken back on', ended_how: 'What happened to it', found_on: 'Found on', outcome: 'What is done', asked_by: 'Asked for by', text: 'Remark', origin: 'How', file_name: 'File', made_by: 'By', issued: 'Books given out', returned: 'Books returned', lost: 'Books lost', started_at: 'Started at', finished_at: 'Finished at', titles: 'Titles counted', expected: 'Books that should be there', counted: 'Books counted', missing: 'Books missing', found: 'Books here again', back: 'Books taken back', extra: 'Books too many', paye: 'PAYE', shif: 'SHIF', born_from: 'Born on or after', gender: 'For', position: 'Position or event', may_play: 'May play', may_travel: 'May travel', may_photo: 'Photos may be used', given_by: 'Signed by', consent_words: 'Words of the consent form', is_main: 'Main coach', unit: 'Measured in', best: 'Which is better', lowest: 'Smallest figure', highest: 'Largest figure', testing_day: 'Testing day', result: 'Figure', said: 'What was seen', withdrawn_at: 'Taken back at', talent_percent: 'Best in every 100', talent_places: 'Or among the first', talent_least: 'Only where at least this many did it', starts: 'Starts', effort: 'How hard', holds: 'Squads at the same time', from_day: 'Not fit since', until_day: 'Last day out', earliest_back: 'Not back before', cleared_on: 'Fit again from', cleared_name: 'Cleared by', weekly_hours: 'Most hours of training in a week', jump_percent: 'Jump in training that is flagged, in every 100', head_days: 'Fewest days out after a knock to the head',
+  stage: 'Kind', opponent: 'Against', location: 'Place', is_away: 'Away from school', team_place: 'The school finished', our_score: 'Our score', their_score: 'Their score', is_reserve: 'Reserve', played: 'Played', scored: 'Scored', place: 'Place', measured: 'Measured by', results_by: 'Results are', holder: 'Held by', sex: 'For',
 };
 const OUTCOMES = { to_charge: 'Finance is asked to charge it', charged: 'Charged', sent_back: 'Sent back by Finance', replaced: 'Replaced', paid: 'Paid', excused: 'Nobody pays' };
-const PLAIN = new Set(['year', 'published_year', 'next_number', 'month', 'term', 'period_year', 'period_month', 'priority', 'display_order', 'terms_days', 'sort_order', 'loan_days', 'loan_limit', 'staff_days', 'renewals', 'talent_percent', 'talent_places', 'talent_least', 'minutes', 'holds', 'weekly_hours', 'jump_percent', 'head_days']); // numbers that are no amount
+const PLAIN = new Set(['year', 'published_year', 'next_number', 'month', 'term', 'period_year', 'period_month', 'priority', 'display_order', 'terms_days', 'sort_order', 'loan_days', 'loan_limit', 'staff_days', 'renewals', 'talent_percent', 'talent_places', 'talent_least', 'minutes', 'holds', 'weekly_hours', 'jump_percent', 'head_days', 'our_score', 'their_score', 'team_place', 'place', 'scored']); // numbers that are no amount
 
 const inOrder = (key) => key.replace(/_/g, ' ').replace(/\b(kra|nssf|shif|mpesa|id)\b/g, (word) => word.toUpperCase());
 const capital = (text) => text && text[0].toUpperCase() + text.slice(1);
 // Where a word means something else for one kind of record.
-const OWN_FIELDS = { sport_sessions: { cancelled_at: 'Called off at' } };
+const OWN_FIELDS = {
+  sport_sessions: { cancelled_at: 'Called off at' }, sport_fixtures: { cancelled_at: 'Called off at', name: 'Name of the competition' },
+  sport_entries: { value: 'Result', outcome: 'Instead of a result', position: 'Position' }, sport_records: { value: 'Record' },
+};
 const fieldName = (key, entity) => OWN_FIELDS[entity]?.[key] || FIELDS[key] || capital(inOrder(key.replace(/_no$/, ' number').replace(/_id$/, '')));
 const departmentName = (key) => DEPARTMENTS.find((one) => one.key === key)?.label || key;
 export const timeOf = (at) => `${longDate(at)}, ${new Date(at).toLocaleTimeString('en-GB', { hour: '2-digit', minute: '2-digit' })}`;
@@ -65,6 +69,12 @@ function valueOf(key, value, row, names) {
   if (key === 'best') return value === 'less' ? 'Less is better' : 'More is better';
   if (key === 'lowest' || key === 'highest') return figureWithUnit(value, row.unit);
   if (key === 'decision') return DECISIONS.find((one) => one.id === value)?.label || 'Taken back';
+  if (key === 'stage') return stageInWords(value);
+  if (key === 'sex') return value === 'F' ? 'Girls' : 'Boys';
+  if (key === 'results_by') return RESULTS_BY[value] || value;
+  if (key === 'measured') return MEASURED[value] || value;
+  // Only an entry of a fixture: a lost book has an outcome of its own.
+  if (key === 'outcome' && row.fixture) return outcomeInWords(value) || value;
   if (/_(id|by)$/.test(key)) return names(key, value) || 'Not known';
   if (key === 'outcome') return OUTCOMES[value] || value;
   if (key === 'origin') return value === 'file' ? 'Brought in from Excel' : 'Closed in the app';
@@ -77,6 +87,9 @@ function valueOf(key, value, row, names) {
   if (/^\d{4}-\d\d-\d\d$/.test(value)) return longDate(value);
   return ['status', 'kind', 'method', 'source', 'source_type', 'applies_to', 'mode', 'calc', 'ended_how', 'effort'].includes(key) ? capital(value === 'mpesa' ? 'M-PESA' : inOrder(value)) : value;
 }
+
+// The title of a fixture, as the database gives it.
+const sportFixtureTitle = (fixture) => `${fixture.name || stageInWords(fixture.stage)}${fixture.opponent ? ` against ${fixture.opponent}` : ''}`;
 
 const WORDS = { voided: 'made void', void: 'made void', cancelled: 'cancelled', approved: 'approved', posted: 'put in the books' };
 const DONE = { insert: 'added', update: 'changed', delete: 'removed' };
@@ -103,6 +116,10 @@ export function readEntry(entry, names) {
     of('student_id'), row.squad, row.coach, ['sport_test_links', 'sport_nominations', 'sport_decisions'].includes(entity) && row.sport,
     row.test, row.testing_day, entity === 'sport_consents' && String(row.year),
     ['sport_sessions', 'sport_attendance'].includes(entity) && row.day && longDate(row.day),
+    entity === 'sport_events' && `${row.name}, ${row.sport}`,
+    entity === 'sport_fixtures' && sportFixtureTitle(row), entity === 'sport_fixtures' && (row.squad || row.sport), entity === 'sport_fixtures' && row.day && longDate(row.day),
+    entity === 'sport_entries' && row.fixture, entity === 'sport_entries' && row.event,
+    entity === 'sport_records' && `${row.event}, ${row.sport}`, entity === 'sport_records' && row.holder,
   ];
   const about = (ofSports || [
     row.invoice_no || row.receipt_no || row.voucher_no || row.bill_no || row.lpo_no || row.journal_no,
