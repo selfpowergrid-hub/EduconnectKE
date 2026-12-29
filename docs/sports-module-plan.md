@@ -1,6 +1,6 @@
 # Plan: Sports (Phase 7, second module)
 
-**Status:** steps 1 to 3 went live on 29 December 2026, with Sports switched off: see "On the live app" below. The owner said yes to step 4 the same day. It is built and tested on the owner's computer, and waits for the owner to look at it. Steps 5 to 7 wait for the owner's yes.
+**Status:** steps 1 to 4 went live on 29 December 2026, with Sports switched off: see "On the live app" below. Steps 5 to 7 wait for the owner's yes.
 **For:** the owner, who decides, and whoever builds it.
 **Belongs to:** [app-redesign-plan.md](app-redesign-plan.md). Its rules for every phase, and "How a module plugs in", hold here too.
 **Made from:** a partnership proposal made to a school with a sports academy (the file is in this folder but not in git, because the repository is public), what the app already holds, a 2026 school games notice, and sports-medicine advice on young athletes. **Not yet from a school's own sports records.**
@@ -319,6 +319,8 @@ Two new roles: **Head of sports** and **Coach**. A person can hold several roles
 - **A stranger** reads no table and can call no Sports function.
 - **The app:** released from `main` to its four addresses. Three show the sign-in page. `educonnect-ke.vercel.app` is still blank, as on 27 December: that project lacks its Supabase settings.
 - **To use Sports:** switch it on in Settings, Departments, then give people the roles Head of sports and Coach in Settings, Roles and access.
+
+- **Step 4, later that day:** the same way. Its migration ran twice on a new copy, and every Sports function was used on it (131 checks, none failed). When it was then run on the live database, the same text was found to be there already, run by hand and not by this release. Nothing differed, and every table kept its rows.
 
 **Not checked:** signing in to the live app and using Sports there.
 
