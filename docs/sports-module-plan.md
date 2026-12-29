@@ -320,7 +320,7 @@ Two new roles: **Head of sports** and **Coach**. A person can hold several roles
 - **The app:** released from `main` to its four addresses. Three show the sign-in page. `educonnect-ke.vercel.app` is still blank, as on 27 December: that project lacks its Supabase settings.
 - **To use Sports:** switch it on in Settings, Departments, then give people the roles Head of sports and Coach in Settings, Roles and access.
 
-- **Step 4, later that day:** the same way. Its migration ran twice on a new copy, and every Sports function was used on it (131 checks, none failed). When it was then run on the live database, the same text was found to be there already, run by hand and not by this release. Nothing differed, and every table kept its rows.
+- **Step 4, later that day:** the same way. Its migration ran twice on a new copy, and every Sports function was used on it (131 checks, none failed). When it was then run on the live database, the same text was found to be there already. How it got there is not known. Nothing differed, and every table kept its rows.
 
 **Not checked:** signing in to the live app and using Sports there.
 
