@@ -16,11 +16,12 @@ const squads = {
   ],
   async ask({ schoolId, today, can }) {
     const year = sportYear(today);
-    const [figures, toLook, day, competing] = await Promise.all([
+    const [figures, toLook, day, competing, words] = await Promise.all([
       answer(supabase.rpc('get_sports_overview', { p_school_id: schoolId, p_year: year })),
       answer(supabase.rpc('get_sports_talent_count', { p_school_id: schoolId, p_year: year })),
       answer(supabase.rpc('get_sports_day', { p_school_id: schoolId })),
       answer(supabase.rpc('get_sports_fixtures', { p_school_id: schoolId, p_from: dayAfter(today, -14), p_to: dayAfter(today, 3) })),
+      answer(supabase.rpc('get_sports_words_due', { p_school_id: schoolId })),
     ]);
     if (!figures) return { tiles: { athletes: NOT_YET, squads: NOT_YET, talent: NOT_YET, training: NOT_YET } };
     // Today's registers of the squads that they coach, not yet taken.
@@ -46,6 +47,8 @@ const squads = {
         ...(unreported.length > 1 ? [{ id: 'sports-result', title: `Type the results of ${unreported.length} matches and meets`, note: 'Played in the last two weeks', button: 'Open', page: 'sports-fixtures', open: { show: 'played' } }] : []),
         ...(unpicked.length === 1 ? [{ id: 'sports-pick', title: `${unpicked[0].results_by === 'events' ? 'Enter the athletes for' : 'Pick the team for'} ${unpicked[0].title}`, note: `${whoseInWords(unpicked[0])}, ${unpicked[0].day === today ? 'today' : longDate(unpicked[0].day)}`, button: 'Open', page: 'sports-fixture', open: { fixture: unpicked[0].id } }] : []),
         ...(unpicked.length > 1 ? [{ id: 'sports-pick', title: `Pick the teams for ${unpicked.length} matches and meets`, note: 'In the next three days', button: 'Open', page: 'sports-fixtures' }] : []),
+        // In the last weeks of a term.
+        ...(words?.due ? [{ id: 'sports-words', title: `Write about ${count(words.due, 'athlete')} for the report`, note: `The coach’s words, Term ${words.term}`, button: 'Open', page: 'sports-progress', open: { show: 'unwritten' } }] : []),
         ...(day?.to_clear ? [{ id: 'sports-clear', title: `${count(day.to_clear, 'athlete')} may be cleared after a knock to the head`, note: 'Once a health worker has said so', button: 'Open', page: 'sports-not-fit' }] : []),
         ...(can('sports.edit') && unsigned ? [{ id: 'sports-consent', title: `${count(unsigned, 'athlete has', 'athletes have')} no consent to play`, note: 'They cannot be picked for a team', button: 'Open', page: 'sports-consent' }] : []),
         ...(can('sports.edit') && unknown ? [{ id: 'sports-born', title: `${count(unknown, 'athlete has', 'athletes have')} no date of birth`, note: 'Their age cannot be checked', button: 'See who', page: 'sports-athletes', open: { show: 'undated' } }] : []),

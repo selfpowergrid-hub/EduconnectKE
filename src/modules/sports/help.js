@@ -38,6 +38,26 @@ export const pages = {
     steps: ['Press “Add learners”, tick who joins, and press Add.', 'Press Change beside a member to give a position or an event, or to take them out.', 'Press “Team list” to choose who plays, then print the list.'],
     tips: ['The team list leaves out whoever is not fit that day, is too old, has no consent form, or whose parent said no. It says why.', 'What a member did in the squad stays when they are taken out.'],
   },
+  'sports-progress': {
+    what: 'How the term goes for each athlete: the goals, the training, the average in class and the words of the coach. A coach sees their own squads.',
+    steps: ['Press a name to set goals, and to write for the report.', 'Choose under “Show” to see who has no goal, about whom the coach has not written, or whose average fell.', 'Press “Print the reports” for a page for each athlete in the list.'],
+    tips: ['The average is the one on the report card. It says which exam or term it is of.', 'Coaches see the average only, never the marks.'],
+  },
+  'sports-progress-athlete': {
+    what: 'One athlete in one term: goals, results, training, the average in class, and what the coach writes.',
+    steps: ['Press “Set a goal”. It is a result to reach in an event or a fitness test, or something in words.', 'At the end of the term, press Write under “Words of the coach”.', 'Set the goals for next term, then press “Print the report”.'],
+    tips: ['Whether a result or a figure is reached is seen from what was typed after meets and testing days.', 'For a goal in words, press Met, Partly or Not met.', 'The report goes home. It has no average, no ranking and nothing about health.'],
+  },
+  'sports-scholarships': {
+    what: 'Who holds a sports scholarship, who gives it, until when, and how they do in sport and in class.',
+    steps: ['Press “Record a scholarship” and choose the learner.', 'Give the last day, and what it depends on.', 'When it is renewed or ends, press Change and give the new last day.'],
+    tips: ['The money is given as a bursary, in Finance.', 'Coaches do not see this page.'],
+  },
+  'sports-portfolios': {
+    what: 'What an athlete has done, on paper for a scout, a club or a university. The list says who was given what, and which parent agreed.',
+    steps: ['Ask the parent or guardian first.', 'Press “New portfolio”, choose the athlete, and say who it is for and who agreed.', 'Press Print beside it.'],
+    tips: ['It has no health details and no name or phone of a parent. The photo is on it only when this year’s consent allows photos.', 'When a parent changes their mind, press “Take back”. It can then no longer be printed.'],
+  },
   'sports-training': {
     what: 'The training of each squad in one week: the day, the time, the venue and how hard. Each session has a register.',
     steps: ['Press “New session” and choose the squad, the day and the venue.', 'To book it every week, give the last week under “Every week until”.', 'Press “Take the register” on the day.', 'Under “Attendance”, see how often each athlete came.'],
@@ -183,6 +203,31 @@ export const articles = [
       'Give the day and the name of who decided, such as the doctor or clinical officer.',
     ],
     tips: ['After a knock to the head, not before the days that the school sets are over.'],
+  },
+  {
+    id: 'sports-goals', page: 'sports-progress', title: 'Set goals for an athlete, and report on them',
+    keywords: 'goal target aim progress report parents term coach comment words improve development personal best',
+    what: 'Up to three goals for each sport in a term. The app shows how far there is to go, and the report tells the parents.',
+    steps: [
+      'Open Goals and reports, in Sports, and press the athlete.',
+      'Press “Set a goal” and choose an event, a fitness test, or something in words.',
+      'After each meet or testing day, the page shows whether it is reached.',
+      'At the end of the term, press Write and say what went well and what comes next.',
+      'Press “Print the report”, or print all of them from the list.',
+    ],
+    tips: ['In the last weeks of a term, Home reminds the coach whom to write about.'],
+  },
+  {
+    id: 'sports-portfolio', page: 'sports-portfolios', title: 'Make a portfolio for a scout or a university',
+    keywords: 'portfolio scout university college club trial recommendation letter talent profile cv',
+    what: 'A paper with the squads, personal bests, medals, results and fitness tests of one athlete.',
+    steps: [
+      'Ask the parent or guardian whether they agree.',
+      'Open Portfolios, in Sports, and press “New portfolio”.',
+      'Choose the athlete, say who it is for, and give the name of who agreed and the day.',
+      'Add what the school says of them, if you like, and press “Make the portfolio”.',
+      'Press Print beside it.',
+    ],
   },
   {
     id: 'sports-consent-forms', page: 'sports-consent', title: 'Get parents to sign consent',

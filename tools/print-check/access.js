@@ -28,7 +28,8 @@ export const ROLE_LEVELS = Object.entries(USUAL).flatMap(([role, levels]) => ['p
 const PAYROLL = ['staff_payroll_profiles', 'payroll_runs', 'payslips', 'payslip_lines', 'statutory_payments'];
 const SPORTS = ['sports', 'sport_settings', 'sport_squads', 'sport_squad_coaches', 'sport_squad_members', 'sport_consents',
   'sport_tests', 'sport_test_links', 'sport_testing_days', 'sport_results', 'sport_nominations', 'sport_decisions',
-  'sport_venues', 'sport_sessions', 'sport_attendance', 'sport_events', 'sport_fixtures', 'sport_entries', 'sport_records'];
+  'sport_venues', 'sport_sessions', 'sport_attendance', 'sport_events', 'sport_fixtures', 'sport_entries', 'sport_records',
+  'sport_goals', 'sport_reviews', 'sport_scholarships'];
 const LIBRARY = ['library_settings', 'library_titles', 'library_receipts', 'library_receipt_lines', 'library_copies', 'library_moves', 'library_loans', 'library_sharers', 'learner_subjects', 'library_years', 'library_year_lines', 'library_remarks', 'library_losses', 'library_counts', 'library_count_lines', 'library_count_copies'];
 const refuse = (message, code = '42501') => { throw Object.assign(new Error(message), { code }); };
 
@@ -65,7 +66,7 @@ export function createAccess(tables, accounts) {
     student_guardians: ['people.see'], fee_audit_logs: ['finance.audit'], access_levels: [], role_levels: [],
     ...Object.fromEntries(PAYROLL.map((name) => [name, ['finance.payroll']])),
     ...Object.fromEntries(LIBRARY.map((name) => [name, ['library.see']])),
-    ...Object.fromEntries(SPORTS.map((name) => [name, ['sports.see']])),
+    ...Object.fromEntries(SPORTS.map((name) => [name, ['sports.see']])), sport_portfolios: ['sports.edit'],
     ...Object.fromEntries(['exams', 'subjects', 'grading_systems', 'aggregation_policies', 'report_comments', 'class_teachers', 'streams', 'dorms', 'staff',
       'school_information', 'school_registrations'].map((name) => [name, ['member']])),
   };

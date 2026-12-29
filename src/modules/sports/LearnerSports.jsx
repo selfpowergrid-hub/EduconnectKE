@@ -3,7 +3,7 @@ import { Megaphone } from 'lucide-react';
 import '../../components/sports/sports.css';
 import NominateWindow from '../../components/sports/NominateWindow';
 import { count, longDate } from '../../lib/format';
-import { attendanceInWords, consentInWords, inSentence, isOpen, lastTesting, markInWords, sportYear, squadName, untilInWords } from '../../lib/sports';
+import { attendanceInWords, consentInWords, inSentence, isOpen, lastTesting, markInWords, sportTerm, sportYear, squadName, termInWords, termKey, untilInWords } from '../../lib/sports';
 import { PageLink } from '../../shell/Menus';
 import { Badge, Button, Section } from '../../ui';
 
@@ -15,6 +15,7 @@ export default function LearnerSports({ figures: athlete, about, find }) {
   const consent = athlete.consent;
   const last = athlete.form ? lastTesting(athlete.form) : null;
   const [naming, setNaming] = useState(false);
+  const term = sportTerm();
   const done = athlete.done;
   const bests = done?.bests.slice(0, 3).map((one) => `${one.event} ${markInWords(one.best, one.measured)}`).join(', ');
   const took = done && [done.played > 0 && `${count(done.played, 'match or meet', 'matches and meets')} in ${done.year}`, done.medals.length > 0 && count(done.medals.length, 'medal')].filter(Boolean).join(', ');
@@ -31,6 +32,7 @@ export default function LearnerSports({ figures: athlete, about, find }) {
       {before.length > 0 && <p className="ui-small">Was in {before.map((one) => `${squadName(one)} until ${longDate(one.left_on)}`).join(', ')}.</p>}
       {playing.length > 0 && athlete.care && <p className="ui-small">{attendanceInWords(athlete.care.attendance)}</p>}
       {competed && <p className="ui-small">{competed}</p>}
+      {playing.length > 0 && <p><PageLink page={find('sports-progress-athlete')} open={{ athlete: athlete.student_id, term: termKey(term) }} className="ui-link">Goals and report, {termInWords(term)}</PageLink></p>}
       {last && <p className="ui-small">Tested on {longDate(last.day.day)}: {last.text}.</p>}
       {about.can('sports.nominate') && <div><Button small icon={Megaphone} onClick={() => setNaming(true)}>Name for the talent list</Button></div>}
       {naming && <NominateWindow learner={{ student_id: athlete.student_id, name: athlete.name }} schoolId={about.schoolId} onClose={() => setNaming(false)} />}

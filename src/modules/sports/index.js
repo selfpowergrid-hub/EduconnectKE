@@ -1,4 +1,4 @@
-import { Award, CalendarDays, ClipboardCheck, Flag, HeartPulse, Medal, Megaphone, Star, Timer, Trophy, Users } from 'lucide-react';
+import { Award, BookUser, CalendarDays, ClipboardCheck, Flag, GraduationCap, HeartPulse, Medal, Megaphone, Star, Target, Timer, Trophy, Users } from 'lucide-react';
 import home from './home';
 import { athletes } from './search';
 
@@ -7,7 +7,7 @@ export default {
   path: '/sports',
   label: 'Sports',
   icon: Trophy,
-  about: 'Squads, athletes, training, fixtures, records, talent and consent',
+  about: 'Squads, athletes, training, fixtures, records, talent, goals and consent',
   works: 'sports.own',
   groups: [
     {
@@ -72,6 +72,32 @@ export default {
           id: 'sports-squad', path: '/sports/squads/:squad', label: 'Squad', hidden: true, under: 'sports-squads', ownTitle: true,
           needs: 'sports.own',
           load: () => import('../../pages/sports/Squad'),
+        },
+        {
+          id: 'sports-progress', path: '/sports/progress', label: 'Goals and reports', icon: Target,
+          about: 'The goals of each athlete for the term, how it goes, their average in class, and the report for home.',
+          words: 'goal target aim progress report term comment remarks coach words average marks academic development improve parents',
+          needs: 'sports.own',
+          load: () => import('../../pages/sports/Progress'),
+        },
+        {
+          id: 'sports-progress-athlete', path: '/sports/progress/:athlete', label: 'Goals and report', hidden: true, under: 'sports-progress', ownTitle: true,
+          needs: 'sports.own',
+          load: () => import('../../pages/sports/AthleteTerm'),
+        },
+        {
+          id: 'sports-scholarships', path: '/sports/scholarships', label: 'Scholarships', icon: GraduationCap,
+          about: 'Who holds a sports scholarship, until when, and how they do in sport and in class.',
+          words: 'scholarship bursary sponsor holder renew talent award sport fees',
+          needs: 'sports.see',
+          load: () => import('../../pages/sports/Scholarships'),
+        },
+        {
+          id: 'sports-portfolios', path: '/sports/portfolios', label: 'Portfolios', icon: BookUser,
+          about: 'What an athlete has done, on paper for a scout, a club or a university, once a parent agrees.',
+          words: 'portfolio scout university club recommendation letter cv profile trial talent print',
+          needs: 'sports.edit',
+          load: () => import('../../pages/sports/Portfolios'),
         },
       ],
     },

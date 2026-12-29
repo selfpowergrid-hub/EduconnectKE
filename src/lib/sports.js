@@ -259,3 +259,82 @@ export function matchInWords({ our_score: us, their_score: them }) {
 // Where a fixture is, and whose it is, in a few words.
 export const whereInWords = (fixture) => (fixture.is_away ? `Away${fixture.location ? ` at ${fixture.location}` : ''}` : fixture.venue || 'At school');
 export const whoseInWords = (fixture) => fixture.squad || `All of ${fixture.sport}`;
+
+/* ---- A term of sport ---- */
+
+// { year, term }. By the calendar, as everywhere in the app; December belongs to the first term
+// of the year that follows, as for consent. sport_term() in the database does the same.
+export function sportTerm(day = dayOf()) {
+  const month = Number(day.slice(5, 7));
+  return { year: sportYear(day), term: month === 12 || month <= 4 ? 1 : month <= 8 ? 2 : 3 };
+}
+export const termAfter = ({ year, term }, n = 1) => {
+  const at = year * 3 + term - 1 + n;
+  return { year: Math.floor(at / 3), term: (at % 3) + 1 };
+};
+export const termKey = ({ year, term }) => `${year}-${term}`;
+export const termInWords = ({ year, term }) => `Term ${term} ${year}`;
+// "2026-2" from an address. Anything else is the term of today.
+export function readTerm(text) {
+  const [, year, term] = /^(20\d\d)-([123])$/.exec(text || '') || [];
+  return year ? { year: Number(year), term: Number(term) } : sportTerm();
+}
+// To choose from: the next term, this one, and the four before.
+export const termsToChoose = (now = sportTerm()) => [1, 0, -1, -2, -3, -4].map((n) => termAfter(now, n));
+
+// How often someone trained: { present, late, absent, excused }. Days excused do not count against them.
+export function trainingInWords({ present, late, absent, excused }) {
+  const counted = present + late + absent;
+  if (!counted) return excused ? `Excused from ${excused}` : 'No register yet';
+  return `${present + late} of ${counted}${excused ? `, excused from ${excused}` : ''}`;
+}
+
+export const GOAL_OUTCOMES = [{ id: 'met', label: 'Met' }, { id: 'partly', label: 'Partly' }, { id: 'not_met', label: 'Not met' }];
+const goFigure = (goal, left) => {
+  if (goal.unit === 'level') return `${left} ${left === 1 ? 'level' : 'levels'}`;
+  return goal.unit === 'min' && left < 60 ? `${left} s` : goalFigure(goal, left);
+};
+const goalFigure = (goal, value) => (goal.measured ? markInWords(value, goal.measured) : figureWithUnit(value, goal.unit));
+
+// How a goal stands: { label, tone }. The results decide one in figures, the coach one in words.
+export function goalState(goal, now = sportTerm()) {
+  const isOver = termKey(goal) < termKey(now);
+  if (goal.words) {
+    const said = GOAL_OUTCOMES.find((one) => one.id === goal.outcome);
+    return said ? { label: said.label, tone: goal.outcome === 'met' ? 'good' : goal.outcome === 'partly' ? 'warn' : 'neutral' } : { label: isOver ? 'Not said' : 'Going on', tone: 'neutral' };
+  }
+  if (goal.reached) return { label: 'Reached', tone: 'good' };
+  return { label: isOver ? 'Not reached' : goal.now === null ? 'No result yet' : 'Not yet', tone: isOver ? 'neutral' : 'info' };
+}
+
+// "Best this term 12.95 s, before that 13.4 s. 0.15 s to go." Empty for a goal in words.
+export function goalProgress(goal) {
+  if (goal.words) return '';
+  const best = [goal.now !== null && `best this term ${goalFigure(goal, goal.now)}`, goal.before !== null && `${goal.now === null ? 'best so far' : 'before that'} ${goalFigure(goal, goal.before)}`].filter(Boolean).join(', ');
+  const from = goal.now ?? goal.before;
+  const left = from === null || goal.reached ? null : Math.round(Math.abs(from - goal.target) * 1000) / 1000;
+  // Before the term someone may have done better than the goal. Then there is nothing to go.
+  const isAhead = goal.now === null && from !== null && (goal.best === 'less' ? from <= goal.target : from >= goal.target);
+  return [best && `${best.charAt(0).toUpperCase()}${best.slice(1)}.`, left > 0 && !isAhead && `${goFigure(goal, left)} to go.`].filter(Boolean).join(' ');
+}
+export const goalFigures = (goal) => ({ before: goal.words || goal.before === null ? '' : goalFigure(goal, goal.before), now: goal.words || goal.now === null ? '' : goalFigure(goal, goal.now) });
+
+// The average in class, beside the sport: { value: '56%', of: 'Exam 1, Term 2', change: 'Down 9 from Term 1' }
+export function averageInWords(average, year = Number(dayOf().slice(0, 4))) {
+  if (!average) return null;
+  const of = (one) => [one.exam, one.year === year ? one.term : `${one.term} ${one.year}`].filter(Boolean).join(', ');
+  const { before, change } = average;
+  return { value: `${average.value}%`, of: of(average), change: !before ? '' : change ? `${change > 0 ? 'Up' : 'Down'} ${Math.abs(change)} from ${of(before)}` : `As in ${of(before)}` };
+}
+export const FELL = -5; // points of the average: from here the school is told
+
+// The two or three words of a result of one athlete: "12.7 s, 1st place", "Won 21–18, scored 9".
+export function ownResult(one) {
+  if (one.results_by === 'events') {
+    const mark = one.value !== null ? markInWords(one.value, one.measured) : outcomeInWords(one.outcome);
+    return [mark, one.place && `${ordinal(one.place)} place`].filter(Boolean).join(', ') || 'No result yet';
+  }
+  const team = [matchInWords(one), one.team_place && `${ordinal(one.team_place)} place`].filter(Boolean).join(', ');
+  const own = one.played === false ? 'Did not play' : one.scored > 0 ? `scored ${one.scored}` : '';
+  return [team, own].filter(Boolean).join(', ') || 'No result yet';
+}

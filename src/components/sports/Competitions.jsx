@@ -1,18 +1,7 @@
 import { count, longDate } from '../../lib/format';
-import { markInWords, matchInWords, ordinal, outcomeInWords, reasonInWords } from '../../lib/sports';
+import { markInWords, ownResult, reasonInWords } from '../../lib/sports';
 import { PageLink } from '../../shell/Menus';
 import { Table } from '../../ui';
-
-// What one result of theirs was, in a few words.
-function ownResult(one) {
-  if (one.results_by === 'events') {
-    const mark = one.value !== null ? markInWords(one.value, one.measured) : outcomeInWords(one.outcome);
-    return [mark, one.place && `${ordinal(one.place)} place`].filter(Boolean).join(', ') || 'No result yet';
-  }
-  const team = [matchInWords(one), one.team_place && `${ordinal(one.team_place)} place`].filter(Boolean).join(', ');
-  const own = one.played === false ? 'Did not play' : one.scored > 0 ? `scored ${one.scored}` : '';
-  return [team, own].filter(Boolean).join(', ') || 'No result yet';
-}
 
 // How one athlete has done in matches and meets: their bests, medals and latest results.
 //   data  from get_sports_athlete_competitions

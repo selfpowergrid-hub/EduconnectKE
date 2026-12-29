@@ -733,6 +733,37 @@ export const SCENES = {
       await ui.print('sports-season', () => ui.click('Print', ui.page()));
       await ui.click('Medals', ui.page());
       await ui.print('sports-medals', () => ui.click('Print', ui.page()));
+
+      // How the term goes for everyone, the reports of all, and the report of one. Once the list
+      // does not load, and once the reports do not.
+      ui.failing('get_sports_progress');
+      await ui.open('Sports', 'Goals and reports');
+      await ui.refuseButton('sports-progress', 'Print the reports', 'did not load');
+      ui.failing();
+      await ui.click('Try again', ui.page());
+      await ui.print('sports-progress', () => ui.click('Print', ui.page()));
+      ui.failing('get_sports_term_reports');
+      await ui.click('Print the reports', ui.page());
+      await ui.refuse('sports-reports', async () => { await ui.until(() => ui.button('Try again', dialog()), 'the "Try again" button'); [...dialog().querySelectorAll('button')].find((one) => /^Print/.test(one.textContent.trim()))?.click(); }, 'did not load');
+      ui.failing();
+      await ui.click('Try again', dialog());
+      await ui.print('sports-reports', async () => { (await ui.until(() => [...dialog().querySelectorAll('button')].find((one) => /^Print \d/.test(one.textContent.trim())), 'the reports')).click(); });
+      await openLink(ui, 'Faith Wanjiku Kamau');
+      await ui.print('sports-report', () => ui.click('Print the report', ui.page()));
+
+      // Who holds a scholarship, and a portfolio. Once each does not load.
+      ui.failing('get_sports_scholarships');
+      await ui.open('Sports', 'Scholarships');
+      await ui.refuseButton('sports-scholarships', 'Print', 'did not load');
+      ui.failing();
+      await ui.click('Try again', ui.page());
+      await ui.pick('Show', 'All, with those that ended');
+      await ui.print('sports-scholarships', () => ui.click('Print', ui.page()));
+      await ui.open('Sports', 'Portfolios');
+      ui.failing('get_sports_portfolio');
+      await ui.refuse('sports-portfolio', () => ui.click('Print', ui.page()), 'did not load');
+      ui.failing();
+      await ui.print('sports-portfolio', () => ui.click('Print', ui.page()));
     },
   ],
 

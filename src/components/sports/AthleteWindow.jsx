@@ -4,7 +4,7 @@ import '../../components/sports/sports.css';
 import { get, saveProblem } from '../../lib/saving';
 import { className, longDate } from '../../lib/format';
 import { getStudentPhotoUrl } from '../../lib/imageProcessing';
-import { ageOn, attendanceInWords, consentInWords, fullDate, isOpen, kindInWords, loadInWords, squadName, sportYear, untilInWords } from '../../lib/sports';
+import { ageOn, attendanceInWords, consentInWords, fullDate, isOpen, kindInWords, loadInWords, sportTerm, squadName, sportYear, termInWords, termKey, untilInWords } from '../../lib/sports';
 import { supabase } from '../../lib/supabase';
 import { useLoad } from '../../lib/useLoad';
 import { PageLink } from '../../shell/Menus';
@@ -70,6 +70,7 @@ export default function AthleteWindow({ open, id, school, access, onClose, onCha
                   {playing.map((one) => <li key={one.member_id}><span><PageLink page={access.find('sports-squad')} open={{ squad: one.id }} className="ui-link">{squadName(one)}</PageLink><span className="ui-small">{[one.position, `since ${longDate(one.joined_on)}`].filter(Boolean).join(', ')}</span></span></li>)}
                 </ul>
               ) : <p>Not in a squad now.</p>}
+              {playing.length > 0 && <p><PageLink page={access.find('sports-progress-athlete')} open={{ athlete: id, term: termKey(sportTerm()) }} className="ui-link" onClick={onClose}>Goals and report, {termInWords(sportTerm())}</PageLink></p>}
               {before.length > 0 && <p className="ui-small">Was in {before.map((one) => `${squadName(one)} from ${longDate(one.joined_on)} to ${longDate(one.left_on)}`).join('; ')}.</p>}
             </div>
             {care && playing.length > 0 && (

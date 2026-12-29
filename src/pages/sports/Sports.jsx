@@ -16,13 +16,14 @@ export default function Sports({ school, access }) {
   const day = dayOf();
   const [figures, setFigures] = useState(null);
   const load = useLoad(`${school.id} ${year}`, async () => {
-    const [overview, toLook, today, competing] = await Promise.all([
+    const [overview, toLook, today, competing, words] = await Promise.all([
       get(supabase.rpc('get_sports_overview', { p_school_id: school.id, p_year: year })),
       get(supabase.rpc('get_sports_talent_count', { p_school_id: school.id, p_year: year })),
       get(supabase.rpc('get_sports_day', { p_school_id: school.id })),
       get(supabase.rpc('get_sports_fixtures', { p_school_id: school.id, p_from: dayAfter(day, -14), p_to: dayAfter(day, 14) })),
+      get(supabase.rpc('get_sports_words_due', { p_school_id: school.id })),
     ]);
-    return { ...overview, toLook, today, fixtures: competing.fixtures };
+    return { ...overview, toLook, today, fixtures: competing.fixtures, words };
   }, setFigures);
   if (load.status !== 'ready') return <div className="ui ui-page" data-department="sports"><Waiting label="Loading the figures" rows={8} failed={load.status === 'failed'} onRetry={load.reload}>The figures did not load.</Waiting></div>;
 
@@ -42,7 +43,7 @@ export default function Sports({ school, access }) {
       </div>
     );
   }
-  const { athletes, without_consent: unsigned, without_birth_date: unknown, toLook, today, fixtures } = figures;
+  const { athletes, without_consent: unsigned, without_birth_date: unknown, toLook, today, fixtures, words } = figures;
   const on = fixtures.filter((one) => !one.cancelled);
   const soon = on.filter((one) => one.day >= day && !one.results);
   const unreported = on.filter((one) => one.day < day && one.may_work && one.picked > 0 && !one.results);
@@ -66,6 +67,7 @@ export default function Sports({ school, access }) {
       {mayEdit && unsigned > 0 && <Notice tone="warn">{count(unsigned, 'athlete has', 'athletes have')} no consent to play in {year}. <PageLink page={page('sports-consent')} className="ui-link">Print the forms or record them</PageLink></Notice>}
       {mayEdit && unknown > 0 && <Notice>{count(unknown, 'athlete has', 'athletes have')} no date of birth. Add it in the learner’s details, so that age rules can be checked. <PageLink page={page('sports-athletes')} open={{ show: 'undated' }} className="ui-link">See who</PageLink></Notice>}
       {unreported.length > 0 && <Notice tone="warn">{count(unreported.length, 'match or meet has', 'matches and meets have')} no result yet. <PageLink page={page('sports-fixtures')} open={{ show: 'played' }} className="ui-link">Type the results</PageLink></Notice>}
+      {words.due > 0 && <Notice>The coach has not written about {count(words.due, 'athlete')} for the report of Term {words.term}. <PageLink page={page('sports-progress')} open={{ show: 'unwritten' }} className="ui-link">See who</PageLink></Notice>}
       {toLook > 0 && <Notice>{count(toLook, 'learner')} on the talent list {toLook === 1 ? 'is' : 'are'} waiting to be looked at. <PageLink page={page('sports-talent')} open={{ show: 'new' }} className="ui-link">See who</PageLink></Notice>}
       {today.sessions.length > 0 && (
         <Section title="Training today">

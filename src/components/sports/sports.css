@@ -114,3 +114,13 @@ button.sp-chip:disabled { cursor: default; opacity: 0.6; }
   .sp-sheet > li > span:first-child { flex: 1 1 100%; }
   .sp-marks { flex: 1 1 100%; justify-content: flex-start; }
 }
+
+/* ---- Goals, reports and portfolios ---- */
+
+/* A goal: what it is and how it stands, and under it what can be done about it. */
+.sp-goal { flex-wrap: wrap; }
+.sp-goal > span:first-child { flex: 1 1 280px; }
+.sp-goal .ui-badge { white-space: nowrap; }
+.sp-goal > .sp-acts { align-items: center; }
+/* What a coach wrote, with its lines as typed. */
+.sp-words { display: block; margin-top: 2px; white-space: pre-line; overflow-wrap: anywhere; }

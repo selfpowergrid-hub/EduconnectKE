@@ -1,11 +1,15 @@
-// What Sports prints: the team for a match, and the consent forms for parents to sign. Each opens
+// What Sports prints: the team for a match, the consent forms for parents to sign, the report of
+// an athlete's term, and the portfolio for someone outside the school. Each opens
 // in a window of its own, and gives false when the browser did not let that window open.
 // No database here: the print check reads this file.
 
 import { className } from './format';
-import { day, letterhead, openPaper, printed, shortDay, signs, whole } from './printLibrary';
+import { day, letterhead, openPaper, printed, printList, shortDay, signs, whole } from './printLibrary';
 import { safe } from './printPeople';
-import { ageOn, CONSENT_QUESTIONS, CONSENT_WORDS, figure, squadName } from './sports';
+import {
+  ageOn, averageInWords, CONSENT_QUESTIONS, CONSENT_WORDS, figure, figureWithUnit, goalFigures, goalState, markInWords, ordinal, ownResult, reasonInWords, sportTerm,
+  squadName, termAfter, termInWords, trainingInWords,
+} from './sports';
 
 // members: in the order of the list, each with photo: the address of the picture, or null.
 // born: the age rule, or ''. day: on which the ages are counted. match: the day of the match when
@@ -69,5 +73,71 @@ export function printTestingDay({ school, logo, testing, tests, groups, results,
   return openPaper({
     school, logo, title: `${testing.name}, ${isBlank ? 'sheets' : 'figures'}`, isWide: tests.length > 4, corner: 'Sports',
     body: `<style>section + section { break-before: page; } th.figure, td.figure { width: ${Math.min(90, Math.floor(520 / tests.length))}px; text-align: right; font-variant-numeric: tabular-nums; } .blank td { height: 24px; } .sign { margin-top: 36px; }</style>${groups.map(sheet).join('')}`,
+  });
+}
+
+// A list of Sports with many columns, across the page. The rows are those of the Excel file.
+export const printWideList = ({ school, title, headings, rows }) => printList({ school, title, isWide: true, corner: 'Sports', isCounted: true, columns: headings.map((label, i) => ({ label, value: (row) => row[i] })), rows });
+
+const REPORT_STYLE = `
+  .paper + .paper { break-before: page; } .paper h2 { margin-top: 0; padding-top: 12px; } .paper h3 { margin: 16px 0 0; font-size: 12px; break-after: avoid; } .paper table { margin-top: 6px; } .paper .facts { margin-top: 10px; }
+  .said { margin: 6px 0 0; padding: 8px 10px; border: 1px solid #b5b5b5; white-space: pre-line; break-inside: avoid; } .said strong { display: block; } .said small { margin-top: 4px; }
+  .paper ul { margin: 6px 0 0; padding-left: 18px; } .paper .sign { margin-top: 44px; }`;
+const part = (title, html) => (html ? `<h3>${safe(title)}</h3>${html}` : '');
+const table = (heads, rows) => (rows.length ? `<table><thead><tr>${heads.map(([name, is]) => `<th${is ? ` class="${is}"` : ''}>${safe(name)}</th>`).join('')}</tr></thead><tbody>${rows.map((row) => `<tr>${row.map((value, i) => `<td${heads[i][1] ? ` class="${heads[i][1]}"` : ''}>${safe(value)}</td>`).join('')}</tr>`).join('')}</tbody></table>` : '');
+const facts = (rows) => `<table class="facts">${rows.filter(([, value]) => value).map(([name, value]) => `<tr><td>${name}</td><td>${value}</td></tr>`).join('')}</table>`;
+
+// The reports of a term, one page for each athlete, to go home with the report card. They say what
+// this child did and what comes next. Nothing compares them with others, and nothing is about health.
+//   reports  from get_sports_term_reports
+export function printReports({ school, logo, reports }) {
+  const report = (one) => {
+    const squads = one.squads.map((squad) => `${squadName(squad)}${squad.position ? ` (${squad.position})` : ''}`).join('; ');
+    const several = new Set(one.goals.map((goal) => goal.sport_id)).size > 1;
+    const goals = one.goals.map((goal) => { const { before, now } = goalFigures(goal); return [`${several ? `${goal.sport}: ` : ''}${goal.title}`, before, now, goalState(goal, sportTerm()).label]; });
+    // Matches of a team and results in events have the same three columns.
+    const results = one.results.map((each) => [shortDay(each.day), `${each.title}${each.event ? `, ${each.event}` : ''}`, ownResult(each)]);
+    return `<section class="paper">
+      ${letterhead({ school, logo, corner: `Sports report<br>${safe(termInWords(one))}` })}
+      <h2>${safe(one.name)}</h2>
+      ${facts([['Adm. no.', safe(one.adm_no)], ['Class', whole(safe(className(one.level_id, one.stream)))], ['Squads', safe(squads)], ['Training attended', `${safe(trainingInWords(one.attendance))}${one.attendance.present + one.attendance.late + one.attendance.absent ? ' sessions' : ''}`]])}
+      ${part('Goals of this term', table([['Goal'], ['Best before', 'num'], ['Best this term', 'num'], ['How it went']], goals))}
+      ${part('Matches and meets', table([['Day', 'code'], ['Match or meet'], ['Result']], results))}
+      ${part('Best of the term', table([['Event'], ['This term', 'num'], ['Best before', 'num'], ['']], one.bests.map((best) => [`${best.event}, ${best.sport}`, markInWords(best.value, best.measured), markInWords(best.before, best.measured), best.is_best ? 'Personal best' : ''])))}
+      ${part('Medals', one.medals.length ? `<ul>${one.medals.map((medal) => `<li>${safe(reasonInWords({ ...medal, kind: 'medal', competition: medal.title }))}</li>`).join('')}</ul>` : '')}
+      ${part('Fitness tests', table([['Test'], ['Result', 'num'], ['On', 'code']], one.tests.map((test) => [test.test, figureWithUnit(test.value, test.unit), shortDay(test.day)])))}
+      ${part('From the coach', one.reviews.map((review) => `<div class="said"><strong>${safe(review.sport)}</strong>${safe(review.words)}${review.by ? `<small>${safe(review.by)}</small>` : ''}</div>`).join(''))}
+      ${part(`Goals for ${termInWords(termAfter(one))}`, one.next_goals.length ? `<ul>${one.next_goals.map((goal) => `<li>${safe(goal.title)}</li>`).join('')}</ul>` : '')}
+      ${signs(['Coach', 'Head of sports', 'Parent or guardian'])}
+    </section>`;
+  };
+  return openPaper({
+    school, logo, isCut: true, title: reports.length === 1 ? `Sports report, ${reports[0].name}` : `Sports reports, ${reports.length ? termInWords(reports[0]) : ''}`,
+    body: `<style>${REPORT_STYLE}</style>${reports.map(report).join('')}`,
+  });
+}
+
+// What an athlete has done, for a scout, a club or a university, once a parent agreed. No health,
+// no name or phone of a parent. photo: its address, or null. today: the day of printing
+export function printPortfolio({ school, logo, portfolio: one, photo, today }) {
+  const { done } = one;
+  const average = averageInWords(one.average, Number(today.slice(0, 4)));
+  const squads = one.squads.map((squad) => [`${squad.sport}, ${squad.name}`, squad.position || '', `${day(squad.joined_on, 'short')} to ${squad.left_on ? day(squad.left_on, 'short') : 'now'}`]);
+  return openPaper({
+    school, logo, title: `Sports portfolio, ${one.name}`, foot: `Sports portfolio of ${one.name}, for ${one.for_whom} only`, corner: 'Sports portfolio',
+    body: `<style>${REPORT_STYLE} .who { display: flex; justify-content: space-between; gap: 20px; } .who img { width: 90px; height: 112px; object-fit: cover; margin-top: 12px; }</style>
+    <section class="paper">
+      <div class="who"><div><h2>${safe(one.name)}</h2>
+        ${facts([['Date of birth', one.date_of_birth ? `${safe(day(one.date_of_birth))}, ${ageOn(one.date_of_birth, today)} years` : ''], ['Class', whole(safe(className(one.level_id, one.stream)))], ['Training attended', `${safe(trainingInWords(one.attendance))} sessions in ${safe(one.year)}`], ['Average in class', average ? `${safe(average.value)} <small style="display:inline">${safe(average.of)}</small>` : '']])}
+      </div>${photo ? `<img src="${safe(photo)}" alt="">` : ''}</div>
+      ${one.words ? `<div class="said"><strong>From the school</strong>${safe(one.words)}</div>` : ''}
+      ${part('Squads', table([['Squad'], ['Position or event'], ['When']], squads))}
+      ${part('Personal bests', table([['Event'], ['Best', 'num'], ['On', 'code'], [`In ${done.year}`, 'num']], done.bests.map((best) => [`${best.event}, ${best.sport}`, markInWords(best.best, best.measured), shortDay(best.day), markInWords(best.season, best.measured)])))}
+      ${part('Medals', table([['Day', 'code'], ['Competition'], ['For'], ['Place', 'num']], done.medals.map((medal) => [shortDay(medal.day), medal.title, medal.event || `${medal.sport} team`, ordinal(medal.place)])))}
+      ${part('Latest results', table([['Day', 'code'], ['Match or meet'], ['Result']], done.results.slice(0, 15).map((each) => [shortDay(each.day), `${each.title}${each.event ? `, ${each.event}` : ''}`, ownResult(each)])))}
+      ${part('Fitness tests', table([['Test'], ['Latest', 'num'], ['On', 'code']], one.tests.map((test) => [test.test, figureWithUnit(test.value, test.unit), shortDay(test.day)])))}
+      <p class="about" style="margin-top:16px">For ${safe(one.for_whom)} only. A parent or guardian agreed to this on ${safe(day(one.agreed_on))}. Please do not pass it on. ${printed()}.</p>
+      ${signs(['Head of sports', 'Head of school (sign, stamp)'])}
+    </section>`,
   });
 }

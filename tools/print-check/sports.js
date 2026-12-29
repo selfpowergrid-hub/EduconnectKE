@@ -1,8 +1,10 @@
 // Sports in the made-up school, and what the database works out from it: as in
 // supabase/migrations/20270101100000_sports_squads.sql, 20270102100000_sports_talent.sql,
-// 20270103100000_sports_training.sql and 20270104100000_sports_competitions.sql.
+// 20270103100000_sports_training.sql, 20270104100000_sports_competitions.sql and
+// 20270105100000_sports_development.sql.
 // Only the functions that read are here, for the printouts. Changing something is tried on a
-// real database, and so is how the talent list is worked out: here it is written out by hand.
+// real database, and so is how the talent list and the averages are worked out: here they are
+// written out by hand.
 
 import { uuid } from './school.js';
 
@@ -88,6 +90,22 @@ const FIXTURES = [
 ];
 // School records from before: event, for, result, held by, year.
 const TYPED = [['Long jump', 'F', 4.6, 'Grace Sample', 2019], ['100 m', 'M', 11.5, 'Daniel Sample', 2018]];
+// The goals of athletes: admission number, sport, term of 2026, an event, a test (its place in the
+// list) or words, the result to reach, and what the coach said of words.
+const GOALS = [
+  ['1001', 'Athletics', 2, '100 m', 13.5, null], ['1001', 'Athletics', 2, 'Long jump', 4.9, null], ['1001', 'Netball', 2, 'Come to every training, on time', null, 'met'],
+  ['1001', 'Athletics', 3, 'Long jump', 5, null], ['1002', 'Athletics', 2, 0, 1, null], ['1003', 'Netball', 2, 'Pass with both hands', null, 'partly'], ['1003', 'Netball', 3, 'Play a whole match at centre', null, null],
+];
+const WORDS = [
+  ['1001', 'Netball', 'A strong term. Reads the game well and helps the younger players.\nNext: more care with the pass under pressure.', 'Mary Achieng'],
+  ['1001', 'Athletics', 'The start is now the best part of the race.', 'Peter Kiplagat'], ['1003', 'Netball', 'Quick & fair. Talks more on the court.', 'Mary Achieng'],
+];
+const SCHOLARSHIPS = [
+  ['1001', 'Athletics', 'The school', '2026-01-05', '2026-11-20', 'An average of 50% or more'], ['1002', null, 'Sample Sports Club', '2026-01-05', '2026-08-31', null], ['1003', 'Netball', 'The school', '2025-01-06', '2025-11-28', null],
+];
+const PORTFOLIOS = [['1003', 'Example University, sports office', 'A parent', '2026-07-06', 'Leads by example in training and in class.\nWe recommend her without hesitation.', true, false], ['1001', 'Sample Sports Club', 'A parent', '2026-06-01', null, false, true]];
+// The average now, and the one before.
+const AVERAGES = { 1001: [61, 66], 1002: [48, 47], 1003: [72, 72], 1004: [55, null], 1005: [58, 64] };
 const STAGES = { friendly: 'Friendly', league: 'League match', sports_day: 'Sports day', tournament: 'Tournament', zone: 'Zone games', sub_county: 'Sub-county games', county: 'County games', regional: 'Regional games', national: 'National games' };
 const yearOf = (day) => Number(day.slice(0, 4)) + (day.slice(5, 7) === '12' ? 1 : 0);
 const dayWords = (day, withYear) => new Date(`${day}T12:00:00Z`).toLocaleDateString('en-GB', { day: 'numeric', month: 'long', year: withYear ? 'numeric' : undefined, timeZone: 'UTC' });
@@ -264,6 +282,73 @@ export function createSports(tables, access) {
   });
   const better = (event, a, b) => (event.best === 'less' ? a < b : a > b);
 
+  // Goals, the words of coaches, scholarships and portfolios.
+  const sportBy = (name) => tables.sports.find((p) => p.name === name);
+  tables.sport_goals = GOALS.map(([adm, sport, term, what, target, outcome], i) => {
+    const event = tables.sport_events.find((v) => v.name === what);
+    const test = typeof what === 'number' ? tables.sport_tests[what] : null;
+    return { id: uuid('spg', i + 1), school_id, student_id: learner(adm).id, sport_id: sportBy(sport).id, year: 2026, term, event_id: event?.id || null, test_id: test?.id || null, words: event || test ? null : what, target, outcome };
+  });
+  tables.sport_reviews = WORDS.map(([adm, sport, words, by], i) => ({ id: uuid('spw', i + 1), school_id, student_id: learner(adm).id, sport_id: sportBy(sport).id, year: 2026, term: 2, words, by }));
+  tables.sport_scholarships = SCHOLARSHIPS.map(([adm, sport, given_by, from_day, until_day, note], i) => ({ id: uuid('spc', i + 1), school_id, student_id: learner(adm).id, sport_id: sport && sportBy(sport).id, given_by, from_day, until_day, note }));
+  tables.sport_portfolios = PORTFOLIOS.map(([adm, for_whom, agreed_by, agreed_on, words, with_average, withdrawn], i) => ({ id: uuid('spf', i + 1), school_id, student_id: learner(adm).id, for_whom, agreed_by, agreed_on, words, with_average, withdrawn }));
+  const termOf = (day) => ([12, 1, 2, 3, 4].includes(Number(day.slice(5, 7))) ? 1 : Number(day.slice(5, 7)) <= 8 ? 2 : 3);
+  const averageOf = (s) => {
+    const [value, before] = AVERAGES[s.adm_no] || [];
+    if (value === undefined) return null;
+    const one = (v, term) => ({ value: v, term, year: 2026, exam: null });
+    return { ...one(value, 'Term 2'), subjects: 7, before: before === null ? null : one(before, 'Term 1'), change: before === null ? null : value - before };
+  };
+  const attended = (s, isIn) => {
+    const marks = tables.sport_attendance.filter((a) => a.student_id === s.id && isIn(tables.sport_sessions.find((one) => one.id === a.session_id).day));
+    return Object.fromEntries(['present', 'late', 'absent', 'excused'].map((status) => [status, marks.filter((a) => a.status === status).length]));
+  };
+  const bestOf = (event, rows) => rows.reduce((best, r) => (!best || better(event, r.value, best.value) ? r : best), null);
+  const inWords = (value, measured) => (measured === 'distance' ? `${value.toFixed(2)} m` : `${value} s`);
+  const goalRow = (g) => {
+    const event = eventBy(g.event_id);
+    const test = tables.sport_tests.find((t) => t.id === g.test_id);
+    const isIn = (day) => yearOf(day) === g.year && termOf(day) === g.term;
+    const isBefore = (day) => yearOf(day) * 3 + termOf(day) < g.year * 3 + g.term;
+    const all = event ? counted().filter((e) => e.student_id === g.student_id && e.event_id === event.id)
+      : test ? tables.sport_results.filter((r) => r.student_id === g.student_id && r.test_id === test.id).map((r) => ({ value: r.value, day: tables.sport_testing_days.find((d) => d.id === r.day_id).day })) : [];
+    const now = bestOf(event || test, all.filter((r) => isIn(r.day)));
+    const end = (event || test)?.best === 'less' ? ' or less' : ' or more';
+    return {
+      id: g.id, sport_id: g.sport_id, sport: tables.sports.find((p) => p.id === g.sport_id).name, year: g.year, term: g.term, words: g.words, event_id: g.event_id, test_id: g.test_id, target: g.target, outcome: g.outcome,
+      title: g.words || (event ? `${event.name}${event.measured === 'time' ? ' in ' : ', '}${inWords(g.target, event.measured)}` : `${test.name}, ${g.target} ${test.unit}`) + end,
+      measured: event?.measured || null, unit: test?.unit || null, best: (event || test)?.best || null,
+      before: bestOf(event || test, all.filter((r) => isBefore(r.day)))?.value ?? null, now: now?.value ?? null, now_on: now?.day ?? null,
+      reached: g.words ? g.outcome === 'met' : !!now && !better(event || test, g.target, now.value),
+    };
+  };
+  const goalsOf = (s, year, term) => tables.sport_goals.filter((g) => g.student_id === s.id && g.year === year && g.term === term);
+  const resultRows = (s, isIn) => tables.sport_entries.filter((e) => e.student_id === s.id).map((e) => ({ e, f: tables.sport_fixtures.find((one) => one.id === e.fixture_id) }))
+    .filter(({ e, f }) => f.day <= TODAY && isIn(f) && ([e.value, e.place, e.outcome].some((v) => v !== null) || (f.results_by === 'match' && e.played))).sort((a, b) => byText(a.f.day, b.f.day))
+    .map(({ e, f }) => ({
+      fixture_id: f.id, day: f.day, title: titleOf(f), sport: tables.sports.find((p) => p.id === f.sport_id).name, results_by: f.results_by, event: eventBy(e.event_id)?.name || null, measured: eventBy(e.event_id)?.measured || null,
+      value: e.value, place: e.place, outcome: e.outcome, played: e.played, scored: e.scored, our_score: f.our_score, their_score: f.their_score, team_place: f.team_place,
+    }));
+  const medalRows = (s) => medals().filter((m) => m.student_id === s.id).map((m) => ({ sport: tables.sports.find((p) => p.id === m.sport_id).name, event: eventBy(m.event_id)?.name || null, place: m.place, title: m.title, day: m.day }));
+  const testRows = (s, isIn, isWanted) => tables.sport_results.filter((r) => r.student_id === s.id).map((r) => ({ r, d: tables.sport_testing_days.find((d) => d.id === r.day_id), t: tables.sport_tests.find((t) => t.id === r.test_id) }))
+    .filter(({ d, t }) => isIn(d.day) && isWanted(t)).map(({ r, d, t }) => ({ test: t.name, unit: t.unit, value: r.value, day: d.day })).sort((a, b) => byText(a.test, b.test));
+  const squadRows = (s) => tables.sport_squad_members.filter((m) => m.student_id === s.id).map((m) => ({ m, q: tables.sport_squads.find((q) => q.id === m.squad_id) })).sort((a, b) => squadOrder(a.q, b.q))
+    .map(({ m, q }) => ({ id: q.id, sport_id: q.sport_id, sport: sportOf(q), name: q.name, gender: q.gender, position: m.position, joined_on: m.joined_on, left_on: m.left_on || null }));
+  const termReport = (s, year, term) => {
+    const isIn = (day) => yearOf(day) === year && termOf(day) === term;
+    const done = counted().filter((e) => e.student_id === s.id && isIn(e.day));
+    return {
+      student_id: s.id, adm_no: s.adm_no, name: nameOf(s), gender: genderOf(s.gender), level_id: s.level_id, stream: streamName(s), year, term, squads: squadRows(s), attendance: attended(s, isIn),
+      goals: goalsOf(s, year, term).map(goalRow), next_goals: goalsOf(s, term === 3 ? year + 1 : year, (term % 3) + 1).map(goalRow), results: resultRows(s, (f) => isIn(f.day)),
+      bests: tables.sport_events.filter((v) => done.some((e) => e.event_id === v.id)).map((v) => { const best = bestOf(v, done.filter((e) => e.event_id === v.id)); return { event_id: v.id, event: v.name, sport: 'Athletics', measured: v.measured, value: best.value, day: best.day, before: null, is_best: true }; }),
+      medals: medalRows(s).filter((m) => isIn(m.day)), tests: testRows(s, isIn, (t) => t.measures !== 'body'),
+      reviews: tables.sport_reviews.filter((w) => w.student_id === s.id && w.year === year && w.term === term).map((w) => ({ sport_id: w.sport_id, sport: tables.sports.find((p) => p.id === w.sport_id).name, words: w.words, by: w.by, on: TODAY })).sort((a, b) => byText(a.sport, b.sport)),
+    };
+  };
+  const athletesOf = (person) => [...new Set(seen(person).filter((q) => q.is_active).flatMap((q) => inSquad(q).map(({ s }) => s)))];
+  const mayDevelop = (person, s) => squadRows(s).filter((q) => access.can(person, 'sports.edit') || coachedBy(person).has(q.id)).map((q) => q.sport_id);
+  const edit = (person) => { if (!access.can(person, 'sports.edit')) refuse('You may not do this in Sports of this school'); };
+
   return {
     get_sports_fixtures: ({ p_from, p_to }, person) => {
       check(person);
@@ -340,6 +425,71 @@ export function createSports(tables, access) {
       return {
         sports: [...tables.sports].sort((a, b) => byText(a.name, b.name)).map(({ id, name, results_by, is_active }) => ({ id, name, results_by, is_active })),
         events: tables.sport_events.map(({ id, sport_id, name, measured, best, is_active }) => ({ id, sport_id, name, measured, best, is_active, used: counted().some((e) => e.event_id === id) || tables.sport_records.some((r) => r.event_id === id) })),
+      };
+    },
+    get_sports_progress: ({ p_year, p_term }, person) => {
+      check(person);
+      const squads = new Set(seen(person).map((q) => q.id));
+      return athletesOf(person).map((s) => ({
+        student_id: s.id, adm_no: s.adm_no, name: nameOf(s), level_id: s.level_id, stream: streamName(s), squads: squadsNow(s.id, seen(person)), attendance: attended(s, (day) => yearOf(day) === p_year && termOf(day) === p_term), average: averageOf(s),
+        sports: [...new Map(squadRows(s).filter((q) => squads.has(q.id)).map((q) => [q.sport_id, q])).values()].map((q) => {
+          const goals = goalsOf(s, p_year, p_term).filter((g) => g.sport_id === q.sport_id).map(goalRow);
+          return { id: q.sport_id, name: q.sport, mine: mayDevelop(person, s).includes(q.sport_id), goals: goals.length, reached: goals.filter((g) => g.reached).length, written: tables.sport_reviews.some((w) => w.student_id === s.id && w.sport_id === q.sport_id && w.year === p_year && w.term === p_term) };
+        }),
+      })).sort(byNameAndNumber);
+    },
+    get_sports_athlete_term: ({ p_student_id, p_year, p_term }, person) => {
+      check(person);
+      const s = athletesOf(person).find((one) => one.id === p_student_id);
+      if (!s) return null;
+      return {
+        ...termReport(s, p_year, p_term), average: averageOf(s), tests_to_choose: [], sports: tables.sports.filter((p) => mayDevelop(person, s).includes(p.id)).map((p) => ({ id: p.id, name: p.name, events: [] })),
+        scholarships: tables.sport_scholarships.filter((c) => c.student_id === s.id && c.until_day >= TODAY).map((c) => ({ given_by: c.given_by, sport: null, until_day: c.until_day })),
+      };
+    },
+    get_sports_term_reports: ({ p_student_ids, p_year, p_term }, person) => {
+      check(person);
+      if (p_student_ids.length > 50) refuse('Ask for up to 50 at once', 'P0001');
+      return p_student_ids.map((id) => athletesOf(person).find((s) => s.id === id)).filter(Boolean).map((s) => termReport(s, p_year, p_term));
+    },
+    get_sports_words_due: (args, person) => {
+      check(person);
+      return { due: 0, year: 2026, term: 2 };
+    },
+    get_sports_scholarships: (args, person) => {
+      see(person);
+      return {
+        year: 2026, sports: tables.sports.map(({ id, name }) => ({ id, name })),
+        holders: tables.sport_scholarships.map((c) => {
+          const s = studentBy(c.student_id);
+          return {
+            id: c.id, student_id: s.id, adm_no: s.adm_no, name: nameOf(s), level_id: s.level_id, stream: streamName(s), at_school: true, sport_id: c.sport_id, sport: tables.sports.find((p) => p.id === c.sport_id)?.name || null,
+            given_by: c.given_by, from_day: c.from_day, until_day: c.until_day, note: c.note, holds: c.until_day >= TODAY, attendance: attended(s, () => true),
+            took_part: new Set(resultRows(s, () => true).map((r) => r.fixture_id)).size, medals: medalRows(s).length, average: averageOf(s),
+          };
+        }).sort(byNameAndNumber),
+      };
+    },
+    get_sports_portfolios: (args, person) => {
+      edit(person);
+      return tables.sport_portfolios.map((o) => {
+        const s = studentBy(o.student_id);
+        return { id: o.id, student_id: s.id, adm_no: s.adm_no, name: nameOf(s), level_id: s.level_id, stream: streamName(s), for_whom: o.for_whom, agreed_by: o.agreed_by, agreed_on: o.agreed_on, with_average: o.with_average, made_on: o.agreed_on, made_by: 'Ruth Njeri', withdrawn: o.withdrawn };
+      });
+    },
+    get_sports_portfolio: ({ p_id }, person) => {
+      edit(person);
+      const o = tables.sport_portfolios.find((one) => one.id === p_id && !one.withdrawn);
+      if (!o) return null;
+      const s = studentBy(o.student_id);
+      const own = counted().filter((e) => e.student_id === s.id);
+      return {
+        id: o.id, for_whom: o.for_whom, agreed_on: o.agreed_on, words: o.words, year: 2026, name: nameOf(s), gender: genderOf(s.gender), date_of_birth: s.date_of_birth, level_id: s.level_id, stream: streamName(s),
+        photo_path: s.adm_no === '1003' ? 'sample/1003.jpg' : null, squads: squadRows(s), tests: testRows(s, () => true, (t) => t.measures !== 'body' || /height/i.test(t.name)), attendance: attended(s, () => true), average: o.with_average ? averageOf(s) : null,
+        done: {
+          year: 2026, played: 1, medals: medalRows(s), results: resultRows(s, () => true).reverse(),
+          bests: tables.sport_events.filter((v) => own.some((e) => e.event_id === v.id)).map((v) => { const best = bestOf(v, own.filter((e) => e.event_id === v.id)); return { event_id: v.id, event: v.name, sport: 'Athletics', measured: v.measured, best: best.value, day: best.day, season: best.value }; }),
+        },
       };
     },
     // Only the window of one athlete reads this: nothing of it is printed.

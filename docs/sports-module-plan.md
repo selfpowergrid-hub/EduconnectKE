@@ -312,6 +312,48 @@ Two new roles: **Head of sports** and **Coach**. A person can hold several roles
 
 **Not checked:** the live database, a real printer or phone, a school's own fixtures and results.
 
+## Step 5: what is done
+
+Built and checked, not yet on the live app.
+
+**For the school**
+
+- **Goals and reports**, a new page: every athlete in a term, with goals reached, training attended, the average in class and whether the coach has written. It can show only those with no goal, those not written about, or those whose average fell by 5 or more. It prints and saves as Excel.
+- **One athlete in one term:** up to three goals in each sport. A goal is a result in an event, a figure in a fitness test, or words. For a figure the page says how far there is to go, and sees from the results when it is reached. For words the coach presses Met, Partly or Not met. Goals can be set for next term too.
+- **The report for home:** a page for each athlete, one at a time or a whole squad at once: training, results, bests, medals, goals, the coach's words and the goals for next term.
+- **Sport beside schoolwork:** the average of the report card, which term or exam it is of, and how much it moved. A coach sees that one figure for their own athletes, never the marks.
+- **Scholarships:** who holds one, who gives it, until when and what it depends on, beside their training, matches, medals and average. "Ends within 60 days" finds those to renew.
+- **Portfolios:** for a scout, a club or a university. Each names who it is for and which parent agreed, on which day. One that is taken back can no longer be printed.
+- **Reminders:** in the last weeks of a term, Home and the overview say how many athletes the coach has not written about.
+- **Where else it shows:** the athlete's window, the learner's page and the audit log.
+
+**As it works, where the plan above did not say**
+
+- The report has no average, no ranking and nothing about health. The report card gives the average.
+- A portfolio shows height but not weight, and no name or phone of a parent. The average is on it only when that is ticked, and the photo only when this year's consent allows photos.
+- A portfolio is not changed after it is made: a new one is made instead. What it says of results is as on the day of printing.
+- Scholarships and portfolios are for the head of sports and others who work in all of Sports. Coaches do not see them. Who may only view Sports sees the scholarships, not the portfolios.
+- No amount is recorded with a scholarship. The money is a bursary in Finance.
+- Goals can no longer be changed once their term is over.
+- When two people write about the same athlete at once, the second is told, and nothing is written over.
+
+**Not in this step:** the report in the parent portal (step 6).
+
+**For the builder**
+
+- The database: `supabase/migrations/20270105100000_sports_development.sql`, after `20270104100000`. It can be run again.
+- The average is worked out in the database by the same rules as `src/lib/termResults.js`. Change one, change both.
+
+**How it was checked**
+
+- The migration on a throwaway database: 182 checks, and those of steps 1 to 4 again. Nineteen rules were broken on purpose, and the checks caught all nineteen.
+- The average against the app's own working for made-up learners with many kinds of exams: no difference.
+- A made-up school of 1,500 learners, 600 of them athletes, with 243,000 marks: the slowest page took 2.2 seconds.
+- The pages by clicking through them on that database: 128 checks, as head of sports, coach and a teacher who is neither, with answers that got lost, and at phone size. Those of steps 1 to 4 were run again.
+- The print check in its three modes: five new documents, and the 120 earlier ones unchanged.
+
+**Not checked:** the live database, a real printer or phone, a school's own marks.
+
 ## On the live app, 29 December 2026
 
 - **The database:** the three migrations were first run, twice over, on a copy of the live database made that day. Every Sports function was then used on the copy (93 calls, none failed), and then the three were run on the live database.
