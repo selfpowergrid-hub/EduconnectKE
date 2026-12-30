@@ -15,6 +15,9 @@ abstract class TripBackend {
   /// Throws [TripRefused] when this person is not crew any more, or their sign-in was ended.
   Future<Json> crewDay(String staffId);
   Future<Json> syncTrip(Json data);
+
+  /// Matches and outings of their bus in the coming two weeks: what [Booking.fromJson] reads.
+  Future<List<dynamic>> bookings(String staffId);
 }
 
 final tripBackendProvider = Provider<TripBackend>((ref) => _SupabaseTripBackend(ref.watch(supabaseProvider)));
@@ -32,6 +35,9 @@ class _SupabaseTripBackend implements TripBackend {
       rethrow;
     }
   }
+
+  @override
+  Future<List<dynamic>> bookings(String staffId) async => await _db.rpc<dynamic>('get_transport_crew_bookings', params: {'p_staff_id': staffId}) as List;
 
   @override
   Future<Json> syncTrip(Json data) async {

@@ -1120,6 +1120,60 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Collected by'**
   String get collectedBy;
+
+  /// No description provided for @bookingsTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Matches and outings'**
+  String get bookingsTitle;
+
+  /// No description provided for @bookingYouDrive.
+  ///
+  /// In en, this message translates to:
+  /// **'You drive'**
+  String get bookingYouDrive;
+
+  /// No description provided for @bookingDrives.
+  ///
+  /// In en, this message translates to:
+  /// **'{name} drives'**
+  String bookingDrives(String name);
+
+  /// No description provided for @bookingNoDriver.
+  ///
+  /// In en, this message translates to:
+  /// **'No driver chosen yet'**
+  String get bookingNoDriver;
+
+  /// No description provided for @bookingPeople.
+  ///
+  /// In en, this message translates to:
+  /// **'{count, plural, =1{1 person} other{{count} people}}'**
+  String bookingPeople(int count);
+
+  /// No description provided for @bookingWith.
+  ///
+  /// In en, this message translates to:
+  /// **'With {contact}'**
+  String bookingWith(String contact);
+
+  /// No description provided for @updateTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'A new version is ready'**
+  String get updateTitle;
+
+  /// No description provided for @updateBody.
+  ///
+  /// In en, this message translates to:
+  /// **'Install it when the bus is parked. Nothing on this phone is lost.'**
+  String get updateBody;
+
+  /// No description provided for @updateGet.
+  ///
+  /// In en, this message translates to:
+  /// **'Get it'**
+  String get updateGet;
 }
 
 class _AppLocalizationsDelegate

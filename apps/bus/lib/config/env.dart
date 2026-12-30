@@ -7,6 +7,12 @@ abstract final class Env {
   /// Public by design: it opens nothing until someone signs in.
   static const supabaseKey = String.fromEnvironment('SUPABASE_ANON_KEY');
 
-  /// The full privacy text, a page of a website. No link is shown when empty.
-  static const privacyUrl = String.fromEnvironment('PRIVACY_URL');
+  /// The website of the school's app, such as https://school.example, without a "/" at the end. Its
+  /// folder bus-app/ has the privacy text and says which version of this app is the newest. When
+  /// empty, neither shows.
+  static const siteUrl = String.fromEnvironment('SITE_URL');
+  static const privacyUrl = siteUrl == '' ? '' : '$siteUrl/bus-app/privacy.html';
+
+  /// The number after the "+" in the version of pubspec.yaml. tool/release.mjs passes it on.
+  static const build = int.fromEnvironment('APP_BUILD');
 }

@@ -6,6 +6,7 @@ import 'package:lucide_icons_flutter/lucide_icons.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../../app/routes.dart';
+import '../../app/update.dart';
 import '../../design/theme.dart';
 import '../../design/widgets/empty_state.dart';
 import '../../design/widgets/person_photo.dart';
@@ -39,6 +40,7 @@ class _CrewHomeScreenState extends ConsumerState<CrewHomeScreen> {
       unawaited(ref.read(tripsProvider.notifier).syncNow());
       _refresh().ignore();
       ref.invalidate(screenLockProvider);
+      ref.invalidate(newerVersionProvider);
     });
   }
 
@@ -214,6 +216,15 @@ class _Today extends ConsumerWidget {
           const SizedBox(height: 4),
           Align(alignment: Alignment.centerLeft, child: SyncPill(trips: trips)),
         ],
+        if (day.bookings.any((b) => b.ends.compareTo(today) > 0)) ...[
+          const SizedBox(height: 24),
+          Text(l.bookingsTitle, style: context.text.titleLarge),
+          const SizedBox(height: 8),
+          for (final b in day.bookings)
+            if (b.ends.compareTo(today) > 0) ...[_BookingCard(b), const SizedBox(height: 12)],
+        ],
+        // Never while children are on the bus.
+        if (active == null && (ref.watch(newerVersionProvider).value ?? false)) ...[const SizedBox(height: 16), const _UpdateCard()],
       ],
     );
   }
@@ -252,6 +263,67 @@ class _Today extends ConsumerWidget {
                   icon: const Icon(LucideIcons.play),
                   label: Text(l.startTrip),
                 ),
+    );
+  }
+}
+
+/// A match or an outing of the bus. To read only: the transport office books it, and calls it off.
+class _BookingCard extends StatelessWidget {
+  const _BookingCard(this.booking);
+  final Booking booking;
+
+  @override
+  Widget build(BuildContext context) {
+    final l = AppLocalizations.of(context);
+    final b = booking;
+    String day(String at) => formatDay(at.substring(0, 10), l.localeName);
+    String time(String at) => formatHhmm(at.substring(11, 16));
+    final sameDay = b.starts.substring(0, 10) == b.ends.substring(0, 10);
+    final lines = [
+      if (b.place != null) b.place!,
+      b.bus,
+      b.isMine ? l.bookingYouDrive : b.driver == null ? l.bookingNoDriver : l.bookingDrives(b.driver!),
+      if (b.people != null) l.bookingPeople(b.people!),
+      if (b.contact != null) l.bookingWith(b.contact!),
+      ?b.note,
+    ];
+    return Card(
+      child: Padding(
+        padding: const EdgeInsets.all(16),
+        child: Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
+          Icon(LucideIcons.calendarCheck, color: context.sr.primary),
+          const SizedBox(width: 12),
+          Expanded(
+            child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+              Text('${day(b.starts)}, ${time(b.starts)} – ${sameDay ? '' : '${day(b.ends)}, '}${time(b.ends)}', style: context.text.titleMedium),
+              const SizedBox(height: 2),
+              Text(b.what, style: context.text.bodyMedium),
+              for (final line in lines) Text(line, style: context.text.bodySmall),
+            ]),
+          ),
+        ]),
+      ),
+    );
+  }
+}
+
+class _UpdateCard extends ConsumerWidget {
+  const _UpdateCard();
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final l = AppLocalizations.of(context);
+    return Card(
+      child: Padding(
+        padding: const EdgeInsets.all(16),
+        child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+          Text(l.updateTitle, style: context.text.titleMedium),
+          const SizedBox(height: 4),
+          Text(l.updateBody, style: context.text.bodySmall),
+          const SizedBox(height: 12),
+          OutlinedButton(onPressed: () => ref.read(phoneServicesProvider).openPage(updatePage), child: Text(l.updateGet)),
+        ]),
+      ),
     );
   }
 }

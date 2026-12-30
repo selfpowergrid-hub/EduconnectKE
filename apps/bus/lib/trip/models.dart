@@ -185,6 +185,38 @@ class ServerTrip {
   }
 }
 
+/// A bus booked for a match or an outing. Times are those of the clock at school: '2026-07-22T07:30'.
+class Booking {
+  const Booking({required this.what, required this.starts, required this.ends, required this.bus, this.place, this.people, this.contact, this.note, this.driver, this.isMine = false});
+  final String what;
+  final String starts;
+  final String ends;
+  final String bus;
+  final String? place;
+  final int? people;
+
+  /// Who goes along, with a phone number.
+  final String? contact;
+  final String? note;
+  final String? driver;
+
+  /// The person who is signed in drives it.
+  final bool isMine;
+
+  factory Booking.fromJson(Json j) => Booking(
+        what: j['what'] as String,
+        starts: j['starts'] as String,
+        ends: j['ends'] as String,
+        bus: '${j['bus']} · ${j['plate']}',
+        place: j['place'] as String?,
+        people: j['people'] as int?,
+        contact: j['contact'] as String?,
+        note: j['note'] as String?,
+        driver: j['driver'] as String?,
+        isMine: j['isMine'] == true,
+      );
+}
+
 /// Everything the crew app knows about the day, from `get_transport_crew_day()`. Kept on the phone so a whole
 /// trip can run without signal.
 class CrewDay {
@@ -205,6 +237,7 @@ class CrewDay {
     this.stops = const [],
     this.trips = const [],
     this.students,
+    this.bookings = const [],
     this.raw = const {},
   });
 
@@ -228,6 +261,9 @@ class CrewDay {
 
   /// Null for drivers, who get no student details.
   final List<Student>? students;
+
+  /// Where the bus goes beside the school run. The next one first.
+  final List<Booking> bookings;
   final Json raw;
 
   bool get hasBus => busId != null;
@@ -272,6 +308,7 @@ class CrewDay {
       ],
       trips: [for (final t in _list(j['trips'])) ServerTrip.fromJson(t)],
       students: j['students'] == null ? null : [for (final s in _list(j['students'])) Student.fromJson(s)],
+      bookings: [for (final b in _list(j['bookings'])) Booking.fromJson(b)],
       raw: j,
     );
   }

@@ -1,0 +1,103 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>What the bus app does with data</title>
+  <link rel="icon" href="/favicon.svg">
+  <link rel="stylesheet" href="page.css">
+</head>
+<body>
+  <!-- The facts are those of supabase/migrations/20270112100000 to 20270118100000 and of apps/bus. Change
+       this page with them. A lawyer has to read it before the first real trip; then the note at the top goes. -->
+  <header><div><strong>ShuleRide</strong><button type="button" id="language">Kiswahili</button></div></header>
+  <main>
+    <div data-lang="en">
+      <h1>What the bus app does with data</h1>
+      <p class="note">Draft of 30 December 2026. A lawyer has not read it yet.</p>
+      <p>ShuleRide is the app of the drivers and assistants of a school bus. The school decides why the data is kept, and answers for it. We keep it for the school, and use it for nothing else. We sell nothing, and the app has no advertising.</p>
+
+      <h2>Where the bus is</h2>
+      <ul>
+        <li>The phone of the person who starts a trip shares its place, about every ten seconds, from “Start trip” to the end of the trip. Never before or after.</li>
+        <li>This goes on when the phone is locked or another app is open, because the phone is in a pocket or on the dashboard of a moving bus. A notice on the phone shows for as long as it does.</li>
+        <li>The school sees every bus. A parent sees a bus only while their own child waits for it or is on it.</li>
+        <li>No child carries a device. Nobody is followed after they get off, and the phones of parents are never located.</li>
+      </ul>
+
+      <h2>What is kept, and who sees it</h2>
+      <div class="wide"><table>
+        <thead><tr><th>What</th><th>Why</th><th>Who sees it</th></tr></thead>
+        <tbody>
+          <tr><td>Name, photo, class and stops of a child on the bus</td><td>To know who should be on it, and to recognise them</td><td>The transport office, the assistant of that bus, and the child’s parents</td></tr>
+          <tr><td>Special needs, notes for the bus, who may collect the child, and the phone numbers of the parents</td><td>To help in an emergency, and to hand a child only to the right person</td><td>The transport office and the assistant of that bus</td></tr>
+          <tr><td>When and where a child got on and off, and days they stay away, with the reason if one is given</td><td>So that no child is ever forgotten</td><td>The transport office, the assistant of that bus, and the child’s parents</td></tr>
+          <tr><td>Where the bus was on a trip</td><td>To see how a trip went</td><td>The transport office</td></tr>
+          <tr><td>Name, phone number, job, driving licence and PSV badge of the crew</td><td>To sign in, to reach them, and to renew papers in time</td><td>The transport office. The child’s parents see only the name and phone number of the assistant</td></tr>
+        </tbody>
+      </table></div>
+      <p>A driver sees how many children there are, and not who they are.</p>
+
+      <h2>On the phone</h2>
+      <p>A trip has to work without signal, so the phone of the assistant keeps the list of the children on that bus. That is why the app asks for a screen lock. Signing out removes the list. If a phone is lost, tell the school at once: it can end the sign-in, and the app then removes its copy as soon as it has signal.</p>
+
+      <h2>For how long</h2>
+      <ul>
+        <li>Where a bus was: 90 days. After that only the times stay.</li>
+        <li>Who rode, and when: as long as the school keeps the records of its learners.</li>
+      </ul>
+
+      <h2>Who helps us</h2>
+      <p>The data is kept by Supabase, a company that runs databases, on computers outside Kenya. It is encrypted on its way. No one else gets it.</p>
+
+      <h2>Your rights</h2>
+      <p>You can ask the school what it keeps about you or your child, have it corrected, or have it removed. Members of the crew ask the school to end their sign-in and remove their details. Ask at the school office. If the answer does not help you, you can turn to the Office of the Data Protection Commissioner of Kenya.</p>
+      <p><a data-keep href="index.html">Get the bus app</a></p>
+    </div>
+
+    <div data-lang="sw" hidden>
+      <h1>Programu ya basi hufanya nini na taarifa</h1>
+      <p class="note">Rasimu ya tarehe 30 Desemba 2026. Mwanasheria bado hajaisoma.</p>
+      <p>ShuleRide ni programu ya madereva na wasaidizi wa basi la shule. Shule huamua kwa nini taarifa huhifadhiwa, na huwajibika kwazo. Sisi huzihifadhi kwa niaba ya shule, na hatuzitumii kwa jambo lingine lolote. Hatuuzi chochote, na programu haina matangazo.</p>
+
+      <h2>Mahali basi lilipo</h2>
+      <ul>
+        <li>Simu ya anayeanza safari hutuma mahali ilipo, takriban kila sekunde kumi, kuanzia “Anza safari” hadi mwisho wa safari. Kamwe si kabla wala baada.</li>
+        <li>Hii huendelea simu ikiwa imefungwa au programu nyingine ikiwa wazi, kwa sababu simu iko mfukoni au mbele ya basi linalotembea. Arifa huonekana kwenye simu muda wote huo.</li>
+        <li>Shule huona kila basi. Mzazi huona basi wakati tu mtoto wake analisubiri au yumo ndani yake.</li>
+        <li>Hakuna mtoto anayebeba kifaa. Hakuna anayefuatiliwa baada ya kushuka, na simu za wazazi hazitafutwi zilipo kamwe.</li>
+      </ul>
+
+      <h2>Kinachohifadhiwa, na nani anakiona</h2>
+      <div class="wide"><table>
+        <thead><tr><th>Nini</th><th>Kwa nini</th><th>Nani anakiona</th></tr></thead>
+        <tbody>
+          <tr><td>Jina, picha, darasa na vituo vya mtoto wa basi</td><td>Kujua nani anapaswa kuwemo, na kumtambua</td><td>Ofisi ya usafiri, msaidizi wa basi hilo, na wazazi wa mtoto</td></tr>
+          <tr><td>Mahitaji maalum, maelezo kwa basi, nani anaweza kumchukua mtoto, na nambari za simu za wazazi</td><td>Kusaidia wakati wa dharura, na kumkabidhi mtoto kwa mtu sahihi tu</td><td>Ofisi ya usafiri na msaidizi wa basi hilo</td></tr>
+          <tr><td>Lini na wapi mtoto alipanda na kushuka, na siku ambazo hasafiri, pamoja na sababu ikitolewa</td><td>Ili mtoto yeyote asisahauliwe kamwe</td><td>Ofisi ya usafiri, msaidizi wa basi hilo, na wazazi wa mtoto</td></tr>
+          <tr><td>Basi lilipita wapi katika safari</td><td>Kuona safari ilivyokwenda</td><td>Ofisi ya usafiri</td></tr>
+          <tr><td>Jina, nambari ya simu, kazi, leseni ya udereva na beji ya PSV ya wahudumu</td><td>Kuingia, kuwasiliana nao, na kufanya upya hati kwa wakati</td><td>Ofisi ya usafiri. Wazazi wa mtoto huona jina na nambari ya simu ya msaidizi pekee</td></tr>
+        </tbody>
+      </table></div>
+      <p>Dereva huona idadi ya watoto, si majina yao.</p>
+
+      <h2>Kwenye simu</h2>
+      <p>Safari lazima ifanye kazi bila mtandao, kwa hiyo simu ya msaidizi huhifadhi orodha ya watoto wa basi hilo. Ndiyo maana programu huomba kifunga skrini. Kutoka kwenye programu huondoa orodha hiyo. Simu ikipotea, iambie shule mara moja: inaweza kusitisha kuingia kwake, na programu itaondoa nakala yake mara itakapopata mtandao.</p>
+
+      <h2>Kwa muda gani</h2>
+      <ul>
+        <li>Mahali basi lilipopita: siku 90. Baada ya hapo saa pekee hubaki.</li>
+        <li>Nani alisafiri, na lini: kwa muda ambao shule huhifadhi kumbukumbu za wanafunzi wake.</li>
+      </ul>
+
+      <h2>Nani hutusaidia</h2>
+      <p>Taarifa huhifadhiwa na Supabase, kampuni inayoendesha hifadhidata, kwenye kompyuta zilizo nje ya Kenya. Husimbwa zikiwa njiani. Hakuna mwingine anayezipata.</p>
+
+      <h2>Haki zako</h2>
+      <p>Unaweza kuiuliza shule inahifadhi nini kukuhusu wewe au mtoto wako, kuomba kirekebishwe, au kuomba kiondolewe. Wahudumu huiomba shule isitishe kuingia kwao na iondoe taarifa zao. Uliza ofisi ya shule. Jibu lisipokusaidia, unaweza kwenda kwa Ofisi ya Kamishna wa Ulinzi wa Data ya Kenya.</p>
+      <p><a data-keep href="index.html">Pata programu ya basi</a></p>
+    </div>
+  </main>
+  <script type="module" src="page.js"></script>
+</body>
+</html>

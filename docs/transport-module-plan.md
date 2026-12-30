@@ -1,6 +1,6 @@
 # Plan: Transport (Phase 7, third module)
 
-**Status:** approved on 30 December 2026. Steps 1 and 2 are built and tested on the owner's computer. Nothing is live.
+**Status:** approved on 30 December 2026. All seven steps are built and tested on the owner's computer. Nothing is live, and the app has not been on a real bus yet.
 **For:** the owner, who decides, and whoever builds it.
 **Belongs to:** [app-redesign-plan.md](app-redesign-plan.md). Its rules for every phase, and "How a module plugs in", hold here too.
 **Made from:** the owner's request, and ShuleRide, the bus app the owner had built before (read on 30 December 2026: its code, its database and its 108 written decisions). Built before Stores, at the owner's word.
@@ -282,12 +282,35 @@ A try on one real bus comes after step 3, before parents are told anything.
 
 - What a bus costs is what was written down here. The pay of the crew is not in it.
 - The transport manager renews licences and badges. A secretary renews the papers of a bus, not those of a person.
-- The crew does not see bookings in the bus app yet, and does not write down fuel there. That can come with step 7.
+- The crew does not write down fuel in the bus app.
 - The bus of a match shows in Sports only when the school uses Transport in the app.
 
 **Checked:** 232 checks of the new database rules, and those of steps 1 to 5 again. 69 checks of the new pages on a throwaway database. With 900 learners on 20 buses and a year of trips, the slowest report took half a second. The pages of steps 1 to 5 again, every kind of account, all printed sheets (11 are new), and pictures at computer and phone sizes.
 
 **To go live:** after the updates of steps 1 to 5, run `supabase/migrations/20270117100000_transport_vehicles.sql`, then release the app.
+
+## Step 7: what is done
+
+- **A release build,** signed with a key of its own. One script makes the key and every version, as a file to download and as one for Google Play. It refuses to build with a secret database key. How: [apps/bus](../apps/bus/README.md), "A release".
+- **A page to install the app from,** in English and Kiswahili, `/bus-app/index.html` on the website. In Transport, Crew, the button "The bus app" copies the address or sends it by WhatsApp. Until the first version is out, both say so.
+- **The app says when there is a newer version,** but never during a trip.
+- **What the app does with data,** `/bus-app/privacy.html`, in both languages. It is a draft until a lawyer has read it, and says so.
+- **Matches and outings in the bus app:** the crew sees where their bus goes in the coming two weeks, with the times, who goes along and who drives.
+- **The first week on a real bus:** a list for the school of what to prepare, to try on purpose and to write down, in [bus-trial.md](bus-trial.md).
+- **Google Play:** the answers to its forms, in [PLAY_STORE.md](../apps/bus/PLAY_STORE.md). It can wait, as a direct download works without it.
+
+**Good to know:**
+
+- The address of the website is built into the app. If the school app moves to another address, older versions no longer hear of a newer one.
+- The key is in `EduConnect-keys` in the owner's user folder, and nowhere else. It needs a second copy in a safe place.
+- The Kiswahili has not been read by a native speaker yet.
+- Fuel is still written down in the office, not in the bus app.
+
+**Checked:** the bus app has 113 tests. Whole trips were made in a browser against the real rules, by the assistant of a bus with places on the map and of one without. The new database rule: 9 checks. The pages of all steps again, every kind of account, and all 148 printed sheets. The release was built and its signature checked.
+
+**Not tried yet:** the released app on a phone. A virtual phone was not possible on the owner's computer. So the trial week starts with what only a phone can show: installing, the screen lock, and the location while the phone is locked.
+
+**To go live:** after the updates of steps 1 to 6, run `supabase/migrations/20270118100000_transport_crew_bookings.sql`, then release the website, then the app.
 
 ## What the owner has to arrange
 
@@ -296,7 +319,9 @@ A try on one real bus comes after step 3, before parents are told anything.
 | An Android phone for each bus, with data | Step 2 | The school's |
 | A Google Maps key, or another map | Step 3. Until then a simple drawn map without roads works | Google asks for a payment card |
 | An SMS account | Only if messages also go by SMS, which waits for it | For each message |
-| A Play Store account | Step 7. Until then the app is installed from a file | Google charges once |
+| A Play Store account | Only if the app goes to Google Play. Until then it is installed from the website | Google charges once |
+| A place for the file of the app, such as a release on GitHub | Before the trial | |
+| A second copy of the signing key | Now | |
 | A lawyer's look at the privacy text | Before the first real trip | |
 
 ## Questions

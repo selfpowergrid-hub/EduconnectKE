@@ -716,4 +716,44 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get collectedBy => 'Collected by';
+
+  @override
+  String get bookingsTitle => 'Matches and outings';
+
+  @override
+  String get bookingYouDrive => 'You drive';
+
+  @override
+  String bookingDrives(String name) {
+    return '$name drives';
+  }
+
+  @override
+  String get bookingNoDriver => 'No driver chosen yet';
+
+  @override
+  String bookingPeople(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count people',
+      one: '1 person',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String bookingWith(String contact) {
+    return 'With $contact';
+  }
+
+  @override
+  String get updateTitle => 'A new version is ready';
+
+  @override
+  String get updateBody =>
+      'Install it when the bus is parked. Nothing on this phone is lost.';
+
+  @override
+  String get updateGet => 'Get it';
 }

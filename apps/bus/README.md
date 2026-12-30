@@ -11,8 +11,10 @@ Needs Flutter 3.50 or later, and for Android a JDK 21 and the Android SDK.
 1. Make `env.json` in this folder. It stays out of git.
 
    ```json
-   { "SUPABASE_URL": "https://<project>.supabase.co", "SUPABASE_ANON_KEY": "<the public key>", "PRIVACY_URL": "" }
+   { "SUPABASE_URL": "https://<project>.supabase.co", "SUPABASE_ANON_KEY": "<the public key>", "SITE_URL": "https://<the website>" }
    ```
+
+   `SITE_URL` may stay empty while you build. The app then shows no privacy text, and does not look for a newer version.
 
 2. `flutter pub get`, then `flutter run --dart-define-from-file=env.json`.
 
@@ -32,10 +34,20 @@ Never use the secret (service role) key here: anyone can read what is inside an 
 | `lib/auth` | Signing in, and which bus someone is on |
 | `lib/l10n` | Every text, in English and Kiswahili. After a change: `flutter gen-l10n` |
 
-The database answers through `get_transport_jobs`, `get_transport_crew_day` and `sync_transport_trip`, in `supabase/migrations/20270113100000_transport_trips.sql`. Who is on the bus is worked out by the same rule there and in `logic.dart`: change both together.
+The database answers through `get_transport_jobs`, `get_transport_crew_day` and `sync_transport_trip`, in `supabase/migrations/20270113100000_transport_trips.sql`, and `get_transport_crew_bookings`, in `20270118100000_transport_crew_bookings.sql`. Who is on the bus is worked out by the same rule there and in `logic.dart`: change both together.
 
 A stop, or the school, can be missing from the map. Then the app does not go on to the next stop by itself, and the crew press "Next stop".
 
-## A version for Google Play
+## A release
 
-`flutter build appbundle --dart-define-from-file=env.json`. It is signed with the owner's key when `android/key.properties` is there (`storeFile`, `storePassword`, `keyAlias`, `keyPassword`). Keep the key and that file out of git, and keep a copy somewhere safe: without the key, the app in the store can never be updated.
+`node tool/release.mjs` makes it. `FLUTTER`, `JAVA_HOME` and `ANDROID_HOME` say where the tools are, when they are not on the PATH.
+
+1. **Once:** `node tool/release.mjs key`. It makes the key that signs every version, in the folder `EduConnect-keys` of your user, outside this public repository. Copy that folder to a second safe place. Without the key, no phone ever takes an update.
+2. In `pubspec.yaml`, raise the version, such as `1.0.1+2`. The number after the `+` goes up every time.
+3. Put the live addresses in `env.json`, then `node tool/release.mjs build`. It refuses a secret key, and checks the signature. The `.apk` to download is in `build/release`. With `build play` the `.aab` for Google Play comes too; that needs the "Android SDK Command-line Tools" from Android Studio's SDK Manager.
+4. Try the `.apk` on a phone: install it over the version before, sign in, and make a trip.
+5. Put the `.apk` where people can download it, such as a release on GitHub. Then copy what the script printed into `public/bus-app/app.json`, with the address of the file, and release the website. The install page, the button "The bus app" in Transport, and the notice in older versions all read that file.
+
+The database updates go first. An app that is newer than the database still makes its trips.
+
+What Google Play asks is in [PLAY_STORE.md](PLAY_STORE.md). The first week on a real bus is in [bus-trial.md](../../docs/bus-trial.md).

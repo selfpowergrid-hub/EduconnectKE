@@ -95,7 +95,7 @@ export const pages = {
   },
   'transport-crew': {
     what: 'The people of the staff who drive the buses, and those who look after the learners on them.',
-    steps: ['Press “Add to the crew” and choose the person, what they do and their bus.', 'Type the number of the licence and the PSV badge, and when they run out.'],
+    steps: ['Press “Add to the crew” and choose the person, what they do and their bus.', 'Type the number of the licence and the PSV badge, and when they run out.', 'Press “The bus app” to send the crew the address to install it from.'],
     tips: ['To see their bus in the app, they need a sign-in with the role “Driver” or “Bus assistant”.', 'A driver sees how many learners there are, and no names.'],
   },
 };
@@ -143,12 +143,13 @@ export const articles = [
   },
   {
     id: 'transport-crew-opens', page: 'transport-crew', title: 'Let a bus assistant see their bus',
-    keywords: 'assistant driver sign in phone role access own bus',
+    keywords: 'assistant driver sign in phone role access own bus app install download shuleride',
     what: 'On their phone they see the stops of their bus, and the assistant also the learners.',
     steps: [
       'In Settings, Users and access, give the person a sign-in with the role “Bus assistant” or “Driver”.',
       'In Transport, Crew, put them on their bus.',
-      'They sign in on their phone, and their bus opens.',
+      'On the same page, press “The bus app” and send them the address. They install it on the phone of the bus.',
+      'They sign in there, and their bus opens.',
     ],
     tips: ['A driver sees no names.'],
   },

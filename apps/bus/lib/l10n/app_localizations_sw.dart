@@ -717,4 +717,44 @@ class AppLocalizationsSw extends AppLocalizations {
 
   @override
   String get collectedBy => 'Huchukuliwa na';
+
+  @override
+  String get bookingsTitle => 'Mechi na ziara';
+
+  @override
+  String get bookingYouDrive => 'Unaendesha wewe';
+
+  @override
+  String bookingDrives(String name) {
+    return '$name anaendesha';
+  }
+
+  @override
+  String get bookingNoDriver => 'Dereva bado hajachaguliwa';
+
+  @override
+  String bookingPeople(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: 'Watu $count',
+      one: 'Mtu 1',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String bookingWith(String contact) {
+    return 'Pamoja na $contact';
+  }
+
+  @override
+  String get updateTitle => 'Toleo jipya liko tayari';
+
+  @override
+  String get updateBody =>
+      'Lisakinishe basi likiwa limeegeshwa. Hakuna kitakachopotea kwenye simu hii.';
+
+  @override
+  String get updateGet => 'Lipate';
 }

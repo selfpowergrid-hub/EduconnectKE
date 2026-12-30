@@ -486,5 +486,35 @@
   "errorIncomplete": "Fill in both boxes.",
   "errorWrongSignIn": "That doesn't match a sign-in we know. Check both, then try again.",
   "noteLabel": "Note from the school",
-  "collectedBy": "Collected by"
+  "collectedBy": "Collected by",
+  "bookingsTitle": "Matches and outings",
+  "bookingYouDrive": "You drive",
+  "bookingDrives": "{name} drives",
+  "@bookingDrives": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "bookingNoDriver": "No driver chosen yet",
+  "bookingPeople": "{count, plural, =1{1 person} other{{count} people}}",
+  "@bookingPeople": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "bookingWith": "With {contact}",
+  "@bookingWith": {
+    "placeholders": {
+      "contact": {
+        "type": "String"
+      }
+    }
+  },
+  "updateTitle": "A new version is ready",
+  "updateBody": "Install it when the bus is parked. Nothing on this phone is lost.",
+  "updateGet": "Get it"
 }

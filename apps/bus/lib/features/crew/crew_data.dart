@@ -23,7 +23,23 @@ class CrewDayController extends AsyncNotifier<CrewDay> {
   }
 
   Future<CrewDay> _load(String staffId) async {
-    final raw = await ref.read(tripBackendProvider).crewDay(staffId).timeout(const Duration(seconds: 15));
+    final backend = ref.read(tripBackendProvider);
+    final bookings = _bookings(backend, staffId); // at the same time; never fails
+    final day = await backend.crewDay(staffId).timeout(const Duration(seconds: 15));
+    return _keep(staffId, {...day, 'bookings': await bookings});
+  }
+
+  /// The school run hardly waits for these: when they do not come, the ones on the phone stay.
+  Future<List<dynamic>> _bookings(TripBackend backend, String staffId) async {
+    try {
+      return await backend.bookings(staffId).timeout(const Duration(seconds: 4));
+    } catch (_) {
+      final saved = ref.mounted ? ref.read(localCacheProvider).read('crewDay.$staffId') : null;
+      return saved?['bookings'] as List? ?? const [];
+    }
+  }
+
+  Future<CrewDay> _keep(String staffId, Json raw) async {
     final day = CrewDay.fromJson(raw);
     if (!ref.mounted) return day;
     await ref.read(localCacheProvider).write('crewDay.$staffId', raw);

@@ -13,7 +13,7 @@ import '../../design/widgets/skeleton.dart';
 import '../../l10n/app_localizations.dart';
 import 'phone_services.dart';
 
-/// Opens the full privacy policy in the browser. Nothing until its address is set (PRIVACY_URL).
+/// Opens the full privacy policy in the browser. Nothing until the website is set (SITE_URL).
 class PrivacyPolicyLink extends ConsumerWidget {
   const PrivacyPolicyLink({super.key});
 

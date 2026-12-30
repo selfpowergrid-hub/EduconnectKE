@@ -85,6 +85,9 @@ class FakeTripServer implements TripBackend {
   bool loseReplies = false;
   bool refuse = false;
   bool refuseDay = false;
+
+  /// What bookings() gives. Null: the server does not know them.
+  List<Json>? booked = [];
   final events = <String, Json>{};
   final points = <String, Json>{};
   final emergencies = <String, Json>{};
@@ -108,6 +111,9 @@ class FakeTripServer implements TripBackend {
     if (refuseDay) throw const TripRefused('42501');
     return Json.from(jsonDecode(jsonEncode(day)) as Map);
   }
+
+  @override
+  Future<List<dynamic>> bookings(String staffId) async => jsonDecode(jsonEncode(booked ?? (throw Exception('no such function')))) as List;
 
   @override
   Future<Json> syncTrip(Json data) async {

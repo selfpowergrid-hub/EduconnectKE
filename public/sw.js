@@ -24,6 +24,9 @@ self.addEventListener('fetch', (event) => {
   const req = event.request;
   if (req.method !== 'GET') return;
 
+  // The pages about the bus app stand on their own, and must never become the shell of this one.
+  if (new URL(req.url).pathname.startsWith('/bus-app/')) return;
+
   // Page loads: network-first (always fresh online), fall back to the cached
   // shell when offline so the app still opens. Every address of the app is the
   // same file, so the latest good answer is kept as the shell.

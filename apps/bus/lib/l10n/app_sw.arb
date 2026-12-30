@@ -170,5 +170,14 @@
   "errorIncomplete": "Jaza visanduku vyote viwili.",
   "errorWrongSignIn": "Hazilingani na akaunti tunayoijua. Kagua zote mbili, kisha ujaribu tena.",
   "noteLabel": "Ujumbe kutoka shuleni",
-  "collectedBy": "Huchukuliwa na"
+  "collectedBy": "Huchukuliwa na",
+  "bookingsTitle": "Mechi na ziara",
+  "bookingYouDrive": "Unaendesha wewe",
+  "bookingDrives": "{name} anaendesha",
+  "bookingNoDriver": "Dereva bado hajachaguliwa",
+  "bookingPeople": "{count, plural, =1{Mtu 1} other{Watu {count}}}",
+  "bookingWith": "Pamoja na {contact}",
+  "updateTitle": "Toleo jipya liko tayari",
+  "updateBody": "Lisakinishe basi likiwa limeegeshwa. Hakuna kitakachopotea kwenye simu hii.",
+  "updateGet": "Lipate"
 }
