@@ -13,6 +13,9 @@ export const ROLES = [
   { id: 'librarian', name: 'Librarian' },
   { id: 'sports_head', name: 'Head of sports' },
   { id: 'coach', name: 'Coach' },
+  { id: 'transport_manager', name: 'Transport manager' },
+  { id: 'bus_assistant', name: 'Bus assistant' },
+  { id: 'driver', name: 'Driver' },
   { id: 'auditor', name: 'Auditor' },
 ];
 
@@ -58,6 +61,13 @@ export const LEVELS = {
     { id: 'view', name: 'View', about: 'See every squad, athlete, training session, testing day and the talent list, and who is not fit, and print them. No health details.' },
     { id: 'work', name: 'Work in it', about: 'Also run testing days, make squads, add learners to any of them, book their training, decide on the talent list and record what parents agreed to.' },
     { id: 'full', name: 'Full control', about: 'Also see health details and clear a return. Choose the sports, venues and tests, the training rules, who coaches which squad and the words of the consent form.' },
+  ],
+  transport: [
+    NONE,
+    { id: 'own', name: 'Own bus', about: 'See the bus that they are the crew of, and its stops. A bus assistant also sees the learners on it and the phone numbers of their parents. A driver sees no names.' },
+    { id: 'view', name: 'View', about: 'See how every day scholar comes and goes, the buses and who is on them, and print the lists.' },
+    { id: 'work', name: 'Work in it', about: 'Also change how learners come and go, and give them a seat on a bus.' },
+    { id: 'full', name: 'Full control', about: 'Also add buses, routes and stops, and choose the crews.' },
   ],
   settings: [
     NONE,

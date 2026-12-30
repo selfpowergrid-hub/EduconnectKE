@@ -1,0 +1,200 @@
+# Plan: Transport (Phase 7, third module)
+
+**Status:** approved on 30 December 2026. Step 1 is built and tested on the owner's computer. Nothing is live.
+**For:** the owner, who decides, and whoever builds it.
+**Belongs to:** [app-redesign-plan.md](app-redesign-plan.md). Its rules for every phase, and "How a module plugs in", hold here too.
+**Made from:** the owner's request, and ShuleRide, the bus app the owner had built before (read on 30 December 2026: its code, its database and its 108 written decisions). Built before Stores, at the owner's word.
+
+## In short
+
+A school must know how every day scholar comes and goes, and where each child on its buses is.
+
+- **Ways to school.** Each day scholar has a way of coming and a way of going home: school bus, walking, a parent's car, matatu, boda boda, bicycle. The list shows who has none written down.
+- **The bus app.** The bus assistant taps the photo of each child who gets on and off. The phone shares where the bus is. It works without signal.
+- **The office.** Every bus on one map, with who is on it. A warning when something is wrong.
+- **Parents** see their own child's bus, and are told when the child got on and off.
+- **Money and vehicles.** The fare goes on the fee invoice. Fuel, service and documents of each bus are kept.
+
+**What "tracking a learner" means here:** the bus is tracked, and each child is marked on and off it. So the school knows which child is on which bus, and where. Learners carry no device, and nobody is followed after they get off.
+
+## What ShuleRide already has, and what happens to it
+
+It uses the same kind of database as this app, holds made-up data only, and no school depends on it. So nothing has to be moved over from a running system.
+
+| Part of ShuleRide | State there | Here |
+|---|---|---|
+| Bus app for Android: start a trip, tap photos, undo, headcount, empty-bus check, emergency, works offline | Finished. A test build was made, but no release | **Kept.** It signs in to this app and gets its children from here |
+| Trip rules in the database: saving a trip, who is on board, late data | Finished | **Kept,** renamed to fit beside our tables, with our access rules |
+| Safety checks every minute: left on bus, off route, no signal, running late | Finished | **Kept** |
+| Live map, bus details, alerts, replay, reports | Finished, in another web framework | **Built again** in this app's look. Its calculations are reused |
+| Buses, routes, stops, seats | Finished | **Built again** as pages of this module |
+| Schools, learners, staff, parents, Excel import | Finished | **Not needed.** People has them, so nothing is typed twice |
+| Parent part of the phone app | Finished, with its own sign-in by SMS code | **Becomes a Bus page in our parent portal** (question 1) |
+| Messages to parents by push and SMS | Written, never switched on: no accounts with Google or an SMS company | Step 4 (question 3) |
+| Plans, payments by schools, sign-ups | Finished | **Left out.** This app has its own |
+| Kiswahili | Finished, not checked by a native speaker | Kept in the bus app |
+
+**What ShuleRide says was still open:** a release build and its signing key, the Play Store, Google Maps, push and SMS accounts, a lawyer's look at the privacy text, holidays (it makes trips on those days too), and a try on a real bus. The steps below cover them.
+
+**What it did not have, and is new here:** ways to school of those who do not take the bus, fares, fuel and service, and trips such as an away match.
+
+## A school day
+
+| | What happens | Who | Where |
+|---|---|---|---|
+| 1 | The list of the morning is ready, without those reported absent | By itself | Bus app |
+| 2 | Starts the trip. The phone shares its location | Bus assistant | Bus app |
+| 3 | Taps each child who gets on. A child who is missing must be explained before the bus goes on | Bus assistant | Bus app |
+| 4 | Sees the bus move, and how many are on it | Transport manager, head | Transport |
+| 5 | Is told: on the bus, arrived | Parent | Parent portal |
+| 6 | Taps everyone off at school, walks to the back of the bus, ends the trip | Bus assistant | Bus app |
+| 7 | The same in the afternoon, the other way round | | |
+
+**A trip cannot end while a child is marked on board, or before someone has walked through the bus.** That rule comes first, before every other.
+
+## Ways to school
+
+- For each day scholar: how they come, how they go home (it may differ), and a note, such as "With an older sister".
+- For those not on the bus: who may collect them, with a phone number.
+- Filled in one at a time, a whole class on one page, or from Excel. The form to admit a learner asks for it too.
+- Boarders are not on the list. A boarder can still be put on a bus for opening and closing day.
+- A learner who becomes a boarder loses their seat, and the office is told.
+- The report: how many use each way, by class, with a printed list and Excel.
+
+## Buses, routes and stops
+
+- **Bus:** number plate, name, seats, insurance and inspection dates, crew, route. A bus never takes more children than it has seats. The database refuses it.
+- **Route:** its stops in order, with times for morning and afternoon, placed on a map.
+- **Seat:** a learner has one bus, a stop to get on and a stop to get off, both ways or one way.
+- **Crew** are people in Staff, with the role Driver or Bus assistant. They sign in to the bus app with the phone number and password of their staff sign-in. A driver sees how many children there are, and not who.
+- **School days:** no trips are made in holidays or at weekends unless the crew start one. This needs the dates of the terms, which the app does not have yet.
+
+## Safety
+
+| Warning | When |
+|---|---|
+| Left on the bus | A trip ends with a child marked on board, or the bus is at school for 5 minutes with one |
+| Emergency | The crew press the button |
+| Got off in the wrong place | More than 300 m from their stop |
+| Off the route | More than 1 km away, for 3 minutes |
+| No signal | Nothing heard for 15 minutes |
+| Still going | An hour after the last stop was due |
+| Not marked | A child nobody marked, by the end of the trip |
+
+Red ones stay on the page until someone writes what was done about them.
+
+## Fares
+
+- A price for each stop or zone, for a term, one way or both ways (question 4).
+- Finance puts it on the invoice, as it does the fee of a sport: Transport says who, Finance charges. Somebody can be let off, with a reason.
+- Someone who joins or leaves in the middle of a term: Finance decides the amount. The app does not guess it.
+- **Before the first fare is charged:** a school may already have transport as a votehead in its fee structure. The page warns when a learner would pay twice.
+
+## The buses themselves
+
+Fuel, with litres, amount and the reading of the kilometres. Service and repairs, and when the next is due. Insurance, inspection, the driver's licence and PSV badge, with a warning 30 days before. A supplier's bill is still entered in Finance and linked here, so that no money is counted twice.
+
+## Pages
+
+| Group | Page | What it does |
+|---|---|---|
+| | Overview | Buses now, needs you today, the day in figures |
+| Today | Live map | Every bus, and who is on it |
+| | Trips | Every trip, with a replay |
+| | Warnings | Open and closed, with what was done |
+| Learners | Ways to school | Everyone, and who is missing |
+| | Bus lists | Seats, and the list of each bus to print |
+| Set up | Buses, Routes and stops, Crew, Transport settings | |
+| Vehicles | Fuel and service | |
+| Reports | Transport reports | Who rode, late trips, absences, ways to school, cost of each bus |
+
+A learner's page gets a Transport part. The parent portal gets a Bus page.
+
+## Who may do what
+
+Three new roles: **Transport manager**, **Bus assistant** and **Driver**.
+
+| Level | Usually | May |
+|---|---|---|
+| No access | Everyone else | |
+| Own bus | Bus assistant, Driver | Their own bus, in the bus app. A driver sees no names |
+| View | | See everything, and print it |
+| Work in it | Secretary | Also ways to school, seats, absences, and answer warnings |
+| Full control | Transport manager, Administrator | Also buses, routes, crew, fares and settings |
+
+## Privacy
+
+Where a child is, is the most sensitive thing in this app.
+
+- **Parents** see the bus only while their own child is waiting for it or on it. They never see another child, a stop that is not theirs, or the route.
+- **The bus assistant** sees the children of their bus only. The names, photos and phone numbers leave the phone when they sign out.
+- **A lost phone** can be signed out from the office.
+- **Detailed positions are deleted after 90 days.** Times and who rode are kept.
+- The words that parents agree to need a lawyer's look before the first real trip, under Kenya's Data Protection Act.
+
+## Under the hood
+
+- A new department, `transport`, switched on for each school. Its tables begin with `transport_`: ShuleRide's own names (`trips`, `routes`, `alerts`) are too general here.
+- The bus app moves to `apps/bus` in this repository, without its parent part and without any key. The repository is public, so the signing key, Google's files and passwords stay out of git.
+- **Why an app for the bus, and not a page of this website:** a phone's browser stops giving the location when the screen is locked or another app is open. The bus app goes on, and shows a notice for as long as it does.
+- Two parts of Supabase must be switched on in the live database: `pg_cron`, for the checks every minute, and later `pg_net`, for messages. Both are on offer there and off today.
+- The bus app sends a position every 10 seconds, so a bus makes some 1,000 requests on a day with two trips of an hour and a half. Step 3 measures it with ten buses.
+- One new library for the map on the website, chosen with question 2.
+
+## Steps
+
+| Step | What | Can be used for |
+|---|---|---|
+| 1. Ways to school | Department, roles, how each day scholar comes and goes, buses, routes, stops, seats, crew, bus lists | Knowing who travels how. Paper lists for each bus |
+| 2. The bus app | The app joined to this one, trips, absences, term dates, today's trips in the office | Marking children on and off |
+| 3. Live map and warnings | Map, bus details, all the safety checks, trips with a replay | Watching the buses |
+| 4. Parents | Bus page in the parent portal, reporting an absence, messages | Families |
+| 5. Fares | Prices, charging through Finance, who has not paid | The bursar |
+| 6. Vehicles and reports | Fuel, service, documents, reports, booking a bus for a match or an outing | The transport office |
+| 7. Release of the bus app | Signing key, a try on a real bus, Play Store or a direct download, privacy text | Every bus |
+
+A try on one real bus comes after step 3, before parents are told anything.
+
+**How each step is checked,** as for Sports: database tests on a throwaway copy with made-up learners, every page clicked through at computer and phone sizes, the printouts looked at, and the build. ShuleRide's own tests of trips come along, and so does its simulator, which drives made-up buses. One commit after the owner has seen it. Nothing goes live without the owner's word.
+
+**Not in this plan:** a tracking device wired into the bus, cards or fingerprints for children, cameras, planning the best route by computer, an iPhone version of the bus app, and tickets for the public.
+
+## Step 1: what is done
+
+- **Ways to school:** one learner at a time, a whole class on one page, or a list from Excel. The app gives that list with every day scholar in it. The form to admit a learner asks for it too, for who may work in Transport.
+- **Buses, routes and stops, crew.** The place of a stop can be copied from Google Maps, or taken from a phone while standing there. It is only needed from step 3 on.
+- **Bus lists:** who gets on and off at each stop. Printed, they have boxes for the five days of a week, one page for the morning and one for the afternoon.
+- **Driver and bus assistant** sign in on their phone and see their own bus. The driver gets numbers and no names.
+- **By themselves:** a seat is free when its learner leaves or becomes a boarder, and the Overview says so. Papers of buses and crew are warned about 30 days before.
+- **The past is kept.** A change of bus or stop makes a new line with its own dates, so that step 5 can work out the fares.
+
+**Not as in the plan:**
+
+- Insurance, inspection, licence and PSV badge came here already, from step 6.
+- A learner has one bus. Another bus in the afternoon than in the morning is not possible, as in ShuleRide.
+- "Transport settings" has nothing in it yet, so the page is not there. It comes with the dates of the terms, in step 2.
+
+**Checked:** 221 checks of the database rules, among them who may see and change what, and two people giving away the last seat at the same moment. Every page opened as each kind of person, and every form filled in and saved on a throwaway database (39 checks). The lists of a school with 2,500 learners come in under a third of a second. Four new printouts; the 131 others are the same.
+
+**To go live:** run `supabase/migrations/20270112100000_transport_ways.sql` on the live database, then release the app. Until then the new app would show Transport to nobody, because the database does not know it. After that an administrator switches it on under Settings, Modules.
+
+## What the owner has to arrange
+
+| What | Needed from | Cost |
+|---|---|---|
+| An Android phone for each bus, with data | Step 2 | The school's |
+| A Google Maps key, or another map | Step 3. Until then a simple drawn map without roads works | Google asks for a payment card |
+| An SMS account | Step 4, only if messages go by SMS | For each message |
+| A Play Store account | Step 7. Until then the app is installed from a file | Google charges once |
+| A lawyer's look at the privacy text | Before the first real trip | |
+
+## Questions
+
+1. **Where do parents follow the bus?** Suggested: in the parent portal they already use, with no app to install and no SMS code. The other way is an app of their own, which can also show a message on a locked phone.
+2. **Which map?** Suggested: Google Maps. ShuleRide already works with it, and it knows Kenyan towns well.
+3. **How are parents told?** Suggested: in the portal first, and SMS as a switch for schools that want to pay for it.
+4. **How is a fare set?** Suggested: for each stop, both ways or one way, for a term.
+5. **What is the bus app called on the phone?** ShuleRide, or the name of this app.
+6. **Is transport in the fee structure of any school today?** If so, step 5 starts with that.
+
+Only questions 1 and 5 touch step 2. Step 1 needs none of them.

@@ -49,11 +49,22 @@
 .sh-card-counts b { display: block; font-size: 28px; line-height: 1.1; letter-spacing: -0.02em; color: var(--ui-ink); }
 .sh-card-note { flex: none; padding: 5px 12px; border-radius: 999px; background: var(--ui-neutral-tint); font-size: var(--ui-tiny); font-weight: 600; color: var(--ui-neutral); }
 
+/* Five modules beside each other: no room for the arrow, and on a narrower screen the picture stands
+   above the name. */
+.has-many > .sh-card:not(.sh-card-wide) .sh-card-go { display: none; }
+
 /* The usual laptop: the name of a module stands beside its picture. */
 @media (min-width: 901px) and (min-height: 501px) and (max-height: 880px) {
   .sh-card:not(.sh-card-wide) .sh-card-open { display: grid; grid-template-columns: var(--art) minmax(0, 1fr); align-content: start; align-items: center; column-gap: 13px; }
   .sh-card:not(.sh-card-wide) .sh-card-text { display: contents; }
   .sh-card:not(.sh-card-wide) .sh-card-text > span { grid-column: 1 / -1; }
+}
+@media (min-width: 901px) and (min-height: 501px) and (max-width: 1239px) {
+  .has-many > .sh-card:not(.sh-card-wide) .sh-card-open { display: flex; align-items: flex-start; }
+  .has-many > .sh-card:not(.sh-card-wide) .sh-card-text { display: flex; }
+}
+@media (min-width: 901px) and (max-width: 1239px) and (max-height: 880px) {
+  .has-many > .sh-card:not(.sh-card-wide) .sh-card-text > span { display: none; }
 }
 @media (max-height: 610px) {
   .sh-card:not(.sh-card-wide) .sh-card-text > span { display: none; }
@@ -71,6 +82,8 @@
 @media (max-width: 900px) {
   .sh-hero { padding-inline: 24px; }
   .sh-card-pages { margin-inline: 4px; }
+  .sh-cards.has-many { grid-template-columns: repeat(var(--beside-less), minmax(0, 1fr)); }
+  .has-many .sh-card-pages { display: none; }
   .sh-card-pages a { gap: 7px; padding-inline: 6px; font-size: 15px; letter-spacing: -0.01em; }
   .sh-card-wide .sh-card-pages { display: none; } /* the bar at the bottom of the module has them */
 }
@@ -78,7 +91,7 @@
 /* ---- Phone, and a low window ---- */
 @media (max-width: 760px), (max-height: 500px) {
   .sh-landing { --gap: 10px; --art: clamp(40px, 7.6dvh, 72px); }
-  .sh-cards { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .sh-cards, .sh-cards.has-many { grid-template-columns: repeat(2, minmax(0, 1fr)); }
   .sh-cards:has(> :nth-child(5)) { flex: 1; grid-auto-rows: 1fr; max-height: 660px; } /* many tiles share out the height that is left */
   .sh-card, .sh-card-wide { flex-direction: column; align-items: stretch; grid-column: auto; padding: 0; background: linear-gradient(180deg, var(--dept-tint) 0, var(--ui-surface) 75%); }
   .sh-card .sh-card-open, .sh-card-wide .sh-card-open { flex-direction: column; align-items: flex-start; gap: clamp(5px, 1dvh, 11px); padding: clamp(8px, 1.4dvh, 16px) 14px; }
@@ -95,8 +108,10 @@
   .sh-hero-rose { right: -120px; width: 280px; height: 280px; opacity: 0.75; }
   .ui .sh-hero-day { font-size: 15px; }
   .sh-hero-ask { font-size: 15px; }
-  /* An odd one out: the first takes the line. */
+  /* An odd one out: the first takes the line, and is low. */
   .sh-card:first-child:nth-last-child(odd) { grid-column: 1 / -1; }
+  .sh-cards:has(> :nth-child(5)):has(> :first-child:nth-last-child(odd)) { grid-template-rows: auto; }
+  .sh-card:first-child:nth-last-child(odd) .sh-card-open { flex-direction: row; align-items: center; gap: 14px; }
 }
 @media (max-width: 760px) and (max-height: 720px) {
   .sh-card:not(.sh-card-wide) .sh-card-text > span { display: none; }
@@ -116,6 +131,21 @@
   .sh-card-text strong { font-size: 17px; }
   .sh-card .sh-card-counts, .sh-card .sh-card-note { display: none; }
 }
+/* Seven tiles or more: only their names, and on a low phone beside the picture. */
+@media (max-width: 900px) and (min-height: 501px) and (max-height: 960px) {
+  .has-many .sh-card:not(.sh-card-wide) .sh-card-text > span { display: none; }
+}
+@media (max-width: 760px) and (min-height: 501px) and (max-height: 760px) {
+  .has-many .sh-card .sh-card-open, .has-many .sh-card-wide .sh-card-open { flex-direction: row; align-items: center; gap: 10px; padding-inline: 10px; }
+  .has-many .sh-card:not(:first-child) :is(.sh-card-counts, .sh-card-note) { display: none; }
+}
+@media (max-width: 375px) and (min-height: 501px) and (max-height: 760px) {
+  .has-many .sh-card-text strong { font-size: 16px; }
+}
+@media (max-width: 340px) and (min-height: 501px) {
+  .has-many .sh-card-text strong { font-size: 15px; }
+  .has-many .sh-card .sh-card-open, .has-many .sh-card-wide .sh-card-open { gap: 7px; padding-inline: 8px; }
+}
 
 @media (max-height: 500px) {
   .sh-hero { flex-wrap: nowrap; align-items: center; justify-content: space-between; min-height: 0; padding: 8px 18px; border-radius: 16px; }
@@ -123,7 +153,7 @@
   .ui.sh-landing .ui-page-title { font-size: 22px; }
   .sh-hero-ask, .sh-hero-rose { display: none; }
   .sh-landing { --art: clamp(40px, 18dvh, 84px); }
-  .sh-cards { grid-template-columns: none; grid-auto-columns: minmax(0, 1fr); grid-auto-flow: column; }
+  .sh-cards, .sh-cards.has-many { grid-template-columns: none; grid-auto-columns: minmax(0, 1fr); grid-auto-flow: column; }
   .sh-card .sh-card-open, .sh-card-wide .sh-card-open { align-items: center; justify-content: center; padding-inline: 6px; text-align: center; }
   .sh-card-text strong { font-size: 16px; }
   .sh-card-counts, .sh-card-note, .sh-card .sh-card-text > span { display: none; }

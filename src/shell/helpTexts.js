@@ -11,7 +11,7 @@ export const pages = {
     ],
   },
   learner: {
-    what: 'One learner, with what each of your modules knows: marks, attendance, fees, books, sports.',
+    what: 'One learner, with what each of your modules knows: marks, attendance, fees, books, sports, transport.',
     tips: [
       'To open another learner, search at the top of the page, or press Ctrl K.',
       'The average of a term shows once the exams with marks add up to 100%. Until then you see the average of the last exam.',

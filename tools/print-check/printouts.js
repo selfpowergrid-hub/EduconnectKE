@@ -641,6 +641,28 @@ export const SCENES = {
     },
   ],
 
+  // The bursar's sign-in, as the transport manager; Transport is switched on for this scene only.
+  transport: [
+    async (ui) => {
+      ui.failing('get_transport_ways');
+      await ui.open('Transport', 'Ways to school');
+      await ui.refuseButton('transport-ways', 'Print', 'did not load');
+      ui.failing();
+      await ui.click('Try again', ui.page());
+      await ui.print('transport-ways', () => ui.click('Print', ui.page()));
+      await ui.pick('Show', 'Waiting for a seat');
+      await ui.print('transport-ways-waiting', () => ui.click('Print', ui.page()));
+
+      ui.failing('get_transport_bus');
+      await ui.open('Transport', 'Bus lists');
+      await ui.refuseButton('transport-bus', 'Print this bus', 'did not load');
+      ui.failing();
+      await ui.click('Try again', ui.page());
+      await ui.print('transport-bus', () => ui.click('Print this bus', ui.page()));
+      await ui.print('transport-buses', () => ui.click('Print every bus', ui.page()));
+    },
+  ],
+
   // The bursar's sign-in, as the head of sports; Sports is switched on for this scene only.
   sports: [
     async (ui) => {

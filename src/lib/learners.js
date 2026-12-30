@@ -93,6 +93,7 @@ async function saveGuardians(id, schoolId, guardians, before) {
 const PARTS = {
   guardians: 'The learner is saved, but the parents and guardians are not.',
   photo: 'The learner is saved, but the photo is not.',
+  way: 'The learner is saved, but how they come and go is not.',
 };
 
 // Saves a learner, their guardians and their photo, in that order. Pressing Save again after
@@ -101,8 +102,9 @@ const PARTS = {
 //   guardians  those in the window, or null when nobody was changed there
 //   before     the ids of those in the database
 //   photo      { blob } for a new one, { isRemoved } to take it away, or null
+//   saveWay    saves how they come and go, or null
 //   onKept     gets the row as soon as the learner is kept, also when the rest fails
-export async function saveLearner({ learner, id, schoolId, form, guardians, all, before, photo, onKept }) {
+export async function saveLearner({ learner, id, schoolId, form, guardians, all, before, photo, saveWay, onKept }) {
   const row = rowOf(form, all);
   const table = supabase.from('students');
   let kept = await get((learner ? table.update(row).eq('id', id) : table.upsert({ id, school_id: schoolId, ...row })).select('*, streams(name)').single());
@@ -118,6 +120,8 @@ export async function saveLearner({ learner, id, schoolId, form, guardians, all,
       onKept(kept);
       await deleteStudentPhoto(old).catch((error) => console.error('The old photo is still there:', error)); // nobody sees it
     }
+    part = 'way';
+    if (saveWay) await saveWay();
   } catch (error) {
     throw Object.assign(new Error(PARTS[part], { cause: error }), { part });
   }

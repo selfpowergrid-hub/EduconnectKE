@@ -1,0 +1,91 @@
+// How learners come to school and go home, in words and in the boxes of a form. No database here:
+// the print check reads this file. The rules are in supabase/migrations/20270112100000.
+
+import { className, count, longDate } from './format';
+
+export const WAYS = { bus: 'School bus', walk: 'Walking', parent: 'Parent’s car', van: 'Hired van', matatu: 'Matatu', boda: 'Boda boda', bicycle: 'Bicycle', other: 'Another way' };
+export const JOBS = { driver: 'Driver', assistant: 'Bus assistant' };
+export const PAPERS = { insurance: 'Insurance', inspection: 'Inspection', licence: 'Driving licence', badge: 'PSV badge' };
+
+// '16:40' -> '4:40 pm'
+export function clock(time) {
+  if (!time) return '';
+  const [hour, minute] = time.split(':').map(Number);
+  return `${hour % 12 || 12}:${String(minute).padStart(2, '0')} ${hour < 12 ? 'am' : 'pm'}`;
+}
+
+// { come_by, go_by } -> 'School bus', 'Walking, home by matatu', or '' when nothing is known.
+const home = (way) => ({ walk: 'walks home', other: 'goes home another way' }[way] || `home by ${WAYS[way].toLowerCase()}`);
+export function wayInWords({ come_by: come, go_by: go } = {}) {
+  if (come && come === go) return WAYS[come];
+  return [come && WAYS[come], go && (come ? home(go) : home(go)[0].toUpperCase() + home(go).slice(1))].filter(Boolean).join(', ');
+}
+
+export const takesBus = (one) => one.come_by === 'bus' || one.go_by === 'bus';
+export const isKnown = (one) => !!one.come_by && !!one.go_by;
+export const hasNoSeat = (one) => takesBus(one) && !one.bus_id;
+export const hasNoStop = (one) => !!one.bus_id && ((one.come_by === 'bus' && !one.on_stop_id) || (one.go_by === 'bus' && !one.off_stop_id));
+
+/* ---- The boxes ---- */
+
+const BOXES = ['come_by', 'go_by', 'bus_id', 'on_stop_id', 'off_stop_id', 'collect_by', 'collect_phone', 'note'];
+export const wayForm = (one) => Object.fromEntries(BOXES.map((key) => [key, one?.[key] || '']));
+
+// What changes along with a box. Who comes by one way mostly goes home the same way, and gets off
+// where they got on. A stop belongs to a bus, and a bus to who takes it.
+export function changeWay(form, values) {
+  const next = { ...form, ...values };
+  if (values.come_by && !form.go_by) next.go_by = values.come_by;
+  if (values.on_stop_id && !form.off_stop_id) next.off_stop_id = values.on_stop_id;
+  if (!takesBus(next)) next.bus_id = '';
+  if (next.bus_id !== form.bus_id) Object.assign(next, { on_stop_id: '', off_stop_id: '' });
+  if (next.come_by !== 'bus') next.on_stop_id = '';
+  if (next.go_by !== 'bus') next.off_stop_id = '';
+  return next;
+}
+// For save_transport_ways().
+export const wayRow = (id, form) => ({ student_id: id, ...Object.fromEntries(BOXES.map((key) => [key, form[key]?.trim() || null])) });
+export const isSameWay = (one, other) => BOXES.every((key) => (one[key] || '').trim() === (other[key] || '').trim());
+
+/* ---- Buses ---- */
+
+// The seats that are taken: by one learner in the morning and maybe by another in the afternoon.
+export const taken = (bus) => Math.max(bus.morning, bus.afternoon);
+export const seatsLeft = (bus) => bus.seats - taken(bus);
+export const seatsInWords = (bus) => (seatsLeft(bus) > 0 ? `${count(seatsLeft(bus), 'seat')} free` : 'full');
+export const crewInWords = (bus) => [bus.driver && `${bus.driver.name} drives`, bus.assistant && `${bus.assistant.name} looks after the learners`].filter(Boolean).join(', ');
+export const stopsFor = (setup, busId) => {
+  const bus = setup.buses.find((one) => one.id === busId);
+  return setup.routes.find((one) => one.id === bus?.route_id)?.stops || [];
+};
+
+// '2026-08-02' -> 'runs out on 2 August' or 'ran out on 2 August'
+export const untilInWords = (until, today) => `${until < today ? 'ran out' : 'runs out'} on ${longDate(until)}`;
+export const isDue = (until, soon) => !!until && until <= soon;
+
+// The learners of a bus at each of its stops, in the order that the bus gets there: the afternoon
+// goes the other way round. Those without a stop come last.
+//   when   'morning' or 'afternoon'
+export function byStop(bus, when) {
+  const key = when === 'morning' ? 'on_stop_id' : 'off_stop_id';
+  const riders = bus.riders.filter((one) => one[when]);
+  const stops = when === 'morning' ? bus.stops : [...bus.stops].reverse();
+  const at = stops.map((stop) => ({ ...stop, time: stop[when], riders: riders.filter((one) => one[key] === stop.id) }));
+  const without = riders.filter((one) => !stops.some((stop) => stop.id === one[key]));
+  return [...at, ...(without.length ? [{ id: 'none', name: 'No stop yet', riders: without }] : [])];
+}
+
+export const phoneOf = (rider) => rider.guardians[0]?.phone || rider.parent_phone || '';
+export const classOf = (one) => className(one.level_id, one.stream);
+
+/* ---- A place on the map ---- */
+
+// What is copied from a map: '-0.28330, 36.06670', or the address of a place in Google Maps.
+// { latitude, longitude }, or null when it is something else.
+export function placeFrom(text) {
+  const found = text.match(/@(-?\d+\.\d+),(-?\d+\.\d+)/) || text.match(/(-?\d{1,2}(?:\.\d+)?)\s*[,; ]\s*(-?\d{1,3}(?:\.\d+)?)\s*$/);
+  if (!found) return null;
+  const [latitude, longitude] = [Number(found[1]), Number(found[2])];
+  return Math.abs(latitude) <= 90 && Math.abs(longitude) <= 180 ? { latitude: latitude.toFixed(5), longitude: longitude.toFixed(5) } : null;
+}
+export const placeInWords = (stop) => (stop.latitude === null || stop.latitude === '' || stop.latitude === undefined ? '' : `${stop.latitude}, ${stop.longitude}`);

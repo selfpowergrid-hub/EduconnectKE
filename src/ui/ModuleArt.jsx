@@ -13,6 +13,7 @@ const TILES = {
   finance: ['#2FA868', '#0E5530', '#C6EED7'],
   library: ['#DE8A2C', '#824408', '#FBE2C0'],
   sports: ['#8E63D6', '#472588', '#DFD1F7'],
+  transport: ['#DB4C74', '#7A1433', '#FBD3DF'],
   settings: ['#61758C', '#263647', '#D5DEE7'],
 };
 
@@ -105,6 +106,25 @@ const DRAWINGS = {
       <rect x="35" y="65" width="26" height="6" rx="2" fill={url('gold')} />
       <rect x="31" y="70" width="34" height="10" rx="3" fill={url('paper')} />
       <path d="m48 24.5 2.9 5.9 6.5.9-4.7 4.6 1.1 6.4-5.8-3-5.8 3 1.1-6.4-4.7-4.6 6.5-.9Z" fill="#FFFFFF" />
+    </>
+  ),
+  // A school bus from the front, with a gold stripe.
+  transport: (url) => (
+    <>
+      <g fill={url('tint')} opacity="0.7">
+        <rect x="12" y="40" width="8" height="15" rx="3.5" />
+        <rect x="76" y="40" width="8" height="15" rx="3.5" />
+      </g>
+      <rect x="27" y="70" width="11" height="13" rx="3.5" fill="#3D0A19" />
+      <rect x="58" y="70" width="11" height="13" rx="3.5" fill="#3D0A19" />
+      <path d="M22 30c0-9 6-14 14-14h24c8 0 14 5 14 14v40c0 3-2 5-5 5H27c-3 0-5-2-5-5Z" fill={url('paper')} />
+      <rect x="36" y="20" width="24" height="6.5" rx="3.2" fill={url('gold')} />
+      <path d="M28 33c0-1.7 1.3-3 3-3h34c1.7 0 3 1.3 3 3v16H28Z" fill="#5E1028" />
+      <path d="M28 33c0-1.7 1.3-3 3-3h15L35 49h-7Z" fill="#FFFFFF" fillOpacity="0.28" />
+      <path d="M22 53h52v7H22Z" fill={url('gold')} />
+      <circle cx="31" cy="67" r="3.6" fill={url('gold')} />
+      <circle cx="65" cy="67" r="3.6" fill={url('gold')} />
+      <rect x="40" y="64.5" width="16" height="5" rx="2" fill="#5E1028" fillOpacity="0.45" />
     </>
   ),
   // A wheel that turns, and what it sets.

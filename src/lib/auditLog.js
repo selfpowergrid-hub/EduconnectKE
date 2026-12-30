@@ -9,6 +9,7 @@ import { LEVELS, roleNames } from '../modules/roles';
 import { className, kes, longDate, money, nameOf, subjectName } from './format';
 import { DECISIONS, figureWithUnit, GENDERS, GOAL_OUTCOMES, MEASURED, MEASURES, outcomeInWords, RESULTS_BY, squadName, stageInWords, UNITS } from './sports';
 import { ENDS, kitInWords, MOVES } from './sportsKit';
+import { JOBS, WAYS } from './transport';
 
 // The records, by kind: [one of them, all of them]. isPart: a line of something else. There are
 // thousands of those, so they are left out unless someone asks for them.
@@ -28,6 +29,7 @@ export const GROUPS = {
   'The books': { gl_journals: record('Entry in the books', 'Entries in the books'), gl_accounts: record('Account in the books', 'Accounts in the books'), bank_accounts: record('Bank or cash account'), fiscal_locks: record('Lock of the books', 'Locks of the books') },
   'The library': { library_titles: record('Title in the library', 'Titles in the library'), library_receipts: record('Delivery of books', 'Deliveries of books'), library_settings: record('Settings of the library', 'Settings of the library'), library_loans: record('Book with someone', 'Books with someone'), library_losses: record('What is done about a lost book', 'What is done about lost books'), library_years: record('Textbook report of a year', 'Textbook reports of years'), library_remarks: record('Remark in a textbook report', 'Remarks in textbook reports'), library_counts: record('Stock count') },
   Sports: { sports: record('Sport'), sport_squads: record('Squad'), sport_squad_members: record('Member of a squad', 'Members of squads'), sport_squad_coaches: record('Coach of a squad', 'Coaches of squads'), sport_consents: record('Consent of a parent', 'Consents of parents'), sport_tests: record('Fitness test'), sport_test_links: record('Tests that matter to a sport', 'Tests that matter to sports'), sport_testing_days: record('Testing day'), sport_results: record('Figure of a testing day', 'Figures of testing days'), sport_nominations: record('Nomination'), sport_decisions: record('Decision about a learner', 'Decisions about learners'), sport_settings: record('Settings of Sports', 'Settings of Sports'), sport_venues: record('Training venue'), sport_sessions: record('Training session'), sport_attendance: record('Mark of a training register', 'Marks of training registers'), sport_unfit: record('Not fit record'), sport_events: record('Event of a sport', 'Events of sports'), sport_fixtures: record('Fixture'), sport_entries: record('Athlete in a fixture', 'Athletes in fixtures'), sport_records: record('School record'), sport_goals: record('Goal of an athlete', 'Goals of athletes'), sport_reviews: record('Words of a coach', 'Words of coaches'), sport_scholarships: record('Sports scholarship'), sport_portfolios: record('Portfolio of an athlete', 'Portfolios of athletes'), sport_kit: record('Kind of kit', 'Kinds of kit'), sport_kit_loans: record('Kit with someone', 'Kit with people'), sport_kit_moves: record('Change of the kit in the store', 'Changes of the kit in the store'), sport_fees: record('Fee of a sport', 'Fees of sports'), sport_fee_charges: record('Sport fee of a learner', 'Sport fees of learners') },
+  Transport: { transport_ways: record('Way to school', 'Ways to school'), transport_buses: record('Bus', 'Buses'), transport_routes: record('Route'), transport_stops: record('Stop'), transport_crew: record('Member of a crew', 'Members of crews') },
   'Who may do what': { staff_roles: record('Roles of a person', 'Roles of people'), role_levels: record('What a role can open', 'What roles can open'), staff_levels: record('Module of one person', 'Modules of one person'), departments: record('Modules of the school', 'Modules of the school') },
 };
 const RECORDS = Object.assign({}, ...Object.values(GROUPS));
@@ -42,8 +44,9 @@ const FIELDS = {
   stage: 'Kind', opponent: 'Against', location: 'Place', is_away: 'Away from school', team_place: 'The school finished', our_score: 'Our score', their_score: 'Their score', is_reserve: 'Reserve', played: 'Played', scored: 'Scored', place: 'Place', measured: 'Measured by', results_by: 'Results are', holder: 'Held by', sex: 'For',
   quantity: 'How many', holder_name: 'Name', holder_no: 'Admission number', decided_on: 'Decided on', invoice_no: 'Invoice',
 };
+const WAY_ENDS = { changed: 'It changed', cleared: 'It was cleared', left: 'They left the school', boards: 'They became a boarder' };
 const OUTCOMES = { to_charge: 'Finance is asked to charge it', charged: 'Charged', sent_back: 'Sent back by Finance', replaced: 'Replaced', paid: 'Paid', excused: 'Nobody pays' };
-const PLAIN = new Set(['year', 'published_year', 'next_number', 'month', 'term', 'period_year', 'period_month', 'priority', 'display_order', 'terms_days', 'sort_order', 'loan_days', 'loan_limit', 'staff_days', 'renewals', 'talent_percent', 'talent_places', 'talent_least', 'minutes', 'holds', 'weekly_hours', 'jump_percent', 'head_days', 'our_score', 'their_score', 'team_place', 'place', 'scored', 'quantity', 'change']); // numbers that are no amount
+const PLAIN = new Set(['seats', 'year', 'published_year', 'next_number', 'month', 'term', 'period_year', 'period_month', 'priority', 'display_order', 'terms_days', 'sort_order', 'loan_days', 'loan_limit', 'staff_days', 'renewals', 'talent_percent', 'talent_places', 'talent_least', 'minutes', 'holds', 'weekly_hours', 'jump_percent', 'head_days', 'our_score', 'their_score', 'team_place', 'place', 'scored', 'quantity', 'change']); // numbers that are no amount
 
 const inOrder = (key) => key.replace(/_/g, ' ').replace(/\b(kra|nssf|shif|mpesa|id)\b/g, (word) => word.toUpperCase());
 const capital = (text) => text && text[0].toUpperCase() + text.slice(1);
@@ -53,6 +56,9 @@ const OWN_FIELDS = {
   sport_entries: { value: 'Result', outcome: 'Instead of a result', position: 'Position' }, sport_records: { value: 'Record' },
   sport_goals: { outcome: 'How it went' }, sport_scholarships: { given_by: 'Given by', from_day: 'From', until_day: 'Last day', note: 'It depends on' },
   sport_portfolios: { for_whom: 'For', agreed_by: 'Parent who agreed', agreed_on: 'Agreed on', words: 'What the school says', with_average: 'With the average in class' },
+  transport_ways: { come_by: 'Comes by', go_by: 'Goes home by', on_stop: 'Gets on at', off_stop: 'Gets off at', collect_by: 'May be collected by', collect_phone: 'Their phone', from_day: 'From', to_day: 'Until', ended_why: 'Why it ended' },
+  transport_stops: { place: 'Place in the order', latitude: 'North or south', longitude: 'East or west' }, transport_buses: { plate: 'Number plate', insurance_until: 'Insurance until', inspection_until: 'Inspection until' },
+  transport_crew: { job: 'What they do', licence_no: 'Licence number', licence_until: 'Licence until', badge_no: 'PSV badge number', badge_until: 'Badge until' },
   sport_kit: { price: 'Price of a new one', place: 'Kept in' }, sport_kit_moves: { kind: 'What happened', change: 'More or less' }, sport_fee_charges: { outcome: 'What was decided', reason: 'Why they do not pay' },
 };
 const fieldName = (key, entity) => OWN_FIELDS[entity]?.[key] || FIELDS[key] || capital(inOrder(key.replace(/_no$/, ' number').replace(/_id$/, '')));
@@ -71,6 +77,11 @@ function valueOf(key, value, row, names) {
   if (key === 'given_by' || key === 'agreed_by') return value; // the name of a parent, not someone of the app
   if (key === 'kind' && row.kit) return MOVES[value] || value;
   if (key === 'ended_how' && row.kit) return ENDS.find((one) => one.id === value)?.label || value;
+  if (key === 'come_by' || key === 'go_by') return WAYS[value] || value;
+  if (key === 'collect_by') return value;
+  if (key === 'ended_why') return WAY_ENDS[value] || value;
+  if (key === 'job') return JOBS[value] || value;
+  if (key === 'latitude' || key === 'longitude') return String(value);
   if (key === 'gender') return GENDERS[value] || value;
   if (key === 'measures') return MEASURES[value] || value;
   if (key === 'unit') return UNITS[value] || value;
@@ -132,7 +143,8 @@ export function readEntry(entry, names) {
     entity === 'sport_records' && `${row.event}, ${row.sport}`, entity === 'sport_records' && row.holder,
     entity === 'sport_kit_moves' && MOVES[row.kind]?.toLowerCase(), ['sport_kit_loans', 'sport_fees', 'sport_fee_charges'].includes(entity) && row.amount, row.invoice_no,
   ];
-  const about = (ofSports || [
+  const ofTransport = entity.startsWith('transport_') && [entity !== 'transport_ways' && row.name, of('student_id'), row.person, row.bus, entity === 'transport_stops' && row.route];
+  const about = (ofSports || ofTransport || [
     row.invoice_no || row.receipt_no || row.voucher_no || row.bill_no || row.lpo_no || row.journal_no,
     row.role && row.department ? `${roleNames([row.role])}, ${departmentName(row.department)}` : row.full_name && row.department ? `${row.full_name}, ${departmentName(row.department)}` : row.full_name || row.name || row.reader_name || row.staff_name || row.payee || row.description || row.memo || row.code,
     !row.reader_name && (of('student_id') || of('supplier_id') || of('staff_id')), row.reader_name && `${row.title}, ${row.number}`, (row.fee_level || row.level_id) && className(row.fee_level || row.level_id), entity === 'fee_structures' && of('votehead_id'),

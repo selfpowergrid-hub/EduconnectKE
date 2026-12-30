@@ -210,7 +210,10 @@
 
 /* ---- Tiles ---- */
 .ui-tiles { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(220px, 100%), 1fr)); gap: 14px; }
-.ui-tiles:has(> :nth-child(6):last-child) { grid-template-columns: repeat(auto-fill, minmax(max(220px, 100% / 3 - 14px), 1fr)); } /* six stand three by three */
+@media (min-width: 641px) {
+  .ui-tiles:has(> :nth-child(4):last-child) { grid-template-columns: repeat(auto-fit, minmax(min(220px, 100%), 1fr)); } /* four fill the line */
+  .ui-tiles:has(> :nth-child(6):last-child) { grid-template-columns: repeat(auto-fill, minmax(max(220px, 100% / 3 - 14px), 1fr)); } /* six stand three by three */
+}
 .ui-stat { display: flex; flex-direction: column; gap: 16px; min-height: 124px; padding: 16px; border: 1px solid var(--ui-line); border-radius: 16px; background: var(--ui-surface); box-shadow: var(--ui-shadow); color: var(--ui-ink); font-size: var(--ui-body); line-height: 1.4; text-align: left; text-decoration: none; }
 .ui-stat-label { display: flex; align-items: center; gap: 12px; font-weight: 600; line-height: 1.25; color: var(--ui-text); }
 .ui-stat-label > svg:first-child:not(.ui-art) { box-sizing: content-box; padding: 9px; border-radius: 12px; background: var(--dept-tint); color: var(--dept); }

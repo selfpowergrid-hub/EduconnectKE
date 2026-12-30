@@ -3,7 +3,7 @@
 // 20261227100000_library_loans.sql, 20261228100000_library_years.sql, 20261229100000_library_follow_up.sql,
 // 20261230100000_library_lending.sql, 20261231100000_library_count.sql, 20270101100000_sports_squads.sql,
 // 20270102100000_sports_talent.sql, 20270103100000_sports_training.sql,
-// 20270108100000_modules_per_person.sql and 20270109100000_registers_closed.sql.
+// 20270108100000_modules_per_person.sql, 20270112100000_transport_ways.sql and 20270109100000_registers_closed.sql.
 
 const LEVELS = {
   people: { none: [], view: ['see'], work: ['see', 'edit'], full: ['see', 'edit', 'setup'] },
@@ -11,26 +11,29 @@ const LEVELS = {
   finance: { none: [], view: ['see'], check: ['see', 'audit'], work: ['see', 'edit'], full: ['see', 'edit', 'payroll'] },
   library: { none: [], view: ['see'], work: ['see', 'edit'], full: ['see', 'edit', 'setup'] },
   sports: { none: [], nominate: ['nominate'], own: ['own', 'nominate'], view: ['own', 'see', 'nominate'], work: ['own', 'see', 'edit', 'nominate'], full: ['own', 'see', 'edit', 'setup', 'health', 'nominate'] },
+  transport: { none: [], own: ['own'], view: ['own', 'see'], work: ['own', 'see', 'edit'], full: ['own', 'see', 'edit', 'setup'] },
 };
 export const ACCESS_LEVELS = [
   ...Object.entries(LEVELS).flatMap(([department, levels]) => Object.entries(levels)
     .map(([level, can]) => ({ department, level, abilities: can.map((ability) => `${department}.${ability}`) }))),
   { department: 'settings', level: 'none', abilities: [] }, { department: 'settings', level: 'full', abilities: ['settings'] },
 ];
-// people, academics, finance, library, sports
+// people, academics, finance, library, sports, transport (none, when it is not said)
 const USUAL = {
-  secretary: ['work', 'none', 'none', 'none', 'none'], exams_officer: ['view', 'full', 'none', 'none', 'nominate'], teacher: ['none', 'own', 'none', 'none', 'nominate'], librarian: ['none', 'none', 'none', 'full', 'none'],
+  secretary: ['work', 'none', 'none', 'none', 'none', 'work'], exams_officer: ['view', 'full', 'none', 'none', 'nominate'], teacher: ['none', 'own', 'none', 'none', 'nominate'], librarian: ['none', 'none', 'none', 'full', 'none'],
   bursar: ['none', 'none', 'full', 'none', 'none'], accountant: ['none', 'none', 'work', 'none', 'none'], auditor: ['none', 'none', 'check', 'view', 'none'],
   sports_head: ['none', 'none', 'none', 'none', 'full'], coach: ['none', 'none', 'none', 'none', 'own'],
+  transport_manager: ['none', 'none', 'none', 'none', 'none', 'full'], bus_assistant: ['none', 'none', 'none', 'none', 'none', 'own'], driver: ['none', 'none', 'none', 'none', 'none', 'own'],
 };
-export const ROLE_LEVELS = Object.entries(USUAL).flatMap(([role, levels]) => ['people', 'academics', 'finance', 'library', 'sports']
-  .map((department, i) => ({ school_id: null, role, department, level: levels[i] })));
+export const ROLE_LEVELS = Object.entries(USUAL).flatMap(([role, levels]) => ['people', 'academics', 'finance', 'library', 'sports', 'transport']
+  .map((department, i) => ({ school_id: null, role, department, level: levels[i] || 'none' })));
 
 const PAYROLL = ['staff_payroll_profiles', 'payroll_runs', 'payslips', 'payslip_lines', 'statutory_payments'];
 const SPORTS = ['sports', 'sport_settings', 'sport_squads', 'sport_squad_coaches', 'sport_squad_members', 'sport_consents',
   'sport_tests', 'sport_test_links', 'sport_testing_days', 'sport_results', 'sport_nominations', 'sport_decisions',
   'sport_venues', 'sport_sessions', 'sport_attendance', 'sport_events', 'sport_fixtures', 'sport_entries', 'sport_records',
   'sport_goals', 'sport_reviews', 'sport_scholarships'];
+const TRANSPORT = ['transport_routes', 'transport_stops', 'transport_buses', 'transport_crew', 'transport_ways'];
 const LIBRARY = ['library_settings', 'library_titles', 'library_receipts', 'library_receipt_lines', 'library_copies', 'library_moves', 'library_loans', 'library_sharers', 'learner_subjects', 'library_years', 'library_year_lines', 'library_remarks', 'library_losses', 'library_counts', 'library_count_lines', 'library_count_copies'];
 const refuse = (message, code = '42501') => { throw Object.assign(new Error(message), { code }); };
 
@@ -71,6 +74,7 @@ export function createAccess(tables, accounts) {
     ...Object.fromEntries(PAYROLL.map((name) => [name, ['finance.payroll']])),
     ...Object.fromEntries(LIBRARY.map((name) => [name, ['library.see']])),
     ...Object.fromEntries(SPORTS.map((name) => [name, ['sports.see']])), sport_portfolios: ['sports.edit'],
+    ...Object.fromEntries(TRANSPORT.map((name) => [name, ['transport.see']])),
     ...Object.fromEntries(['exams', 'grading_systems', 'aggregation_policies', 'report_comments', 'class_teachers'].map((name) => [name, ['academics.own']])),
     ...Object.fromEntries(['subjects', 'streams', 'school_information'].map((name) => [name, ['member']])),
   };

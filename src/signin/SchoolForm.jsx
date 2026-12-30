@@ -16,6 +16,7 @@ const PARTS = [
   { value: 'Accounts', department: 'finance', label: 'Finance', note: 'Fees, receipts, payroll and accounts' },
   { value: 'Library', department: 'library', label: 'Library', note: 'Textbooks, library books and their stock' },
   { value: 'Sports', department: 'sports', label: 'Sports', note: 'Squads, athletes and consent' },
+  { value: 'Transport', department: 'transport', label: 'Transport', note: 'School buses, and how day scholars come' },
 ];
 
 // A new school's details, for the person who has just made the admin's sign-in.

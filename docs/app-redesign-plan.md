@@ -68,7 +68,8 @@ Still to come:
 | Academics | Overview, Mark entry, Attendance, Report cards, Marksheets, Analysis, Exams, Subjects, Grading, Report comments, Teacher allocation | |
 | Finance | Overview, Fee balances, Invoices, Payments, Discounts and bursaries, Pocket money, Suppliers and bills, Payroll, Banking and cash, Fee reports, Final accounts, Audit log, Fee structure, Finance settings | |
 | Settings | Departments, Roles and access, School profile | Terms, Sign-in, Subscription |
-| Library, Stores, Transport | | Everything (Phase 7) |
+| Transport | Overview, Ways to school, Bus lists, Buses, Routes and stops, Crew | The rest of [its plan](transport-module-plan.md) |
+| Stores | | Everything (Phase 7) |
 
 Each page, its address and who may open it is in `src/modules/<department>/index.js`. Student charges, Fee categories and Opening balances have addresses too. They are not in the menu; the tabs on the fee pages open them.
 
@@ -104,7 +105,7 @@ For who may do what in it:
 | 4. Home and learner page (done) | Real figures for each role. Class means worked out in the database. One page per learner | Run two migrations: see "Releasing phases 1 to 5" |
 | 5. Roles and departments (done) | A person can hold several roles. Departments switch on or off per school. The database enforces both | Run two migrations and deploy a server function: see "Releasing phases 1 to 5" |
 | 6. Restyle (done) | Academics, then People and Finance. Split `Settings.jsx` (done) and `Fees.jsx` | |
-| 7. New modules (begun) | Library ([plan](library-module-plan.md), done), then Stores (linked to suppliers and orders), then Transport (fare added to the fee invoice) | One migration per module |
+| 7. New modules (begun) | Library ([plan](library-module-plan.md), done), Sports ([plan](sports-module-plan.md), done), then Transport ([plan](transport-module-plan.md), begun), then Stores (linked to suppliers and orders) | One migration per module |
 
 ### Phase 1: what changed
 
@@ -333,7 +334,7 @@ To take it back: first `supabase/undo/20270111100000_photos_private.sql`, then, 
 - **Every page in a menu has its own icon** (`icon` in `src/modules/*/index.js`). The same one shows in the menu, beside the title, in search, and on the tiles and reminders that open that page.
 - **White cards on a light ground.** Tables, tiles and lists of lines are cards by themselves. A list inside a window or a panel stays plain. The shades are the `--ui-` values at the top of `ui.css`.
 - **The colour of the module** comes from `data-department`, which the frame now sets on the whole page.
-- **The page with all modules fits on one screen** (`src/shell/landing.css`), from a small phone to a large monitor. Its sizes follow the height of the window. On a phone the modules are tiles, two beside each other. With more than four modules between People and Settings it needs another look.
+- **The page with all modules fits on one screen** (`src/shell/landing.css`), from a small phone to a large monitor. Its sizes follow the height of the window. On a phone the modules are tiles, two beside each other. It is made for up to five modules between People and Settings. With a sixth it needs another look.
 - **How large things are** stands in one place: `--ui-box`, `--ui-press`, `--ui-body` and the others at the top of `ui.css`. There are two sets: one for a finger, and a smaller one for a mouse on a screen at least 901 px wide. Use them for a new page, and not sizes of its own.
 - **Forms** put short boxes beside each other: up to four in a wide window, two on a phone.
 - Nothing that is printed has changed.

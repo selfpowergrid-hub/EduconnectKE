@@ -6,17 +6,20 @@ import { get, saveProblem } from '../../lib/saving';
 import { GRADE_CODE_TO_NAME } from '../../lib/schoolLevels';
 import { supabase } from '../../lib/supabase';
 import { useLoad } from '../../lib/useLoad';
+import { isSameWay, wayForm, wayRow } from '../../lib/transport';
 import { useUnsaved } from '../../lib/useUnsaved';
 import { Button, Dialog, Field, IconButton, Notice, Section, useAsk, useToast, Waiting } from '../../ui';
 import ClassSelect from '../common/ClassSelect';
+import WayFields from '../transport/WayFields';
 import PhotoBox from './PhotoBox';
 
 // The window to admit a learner, or to change one.
 //   learner   the one to change, or null
 //   start     { level, stream } for a new one: what the list shows
 //   others    everyone on the register
+//   asksWay   whoever fills it in also says how day scholars come and go (Transport)
 //   onKept    gets the learner as the database has them now
-export default function LearnerForm({ open, onClose, learner, start, others, school, streams, dorms, mayRemove, onKept, onRemoved }) {
+export default function LearnerForm({ open, onClose, learner, start, others, school, streams, dorms, mayRemove, asksWay, onKept, onRemoved }) {
   const say = useToast();
   const ask = useAsk();
   const [first] = useState(() => ({ id: learner?.id || crypto.randomUUID(), form: formOf(learner, start), guardians: learner ? null : guardiansOf([]) }));
@@ -32,6 +35,16 @@ export default function LearnerForm({ open, onClose, learner, start, others, sch
     setHad({ guardians: list, ids: rows.map((row) => row.id) });
     setGuardians(list);
   });
+  // How they come and go. Without it the learner can still be saved.
+  const [travel, setTravel] = useState(null); // { setup, was, form }
+  const travels = useLoad(asksWay ? first.id : null, async () => {
+    const [setup, found] = await Promise.all([
+      get(supabase.rpc('get_transport_setup', { p_school_id: school.id })),
+      learner ? get(supabase.rpc('get_transport_learner', { p_school_id: school.id, p_student_id: learner.id })) : null,
+    ]);
+    const was = wayForm(found?.ways.find((one) => !one.to_day));
+    return { setup, was, form: was };
+  }, setTravel);
   const [busy, setBusy] = useState(false);
   const [wrong, setWrong] = useState({}); // by the name of the box. save: at the end
   const body = useRef(null);
@@ -41,7 +54,8 @@ export default function LearnerForm({ open, onClose, learner, start, others, sch
   }, [wrong]);
 
   const isOther = JSON.stringify(guardians) !== JSON.stringify(had.guardians);
-  const mayLeave = useUnsaved(open && (isOther || !!photo || JSON.stringify(form) !== JSON.stringify(first.form)));
+  const isOtherWay = !!travel && form.boarding === 'day' && !isSameWay(travel.form, travel.was);
+  const mayLeave = useUnsaved(open && (isOther || isOtherWay || !!photo || JSON.stringify(form) !== JSON.stringify(first.form)));
   const close = async () => { if (!busy && await mayLeave()) onClose(); };
 
   const set = (values) => setForm((was) => ({ ...was, ...values }));
@@ -55,13 +69,14 @@ export default function LearnerForm({ open, onClose, learner, start, others, sch
     try {
       const saved = await saveLearner({
         learner: kept, id: first.id, schoolId: school.id, form, all: guardians, guardians: isOther || !learner ? guardians : null, before: had.ids, photo,
+        saveWay: isOtherWay ? () => get(supabase.rpc('save_transport_ways', { p_school_id: school.id, p_rows: [wayRow(first.id, travel.form)] })) : null,
         onKept: (row) => { setKept(row); onKept(row); },
       });
       say(learner ? `${nameOf(saved)} is saved.` : `${nameOf(saved)} is admitted to ${className(saved.level_id, saved.streams?.name)}.`);
       onClose();
     } catch (error) {
       if (error.part) console.error('Not saved:', error.cause);
-      setWrong({ save: error.part ? `${error.message} Check your internet connection, then press Save again.` : saveProblem(error, { same: 'A learner with this admission number is on the register already.' }) });
+      setWrong({ save: error.part ? `${error.message} ${error.cause?.code === 'P0001' ? `${error.cause.message}.` : 'Check your internet connection, then press Save again.'}` : saveProblem(error, { same: 'A learner with this admission number is on the register already.' }) });
       setBusy(false);
     }
   };
@@ -145,6 +160,12 @@ export default function LearnerForm({ open, onClose, learner, start, others, sch
             </>
           )}
         </Section>
+
+        {asksWay && form.boarding === 'day' && (
+          <Section level={3} title="How they come to school" description="Who takes the school bus gets a seat here too.">
+            {travel ? <WayFields form={travel.form} onChange={(next) => setTravel({ ...travel, form: next })} setup={travel.setup} /> : <Waiting label="Loading the buses" rows={1} failed={travels.status === 'failed'} onRetry={travels.reload}>The buses did not load. The rest can be saved without this.</Waiting>}
+          </Section>
+        )}
 
         <Section level={3} title="For the ministry" description="The KEMIS register needs these. School reports shows for which learners they are missing.">
           <div className="ui-form">

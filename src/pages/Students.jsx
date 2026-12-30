@@ -200,7 +200,7 @@ export default function Students({ school, currentPlan, access, module, onNaviga
 
       {form.turn > 0 && (
         <LearnerForm
-          key={form.turn} open={!!form.isOpen} onClose={closeForm} learner={form.learner} {...{ school, streams, dorms }} mayRemove={access.can('people.setup')}
+          key={form.turn} open={!!form.isOpen} onClose={closeForm} learner={form.learner} {...{ school, streams, dorms }} mayRemove={access.can('people.setup')} asksWay={access.can('transport.edit')}
           start={{ level: isClass ? show.classes : '', stream: stream?.id }} others={learners} onKept={put} onRemoved={removed}
         />
       )}
