@@ -4,15 +4,16 @@ import { get } from '../../lib/saving';
 import { supabase } from '../../lib/supabase';
 import { classOf, RIDER_STATES, timeOf, TRIP_STATES } from '../../lib/transport';
 import { useLoad } from '../../lib/useLoad';
+import { PageLink } from '../../shell/Menus';
 import { Badge, Button, Dialog, Table, Waiting } from '../../ui';
 
 // One trip of a bus: everyone on it, with when and where they got on and off.
-export default function TripWindow({ id, school, onClose }) {
+export default function TripWindow({ id, school, access, onClose }) {
   const [trip, setTrip] = useState(null);
   const load = useLoad(`${school.id} ${id}`, () => get(supabase.rpc('get_transport_trip', { p_school_id: school.id, p_trip_id: id })), setTrip);
   const moment = (one) => (one ? <>{timeOf(one.at)}<span className="ui-small">{one.stop}</span></> : '');
   return (
-    <Dialog open className="ui-dialog-wide" title={trip ? `${trip.bus}, ${trip.half} of ${longDate(trip.day)}` : 'A trip'} onClose={onClose} footer={<Button onClick={onClose}>Close</Button>}>
+    <Dialog open className="ui-dialog-wide" title={trip ? `${trip.bus}, ${trip.half} of ${longDate(trip.day)}` : 'A trip'} onClose={onClose} footer={<>{trip && <PageLink page={access.find('transport-trips')} open={{ trip: id }} className="ui-button ui-button-primary">Play it back</PageLink>}<Button onClick={onClose}>Close</Button></>}>
       {!trip ? <Waiting label="Loading the trip" rows={5} failed={load.status === 'failed'} onRetry={load.reload}>The trip did not load.</Waiting> : (
         <>
           <div className="tr-trip">

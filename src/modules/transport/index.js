@@ -1,4 +1,4 @@
-import { Bus, BusFront, Footprints, IdCard, ListChecks, Route, Settings2 } from 'lucide-react';
+import { Bus, BusFront, Footprints, History, IdCard, ListChecks, MapPinned, Route, Settings2, TriangleAlert } from 'lucide-react';
 import today from './home';
 import { riders } from './search';
 
@@ -7,8 +7,8 @@ export default {
   path: '/transport',
   label: 'Transport',
   icon: Bus,
-  about: 'How day scholars come and go, buses, routes, stops and crews',
-  card: 'Buses, routes and ways to school.',
+  about: 'How day scholars come and go, where the buses are, routes, stops and crews',
+  card: 'Buses on the map, routes and ways to school.',
   opens: 'transport.own',
   groups: [
     {
@@ -19,12 +19,38 @@ export default {
           needs: 'transport.own',
           load: () => import('../../pages/transport/Transport'),
         },
+      ],
+    },
+    {
+      label: 'Today',
+      pages: [
+        {
+          id: 'transport-live', path: '/transport/live', label: 'Live map', icon: MapPinned, main: true,
+          about: 'Where every bus is now, how it is doing, and who is on it.',
+          words: 'gps tracking track location where is the bus now late signal position watch',
+          needs: 'transport.see', edits: 'transport.edit',
+          load: () => import('../../pages/transport/LiveMap'),
+        },
         {
           id: 'transport-today', path: '/transport/today', label: 'Today’s trips', icon: BusFront, main: true,
-          about: 'Where each bus is with its trips, who is on it, warnings, and who does not come.',
-          words: 'trip live boarded on board absent absence warning emergency alert late day ill sick',
+          about: 'Each bus with its morning and its afternoon, warnings, and who does not come.',
+          words: 'trip boarded on board absent absence warning emergency alert day ill sick',
           needs: 'transport.see', edits: 'transport.edit',
           load: () => import('../../pages/transport/Today'),
+        },
+        {
+          id: 'transport-trips', path: '/transport/trips', label: 'Trips', icon: History,
+          about: 'Every trip that was made, with a replay on the map.',
+          words: 'history replay play back past late lateness punctual distance kilometres route log record',
+          needs: 'transport.see', edits: 'transport.edit',
+          load: () => import('../../pages/transport/Trips'),
+        },
+        {
+          id: 'transport-warnings', path: '/transport/warnings', label: 'Warnings', icon: TriangleAlert,
+          about: 'What the buses warned about, and what was done.',
+          words: 'alert emergency safety left on bus off route no signal incident closed',
+          needs: 'transport.see', edits: 'transport.edit',
+          load: () => import('../../pages/transport/Warnings'),
         },
       ],
     },

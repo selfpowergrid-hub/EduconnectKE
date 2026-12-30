@@ -8,6 +8,24 @@ export const pages = {
     steps: ['Look first at what is red or orange at the top. Press “Say what was done” when it is solved.', 'Press “See who” to see when and where each learner got on and off.', 'Press “Report an absence” when a parent says that a learner stays away. The crew sees it at once.'],
     tips: ['The page looks again by itself every half a minute.', 'Choose another day to look back, or to see who will not come.', 'Red means a call for help, or a learner who was still marked on a bus after the trip ended. It stays until someone writes what was done.'],
   },
+  'transport-live': {
+    what: 'Every bus on a simple map: the school, the stops, and where each bus is. It draws the places where they really are, without roads.',
+    steps: ['Look at the list beside the map: blue is as it should be, orange wants a look, and red wants someone now.', 'Press a bus, on the map or in the list, to see its stops, who is on it, and the phone number of its crew.', 'Press “In Google Maps” to see the street where it is.'],
+    tips: ['The map looks again by itself every ten seconds.', 'Press + and − to go closer, and pull the map with the mouse.', 'A bus shows only while it is on a trip, and until the end of that day where its last trip ended.', 'If a phone broke in the middle of a trip, open the bus and press “End this trip”. Make sure first that nobody is left on it.'],
+  },
+  'transport-trips': {
+    what: 'Every trip of every bus: when, who rode, and how late it was.',
+    steps: ['Choose the days, and maybe a bus.', 'Press “Play” to see the trip again on the map.', 'Press anything in the list beside the map to go to that moment.'],
+    tips: ['“Late” is the most that the bus was behind at any stop, by the times under Routes and stops.', 'Where a bus was is deleted after 90 days. The times, and who rode, are kept.', 'A broken line on the map means that the phone had no signal there.'],
+  },
+  'transport-warnings': {
+    what: 'Everything that the buses warned about: what is still open, and how the rest ended.',
+    steps: ['Look at the red ones first, and call the crew.', 'Press “Say what was done” when it is solved.'],
+    tips: [
+      'You are warned when the crew call for help, a learner is still marked on a bus that is at school or has ended its trip, a bus is more than a kilometre from its route, its phone is silent for 15 minutes, a trip should have ended an hour ago, or someone got off in the wrong place or was never marked.',
+      'Some close by themselves, such as when the signal is back.', 'A bus that leaves its route is only seen when the school and all its stops are on the map.',
+    ],
+  },
   'transport-settings': {
     what: 'Where the school is, when the buses should be there and when they leave, and the days of each term.',
     steps: ['Stand at the school gate with your phone and press “I am at school now”, or copy the two numbers from Google Maps.', 'Type the times and the days of the terms, and press Save.'],
@@ -41,6 +59,12 @@ export const pages = {
 };
 
 export const articles = [
+  {
+    id: 'transport-where', page: 'transport-live', title: 'See where a school bus is',
+    keywords: 'gps tracking map location position find bus late parent asks where',
+    what: 'When a parent calls to ask where the bus is.',
+    steps: ['In Transport, open Live map.', 'Press the bus. Beside the map you see its next stop, how late it is, and who is on it.', 'Press “Call” to speak to its assistant.'],
+  },
   {
     id: 'transport-class', page: 'transport-ways', title: 'Write down how a class comes to school',
     keywords: 'mode of transport day scholars walk matatu boda bus parent class record',

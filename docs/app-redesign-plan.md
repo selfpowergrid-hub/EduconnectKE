@@ -68,7 +68,7 @@ Still to come:
 | Academics | Overview, Mark entry, Attendance, Report cards, Marksheets, Analysis, Exams, Subjects, Grading, Report comments, Teacher allocation | |
 | Finance | Overview, Fee balances, Invoices, Payments, Discounts and bursaries, Pocket money, Suppliers and bills, Payroll, Banking and cash, Fee reports, Final accounts, Audit log, Fee structure, Finance settings | |
 | Settings | Departments, Roles and access, School profile | Terms, Sign-in, Subscription |
-| Transport | Overview, Today's trips, Ways to school, Bus lists, Buses, Routes and stops, Crew, Settings | The rest of [its plan](transport-module-plan.md) |
+| Transport | Overview, Live map, Today's trips, Trips, Warnings, Ways to school, Bus lists, Buses, Routes and stops, Crew, Settings | The rest of [its plan](transport-module-plan.md) |
 | Stores | | Everything (Phase 7) |
 
 Each page, its address and who may open it is in `src/modules/<department>/index.js`. Student charges, Fee categories and Opening balances have addresses too. They are not in the menu; the tabs on the fee pages open them.

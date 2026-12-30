@@ -95,7 +95,7 @@ export default function Today({ school, access }) {
           </Section>
         </>
       )}
-      {open?.trip && <TripWindow id={open.trip} school={school} onClose={() => setOpen(null)} />}
+      {open?.trip && <TripWindow id={open.trip} {...{ school, access }} onClose={() => setOpen(null)} />}
       {open?.absence && <AbsenceWindow {...{ school }} day={day >= today ? day : today} onClose={() => setOpen(null)} onSaved={reload} />}
     </div>
   );

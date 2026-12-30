@@ -98,6 +98,29 @@ export function halfInWords(one) {
   return [times, one.on_board > 0 && `${one.on_board} on the bus`, one.dropped > 0 && `${one.dropped} got off`, one.expected > 0 && `${one.expected} ${one.ended_at ? 'not marked' : 'to come'}`, away].filter(Boolean).join(', ');
 }
 
+// What the office is warned about, in one or two words.
+export const WARNINGS = {
+  emergency: 'Call for help', left_on_bus: 'Learner still on board', off_route: 'Away from its route', overdue: 'Should have ended',
+  no_signal: 'No signal', wrong_place: 'Got off somewhere else', not_marked: 'Not marked',
+};
+export const lateInWords = (late) => (late === null || late === undefined ? '' : late > 0 ? `${count(late, 'minute')} late` : 'On time');
+const LATE = 10; // minutes that somebody should know about
+const SILENT = 5;
+export const silentFor = (bus, now) => Math.floor((now - Date.parse(bus.place?.at || bus.trip.started_at)) / 60_000);
+
+// How a bus of get_transport_live() is doing now: { tone, words }. now: in milliseconds.
+export function busNow(bus, alerts, now) {
+  const { trip } = bus;
+  if (!trip) return { tone: 'neutral', words: 'Not on a trip' };
+  if (trip.state !== 'active') return { tone: trip.state === 'alert' ? 'bad' : 'neutral', words: `${trip.state === 'alert' ? 'Learner still marked, ended' : 'Finished'} at ${timeOf(trip.ended_at)}` };
+  const red = alerts.find((one) => one.trip_id === trip.id && one.is_urgent);
+  if (red) return { tone: 'bad', words: WARNINGS[red.kind] || 'Look at it' };
+  const silent = silentFor(bus, now);
+  if (silent >= SILENT) return { tone: 'warn', words: bus.place ? `No signal for ${count(silent, 'minute')}` : 'Its place is not known' };
+  if (trip.late > 0) return { tone: trip.late >= LATE ? 'warn' : 'info', words: lateInWords(trip.late) };
+  return { tone: 'info', words: trip.half === 'morning' && trip.school_at ? 'At school' : trip.late === 0 ? 'On time' : 'On the way' };
+}
+
 /* ---- A place on the map ---- */
 
 // What is copied from a map: '-0.28330, 36.06670', or the address of a place in Google Maps.

@@ -9,13 +9,13 @@ import { Button, Dialog, Field, Notice, Section, useToast } from '../../ui';
 
 // What the buses want someone to look at. Red comes first, and is closed with a word about what
 // was done. What was closed on this day stays below, so everyone can see how it ended.
-export default function Alerts({ alerts, school, mayEdit, onChange, onTrip }) {
+export default function Alerts({ alerts, school, mayEdit, onChange, onTrip, title = 'Look at this now' }) {
   const [closing, setClosing] = useState(null);
   const open = alerts.filter((one) => !one.closed_at);
   const closed = alerts.filter((one) => one.closed_at);
   if (!alerts.length) return null;
   return (
-    <Section title={open.length ? 'Look at this now' : 'Warnings of this day'}>
+    <Section title={open.length ? title : 'Warnings of this day'}>
       {open.map((one) => (
         <Notice key={one.id} tone={one.is_urgent ? 'bad' : 'warn'} action={mayEdit && <Button small variant={one.is_urgent ? 'danger' : undefined} aria-label={`Close: ${one.message}`} onClick={() => setClosing(one)}>{one.is_urgent ? 'Say what was done' : 'It is all right'}</Button>}>
           <strong>{one.message}.</strong>{' '}

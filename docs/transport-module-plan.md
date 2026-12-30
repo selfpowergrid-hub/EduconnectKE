@@ -199,6 +199,29 @@ A try on one real bus comes after step 3, before parents are told anything.
 
 **To go live:** after the update of step 1, run `supabase/migrations/20270113100000_transport_trips.sql` on the live database, then release the app. The bus app is given out as a file until step 7.
 
+## Step 3: what is done
+
+- **Live map:** the school, the stops and every bus where it really is, drawn without roads. It looks again every ten seconds. Blue is as it should be, orange wants a look, red wants someone now. A bus opens to its next stop, how late it is, who is on it, who is still to come, and a button to call its crew. A link shows the place in Google Maps, which needs no key.
+- **Trips:** every trip with its times, who rode, how far it drove and how late it was. "Play" shows it again on the map, with everything that happened beside it. Where the phone had no signal, the line is broken.
+- **Warnings:** the open ones, and how the others ended.
+- **The checks that need a clock:** a learner still marked five minutes after the bus reached school, away from the route, no signal, and still going an hour late. Each closes by itself when it is over, and one that someone closed does not come again for the same reason.
+- **End this trip:** for the office, when the phone on a bus broke or was lost. Only once that phone was silent for ten minutes.
+- **Deleted after 90 days:** where a bus was. The times at each stop, and who rode, are kept.
+
+**Not as in the plan:**
+
+- No new library: the map is drawn by the app itself. Google Maps can still take its place once there is a key.
+- The checks also work without `pg_cron`, but only while someone looks at the live map or the warnings. With it they run every minute, day and night.
+- Running late is a colour on the map and a figure for each trip, and no warning.
+- A route is only watched when the school and every stop of it are on the map. The live map says which are not. The way from the depot to the first stop does not count as away from the route.
+- The list of changes no longer records that a warning came or closed by itself, only what a person did about it.
+
+**Checked:** 145 checks of the new database rules, and those of steps 1 and 2 again. Ten buses that sent at the same moment, with half a year of trips behind them: one sending took about 20 thousandths of a second, and looking at all ten about 50. A trip sends some 6 times a minute, so ten buses are far below what the database can do. The new pages: 45 checks on a throwaway database, with a made-up bus from `tools/bus-trip/drive.js` that drives its route. The pages of steps 1 and 2 again, every page as each kind of person, all 135 printed documents, and the bus app itself against the new rules.
+
+**Not checked yet:** a real bus. How well a phone keeps its signal and place on these roads is only known after a trip or two, and the limits (1 km, 3 minutes, 15 minutes) may then need a change.
+
+**To go live:** after the updates of steps 1 and 2, switch on the extension `pg_cron` in Supabase, run `supabase/migrations/20270114100000_transport_live.sql`, then release the app. If `pg_cron` is switched on later, run that file once more.
+
 ## What the owner has to arrange
 
 | What | Needed from | Cost |

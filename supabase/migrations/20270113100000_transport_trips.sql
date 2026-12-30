@@ -57,6 +57,9 @@ CREATE TABLE IF NOT EXISTS public.transport_trips (
   ended_at   TIMESTAMPTZ CHECK (ended_at >= started_at),
   headcount  INT CHECK (headcount >= 0),                         -- typed by the assistant at school
   walked_at  TIMESTAMPTZ,                                        -- the walk to the back of the empty bus
+  heard_at     TIMESTAMPTZ,                                      -- when a phone last sent something, by our clock
+  next_stop_id UUID,                                             -- where the bus goes next, as the phone said then. NULL: the school, or the end
+  eta_minutes  INT,                                              -- how long that takes
   UNIQUE (bus_id, day, half)
 );
 CREATE INDEX IF NOT EXISTS transport_trips_day ON public.transport_trips (school_id, day);
@@ -177,10 +180,13 @@ DECLARE
   t TEXT;
 BEGIN
   -- Not the trips: their events cannot be changed, and say themselves who recorded them.
-  FOREACH t IN ARRAY ARRAY['transport_settings', 'school_terms', 'transport_absences', 'transport_alerts'] LOOP
+  FOREACH t IN ARRAY ARRAY['transport_settings', 'school_terms', 'transport_absences'] LOOP
     EXECUTE format('DROP TRIGGER IF EXISTS %I ON public.%I', t || '_audit', t);
     EXECUTE format('CREATE TRIGGER %I AFTER INSERT OR UPDATE OR DELETE ON public.%I FOR EACH ROW EXECUTE FUNCTION public.transport_audit_row()', t || '_audit', t);
   END LOOP;
+  -- A warning comes by itself, and may close by itself. Only what a person did about it is recorded.
+  DROP TRIGGER IF EXISTS transport_alerts_audit ON public.transport_alerts;
+  CREATE TRIGGER transport_alerts_audit AFTER UPDATE ON public.transport_alerts FOR EACH ROW WHEN (NEW.closed_by IS NOT NULL) EXECUTE FUNCTION public.transport_audit_row();
 END;
 $$;
 
@@ -464,6 +470,9 @@ BEGIN
       VALUES (v_trip.school_id, 'not_marked', false, v_trip.id, v_bus.id, format('Nobody marked %s on the %s trip of %s', v_names, v_half, v_bus.name));
     END IF;
   END IF;
+  -- Last of all: 20270114100000 looks at the trip when this changes.
+  UPDATE transport_trips SET heard_at = now(), next_stop_id = (SELECT id FROM transport_stops WHERE id = (p_data ->> 'nextStopId')::uuid AND route_id = v_trip.route_id),
+    eta_minutes = CASE WHEN (p_data ->> 'etaMinutes')::int BETWEEN 0 AND 600 THEN (p_data ->> 'etaMinutes')::int END WHERE id = v_trip.id;
   RETURN jsonb_build_object('status', v_trip.state, 'onBoard', v_on, 'endedAt', v_trip.ended_at, 'rejected', v_reject);
 END;
 $$;
