@@ -1,5 +1,5 @@
 import { Award, BookUser, CalendarDays, ClipboardCheck, Flag, GraduationCap, HeartPulse, Medal, Megaphone, Shirt, Star, Target, Timer, Trophy, Users } from 'lucide-react';
-import home from './home';
+import today from './home';
 import { athletes } from './search';
 
 export default {
@@ -8,7 +8,9 @@ export default {
   label: 'Sports',
   icon: Trophy,
   about: 'Squads, athletes, training, fixtures, records, talent, goals, kit and consent',
-  works: 'sports.own',
+  card: 'Athletes, teams and competitions.',
+  // Teachers may name a learner for the talent list. They do that in Academics.
+  opens: (can) => can('sports.own') || (can('sports.nominate') && !can('academics.own')),
   groups: [
     {
       pages: [
@@ -181,7 +183,7 @@ export default {
       ],
     },
   ],
-  home,
+  today,
   learner: { needs: 'sports.own', load: () => import('./learner') },
   search: [athletes],
   setup: [

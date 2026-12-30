@@ -11,7 +11,7 @@ export default {
     // A name is not a code, and one or two signs would match almost everything.
     if (code.length < 3 || /\s/.test(code)) return [];
 
-    const learner = 'students(first_name, last_name)';
+    const learner = 'learner_cards(first_name, last_name)';
     const [byNumber, byReference] = await Promise.all([
       supabase.from('fee_receipts').select(`receipt_no, is_void, fee_payments(id, year, amount, ${learner})`)
         .eq('school_id', schoolId).ilike('receipt_no', `%${code}%`).order('receipt_no', { ascending: false }).limit(5),
@@ -23,7 +23,7 @@ export default {
     const row = (label, payment, isVoid) => ({
       key: `payment ${payment.id}`,
       label,
-      hint: [isVoid && 'Void', kes(payment.amount), nameOf(payment.students)].filter(Boolean).join(', '),
+      hint: [isVoid && 'Void', kes(payment.amount), nameOf(payment.learner_cards)].filter(Boolean).join(', '),
       page: 'fee-payments',
       open: { receipt: payment.id, year: payment.year },
     });

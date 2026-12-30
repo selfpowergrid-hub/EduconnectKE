@@ -17,7 +17,7 @@ export function usePocket(schoolId) {
   const of = (table, columns) => supabase.from(table).select(columns).eq('school_id', schoolId);
   const load = useLoad(schoolId, async () => {
     const [students, streams, moves, info] = await Promise.all([
-      get(of('students', 'id, adm_no, first_name, last_name, level_id, stream_id')), get(of('streams', 'id, name')), get(of('pocket_money_txns', '*')),
+      get(of('learner_cards', 'id, adm_no, first_name, last_name, level_id, stream_id')), get(of('streams', 'id, name')), get(of('pocket_money_txns', '*')),
       get(of('school_information', 'logo_url, motto').maybeSingle()), // for the statement
     ]);
     return { students, streams, moves, info: info || {} };

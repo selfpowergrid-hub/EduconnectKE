@@ -2,7 +2,8 @@
 // supabase/migrations/20261225130000_roles_and_departments.sql, 20261226150000_library.sql,
 // 20261227100000_library_loans.sql, 20261228100000_library_years.sql, 20261229100000_library_follow_up.sql,
 // 20261230100000_library_lending.sql, 20261231100000_library_count.sql, 20270101100000_sports_squads.sql,
-// 20270102100000_sports_talent.sql and 20270103100000_sports_training.sql.
+// 20270102100000_sports_talent.sql, 20270103100000_sports_training.sql,
+// 20270108100000_modules_per_person.sql and 20270109100000_registers_closed.sql.
 
 const LEVELS = {
   people: { none: [], view: ['see'], work: ['see', 'edit'], full: ['see', 'edit', 'setup'] },
@@ -49,7 +50,9 @@ export function createAccess(tables, accounts) {
       return (rows.find((r) => r.school_id) || rows[0])?.level;
     };
     const roles = rolesOf(person);
-    const given = roles.flatMap((role) => tables.access_levels.filter((l) => isOn(l.department) && (role === 'admin' || l.level === levelFor(role, l.department))));
+    const me = staffOf(person);
+    const own = (department) => tables.staff_levels.find((r) => r.staff_id === me?.id && r.department === department)?.level;
+    const given = roles.flatMap((role) => tables.access_levels.filter((l) => isOn(l.department) && (role === 'admin' || l.level === (own(l.department) || levelFor(role, l.department)))));
     return [...new Set([...(roles.length ? ['member'] : []), ...given.flatMap((l) => l.abilities)])].sort();
   }
   const can = (person, ability) => abilitiesOf(person).includes(ability);
@@ -62,13 +65,14 @@ export function createAccess(tables, accounts) {
   }
 
   const NEEDS = {
-    students: ['people.see', 'academics.see', 'finance.see'], marks: ['academics.see'], attendance_records: ['academics.see'], teacher_assignments: ['academics.see'],
+    students: ['people.see'], learner_cards: ['people.see', 'academics.see', 'finance.see'], staff: ['people.see', 'settings'], staff_cards: ['people.see', 'academics.setup', 'finance.see'],
+    dorms: ['people.see'], school_registrations: ['settings'], staff_levels: ['settings'], marks: ['academics.see'], attendance_records: ['academics.see'], teacher_assignments: ['academics.see'],
     student_guardians: ['people.see'], fee_audit_logs: ['finance.audit'], access_levels: [], role_levels: [],
     ...Object.fromEntries(PAYROLL.map((name) => [name, ['finance.payroll']])),
     ...Object.fromEntries(LIBRARY.map((name) => [name, ['library.see']])),
     ...Object.fromEntries(SPORTS.map((name) => [name, ['sports.see']])), sport_portfolios: ['sports.edit'],
-    ...Object.fromEntries(['exams', 'subjects', 'grading_systems', 'aggregation_policies', 'report_comments', 'class_teachers', 'streams', 'dorms', 'staff',
-      'school_information', 'school_registrations'].map((name) => [name, ['member']])),
+    ...Object.fromEntries(['exams', 'grading_systems', 'aggregation_policies', 'report_comments', 'class_teachers'].map((name) => [name, ['academics.own']])),
+    ...Object.fromEntries(['subjects', 'streams', 'school_information'].map((name) => [name, ['member']])),
   };
 
   // Which rows of a table someone gets.
@@ -80,13 +84,23 @@ export function createAccess(tables, accounts) {
     if ((NEEDS[name] || ['finance.see']).some((ability) => able.includes(ability))) return () => true;
     if (name === 'staff') return (row) => row.auth_user_id === person.id;
     if (name === 'teacher_assignments') return (row) => row.teacher_staff_id === staffOf(person)?.id;
-    if (!['students', 'marks', 'attendance_records'].includes(name)) return () => false;
+    if (name === 'school_registrations') return (row) => row === ownSchool(person);
+    if (!['learner_cards', 'marks', 'attendance_records'].includes(name)) return () => false;
     const given = classesOf(person);
     const covers = (learner, subject) => given.some((c) => c.level_id === learner?.level_id && (!c.stream_id || c.stream_id === learner.stream_id)
       && (!subject || !c.subject_id || c.subject_id === subject));
-    if (name === 'students') return (row) => covers(row);
+    if (name === 'learner_cards') return (row) => covers(row);
     const learners = new Map(tables.students.map((s) => [s.id, s]));
     return (row) => covers(learners.get(row.student_id), name === 'marks' && row.subject_id);
+  }
+
+  // The columns of the two views that only some of those who see the row get.
+  function trim(name, person) {
+    const hides = { learner_cards: [[['academics.own', 'people.see'], ['gender', 'kcpe_score']], [['finance.see', 'people.see'], ['fee_category_id', 'parent_name', 'parent_phone']]],
+      staff_cards: [[['academics.setup', 'people.see'], ['type', 'subjects']], [['academics.setup', 'people.see', 'finance.payroll', 'finance.audit'], ['app_roles']]] }[name];
+    if (!hides || !person) return (row) => row;
+    const hidden = Object.fromEntries(hides.filter(([needs]) => !needs.some((ability) => can(person, ability))).flatMap(([, columns]) => columns.map((column) => [column, null])));
+    return (row) => ({ ...row, ...hidden });
   }
 
   const mayChange = (name, person) => () => !person || can(person, name === 'staff' ? 'people.setup' : 'settings');
@@ -121,7 +135,9 @@ export function createAccess(tables, accounts) {
       if (!runs(person) && !me) return null;
       const school = schoolOf(person);
       if (!roles.length) return { school: { id: school.id, school_name: school.school_name }, roles: [], abilities: [] };
-      return { school, person: me ? { id: me.id, full_name: me.full_name, email: me.email } : null, roles, abilities: abilitiesOf(person), classes: classesOf(person) };
+      const { id, school_name, school_type, departments, plan, school_code, county, sub_county, address, phone, email } = school;
+      const printed = { id, school_name, school_type, departments, plan, school_code, county, sub_county, address, phone, email };
+      return { school: can(person, 'settings') ? school : printed, person: me ? { id: me.id, full_name: me.full_name, email: me.email } : null, roles, abilities: abilitiesOf(person), classes: classesOf(person) };
     },
     is_school_admin: (args, person) => can(person, 'settings'),
     get_sign_ins: (args, person) => {
@@ -139,6 +155,20 @@ export function createAccess(tables, accounts) {
       if (usual.level !== p_level) tables.role_levels.push({ school_id: p_school_id, role: p_role, department: p_department, level: p_level });
       return null;
     },
+    set_person_access: ({ p_school_id, p_staff_id, p_roles, p_levels }, person) => {
+      if (!can(person, 'settings')) refuse('Only an administrator can change what someone may do');
+      const row = tables.staff.find((s) => s.id === p_staff_id);
+      if (!row) refuse('This person is not on the staff list any more', 'P0001');
+      if (row.auth_user_id && row.auth_user_id === person.id) refuse('You cannot change your own roles. Another administrator can');
+      const chosen = Object.entries(p_levels || {});
+      chosen.forEach(([department, level]) => {
+        if (department === 'settings' || !tables.access_levels.some((l) => l.department === department && l.level === level)) refuse(`This cannot be chosen: ${department}, ${level}`, 'P0001');
+      });
+      if (p_roles) staffAccess(row, { app_roles: p_roles }, person);
+      tables.staff_levels = [...tables.staff_levels.filter((r) => r.staff_id !== p_staff_id),
+        ...((p_roles || row.app_roles).includes('admin') ? [] : chosen.map(([department, level]) => ({ school_id: p_school_id, staff_id: p_staff_id, department, level })))];
+      return null;
+    },
     clear_old_fee_category: ({ p_student_ids }, person) => {
       if (!can(person, 'finance.edit')) refuse('Not authorized to change fee categories for this school');
       tables.students.filter((s) => p_student_ids.includes(s.id)).forEach((s) => { s.fee_category_id = null; });
@@ -146,5 +176,5 @@ export function createAccess(tables, accounts) {
     },
   };
 
-  return { can, classesOf, maySee, mayChange, staffAccess, functions };
+  return { can, classesOf, maySee, trim, mayChange, staffAccess, functions };
 }

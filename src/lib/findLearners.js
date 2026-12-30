@@ -1,10 +1,12 @@
-import { supabase } from '../../lib/supabase';
-import { className, nameOf } from '../../lib/format';
+import { className, nameOf } from './format';
+import { supabase } from './supabase';
 
-// Learners, by any part of their name or their admission number. The database gives a
-// teacher only the learners in their own classes.
-export default {
-  needs: ['people.see', 'academics.own', 'finance.see'],
+// What the search window needs to find learners, by any part of their name or their admission
+// number. Each module that has learners has its own: it opens the module's own page.
+//   table  where to look: the register, or learner_cards for who does not have People. The
+//          database gives a teacher only the learners in their own classes
+export const findLearners = ({ needs, table, page }) => ({
+  needs,
   finds: 'learner',
   type: 'a name',
   async find(text, { schoolId }) {
@@ -12,7 +14,7 @@ export default {
     const words = text.replace(/[%*"\\]/g, ' ').split(/\s+/).filter(Boolean);
     if (words.join('').length < 2) return [];
 
-    let query = supabase.from('students')
+    let query = supabase.from(table)
       .select('id, adm_no, first_name, last_name, level_id, streams(name)')
       .eq('school_id', schoolId);
     // Every word has to be found, in any order: "kamau brian" finds Brian Kamau.
@@ -26,8 +28,8 @@ export default {
       key: `learner ${learner.id}`,
       label: nameOf(learner),
       hint: [`Adm ${learner.adm_no}`, className(learner.level_id, learner.streams?.name)].filter(Boolean).join(', '),
-      page: 'learner',
+      page,
       open: { learner: learner.id },
     }));
   },
-};
+});

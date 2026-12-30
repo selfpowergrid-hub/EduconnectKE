@@ -1,4 +1,4 @@
-import { ChevronRight, House, Menu } from 'lucide-react';
+import { ChevronRight, LayoutDashboard, LayoutGrid } from 'lucide-react';
 import { Link } from 'react-router';
 import { addressOf } from '../modules';
 import { fetchPage } from './pageFiles';
@@ -12,49 +12,30 @@ export function PageLink({ page, open, children, ...rest }) {
   return <Link to={addressOf(page, open)} onPointerEnter={ahead} onFocus={ahead} {...rest}>{children}</Link>;
 }
 
-export const SchoolMark = ({ name }) => <span className="sh-mark" aria-hidden="true">{initials(name)}</span>;
+// The logo of the school, or the first letters of its name.
+export const SchoolMark = ({ name, logo }) => (logo
+  ? <span className="sh-mark sh-mark-logo"><img src={logo} alt="" /></span>
+  : <span className="sh-mark" aria-hidden="true">{initials(name)}</span>);
 
-// The dark bar on the left, for people who work in more than one department.
-export function DepartmentBar({ access, department, page, school }) {
-  const home = access.find('home');
+// The dark menu on the left: the pages of the module that is open, and nothing of the others.
+// Someone with more modules goes back to all of them from the top of it.
+export function ModuleMenu({ access, page, school }) {
+  const { department, departments } = access;
+  if (!department) return null;
+  const Icon = department.icon;
   return (
-    <nav className="ui sh-bar" aria-label="Departments">
-      <SchoolMark name={school.schoolName} />
-      <PageLink page={home} className="sh-bar-link" aria-current={page === home ? 'page' : undefined}>
-        <House size={22} strokeWidth={1.8} />Home
-      </PageLink>
-      {access.departments.map((d) => {
-        const Icon = d.icon;
-        return (
-          <PageLink key={d.key} page={d.groups[0].pages[0]} className="sh-bar-link" data-department={d.key} aria-current={d.key === department?.key ? 'true' : undefined}>
-            <Icon size={22} strokeWidth={1.8} />{d.label}
-          </PageLink>
-        );
-      })}
-    </nav>
-  );
-}
-
-// The pages of one department. Someone who works in one department only has Home here
-// too, and at the end the pages they may open in other departments.
-export function PageMenu({ access, department, page, school }) {
-  const alone = access.works.length < 2;
-  const own = alone ? access.works[0] : department;
-  if (!own && !alone) return null;
-
-  const front = own?.groups.find((group) => group.pages[0].overview);
-  const sections = !alone ? own.groups : [
-    { label: school.schoolName, pages: [access.find('home'), ...(front?.pages || [])] },
-    ...(own?.groups || []).filter((group) => group !== front),
-    ...access.departments.filter((d) => d !== own).map((d) => ({ label: d.label, pages: d.groups.flatMap((group) => group.pages) })),
-  ];
-
-  return (
-    <nav className="ui sh-menu" aria-label="Pages">
-      {own && <p className="sh-menu-title">{own.label}</p>}
-      {sections.map((group) => (
-        <div key={group.label || 'front'} className="sh-menu-group">
-          {group.label && <p className="sh-menu-label">{group.label}</p>}
+    <nav className="ui sh-menu" aria-label="Pages" data-department={department.key}>
+      {departments.length > 1 && <PageLink page={access.find('home')} className="sh-menu-all"><LayoutGrid size={19} />All modules</PageLink>}
+      <div className="sh-menu-head">
+        <span className="sh-menu-icon"><Icon size={21} strokeWidth={1.8} /></span>
+        <div>
+          <p className="sh-menu-title">{department.label}</p>
+          <p className="sh-menu-school">{school.schoolName}</p>
+        </div>
+      </div>
+      {department.groups.map((group) => (
+        <div key={group.label || 'front'} className="sh-menu-group" role={group.label && 'group'} aria-label={group.label}>
+          {group.label && <p className="sh-menu-label" aria-hidden="true">{group.label}</p>}
           {group.pages.map((item) => (
             <PageLink key={item.id} page={item} className="sh-menu-link" aria-current={item.id === page?.id ? 'page' : item.id === page?.under ? 'true' : undefined}>{item.label}</PageLink>
           ))}
@@ -64,19 +45,22 @@ export function PageMenu({ access, department, page, school }) {
   );
 }
 
-// The bar at the bottom of a phone: Home, the three things this person needs most, and More.
-export function BottomBar({ access, department, page }) {
-  const home = { ...access.find('home'), icon: House };
-  const more = { ...access.find('more'), icon: Menu };
-  const middle = access.works.length > 1
-    ? access.departments.slice(0, 3).map((d) => ({ ...d.pages.find((item) => item.path === d.path), label: d.label, icon: d.icon, isOpen: d.key === department?.key }))
-    : (access.works[0]?.pages || []).filter((item) => item.main).slice(0, 3);
-  const items = [home, ...middle, more].map((item) => ({ ...item, isOpen: item.isOpen ?? [page?.id, page?.under].includes(item.id) }));
-  // A page that has no place of its own down here was opened from More.
-  if (page && !items.some((item) => item.isOpen)) items.at(-1).isOpen = true;
+// The bar at the bottom of a phone: all modules, the front page of this one, which lists all its
+// pages, and the three pages that people need most.
+export function BottomBar({ access, page }) {
+  const { department, departments } = access;
+  if (!department) return null;
+  const { front, pages } = department;
+  const items = [
+    ...(departments.length > 1 ? [{ ...access.find('home'), icon: LayoutGrid }] : []),
+    { ...front, icon: LayoutDashboard },
+    ...pages.filter((item) => item.main && item !== front).slice(0, 3),
+  ].map((item) => ({ ...item, isOpen: [page?.id, page?.under].includes(item.id) }));
+  // A page that has no place of its own down here was opened from the front page.
+  if (page && !items.some((item) => item.isOpen)) items.find((item) => item.id === front.id).isOpen = true;
 
   return (
-    <nav className="ui sh-bottom" aria-label="Main">
+    <nav className="ui sh-bottom" aria-label="Main" data-department={department.key}>
       {items.map((item) => {
         const Icon = item.icon;
         return (
@@ -89,7 +73,7 @@ export function BottomBar({ access, department, page }) {
   );
 }
 
-// Pages as a list of rows, for More and for the front of a department.
+// Pages as a list of rows, for the front page of a module.
 export function PageRows({ pages, about = false }) {
   return (
     <div className="sh-rows">

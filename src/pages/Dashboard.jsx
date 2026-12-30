@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from 'react';
-import { CalendarCheck, ChartColumn, ClipboardList, GraduationCap, School, Users } from 'lucide-react';
+import { CalendarCheck, ChartColumn, ClipboardList, School } from 'lucide-react';
 import { getClassesByType } from '../data/mockData';
 import { supabase } from '../lib/supabase';
 import { answer, answerFor, useLoad } from '../lib/useLoad';
@@ -9,7 +9,7 @@ import { addsUp, meanToShow, totalWeight, weightOf } from '../lib/results';
 import { GRADE_CODE_TO_NAME, byClass } from '../lib/schoolLevels';
 import { TERMS, className, count, dayOf, inWords, longDate, subjectName, termNow } from '../lib/format';
 import { PageLink } from '../shell/Menus';
-import { Badge, EmptyState, Section, StatTile, Table, Tabs, Waiting } from '../ui';
+import { Badge, EmptyState, Section, Table, Tabs, Waiting } from '../ui';
 
 const MOST = 8; // rows of a table, before "Show all"
 const TERM_TABS = TERMS.map((term) => ({ id: term, label: term }));
@@ -24,8 +24,9 @@ function useFigures(key, ask) {
 
 const NotYet = () => <p className="ui-lead">These figures wait for a database update.</p>;
 
-// The front page of Academics: of the whole school, or of a teacher's own classes.
-export default function Dashboard({ schoolConfig, studentCount, staffCount, examsList, examsStatus, onReloadExams, access }) {
+// The front page of Academics: of the whole school, or of a teacher's own classes. What needs
+// them today stands above it: today in src/modules/academics.
+export default function Dashboard({ schoolConfig, examsList, examsStatus, onReloadExams, access }) {
   const seesAll = access.can('academics.see');
   const setsUp = access.can('academics.setup');
   const [now] = useState(() => new Date());
@@ -41,7 +42,7 @@ export default function Dashboard({ schoolConfig, studentCount, staffCount, exam
   const means = useFigures(`${id} ${year}`, () => askForMeans(id, year));
   const exams = { status: examsStatus, reload: onReloadExams, figures: examsList };
 
-  // Home opens the registers or the mark lists. Go there when everything has its height,
+  // What stands above this page opens the registers or the mark lists. Go there when everything has its height,
   // unless the person has begun to read.
   const [wanted, opened] = useWanted('show');
   const show = wanted && [registers, lists, means, exams].every((load) => load.status !== 'loading') ? wanted.show : null;
@@ -59,16 +60,8 @@ export default function Dashboard({ schoolConfig, studentCount, staffCount, exam
   const [cameFor] = useState(wanted?.show); // this one shows all its rows
 
   const find = access.find;
-  const tile = (page) => find(page) && { as: PageLink, page: find(page) };
   return (
     <div className="ui ui-page" data-department="academics">
-      <div className="ui-tiles">
-        <StatTile icon={GraduationCap} label="Learners" value={registers.figures ? sum(registers.figures.classes, (row) => row.learners) : studentCount} note={seesAll ? 'On the register' : 'In your classes'} {...tile('students')} />
-        {seesAll && access.can('people.see')
-          ? <StatTile icon={Users} label="Staff" value={staffCount} note="Teaching and non-teaching" {...tile('teachers')} />
-          : <StatTile icon={School} label={seesAll ? 'Grades' : 'Your classes'} value={classes.length} note={seesAll ? undefined : classes.map((c) => c.name).join(', ')} />}
-      </div>
-
       {!classes.length ? (
         <EmptyState icon={School} title="No classes are allocated to you yet">Ask the school office to add your classes and subjects.</EmptyState>
       ) : (

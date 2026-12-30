@@ -418,6 +418,15 @@ export function createLibrary(tables, access) {
     }),
     get_library_copy: sees(({ p_copy_id }) => tables.library_loans.filter((one) => one.copy_id === p_copy_id).map((one) => ({ id: one.id, ...readerOf(one), given_at: one.given_at, ended_on: one.ended_on, ended_how: one.ended_how, found_on: one.found_on })).reverse()),
     get_library_readers: sees(({ p_title_id }) => Object.fromEntries(open((one) => one.title_id === p_title_id).map((one) => [one.copy_id, readerOf(one)]))),
+    get_library_borrowers: sees(({ p_staff }) => {
+      const people = p_staff ? tables.staff.map((one) => ({ id: one.id, name: one.full_name, adm_no: null, level_id: null, stream_id: null, stream: null, job: one.role }))
+        : tables.students.map((one) => ({ id: one.id, name: nameOf(one), adm_no: one.adm_no, level_id: one.level_id, stream_id: one.stream_id, stream: streamOf(tables, one)?.name || null, job: null }));
+      return people.map((one) => {
+        const all = tables.library_loans.filter((loan) => (p_staff ? loan.staff_id : loan.student_id) === one.id);
+        const now = all.filter((loan) => !loan.ended_on);
+        return { ...one, out: now.length, late: count(now, (loan) => isLate(loan, dayOf())), next: now.map((loan) => loan.due_on).filter(Boolean).sort()[0] || null, lent: all.length };
+      }).sort((a, b) => (a.level_id || '').localeCompare(b.level_id || '') || (a.stream || '').localeCompare(b.stream || '') || a.name.localeCompare(b.name));
+    }),
     find_in_library: sees(({ p_text }) => {
       const words = p_text.toLowerCase().split(/\s+/).filter(Boolean);
       return {

@@ -20,7 +20,7 @@ const NOTHING = { students: [], streams: [], sponsors: [] };
 
 const everything = (schoolId, year, learnerId) => {
   const table = (name, columns = '*') => supabase.from(name).select(columns).eq('school_id', schoolId);
-  const students = table('students', 'id, adm_no, first_name, last_name, level_id, stream_id, dorm_id, boarding_status, fee_category_id');
+  const students = table('learner_cards', 'id, adm_no, first_name, last_name, level_id, stream_id, dorm_id, boarding_status, fee_category_id');
   return answers({ students: learnerId ? students.eq('id', learnerId) : students, ...feeQueries(schoolId, year, learnerId), streams: table('streams', 'id, name').order('name'), sponsors: table('fee_sponsors').order('name') });
 };
 

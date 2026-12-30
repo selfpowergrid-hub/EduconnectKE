@@ -1,4 +1,4 @@
-// The help window and its texts, fetched when help is first opened. Every department
+// The help window and its texts, fetched when help is first opened. Every module
 // brings its own texts; those that belong to none are in helpTexts.js.
 export const helpFor = (departments) => async () => {
   const [{ default: Help }, general, ...own] = await Promise.all([

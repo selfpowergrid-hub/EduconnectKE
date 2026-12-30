@@ -18,12 +18,13 @@
   --ui-hover: #EEF2F6;
   --ui-line: #DDE4EA;          /* dividers */
   --ui-edge: #7F8D9B;          /* outline of anything to type in or press */
-  --ui-deep: #0B2239;          /* messages at the foot of the screen */
+  --ui-deep: #0C2340;          /* the menu, and messages at the foot of the screen */
+  --ui-light: #DCEAF7;         /* on it: what is open. On white: the light blue of the modules */
 
   --ui-good: #175A30;     --ui-good-tint: #DDEFE4;
   --ui-warn: #7A4206;     --ui-warn-tint: #FBE6CC;
   --ui-bad: #8F2218;      --ui-bad-tint: #FADBD7;
-  --ui-info: #123F6B;     --ui-info-tint: #DCE8F3;
+  --ui-info: #123F6B;     --ui-info-tint: #DCEAF7;
   --ui-neutral: #33424F;  --ui-neutral-tint: #E9EEF2;
   --ui-danger: #A32A1F;   --ui-danger-deep: #82190F;
 
@@ -31,14 +32,14 @@
   --dept-tint: #E3ECF4;
 }
 
-/* One colour per department: put data-department on a page or a tile. */
-[data-department='people'], [data-department='settings'] { --dept: #123F6B; --dept-tint: #E3ECF4; }
+/* One colour per module: put data-department on a page or a tile. */
+[data-department='people'], [data-department='settings'] { --dept: #123F6B; --dept-tint: #DCEAF7; }
 [data-department='academics'] { --dept: #1F5F97; --dept-tint: #DFEBF6; }
 [data-department='finance'] { --dept: #1B6B3A; --dept-tint: #E2F1E8; }
-[data-department='library'] { --dept: #6B4AA0; --dept-tint: #ECE6F6; }
-[data-department='sports'] { --dept: #9E1F47; --dept-tint: #FBE5EC; }
+[data-department='library'] { --dept: #7D4A05; --dept-tint: #FBEBD6; }
+[data-department='sports'] { --dept: #5E3C99; --dept-tint: #EDE6F7; }
 [data-department='stores'] { --dept: #0E6B62; --dept-tint: #DCF0ED; }
-[data-department='transport'] { --dept: #A34A08; --dept-tint: #FBEADB; }
+[data-department='transport'] { --dept: #9E1F47; --dept-tint: #FBE5EC; }
 
 /* ---- Basics ---- */
 .ui { font-family: Figtree, 'Segoe UI', system-ui, sans-serif; font-size: 16px; line-height: 1.4; color: var(--ui-ink); }

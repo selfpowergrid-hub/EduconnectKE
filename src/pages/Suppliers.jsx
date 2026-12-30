@@ -24,7 +24,7 @@ export default function Suppliers({ school, access }) {
   const book = useSuppliers(school.id);
   const mayEdit = access.can('finance.edit');
   const [tab, setTab] = useState('suppliers');
-  const [wanted, opened] = useWanted('show'); // Home opens the bills
+  const [wanted, opened] = useWanted('show'); // the overview opens the bills
   if (wanted) { opened(); if (LISTS[wanted.show]) setTab(wanted.show); }
 
   // One window at a time: what is opened from another one takes its place.

@@ -31,7 +31,7 @@ export function useClassResults({ schoolId, access, level, year = null, examsLis
     subjects: table('subjects'), grades: table('grading_systems'), streams: table('streams'), info: table('school_information').single(),
   }), ({ subjects, grades, streams, info }) => setSchool({ subjects: subjects || [], grades: grades || [], streams: streams || [], info }));
   const classLoad = useLoad(forClass, () => answers({
-    learners: table('students').eq('level_id', level),
+    learners: table('learner_cards').eq('level_id', level),
     policy: table('aggregation_policies').eq('level_category', level).maybeSingle(),
   }), ({ learners, policy }) => setOfClass({ learners: (learners || []).filter(access.seesClassOf), policy: policy || null }));
   const marksLoad = useLoad(forClass && `${forClass} ${year}`, () => answer(classMarks(schoolId, level, year)), (rows) => setMarks(rows || []));

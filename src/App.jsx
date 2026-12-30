@@ -29,7 +29,7 @@ function Screens() {
   const { person, account, locked, leaving, ended, tryAgain, signOut } = useAuth();
   const parent = useParent();
 
-  // Whoever signs in next on this computer starts at Home. The page that was open closes
+  // Whoever signs in next on this computer starts at the first page. The page that was open closes
   // first, because mark entry then sends what it still has to save.
   const leave = async (state) => {
     navigate('/', { replace: true, state });
@@ -37,7 +37,7 @@ function Screens() {
     await signOut();
   };
 
-  // A new school starts at Home, where the setup guide is.
+  // A new school starts at the first page, where the setup guide is named.
   const openSchool = () => {
     navigate('/', { replace: true });
     tryAgain();
@@ -94,17 +94,18 @@ function School({ user, account, locked, onSignOut }) {
   const { school, plan, person, roles, abilities, classes } = account;
   const access = useMemo(() => accessFor({ abilities, classes, switchedOn: school.departments }), [abilities, classes, school.departments]);
   const seesPeople = access.can('people.see');
+  const seesExams = access.can('academics.own');
 
   // null = not counted yet, so no page shows a false 0.
   const [studentCount, setStudentCount] = useState(null);
   const [staffCount, setStaffCount] = useState(null);
   const [examsList, setExamsList] = useState([]);
-  const [examsStatus, setExamsStatus] = useState('loading'); // 'loading' | 'ready' | 'failed'
+  const [examsStatus, setExamsStatus] = useState(seesExams ? 'loading' : 'ready'); // 'loading' | 'ready' | 'failed'
 
   useEffect(() => {
-    fetchExams();
+    if (seesExams) fetchExams();
     if (seesPeople) fetchMetrics();
-  }, [school.id, seesPeople]);
+  }, [school.id, seesPeople, seesExams]);
 
   const fetchExams = async () => {
     setExamsStatus('loading');
@@ -156,6 +157,7 @@ function School({ user, account, locked, onSignOut }) {
       access={access}
       plan={plan}
       studentCount={studentCount}
+      staffCount={staffCount}
       locked={locked}
       onLock={lockNow}
       onSignOut={onSignOut}

@@ -5,6 +5,8 @@
 **Audience:** whoever builds the next phase, including someone who has not seen the earlier discussion.
 **Preview:** https://claude.ai/artifact/J6RtgMhAeurvu8GRXqLXzd (private, sample data; Library, Stores and Transport are drawings only).
 
+**Since then:** the Home page and the bar with all departments were replaced by a page of modules, and "Roles and access" and "Departments" are now "Users and access" and "Modules". See `module-access.md`.
+
 ## Decisions already made
 
 1. Staff sign in by typing their email or phone number. They do not pick their name from a list.

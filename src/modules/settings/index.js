@@ -5,23 +5,40 @@ export default {
   path: '/settings',
   label: 'Settings',
   icon: SlidersHorizontal,
-  about: 'The school’s details, its departments, and who may do what',
-  works: 'settings',
+  about: 'The school’s details, its modules, and who may do what',
+  card: 'School setup, user accounts and who can open which module.',
+  opens: 'settings',
   groups: [
+    {
+      pages: [
+        {
+          id: 'settings', path: '/settings', label: 'Overview', title: 'Settings', overview: true,
+          about: 'School setup, user accounts and who can open which module.',
+          needs: 'settings',
+        },
+        {
+          id: 'getting-started', path: '/setup', label: 'Getting started',
+          about: 'What to fill in first. A step is ticked by itself once it is done.',
+          words: 'setup guide checklist finish progress',
+          needs: 'settings',
+          load: () => import('../../pages/GettingStarted'),
+        },
+      ],
+    },
     {
       label: 'School',
       pages: [
         {
-          id: 'departments', path: '/settings/departments', label: 'Departments',
-          about: 'Switch on what your school uses. It joins the menu straight away.',
-          words: 'modules switch on off academics finance library sports',
+          id: 'departments', path: '/settings/departments', label: 'Modules',
+          about: 'Switch on what your school uses. Its card is there straight away.',
+          words: 'departments switch on off academics finance library sports',
           needs: 'settings',
           load: () => import('../../pages/Departments'),
         },
         {
-          id: 'access', path: '/settings/access', label: 'Roles and access',
-          about: 'Who can sign in, and what they can open. A person can hold more than one role.',
-          words: 'staff sign-in signin login logins accounts passwords permissions users administrator secretary bursar accountant auditor teacher librarian coach head of sports games',
+          id: 'access', path: '/settings/access', label: 'Users and access',
+          about: 'Who can sign in, and which modules they can open.',
+          words: 'roles modules people staff sign-in signin login logins accounts passwords permissions users administrator secretary bursar accountant auditor teacher librarian coach head of sports games',
           needs: 'settings',
           load: () => import('../../pages/Access'),
         },

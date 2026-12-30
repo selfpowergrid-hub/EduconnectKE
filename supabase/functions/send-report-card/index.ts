@@ -3,7 +3,8 @@
 // Emails a student's report card PDF to their parent/guardian via Resend.
 // The caller must be an authenticated school user; RLS proves membership —
 // we look the student up with the CALLER's token, so a student outside the
-// caller's school simply isn't visible and the send is refused.
+// caller's school or classes simply isn't visible and the send is refused. They also
+// need the module Academics.
 //
 // Deploy:
 //   supabase functions deploy send-report-card
@@ -78,11 +79,18 @@ Deno.serve(async (req) => {
   if (callerErr || !caller) return json({ error: "Not authenticated" }, 401);
 
   const { data: student, error: stuErr } = await callerClient
-    .from("students")
+    .from("learner_cards")
     .select("id, school_id, first_name, last_name, adm_no")
     .eq("id", student_id)
     .single();
   if (stuErr || !student) return json({ error: "Student not found (or not in your school)" }, 404);
+
+  // Someone who sees the learner only for the fees does not send out report cards.
+  const { data: access } = await callerClient.rpc("get_my_access");
+  const abilities: string[] = access?.abilities || [];
+  if (!abilities.some((ability) => ability.startsWith("academics."))) {
+    return json({ error: "Only someone who has the module Academics can send a report card" }, 403);
+  }
 
   // School display name for the email body/from-name.
   const { data: info } = await callerClient

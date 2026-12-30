@@ -12,7 +12,7 @@ const shade = (level) => ({ none: 'none', work: 'work', full: 'full' })[level.id
 // a school could lock itself out.
 const isFixed = (role, department) => role.id === 'admin' || department.key === 'settings';
 
-// What each role may do in each department, as this school has it. Press a cell to change it.
+// What each role may do in each module, as this school has it. Press a cell to change it.
 // A phone shows one role at a time.
 export default function AccessLevels({ levels, people, school, onSaved }) {
   const [shown, setShown] = useState('teacher'); // on a phone
@@ -21,7 +21,7 @@ export default function AccessLevels({ levels, people, school, onSaved }) {
   const how = (role) => people.filter((one) => one.app_roles.includes(role.id)).length;
 
   return (
-    <Section title="What each role may do" description="Press a cell to change it. Someone with more than one role gets what each of them gives.">
+    <Section title="What each role may do" description="Press a cell to change it for everyone with that role. Someone with more than one role gets what each of them gives. What you chose for one person comes first.">
       <div className="ac-pick">
         <Field as="select" label="Role" value={shown} onChange={(event) => setShown(event.target.value)}>
           {ROLES.map((role) => <option key={role.id} value={role.id}>{role.name}</option>)}
@@ -31,7 +31,7 @@ export default function AccessLevels({ levels, people, school, onSaved }) {
         <table className="ui-table ac-levels" aria-label="What each role may do">
           <thead>
             <tr>
-              <th scope="col">Department</th>
+              <th scope="col">Module</th>
               {ROLES.map((role) => (
                 <th key={role.id} scope="col" className={role.id === shown ? 'is-shown' : undefined}>
                   {role.name}<span className="ui-small">{how(role) ? count(how(role), 'person', 'people') : role.id === 'admin' ? 'The school’s own' : 'Nobody'}</span>

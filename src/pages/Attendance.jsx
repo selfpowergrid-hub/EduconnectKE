@@ -70,7 +70,7 @@ export default function Attendance({ school, access, userEmail }) {
   const id = level ? school.id : null;
   const forClass = id && `${id} ${level}`;
   const classLoad = useLoad(forClass, () => answers({
-    learners: supabase.from('students').select('id, adm_no, first_name, last_name, level_id, stream_id').eq('school_id', id).eq('level_id', level),
+    learners: supabase.from('learner_cards').select('id, adm_no, first_name, last_name, level_id, stream_id').eq('school_id', id).eq('level_id', level),
     streams: supabase.from('streams').select('id, name').eq('school_id', id),
   }), ({ learners, streams }) => setClassData({
     learners: (learners || []).filter(access.seesClassOf).sort((a, b) => (a.first_name || '').localeCompare(b.first_name || '')),

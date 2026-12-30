@@ -1,5 +1,6 @@
 import { ChartColumn, Receipt, Scale, Wallet } from 'lucide-react';
-import home from './home';
+import { findLearners } from '../../lib/findLearners';
+import today from './home';
 import receipts from './search';
 
 const fees = () => import('../../pages/Fees');
@@ -10,7 +11,8 @@ export default {
   label: 'Finance',
   icon: Wallet,
   about: 'Fees, receipts, suppliers, payroll and final accounts',
-  works: 'finance.see',
+  card: 'Fees, payments, receipts and balances.',
+  opens: 'finance.see',
   groups: [
     {
       pages: [
@@ -30,6 +32,11 @@ export default {
           about: 'What each learner was charged, has paid and still owes.',
           words: 'fees management arrears statement receive record payment',
           needs: 'finance.see', edits: 'finance.edit', load: fees, tab: 'balances',
+        },
+        {
+          id: 'finance-learner', path: '/finance/learners/:learner', label: 'Learner', hidden: true, under: 'fees', ownTitle: true, parts: 'learner', as: 'learner',
+          needs: 'finance.see',
+          load: () => import('../../pages/Learner'),
         },
         {
           id: 'fee-invoices', path: '/finance/invoices', label: 'Invoices',
@@ -158,9 +165,9 @@ export default {
       ],
     },
   ],
-  home,
+  today,
   learner: { needs: 'finance.see', load: () => import('./learner') },
-  search: [receipts],
+  search: [findLearners({ needs: 'finance.see', table: 'learner_cards', page: 'finance-learner' }), receipts],
   setup: [
     { id: 'fee-structure', page: 'fees-structure', table: 'fee_structures', only: { status: 'published' }, title: 'Build your fee structure', why: 'Invoices and balances are worked out from it. Publish it when the amounts are right.' },
   ],

@@ -30,7 +30,7 @@ export default function FeeAuditLog({ school }) {
   useLoad(school.id, () => {
     const of = (table, columns) => supabase.from(table).select(columns).eq('school_id', school.id);
     return answers({
-      staff: of('staff', 'id, auth_user_id, full_name, app_roles'), suppliers: of('suppliers', 'id, name'), voteheads: of('voteheads', 'id, description'), sponsors: of('fee_sponsors', 'id, name'),
+      staff: of('staff_cards', 'id, auth_user_id, full_name, app_roles'), suppliers: of('suppliers', 'id, name'), voteheads: of('voteheads', 'id, description'), sponsors: of('fee_sponsors', 'id, name'),
       categories: of('fee_categories', 'id, name'), banks: of('bank_accounts', 'id, name'), accounts: of('gl_accounts', 'id, name'),
     });
   }, setLists);
@@ -46,7 +46,7 @@ export default function FeeAuditLog({ school }) {
     const first = (page - 1) * AT_ONCE;
     const rows = await get(query.order('created_at', { ascending: false }).order('id').range(first, first + AT_ONCE)); // one more than is shown: are there others?
     const learners = [...new Set(rows.map((row) => (row.after || row.before)?.student_id).filter(Boolean))];
-    return { rows, students: await answerFor(learners, (some) => supabase.from('students').select('id, first_name, last_name').in('id', some)) };
+    return { rows, students: await answerFor(learners, (some) => supabase.from('learner_cards').select('id, first_name, last_name').in('id', some)) };
   }, setGot);
 
   const names = namesFrom({ ...lists, students: got.students });

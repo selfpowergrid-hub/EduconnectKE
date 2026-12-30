@@ -1,19 +1,13 @@
 import { answer } from '../../lib/useLoad';
-import { NOT_YET } from '../../lib/useParts';
 import { count, dayAfter, longDate } from '../../lib/format';
 import { squadName, sportYear, timeRange, whoseInWords } from '../../lib/sports';
 import { supabase } from '../../lib/supabase';
 
-// What Home shows for Sports. A coach gets the figures of their own squads.
+// What needs someone in Sports today. A coach gets it for their own squads. The overview itself
+// has the figures.
 const squads = {
   id: 'sports-squads',
   needs: 'sports.own',
-  tiles: [
-    { id: 'athletes', label: 'Athletes', main: true, page: 'sports-athletes' },
-    { id: 'squads', label: 'Squads', page: 'sports-squads' },
-    { id: 'talent', label: 'Talent to look at', page: 'sports-talent', open: { show: 'new' } },
-    { id: 'training', label: 'Training today', page: 'sports-training' },
-  ],
   async ask({ schoolId, today, can }) {
     const year = sportYear(today);
     const [figures, toLook, day, competing, words] = await Promise.all([
@@ -23,23 +17,15 @@ const squads = {
       answer(supabase.rpc('get_sports_fixtures', { p_school_id: schoolId, p_from: dayAfter(today, -14), p_to: dayAfter(today, 3) })),
       answer(supabase.rpc('get_sports_words_due', { p_school_id: schoolId })),
     ]);
-    if (!figures) return { tiles: { athletes: NOT_YET, squads: NOT_YET, talent: NOT_YET, training: NOT_YET } };
+    if (!figures) return {};
     // Today's registers of the squads that they coach, not yet taken.
     const open = (day?.sessions || []).filter((one) => one.mine && !one.marked);
     // Theirs of the last two weeks without a result, and of the next three days without a team.
     const theirs = (competing?.fixtures || []).filter((one) => one.mine && !one.cancelled);
     const unreported = theirs.filter((one) => one.day < today && one.picked > 0 && !one.results);
     const unpicked = theirs.filter((one) => one.day >= today && !one.picked);
-    const playing = figures.squads.filter((one) => one.is_active);
-    const sports = new Set(playing.map((one) => one.sport_id)).size;
-    const { athletes, without_consent: unsigned, without_birth_date: unknown } = figures;
+    const { without_consent: unsigned, without_birth_date: unknown } = figures;
     return {
-      tiles: {
-        athletes: { value: athletes, note: athletes ? 'in the squads' : 'no squad has anyone yet' },
-        squads: { value: playing.length, note: playing.length ? count(sports, 'sport') : 'none yet' },
-        talent: toLook === null ? NOT_YET : { value: toLook, note: toLook ? 'on the talent list' : 'nobody is waiting' },
-        training: !day ? NOT_YET : { value: day.sessions.length, note: day.sessions.length ? `the first at ${day.sessions[0].starts}` : 'none booked' },
-      },
       needs: [
         ...(open.length === 1 ? [{ id: 'sports-register', title: `Take the register of ${squadName(open[0])}`, note: `Today, ${timeRange(open[0].starts, open[0].minutes)}`, button: 'Open', page: 'sports-session', open: { session: open[0].id } }] : []),
         ...(open.length > 1 ? [{ id: 'sports-register', title: `Take ${open.length} training registers`, note: 'Of your squads, today', button: 'Open', page: 'sports-training' }] : []),

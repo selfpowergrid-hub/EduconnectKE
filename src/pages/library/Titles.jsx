@@ -57,7 +57,7 @@ export default function Titles({ school, access }) {
   const [only, setOnly] = useState({ kind: ALL, level: ALL, subject: ALL });
   const [start, setStart] = useState({ show: 'used', turn: 0 });
   const [window, setWindow] = useState({ turn: 0 });
-  const [wanted, opened] = useWanted('show'); // Home opens the titles without a price
+  const [wanted, opened] = useWanted('show'); // the overview opens the titles without a price
   if (wanted) { opened(); if (SHOW[wanted.show]) { setStart({ show: wanted.show, turn: start.turn + 1 }); setOnly({ kind: ALL, level: ALL, subject: ALL }); } }
 
   const { titles } = list;

@@ -63,7 +63,7 @@ export default function ExamEntries({ school, examsList, examsStatus, onReloadEx
 
   const [learners, setLearners] = useState([]);
   const learnersLoad = useLoad(level ? `${schoolId} ${level}` : null, () => answer(
-    supabase.from('students').select('id, adm_no, first_name, last_name, stream_id').eq('school_id', schoolId).eq('level_id', level),
+    supabase.from('learner_cards').select('id, adm_no, first_name, last_name, stream_id').eq('school_id', schoolId).eq('level_id', level),
   ), (rows) => setLearners(rows || []));
   const classLoad = together(setUpLoad, learnersLoad);
 

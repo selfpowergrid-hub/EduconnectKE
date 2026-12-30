@@ -18,6 +18,11 @@ export const pages = {
     steps: ['Type a name, and choose who it is.', 'Scan the books, or type their numbers. Each says until when they may keep it. You can change the day.', 'Press “Lend”. A book that comes back needs no name: scan it, and press “Take back”.'],
     tips: ['One box does everything. A book that someone has comes back, and a book from the shelf goes out, in one go if you like.', 'They want to keep it longer? Press “More time” beside the book.', 'Lent it to the wrong person? Press “Undo”, at the top or in the list of today.', 'A teacher keeps a guide until they bring it back, unless you choose a day.', 'How long a book is lent, and how many a learner may have, is in Library settings. There are no fines.'],
   },
+  'library-borrowers': {
+    what: 'Every learner and everyone of the staff, with their class and the books that they have.',
+    steps: ['Choose learners or staff, and a class.', 'Press a name to see the books, to take one back or to give one.'],
+    tips: ['Choose “With books” or “With late books” to see only those.', 'The names come from the school register. The Library sees no marks, fees or phone numbers here.'],
+  },
   'library-out': {
     what: 'The books that learners still have: how many each class has, and learner by learner.',
     steps: ['Press a class, or choose “The whole school”.', 'To see only library books that are late, or textbooks that should have come back long ago, choose that under “Show”.', 'Press “Notes to parents” to print a note for each learner, or Print for a list by class.'],
@@ -80,6 +85,12 @@ export const pages = {
 };
 
 export const articles = [
+  {
+    id: 'library-who-has', page: 'library-borrowers', title: 'See which books someone has',
+    keywords: 'borrower borrowers who has learner student staff teacher books loans name find',
+    what: 'All the books of one person, now and before.',
+    steps: ['Open Borrowers.', 'Type the name or the admission number.', 'Press the name.'],
+  },
   {
     id: 'library-start', page: 'library-titles', title: 'Start with the library',
     keywords: 'library begin first books count stock excel import textbooks opening',

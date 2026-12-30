@@ -93,13 +93,13 @@ export function useFeeReports(schoolId) {
     const table = (name, columns) => supabase.from(name).select(columns).eq('school_id', schoolId);
     const year = chosen || (await answer(table('fee_settings', 'working_year').maybeSingle()))?.working_year || thisYear;
     const found = await answers({
-      learners: table('students', 'id, adm_no, first_name, last_name, level_id, stream_id, parent_name, parent_phone'),
+      learners: table('learner_cards', 'id, adm_no, first_name, last_name, level_id, stream_id, parent_name, parent_phone'),
       streams: table('streams', 'id, name').order('name'),
       lines: feeLines(schoolId, year),
       payments: feePayments(schoolId, year),
       credits: table('student_opening_credits', 'student_id, amount').eq('year', year),
       voteheads: table('voteheads', 'id, code, description'),
-      staff: table('staff', 'auth_user_id, full_name').not('auth_user_id', 'is', null),
+      staff: table('staff_cards', 'id, auth_user_id, full_name').not('auth_user_id', 'is', null),
       adjustments: table('fee_adjustments', 'id, student_id, invoice_id, amount, kind, reason, status').eq('year', year),
       bursaries: table('fee_bursary_awards', 'id, student_id, amount, reference, status, term, fee_sponsors(name)').eq('year', year),
     });

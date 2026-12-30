@@ -1,9 +1,9 @@
 import { useState } from 'react';
 import { Check, Copy } from 'lucide-react';
-import { ago } from '../lib/format';
+import { ago, inWords } from '../lib/format';
 import { supabase } from '../lib/supabase';
 import { DEPARTMENTS } from '../modules';
-import { levelOf, ROLES } from '../modules/roles';
+import { given, levelNames, levelOf, LEVELS, modulesOf, ROLES } from '../modules/roles';
 import { Problem, staffAccount } from '../signin/requests';
 import { Button, Choice, Drawer, EmptyState, Field, Notice, PasswordField, Section, useAsk, useToast } from '../ui';
 import { get, saveProblem } from '../lib/saving';
@@ -44,6 +44,47 @@ const Roles = ({ levels, chosen, onChange, disabled }) => (
   </div>
 );
 
+// What a level gives, for where the lesser levels do not stand above it.
+const alone = (department, level) => {
+  const all = LEVELS[department];
+  const lesser = all[all.findIndex((one) => one.id === level.id) - 1];
+  return level.about.replace(/^Also /, () => `The same as “${lesser.name}”, and also `);
+};
+
+// The modules of one person. Each starts as their roles say, and any of them can be chosen for
+// this person alone. chosen: { library: 'full' }, only what differs from the roles.
+function Modules({ levels, roles, chosen, onChange, disabled, school }) {
+  if (roles.includes('admin')) return <Notice>An administrator has every module, and Settings. That cannot be made less: take away the role Administrator first.</Notice>;
+  const having = DEPARTMENTS.filter((d) => d.key === 'people' || (d.key !== 'settings' && school.departments.includes(d.key)));
+  const opens = modulesOf({ levels, own: Object.entries(chosen).map(([department, level]) => ({ department, level })), roles, having: having.map((d) => d.key) });
+  const names = having.filter((d) => opens.includes(d.key)).map((d) => d.label);
+  return (
+    <>
+      <ul className="ac-modules">
+        {having.map((d) => {
+          const Icon = d.icon;
+          const usual = given(levels, roles, d.key);
+          const level = LEVELS[d.key].find((one) => one.id === chosen[d.key]);
+          const about = level ? alone(d.key, level) : usual.length === 1 ? alone(d.key, usual[0]) : usual.length ? 'What each of their roles gives, together.' : 'Their roles do not open this module.';
+          return (
+            <li key={d.key} data-department={d.key}>
+              <span className="ui-link-tile-icon"><Icon size={20} /></span>
+              <Field
+                as="select" label={d.label} hint={about} value={level?.id || ''} disabled={disabled}
+                onChange={(event) => { const { [d.key]: was, ...others } = chosen; void was; onChange(event.target.value ? { ...others, [d.key]: event.target.value } : others); }}
+              >
+                <option value="">{roles.length ? `As their roles say: ${levelNames(usual)}` : 'As their roles say'}</option>
+                {LEVELS[d.key].map((one) => <option key={one.id} value={one.id}>{one.name}</option>)}
+              </Field>
+            </li>
+          );
+        })}
+      </ul>
+      <p className="ac-note" role="status">{!roles.length ? 'Choose at least one role first.' : names.length > 1 ? `They choose between ${inWords(names, 9)} after signing in.` : names.length ? `They go straight into ${names[0]} after signing in.` : 'They cannot open anything like this.'}</p>
+    </>
+  );
+}
+
 // Is this someone else's address already? The server knows too, but not whose it is.
 function checkAddress(email, { people, school, except }) {
   const wanted = email.trim().toLowerCase();
@@ -81,15 +122,16 @@ export function SignIn({ open, onClose, onSaved, person, levels, people, school 
   const say = useToast();
   const { busy, problem, setProblem, run } = useSave();
   const [roles, setRoles] = useState(person.app_roles);
+  const [own, setOwn] = useState(() => Object.fromEntries(person.own.map((row) => [row.department, row.level])));
   const [step, setStep] = useState('roles'); // 'roles' | 'password' | 'email' | 'send'
   const [password, setPassword] = useState('');
   const [email, setEmail] = useState(person.address || '');
   const isGone = !person.app_roles.length;
   const go = (next) => { setProblem(''); setStep(next); };
 
+  // Roles and modules are saved together, or not at all.
   const saveRoles = (next) => run(async () => {
-    const saved = await get(supabase.from('staff').update({ app_roles: next }).eq('id', person.id).select('id'));
-    if (!saved.length) throw new Error('No row was changed.');
+    await get(supabase.rpc('set_person_access', { p_school_id: school.id, p_staff_id: person.id, p_roles: next, p_levels: own }));
     await onSaved();
     say(next.length ? `Saved. ${person.full_name} sees it when they next open the app.` : `${person.full_name} cannot open anything any more.`);
     onClose();
@@ -150,7 +192,8 @@ export function SignIn({ open, onClose, onSaved, person, levels, people, school 
               </div>
             )}
           </Section>
-          <Section level={3} title="Roles"><Roles {...{ levels, chosen: roles, onChange: setRoles, disabled: person.isMe }} /></Section>
+          <Section level={3} title="Roles" description="What they do at the school. It says which modules they start with."><Roles {...{ levels, chosen: roles, onChange: setRoles, disabled: person.isMe }} /></Section>
+          <Section level={3} title="Modules" description={`What ${person.full_name} can open. Change one here, and it is only for them.`}><Modules {...{ levels, roles, chosen: own, onChange: setOwn, disabled: person.isMe, school }} /></Section>
         </>
       )}
       {step === 'password' && (
@@ -175,6 +218,7 @@ export function NewSignIn({ open, onClose, onSaved, onStaff, staff, levels, peop
   const { busy, problem, setProblem, run } = useSave();
   const [person, setPerson] = useState(null);
   const [roles, setRoles] = useState([]);
+  const [own, setOwn] = useState({});
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
   const [isDone, setIsDone] = useState(false);
@@ -188,6 +232,8 @@ export function NewSignIn({ open, onClose, onSaved, onStaff, staff, levels, peop
     if (!roles.length) { setProblem('Choose at least one role.'); return; }
     run(async () => {
       checkAddress(email, { people, school });
+      // First what is chosen for them, so that they never have more than that.
+      await get(supabase.rpc('set_person_access', { p_school_id: school.id, p_staff_id: person.id, p_roles: null, p_levels: roles.includes('admin') ? {} : own }));
       await staffAccount('create', { staff_id: person.id, email, password, roles });
       setIsDone(true);
       await onSaved();
@@ -214,7 +260,8 @@ export function NewSignIn({ open, onClose, onSaved, onStaff, staff, levels, peop
             <option value="">Choose a person</option>
             {staff.map((one) => <option key={one.id} value={one.id}>{[one.full_name, one.role].filter(Boolean).join(', ')}</option>)}
           </Field>
-          <Section level={3} title="Roles" description="A person can have more than one."><Roles {...{ levels, chosen: roles, onChange: setRoles }} /></Section>
+          <Section level={3} title="Roles" description="A person can have more than one. They say which modules the person starts with."><Roles {...{ levels, chosen: roles, onChange: setRoles }} /></Section>
+          <Section level={3} title="Modules" description="What they can open. Change one here, and it is only for them."><Modules {...{ levels, roles, chosen: own, onChange: setOwn, school }} /></Section>
           <Field
             label="Email address" hint={person?.phone ? `They can also sign in with their phone number, ${person.phone}.` : undefined}
             type="email" autoComplete="off" value={email} onChange={(event) => setEmail(event.target.value)} required

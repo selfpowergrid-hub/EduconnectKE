@@ -6,7 +6,7 @@ const OLD = 5 * 60 * 1000; // figures older than this are asked for again
 // For a tile whose figure comes from a database function that is not there yet.
 export const NOT_YET = { value: null, note: 'Waits for a database update' };
 
-// The figures of the parts that departments add to Home and to a learner's page.
+// The figures of the parts that modules add to their front page and to a learner's page.
 // Every part is asked for by itself, so one that is slow or fails holds up no other.
 //   parts    [{ id, ask(about) }]. ask gives back the figures and throws if they do not
 //            arrive. null: the database has no answer, for example because it has not

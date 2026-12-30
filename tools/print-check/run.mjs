@@ -141,7 +141,7 @@ try {
   const browser = await connect(`ws://127.0.0.1:${port}${path.trim()}`);
   await browser.send('Browser.setDownloadBehavior', { behavior: 'deny' });
 
-  const base = `${server.resolvedUrls.local[0]}?capture${early ? '&early' : ''}${cut ? '&max=50&missing=get_class_marks&missing=get_class_staff&missing=get_fee_lines' : ''}&as=`;
+  const base = `${server.resolvedUrls.local[0]}?capture${early ? '&early' : ''}${cut ? '&max=50&missing=get_class_marks&missing=get_fee_lines' : ''}&as=`;
   const queue = { next: 0 };
   const tabs = await Promise.all([
     ...Array.from({ length: TABS }, () => runTab(browser, port, `${base}admin`, queue)),

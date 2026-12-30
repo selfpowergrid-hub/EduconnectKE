@@ -1,6 +1,6 @@
 import { CalendarCheck, FileText, GraduationCap, PenLine } from 'lucide-react';
-import home from './home';
-
+import { findLearners } from '../../lib/findLearners';
+import today from './home';
 
 export default {
   key: 'academics',
@@ -8,7 +8,8 @@ export default {
   label: 'Academics',
   icon: GraduationCap,
   about: 'Exams, marks, attendance and report cards',
-  works: 'academics.own',
+  card: 'Attendance, mark entry, exams and report cards.',
+  opens: 'academics.own',
   groups: [
     {
       pages: [
@@ -61,6 +62,31 @@ export default {
       ],
     },
     {
+      label: 'Learners',
+      pages: [
+        {
+          id: 'academics-learners', path: '/academics/learners', label: 'Learners', as: 'students',
+          about: 'The learners of each class, with their marks and attendance.',
+          words: 'students class list register names',
+          needs: 'academics.own',
+          load: () => import('../../pages/Students'),
+        },
+        {
+          id: 'academics-learner', path: '/academics/learners/:learner', label: 'Learner', hidden: true, under: 'academics-learners', ownTitle: true, parts: 'learner', as: 'learner',
+          needs: 'academics.own',
+          load: () => import('../../pages/Learner'),
+        },
+        {
+          // Teachers have it here, so that they need no other module for it.
+          id: 'academics-nominations', path: '/academics/nominations', label: 'Name for Sports', as: 'sports-nominations',
+          about: 'Name a learner whom you saw do well in sport, and see what came of it.',
+          words: 'nominate nominations recommend talent sports seen good at sport',
+          needs: 'sports.nominate', unless: 'sports.own',
+          load: () => import('../../pages/sports/Nominations'),
+        },
+      ],
+    },
+    {
       label: 'Set up',
       pages: [
         {
@@ -101,8 +127,9 @@ export default {
       ],
     },
   ],
-  home,
+  today,
   learner: { needs: 'academics.own', load: () => import('./learner') },
+  search: [findLearners({ needs: 'academics.own', table: 'learner_cards', page: 'academics-learner' })],
   setup: [
     { id: 'subjects', page: 'subjects', table: 'subjects', title: 'Set up subjects', why: 'Exams and marks are kept for each subject.' },
     { id: 'grading', page: 'grading', table: 'grading_systems', title: 'Set up grading', why: 'It turns marks into grades on report cards and marksheets.' },

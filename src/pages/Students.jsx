@@ -19,22 +19,25 @@ import { addressOf } from '../modules';
 import { PageLink } from '../shell/Menus';
 import { Badge, Button, EmptyState, Field, IconButton, Notice, Section, Table, Waiting } from '../ui';
 
-// People, Learners: the register. Teachers see their own classes and change nothing.
+// People, Learners: the register. Academics has the same list with only names and classes, and
+// nothing to change there. The database gives a teacher the learners in their own classes.
+//   module   the one whose page this is: 'people' or 'academics'
 
 const EVERY = 'all';
 const LEVEL = 'level '; // in front of the name of a level, in the list of classes
 const AT_ONCE = 50; // learners on one page
 const START = { stream: EVERY, boarding: EVERY, find: '', sort: 'adm', page: 1 };
 
-export default function Students({ school, currentPlan, access, onNavigateTo }) {
-  const mayEdit = access.can('people.edit');
+export default function Students({ school, currentPlan, access, module, onNavigateTo }) {
+  const isRegister = module === 'people';
+  const mayEdit = isRegister && access.can('people.edit');
   const order = useMemo(() => gradeCodesForSchool(school.schoolType), [school.schoolType]);
   const levels = levelNamesForSchool(school.schoolType);
   const [got, setGot] = useState({ learners: [], streams: [], dorms: [], logo: null });
   const { learners, streams, dorms } = got;
   const table = (name) => supabase.from(name).select('*').eq('school_id', school.id);
   const load = useLoad(school.id, () => answers({
-    learners: supabase.from('students').select('*, streams(name)').eq('school_id', school.id), streams: table('streams').order('name'), dorms: table('dorms').order('name'),
+    learners: supabase.from(isRegister ? 'students' : 'learner_cards').select('*, streams(name)').eq('school_id', school.id), streams: table('streams').order('name'), ...(isRegister && { dorms: table('dorms').order('name') }),
     info: supabase.from('school_information').select('logo_url').eq('school_id', school.id).maybeSingle(),
   }), (rows) => setGot({ learners: rows.learners || [], streams: rows.streams || [], dorms: rows.dorms || [], logo: rows.info?.logo_url }));
 
@@ -140,7 +143,7 @@ export default function Students({ school, currentPlan, access, onNavigateTo }) 
   ];
 
   return (
-    <div className="ui ui-page" data-department="people">
+    <div className="ui ui-page" data-department={module}>
       <div className="ui-filters-many">
         <div className="ui-filter-long"><Field label="Find" type="search" placeholder="Name or admission number" value={show.find} onChange={(event) => change({ find: event.target.value })} /></div>
         <ClassSelect schoolType={school.schoolType} label="Classes" value={show.classes} onChange={(event) => change({ classes: event.target.value, stream: EVERY })}>
@@ -171,7 +174,7 @@ export default function Students({ school, currentPlan, access, onNavigateTo }) 
 
       {!isReady ? <Waiting label="Loading the learners" rows={8} failed={load.status === 'failed'} onRetry={load.reload}>The learners did not load.</Waiting>
         : !learners.length ? (
-          <EmptyState icon={Users} title={mayEdit || access.can('people.see') ? 'No learners yet' : 'No learners in your classes yet'} action={add && <div className="ui-actions">{add}</div>}>
+          <EmptyState icon={Users} title={isRegister || access.can('academics.see') ? 'No learners yet' : 'No learners in your classes yet'} action={add && <div className="ui-actions">{add}</div>}>
             {mayEdit && 'Bring in the list that you have in Excel, or admit them one by one.'}
           </EmptyState>
         ) : (

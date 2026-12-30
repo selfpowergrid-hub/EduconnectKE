@@ -3,25 +3,28 @@ import { useAuth } from '../contexts/AuthContext';
 import { inWords } from '../lib/format';
 import { supabase } from '../lib/supabase';
 import { DEPARTMENTS } from '../modules';
-import { levelOf } from '../modules/roles';
+import { modulesOf } from '../modules/roles';
 import { Switch, useAsk, useToast } from '../ui';
 import { get, saveProblem } from '../lib/saving';
 import './Access.css';
 
-const ALWAYS = ['people', 'settings']; // the rest of the app cannot do without them
+const ALWAYS = ['people', 'settings']; // the other modules cannot do without them
 
-// The people who would have nothing left to open without this department.
+// The people who would have nothing left to open without this module.
 async function peopleOnlyIn(department, school) {
-  const [staff, levels] = await Promise.all([
-    get(supabase.from('staff').select('full_name, app_roles').eq('school_id', school.id).neq('app_roles', '{}').order('full_name')),
+  const [staff, levels, own] = await Promise.all([
+    get(supabase.from('staff').select('id, full_name, app_roles').eq('school_id', school.id).neq('app_roles', '{}').order('full_name')),
     get(supabase.from('role_levels').select('*')),
+    get(supabase.from('staff_levels').select('staff_id, department, level').eq('school_id', school.id)),
   ]);
-  const opens = (person, key) => person.app_roles.some((role) => levelOf(levels, role, key).id !== 'none');
-  const others = DEPARTMENTS.map((d) => d.key).filter((key) => key !== department && (ALWAYS.includes(key) || school.departments.includes(key)));
-  return staff.filter((person) => opens(person, department) && !others.some((key) => opens(person, key))).map((person) => person.full_name);
+  const having = DEPARTMENTS.map((d) => d.key).filter((key) => ALWAYS.includes(key) || school.departments.includes(key));
+  return staff.filter((person) => {
+    const modules = modulesOf({ levels, own: own.filter((row) => row.staff_id === person.id), roles: person.app_roles, having });
+    return modules.length === 1 && modules[0] === department;
+  }).map((person) => person.full_name);
 }
 
-// Settings, Departments: what the school uses.
+// Settings, Modules: what the school uses.
 export default function Departments({ school }) {
   const { refresh } = useAuth();
   const say = useToast();
@@ -35,7 +38,7 @@ export default function Departments({ school }) {
         const only = await peopleOnlyIn(key, school);
         const sure = await ask({
           title: `Switch off ${label}?`,
-          body: `It leaves everyone’s menu, and nobody can open it. Nothing in it is deleted: it is all there when you switch it on again.${only.length ? ` ${inWords(only)} will have nothing else to open.` : ''}`,
+          body: `Its card goes away for everyone, and nobody can open it. Nothing in it is deleted: it is all there when you switch it on again.${only.length ? ` ${inWords(only)} will have nothing else to open.` : ''}`,
           action: 'Switch off',
         });
         if (!sure) return;
@@ -44,7 +47,7 @@ export default function Departments({ school }) {
       const saved = await get(supabase.from('school_registrations').update({ departments }).eq('id', school.id).select('id'));
       if (!saved.length) throw new Error('No row was changed.');
       await refresh();
-      say(on ? `${label} is on. It is in the menu now.` : `${label} is off.`);
+      say(on ? `${label} is on.` : `${label} is off.`);
     } catch (error) {
       say(saveProblem(error), 'bad');
     } finally {

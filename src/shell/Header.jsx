@@ -6,17 +6,21 @@ import { roleNames } from '../modules/roles';
 import { PageLink, SchoolMark } from './Menus';
 import { initials, searchWords } from './words';
 
+const NO_NAME = 'School account';
 const isMac = /Mac|iPhone|iPad/.test(navigator.platform);
 
-// The bar at the top. On a phone it also says where you are, and the search box is a button.
-export default function Header({ title, access, setup, page, school, person, studentCount, onFind, onHelp, onLock, onSignOut }) {
+// The bar at the top. In a module the menu says where you are; on a phone, where there is no
+// menu, this does, and the search box is a button. Outside the modules it names the school.
+export default function Header({ access, setup, page, school, logo, person, studentCount, onFind, onHelp, onLock, onSignOut }) {
+  const { department } = access;
+  const roles = roleNames(person.roles);
   return (
-    <header className="ui sh-head">
+    <header className={`ui sh-head${department ? '' : ' sh-head-school'}`}>
       <div className="sh-head-place">
-        <SchoolMark name={school.schoolName} />
+        <SchoolMark name={school.schoolName} logo={logo} />
         <div>
-          <p className="sh-head-title">{title}</p>
-          <p className="sh-head-sub">{title === school.schoolName ? roleNames(person.roles) : school.schoolName}</p>
+          <p className="sh-head-title">{department?.label || school.schoolName}</p>
+          <p className="sh-head-sub">{department ? school.schoolName : roles}</p>
         </div>
       </div>
 
@@ -31,7 +35,7 @@ export default function Header({ title, access, setup, page, school, person, stu
           <PageLink page={access.find('getting-started')} className="sh-setup"><ListChecks size={18} />Setup {setup.done} of {setup.total}</PageLink>
         )}
         <button type="button" className="sh-head-button" onClick={onHelp} aria-label="Help" title="Help"><CircleHelp size={22} /></button>
-        <span className="sh-school">{school.schoolName}</span>
+        <span className="sh-who"><strong>{person.name || NO_NAME}</strong><span>{roles}</span></span>
         <Account {...{ access, school, person, studentCount, onLock, onSignOut }} />
       </div>
     </header>
@@ -61,7 +65,7 @@ function Account({ access, school, person, studentCount, onLock, onSignOut }) {
   return (
     <div className="sh-account" ref={box}>
       <button ref={button} type="button" className="sh-avatar" aria-label="Your account" aria-expanded={open} title={person.name || person.email} onClick={() => setOpen(!open)}>
-        {person.name ? initials(person.name) : (person.email || '').slice(0, 2).toUpperCase()}
+        {initials(person.name || NO_NAME)}
       </button>
       {open && (
         <div className="sh-account-box">

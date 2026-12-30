@@ -1,7 +1,6 @@
 import { BriefcaseBusiness, FileText, Users } from 'lucide-react';
-import home from './home';
-import learners from './search';
-
+import { findLearners } from '../../lib/findLearners';
+import today from './home';
 
 export default {
   key: 'people',
@@ -9,8 +8,18 @@ export default {
   label: 'People',
   icon: Users,
   about: 'Learners, their guardians, and staff',
-  works: 'people.edit',
+  card: 'The school register. Every module draws its learners and staff from here.',
+  opens: 'people.see',
   groups: [
+    {
+      pages: [
+        {
+          id: 'people', path: '/people', label: 'Overview', title: 'People', overview: true,
+          about: 'The school register: learners, their guardians, and staff.',
+          needs: 'people.see',
+        },
+      ],
+    },
     {
       label: 'Everyone',
       pages: [
@@ -18,13 +27,13 @@ export default {
           id: 'students', path: '/people/learners', label: 'Learners', icon: Users, main: true,
           about: 'Everyone on the register, with their class, stream and guardians.',
           words: 'students admission admit register guardians parents bulk import excel',
-          needs: ['people.see', 'academics.own'],
+          needs: 'people.see',
           load: () => import('../../pages/Students'),
         },
         {
-          // Everyone gets the parts of their own work: see learner in each department.
+          // The whole record, with what each of someone's modules knows: see learner in each department.
           id: 'learner', path: '/people/learners/:learner', label: 'Learner', hidden: true, under: 'students', ownTitle: true, parts: 'learner',
-          needs: ['people.see', 'academics.own', 'finance.see'],
+          needs: 'people.see',
           load: () => import('../../pages/Learner'),
         },
         {
@@ -56,8 +65,8 @@ export default {
       ],
     },
   ],
-  home,
-  search: [learners],
+  today,
+  search: [findLearners({ needs: 'people.see', table: 'students', page: 'learner' })],
   setup: [
     { id: 'streams', page: 'streams-dorms', table: 'streams', title: 'Add streams', why: 'Learners are placed in a stream, such as 10A or 10B.' },
     { id: 'dorms', page: 'streams-dorms', table: 'dorms', title: 'Add dorms', why: 'For boarding schools. Boarders pay boarding fees and are listed by dorm.', optional: true },

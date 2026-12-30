@@ -1,4 +1,17 @@
 export const pages = {
+  'academics-learners': {
+    what: 'The learners of each class. A teacher sees those of their own classes.',
+    steps: ['Choose a class, or type a name or an admission number.', 'Press a name to see the marks and the attendance of that learner.'],
+    tips: ['Print gives the list as you see it.', 'To add a learner or change their details, somebody needs the module People.'],
+  },
+  'academics-learner': {
+    what: 'The marks and the attendance of one learner.',
+    tips: ['The average of a term shows once the exams with marks add up to 100%. Until then you see the average of the last exam.', 'The guardians and the other details are in People.'],
+  },
+  'academics-nominations': {
+    what: 'Name a learner whom you saw do well in sport. The games teachers look at them, and you see here what came of it.',
+    steps: ['Press Name a learner.', 'Choose the learner and the sport, and say what you saw.'],
+  },
   academics: {
     what: 'Which registers and marks are in, and how each class is doing. Press a class or a list to open it.',
     tips: [
@@ -64,11 +77,17 @@ export const pages = {
   'teacher-allocations': {
     what: 'Who teaches what, and the class teachers. A teacher sees only the learners and exams of what is given to them here.',
     steps: ['Press Change beside a teacher.', 'Choose a class, and a stream or the whole class.', 'Tick the subjects, then give them.', 'Choose the class teachers at the bottom of the page.'],
-    tips: ['A class teacher sees all the marks of the class. Their name is printed on its report cards.', 'Sign-ins and passwords are in Roles and access, under Settings.'],
+    tips: ['A class teacher sees all the marks of the class. Their name is printed on its report cards.', 'Sign-ins and passwords are in Users and access, under Settings.'],
   },
 };
 
 export const articles = [
+  {
+    id: 'name-for-sports', page: 'academics-nominations', title: 'Tell the games teacher about a learner',
+    keywords: 'nominate name recommend learner talent good runner player scout teacher sport',
+    what: 'Seen someone run, jump or play well? Say so, and the games teachers will look.',
+    steps: ['Open Name for Sports, in Academics.', 'Press Name a learner, and say what you saw.'],
+  },
   {
     id: 'enter-marks', page: 'exam-entries', title: 'Enter marks',
     keywords: 'enter marks scores exam entries entry record type save results',
@@ -88,7 +107,7 @@ export const articles = [
     keywords: 'teacher allocation assign subject class stream who teaches',
     what: 'A teacher sees only the learners and exams of what is given to them.',
     steps: ['Open Teacher allocation, under Academics, and press Change beside the teacher.', 'Choose a class, and a stream or the whole class.', 'Tick the subjects, then give them.'],
-    tips: ['They also need a sign-in: an administrator gives it to them in Roles and access, under Settings.'],
+    tips: ['They also need a sign-in: an administrator gives it to them in Users and access, under Settings.'],
   },
   {
     id: 'create-exams', page: 'exams', title: 'Create exams and set their weights',

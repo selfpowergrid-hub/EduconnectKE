@@ -93,14 +93,17 @@ export function createDriver({ tables, log, captured, early = false, fail = [] }
     await set(list(), value);
   }
 
-  // Open a page from the menus: first its department, for those who have more than one.
-  async function open(department, item) {
-    const menu = (name) => document.querySelector(`nav[aria-label="${name}"]`);
-    const link = (name, label) => [...(menu(name)?.querySelectorAll('a') || [])].find(a => words(a) === label);
-    await ready(() => menu('Departments') || menu('Pages'), 'the menus');
-    link('Departments', department)?.click();
+  // Open a page: first its module, for those who have more than one, then the page in its menu.
+  async function open(module, item) {
+    const link = (where, label) => [...document.querySelectorAll(`nav[aria-label="${where}"] a`)].find(a => words(a.querySelector('strong') || a) === label);
+    const isOpen = () => words(document.querySelector('.sh-menu-title') || document.createElement('i')) === module;
+    await ready(() => isOpen() || link('Pages', 'All modules') || link('Modules', module), `the module "${module}"`);
+    if (!isOpen()) {
+      link('Pages', 'All modules')?.click();
+      (await ready(() => link('Modules', module), `the card "${module}"`)).click();
+    }
     await settle();
-    (await ready(() => link('Pages', item), `"${item}" in the menu`)).click();
+    (await ready(() => isOpen() && link('Pages', item), `"${item}" in the menu`)).click();
     await settle();
   }
 

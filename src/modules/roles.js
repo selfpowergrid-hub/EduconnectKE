@@ -1,6 +1,6 @@
 // Roles and levels, in words. What each of them gives is decided by the database, in
-// my_abilities() and access_levels (supabase/migrations/20261225130000). A new role or
-// department goes there first, and then here.
+// my_abilities() and access_levels (supabase/migrations/20261225130000, and for one person
+// 20270108100000). A new role or department goes there first, and then here.
 import { inWords } from '../lib/format';
 
 export const ROLES = [
@@ -23,7 +23,7 @@ export function roleNames(roles = []) {
 }
 
 // The levels of each department, from the least to the most.
-const NONE = { id: 'none', name: 'No access', about: 'The department is not in their menu.' };
+const NONE = { id: 'none', name: 'No access', about: 'They cannot open this module.' };
 export const LEVELS = {
   people: [
     NONE,
@@ -61,7 +61,7 @@ export const LEVELS = {
   ],
   settings: [
     NONE,
-    { id: 'full', name: 'Full control', about: 'The school’s details, its departments, and who may do what.' },
+    { id: 'full', name: 'Full control', about: 'The school’s details, its modules, and who may do what.' },
   ],
 };
 
@@ -73,4 +73,35 @@ export function levelOf(levels, role, department) {
   const rows = levels.filter((row) => row.role === role && row.department === department);
   const id = (rows.find((row) => row.school_id) || rows[0])?.level;
   return LEVELS[department].find((level) => level.id === id) || NONE;
+}
+
+// What some roles give together in a module: the levels, without "No access" and without one
+// that is inside another. Usually it is one level, or none.
+//   given(levels, ['accountant', 'auditor'], 'finance')   View and check, and Work in it
+export function given(levels, roles, department) {
+  const all = [...new Set(roles.map((role) => levelOf(levels, role, department)))].filter((level) => level !== NONE);
+  const isInside = (level) => all.some((other) => other !== level && INSIDE[other.id]?.includes(level.id));
+  return LEVELS[department].filter((level) => all.includes(level) && !isInside(level));
+}
+const INSIDE = {
+  full: ['nominate', 'own', 'view', 'work'], work: ['nominate', 'own', 'view'], check: ['view'], view: ['nominate', 'own'], own: ['nominate'],
+};
+export const levelNames = (some) => (some.length ? some.map((level) => level.name).join(' and ') : NONE.name);
+
+// The modules that someone can open. own: the rows of staff_levels about them, which come before
+// their roles. An administrator has everything.
+//   having   the keys of the modules that the school has switched on
+export function modulesOf({ levels, own, roles, having }) {
+  if (!roles.length) return [];
+  if (roles.includes('admin')) return having;
+  const levelsIn = (key) => {
+    const chosen = own.find((row) => row.department === key)?.level;
+    return chosen ? [chosen] : given(levels, roles, key).map((level) => level.id);
+  };
+  const opens = (key) => having.includes(key) && levelsIn(key).some((id) => id !== 'none');
+  return having.filter((key) => {
+    const some = levelsIn(key);
+    // Naming a learner for Sports is a page in Academics, for who has that.
+    return some.some((id) => id !== 'none' && (id !== 'nominate' || !opens('academics')));
+  });
 }

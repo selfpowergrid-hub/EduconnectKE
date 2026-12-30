@@ -10,7 +10,7 @@ export async function classMarks(schoolId, classCode, year = null) {
 
   // The database does not have that function yet (migration 20261225110000): the same from
   // the table, which takes longer.
-  const learners = await answer(supabase.from('students').select('id').eq('school_id', schoolId).eq('level_id', classCode));
+  const learners = await answer(supabase.from('learner_cards').select('id').eq('school_id', schoolId).eq('level_id', classCode));
   return { data: await answerFor((learners || []).map((s) => s.id), (some) => {
     const query = supabase.from('marks').select('*').in('student_id', some);
     return year === null ? query : query.eq('year', year);

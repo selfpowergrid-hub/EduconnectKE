@@ -1,6 +1,10 @@
 // Help for People. pages: shown on the page itself. articles: "how do I" answers; page is
 // the page the answer happens on, and keywords are other words people may ask with.
 export const pages = {
+  people: {
+    what: 'The school register. Every module draws its learners and staff from here.',
+    tips: ['Someone without this module sees only what their own module needs: a name and a class, for example.', 'Press a line to open it.'],
+  },
   students: {
     what: 'Everyone on the register. Marks, fees, report cards and the parent portal all start from here.',
     steps: [
@@ -18,7 +22,7 @@ export const pages = {
     what: 'Everyone who works at the school. A person must be here before they can get a sign-in.',
     steps: [
       'Press Add a person, and fill in their name and what they do.',
-      'An administrator then gives them a sign-in in Roles and access, under Settings.',
+      'An administrator then gives them a sign-in in Users and access, under Settings.',
       'Press the pencil beside a person to change their details.',
     ],
     tips: ['Someone who teaches several subjects: type them with a comma between.'],

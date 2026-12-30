@@ -111,12 +111,12 @@ export const articles = [
     keywords: 'sports games start begin set up new department teams squads rugby football athletics',
     what: 'Four steps, once. From then on the squads are kept up to date.',
     steps: [
-      'Switch Sports on in Settings, Departments, if it is not in the menu.',
+      'Switch Sports on in Settings, Modules, if it has no card.',
       'In Sports settings, tick the sports that the school plays.',
       'In Squads, press “Add a squad” for each team, and choose its coaches.',
       'Press the squad, then “Add learners”.',
     ],
-    tips: ['A coach needs the role “Coach”, in Settings, Roles and access.'],
+    tips: ['A coach needs the role “Coach”, in Settings, Users and access.'],
   },
   {
     id: 'sports-testing-run', page: 'sports-testing', title: 'Run a testing day',
@@ -220,7 +220,7 @@ export const articles = [
       'At the end of the term, press Write and say what went well and what comes next.',
       'Press “Print the report”, or print all of them from the list.',
     ],
-    tips: ['In the last weeks of a term, Home reminds the coach whom to write about.'],
+    tips: ['In the last weeks of a term, the Overview reminds the coach whom to write about.'],
   },
   {
     id: 'sports-parents', page: 'sports-settings', title: 'Show Sports to parents',
@@ -244,7 +244,7 @@ export const articles = [
       'At the end, choose the squad under “Who has what”, press “Tick all”, then “Take back”.',
       'Mark what is broken or lost, and save.',
     ],
-    tips: ['Balls go to the coach: choose “Staff” and type how many.', 'Home says when kit is late, or when someone who left the school still has some.'],
+    tips: ['Balls go to the coach: choose “Staff” and type how many.', 'The Overview says when kit is late, or when someone who left the school still has some.'],
   },
   {
     id: 'sports-kit-lost', page: 'sports-kit', title: 'A learner lost sports kit',
@@ -285,7 +285,7 @@ export const articles = [
     keywords: 'coach trainer games teacher squad assign give access own team',
     what: 'A coach sees and changes their own squads, and the talent list for their sports.',
     steps: [
-      'In Settings, Roles and access, give the person a sign-in with the role “Coach”.',
+      'In Settings, Users and access, give the person a sign-in with the role “Coach”.',
       'In Sports, Squads, press the squad, then “Change”.',
       'Under Coaches, choose them, and save.',
     ],

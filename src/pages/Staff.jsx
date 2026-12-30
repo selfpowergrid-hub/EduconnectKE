@@ -86,7 +86,7 @@ export default function Staff({ school, access }) {
         : (
           <Section
             title={{ Teaching: 'Teaching staff', 'Non-Teaching': 'Staff who do not teach' }[show.type] || 'Staff'}
-            description={<>{count(staff.length, 'person', 'people')}, {kinds[0]} teaching and {kinds[1]} not.{accessPage && <> Who may sign in, and what they may do, is set in <PageLink page={accessPage}>Roles and access</PageLink>.</>}</>}
+            description={<>{count(staff.length, 'person', 'people')}, {kinds[0]} teaching and {kinds[1]} not.{accessPage && <> Who may sign in, and what they may do, is set in <PageLink page={accessPage}>Users and access</PageLink>.</>}</>}
             actions={<>{rows.length > 0 && <Button icon={Printer} onClick={print}>Print</Button>}{add}</>}
           >
             {rows.length ? <Table label="Staff" columns={columns} rows={rows} most={100} /> : <EmptyState icon={SearchX} title={show.find.trim() ? `Nobody here matches “${show.find.trim()}”` : 'Nobody here'} />}
@@ -162,10 +162,10 @@ function StaffForm({ open, onClose, person, school, staff, onSaved }) {
         <Field label="Subject or department" hint="Several with a comma between them." {...box('subjects')} />
         <Field label="TSC or ID number" {...box('tsc_no')} />
         <Field label="Phone" type="tel" hint={signsIn ? 'They sign in with this number.' : undefined} {...box('phone')} />
-        <Field label="Email" type="email" hint={signsIn ? 'To sign in they keep the address from Roles and access.' : undefined} {...box('email')} />
+        <Field label="Email" type="email" hint={signsIn ? 'To sign in they keep the address from Users and access.' : undefined} {...box('email')} />
       </div>
       {twin && <Notice tone="warn">{twin.full_name} has this phone number too. Correct it if that is a mistake.</Notice>}
-      {!person && <p className="ui-lead">This does not let them sign in yet. An administrator does that in Roles and access, under Settings.</p>}
+      {!person && <p className="ui-lead">This does not let them sign in yet. An administrator does that in Users and access, under Settings.</p>}
     </Dialog>
   );
 }

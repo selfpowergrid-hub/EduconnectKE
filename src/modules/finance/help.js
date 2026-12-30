@@ -3,6 +3,10 @@ export const pages = {
     what: 'What was charged, what came in and what is still owed this year.',
     tips: ['Press a figure to see what it is made of.', '“Still owed” goes by invoices. Fee balances also has the terms that are still to come.'],
   },
+  'finance-learner': {
+    what: 'The fees of one learner: what was charged, what was paid and what is still owed.',
+    tips: ['To call about the fees, the phone number is under the name.', 'The rest of what the school knows about a learner is in People.'],
+  },
   fees: {
     what: 'What each learner was charged, has paid and still owes. Press a learner to see how it is made up.',
     steps: ['Choose a class, or type a name.', 'Press Pay to record a payment.', 'Press the name to see the fees term by term, or to print a statement.'],

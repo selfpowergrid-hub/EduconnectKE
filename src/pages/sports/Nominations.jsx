@@ -12,9 +12,9 @@ import { Badge, Button, EmptyState, Notice, Section, Table, useAsk, useToast, Wa
 // What a teacher reads of where the learner stands.
 const STANDS = { ...STATUSES, new: 'Waiting' };
 
-// Sports, Nominations: a learner whom someone saw do well. A teacher sees their own, and what
+// Sports, Nominations, and for teachers Academics, Name for Sports: a learner whom someone saw do well. A teacher sees their own, and what
 // came of each; whoever sees all of Sports sees them all.
-export default function Nominations({ school, access }) {
+export default function Nominations({ school, access, module }) {
   const year = sportYear();
   const say = useToast();
   const ask = useAsk();
@@ -24,7 +24,7 @@ export default function Nominations({ school, access }) {
   const [adding, setAdding] = useState(false);
   const [problem, setProblem] = useState('');
 
-  if (!rows) return <div className="ui ui-page" data-department="sports"><Waiting label="Loading the nominations" rows={5} failed={load.status === 'failed'} onRetry={load.reload}>The nominations did not load.</Waiting></div>;
+  if (!rows) return <div className="ui ui-page" data-department={module}><Waiting label="Loading the nominations" rows={5} failed={load.status === 'failed'} onRetry={load.reload}>The nominations did not load.</Waiting></div>;
 
   const takeBack = async (one) => {
     if (!await ask({ title: `Take back your word about ${one.name}?`, body: `“${one.said}”`, action: 'Take it back', danger: true })) return;
@@ -42,7 +42,7 @@ export default function Nominations({ school, access }) {
   const back = (one) => ((one.mine || access.can('sports.edit')) && one.status === 'new' ? <Button small variant="quiet" aria-label={`Take back ${one.name}`} onClick={() => takeBack(one)}>Take back</Button> : null);
 
   return (
-    <div className="ui ui-page" data-department="sports">
+    <div className="ui ui-page" data-department={module}>
       {problem && <Notice tone="bad">{problem}</Notice>}
       {!rows.length ? (
         <EmptyState icon={Megaphone} title={all ? 'Nobody has been named this year' : 'You have named nobody this year'} action={add}>

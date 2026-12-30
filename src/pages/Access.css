@@ -1,4 +1,4 @@
-/* Settings: Departments, and Roles and access. */
+/* Settings: Modules, and Users and access. */
 
 .ac-departments { max-width: 860px; border-bottom: 1px solid var(--ui-line); }
 .ac-department { display: flex; align-items: center; gap: 16px; padding: 14px 0; border-top: 1px solid var(--ui-line); }
@@ -38,3 +38,8 @@ button.ac-level-none { border-color: var(--ui-edge); }
   .ac-levels th:first-child { width: 45%; }
   .ac-levels :is(th, td).is-shown { padding-right: 14px; }
 }
+
+.ac-modules { display: flex; flex-direction: column; margin: 0; padding: 0; border-bottom: 1px solid var(--ui-line); list-style: none; }
+.ac-modules li { display: flex; align-items: flex-start; gap: 12px; padding: 14px 0; border-top: 1px solid var(--ui-line); }
+.ac-modules .ui-link-tile-icon { flex: none; margin-top: 2px; }
+.ac-modules li > :last-child { flex: 1; min-width: 0; }

@@ -41,7 +41,7 @@ export default function Clearance({ school, access }) {
   const own = useLoad(key || null, () => get(supabase.rpc('get_library_standing', { p_school_id: school.id, ...classAsked(klass), p_student_id: null, p_only: null })), (answer) => setData({ key, answer }));
   const [reader, setReader] = useState({ turn: 0 });
 
-  if (classes && !klass) return <div className="ui ui-page" data-department="library"><EmptyState icon={Users} title="There are no learners yet">Add them in People, Learners.</EmptyState></div>;
+  if (classes && !klass) return <div className="ui ui-page" data-department="library"><EmptyState icon={Users} title="There are no learners yet">They come from the school register, in People.</EmptyState></div>;
   const rows = data?.key === key ? data.answer : null;
   const load = together(list.load, classesLoad, own);
   const isThere = rows && list.titles;

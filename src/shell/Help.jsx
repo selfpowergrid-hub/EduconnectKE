@@ -25,12 +25,12 @@ function findArticles(articles, question) {
 }
 
 // What the help window shows: a search box, help for the page that is open, and the
-// articles by department. sections: [{ label, pages, articles }], see helpLoader.jsx.
+// articles by module. sections: [{ label, pages, articles }], see helpLoader.jsx.
 export default function Help({ sections, page, title, access, go }) {
   const [question, setQuestion] = useState('');
   const [reading, setReading] = useState(null);
   const found = useMemo(() => findArticles(sections.flatMap((section) => section.articles), question), [sections, question]);
-  const forPage = sections.map((section) => section.pages[page?.id]).find(Boolean);
+  const forPage = [page?.id, page?.as].flatMap((id) => sections.map((section) => section.pages[id])).find(Boolean);
 
   if (reading) {
     const target = reading.page && access.find(reading.page);

@@ -13,8 +13,11 @@ import { initials } from '../shell/words';
 import { EmptyState, Section, StatTile, Waiting } from '../ui';
 import './Learner.css';
 
-// Everything about one learner. The page shows who it is; the rest comes from the
-// departments (learner in src/modules), and everyone gets only the parts of their own work.
+// One learner. The page shows who it is; the rest comes from the modules (learner in
+// src/modules). In People it is the whole record, with what each of someone's modules knows.
+// Academics and Finance have it too, each with its own part and no more: the name, the class,
+// and for Finance whom to call about the fees.
+//   module   the one whose page this is
 //
 // A part
 //   id, place      where it stands among the others: 1 comes first
@@ -32,35 +35,39 @@ export default function Learner({ about, parts, ...props }) {
 
 const LOOKS_LIKE_ID = /^[0-9a-f]{8}(-[0-9a-f]{4}){3}-[0-9a-f]{12}$/i;
 
-function OneLearner({ id, parts, school, access }) {
+const LISTS = { people: 'students', academics: 'academics-learners', finance: 'fees' };
+
+function OneLearner({ id, parts, school, access, module }) {
   const { can } = access;
-  const seesPeople = can('people.see');
+  const isRecord = module === 'people';
   const [learner, setLearner] = useState(null);
   const [guardians, setGuardians] = useState([]);
   const load = useLoad(id, async () => {
     if (!LOOKS_LIKE_ID.test(id)) return {};
-    // Not everyone may read the list of guardians; the others get the phone number that is
-    // kept with the learner.
+    // Only People has the list of guardians; Finance gets the phone number that is kept with
+    // the learner.
     const [found, people] = await Promise.all([
-      answer(supabase.from('students').select('*, streams(name)').eq('school_id', school.id).eq('id', id).maybeSingle()),
-      seesPeople ? answer(supabase.from('student_guardians').select('*').eq('student_id', id).order('is_primary', { ascending: false })) : [],
+      answer(supabase.from(isRecord ? 'students' : 'learner_cards').select('*, streams(name)').eq('school_id', school.id).eq('id', id).maybeSingle()),
+      isRecord ? answer(supabase.from('student_guardians').select('*').eq('student_id', id).order('is_primary', { ascending: false })) : [],
     ]);
     return { found, people };
   }, ({ found = null, people }) => { setLearner(found); setGuardians(people || []); });
 
   const isHere = load.status === 'ready' && !!learner;
-  const list = access.find('students') || access.find('fees');
+  const list = access.find(LISTS[module]);
+  const record = !isRecord && access.departments.some((d) => d.key === 'people') && access.within('people').find('learner');
   const from = useLocation().state?.list; // the list that the learner was chosen from, as it was then
   return (
     <div className="ui lr">
       <PageLink page={list} open={learner ? { class: learner.level_id, stream: learner.stream_id } : undefined} {...(from && { to: from })} className="lr-back"><ArrowLeft size={18} />Back to the list</PageLink>
-      {load.status === 'ready' && !learner ? <Missing isTeacher={!seesPeople && !can('finance.see') && !can('academics.see')} /> : (
-        <Head learner={isHere ? learner : null} guardian={seesPeople || can('finance.see') ? mainGuardian(learner, guardians) : null}>
-          {isHere && can('people.edit') && <PageLink page={access.find('students')} open={{ edit: id }} className="ui-button ui-button-secondary"><PenLine size={18} />Edit details</PageLink>}
+      {load.status === 'ready' && !learner ? <Missing isTeacher={module === 'academics' && !can('academics.see')} /> : (
+        <Head learner={isHere ? learner : null} guardian={module === 'academics' ? null : mainGuardian(learner, guardians)}>
+          {isHere && record && <PageLink page={record} open={{ learner: id }} className="ui-button ui-button-secondary">Open in People</PageLink>}
+          {isHere && isRecord && can('people.edit') && <PageLink page={access.find('students')} open={{ edit: id }} className="ui-button ui-button-secondary"><PenLine size={18} />Edit details</PageLink>}
         </Head>
       )}
       {load.status !== 'ready' && <Waiting label="Loading the learner" rows={5} failed={load.status === 'failed'} onRetry={load.reload}>This learner did not load.</Waiting>}
-      {isHere && <Parts {...{ parts, learner, guardians, access }} schoolId={school.id} />}
+      {isHere && <Parts {...{ parts, learner, guardians, access, isRecord }} schoolId={school.id} />}
     </div>
   );
 }
@@ -105,7 +112,7 @@ function Missing({ isTeacher }) {
   );
 }
 
-function Parts({ parts, learner, guardians, access, schoolId }) {
+function Parts({ parts, learner, guardians, access, isRecord, schoolId }) {
   const { can, find } = access;
   const [about] = useState(() => {
     const now = new Date();
@@ -142,7 +149,7 @@ function Parts({ parts, learner, guardians, access, schoolId }) {
         <div>{shown.filter((part) => part.isWide).map(panel)}</div>
         <div>
           {shown.filter((part) => !part.isWide).map(panel)}
-          <About {...{ learner, guardians }} seesAll={can('people.see')} />
+          <About {...{ learner, guardians }} seesAll={isRecord} />
         </div>
       </div>
     </>

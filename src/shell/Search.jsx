@@ -3,14 +3,14 @@ import { isAboutOne } from '../modules';
 import { Button, Notice } from '../ui';
 import { searchWords } from './words';
 
-// Pages by their name, by the name they had before, or by department. Every word typed
-// has to begin a word there. The nearest name comes first, then the open department.
-// Without a text: all of them.
-function findPages(access, department, text) {
+// Pages by their name, by the name they had before, or by module. Every word typed has to
+// begin a word there. The nearest name comes first. In an open module it finds the pages of
+// that module only. Without a text: all of them.
+function findPages(access, text) {
   const words = text.toLowerCase().split(/\s+/).filter(Boolean);
   const departments = Object.fromEntries(access.departments.map((d) => [d.key, d.label]));
-  return access.pages
-    .filter((page) => page.id !== 'more' && !isAboutOne(page))
+  return (access.department?.pages || access.pages)
+    .filter((page) => !isAboutOne(page))
     .map((page) => {
       const label = ` ${page.label} `.toLowerCase();
       const all = `${label}${page.words || ''} ${departments[page.department] || ''}`.toLowerCase();
@@ -18,17 +18,18 @@ function findPages(access, department, text) {
       return { page, rank: !fits ? 0 : label.startsWith(` ${words[0]}`) ? 3 : words.some((word) => label.includes(` ${word}`)) ? 2 : 1 };
     })
     .filter(({ rank }) => rank > 0)
-    .sort((a, b) => b.rank - a.rank || (b.page.department === department) - (a.page.department === department))
+    .sort((a, b) => b.rank - a.rank)
     .map(({ page }) => ({
       key: `page ${page.id}`,
-      label: page.label,
-      hint: departments[page.department] ? `Page in ${departments[page.department]}` : 'Page',
+      label: page.overview ? page.title : page.label,
+      hint: departments[page.department] && !access.department && !page.overview ? `Page in ${departments[page.department]}` : 'Page',
       page: page.id,
     }));
 }
 
-// The window that finds a learner, a receipt, a book or a page (Ctrl K).
-export default function Search({ open, onClose, access, department, schoolId, go }) {
+// The window that finds a learner, a receipt, a book or a page (Ctrl K). In a module it finds
+// what is in that module, and on the page with all modules what is in any of someone's own.
+export default function Search({ open, onClose, access, schoolId, go }) {
   const box = useRef(null);
   useEffect(() => {
     if (open && !box.current.open) box.current.showModal();
@@ -36,13 +37,20 @@ export default function Search({ open, onClose, access, department, schoolId, go
   }, [open]);
 
   return (
-    <dialog ref={box} className="ui sh-search" aria-label="Search" onClose={onClose} onClick={(event) => { if (event.target === box.current) onClose(); }}>
-      {open && <Finder {...{ access, department, schoolId, go, onClose }} />}
+    <dialog ref={box} className="ui sh-search" aria-label={access.department ? `Search in ${access.department.label}` : 'Search'} onClose={onClose} onClick={(event) => { if (event.target === box.current) onClose(); }}>
+      {open && <Finder {...{ access, schoolId, go, onClose }} />}
     </dialog>
   );
 }
 
-function Finder({ access, department, schoolId, go, onClose }) {
+// Several modules can find the same learner. The first one that does shows them: the whole
+// record in People, or else the module that has them.
+function rowsOf(found, { sources, department }) {
+  const rows = found.flatMap(({ value }, i) => (value || []).map((row) => ({ ...row, hint: department ? row.hint : [row.hint, sources[i].department.label].filter(Boolean).join(', ') })));
+  return rows.filter((row, i) => rows.findIndex((other) => other.key === row.key) === i);
+}
+
+function Finder({ access, schoolId, go, onClose }) {
   const [text, setText] = useState('');
   const [answer, setAnswer] = useState({ text: '', attempt: 0, rows: [], failed: false });
   const [attempt, setAttempt] = useState(0);
@@ -52,7 +60,7 @@ function Finder({ access, department, schoolId, go, onClose }) {
 
   const words = searchWords(access.sources);
   const wanted = text.trim();
-  const pages = findPages(access, department, wanted).slice(0, wanted ? 6 : undefined);
+  const pages = findPages(access, wanted).slice(0, wanted ? 6 : undefined);
   const answered = answer.text === wanted && answer.attempt === attempt;
   const rows = answered ? [...pages, ...answer.rows] : pages;
   const chosen = Math.min(active, rows.length - 1);
@@ -65,7 +73,7 @@ function Finder({ access, department, schoolId, go, onClose }) {
       const found = await Promise.allSettled(access.sources.map((source) => source.find(wanted, { schoolId })));
       if (!isWanted) return; // something else has been typed since
       found.filter((result) => result.reason).forEach((result) => console.error('Search failed:', result.reason));
-      setAnswer({ text: wanted, attempt, rows: found.flatMap((result) => result.value || []), failed: found.some((result) => result.reason) });
+      setAnswer({ text: wanted, attempt, rows: rowsOf(found, access), failed: found.some((result) => result.reason) });
     }, 250);
     return () => { isWanted = false; clearTimeout(timer); };
   }, [wanted, access, schoolId, attempt]);

@@ -1,17 +1,17 @@
 import { LOCK_AFTER } from '../signin/device';
 
-// Help that belongs to no department, or to a page that all of them share.
+// Help that belongs to no module, or to a page that all of them share.
 export const pages = {
   home: {
-    what: 'What needs you today, and what has happened. Everyone sees what belongs to their own work.',
+    what: 'The modules that you can open. Press a card to go into one.',
     tips: [
-      'Press a line to go where it is done. It leaves the list once it is done.',
-      'A dash means that a figure is not known, never that it is 0.',
-      'To find a learner or a page, search at the top of the page, or press Ctrl K.',
+      'All modules, at the top of the menu, brings you back here.',
+      'What needs you today is on the first page of each module.',
+      'The search here looks in all your modules. In a module it looks in that one only.',
     ],
   },
   learner: {
-    what: 'One learner, with the parts that belong to your work: marks, attendance, fees.',
+    what: 'One learner, with what each of your modules knows: marks, attendance, fees, books, sports.',
     tips: [
       'To open another learner, search at the top of the page, or press Ctrl K.',
       'The average of a term shows once the exams with marks add up to 100%. Until then you see the average of the last exam.',
@@ -28,14 +28,14 @@ export const articles = [
   {
     id: 'find', title: 'Find a learner or a page quickly',
     keywords: 'search find ctrl k shortcut keyboard learner student page receipt quick',
-    what: 'The search box at the top works on every page.',
+    what: 'The search box at the top works on every page. In a module it finds what is in that module.',
     steps: ['Press Ctrl K, or the search box.', 'Type a part of a name, an admission number or the name of a page.', 'Press Enter to open the first result, or choose another.'],
   },
   {
     id: 'one-learner', title: 'See everything about one learner',
     keywords: 'learner student page profile details balance marks results average attendance guardian phone whole everything one',
-    what: 'Every learner has a page with their marks, attendance and fees together. You see the parts that belong to your work.',
-    steps: ['Press Ctrl K, or the search box.', 'Type a part of the name, or the admission number.', 'Press Enter to open the first learner, or choose another.'],
+    what: 'In People every learner has a page with their marks, attendance and fees together. Academics and Finance have their own, with only marks or only fees.',
+    steps: ['Open the module, and press Ctrl K or the search box.', 'Type a part of the name, or the admission number.', 'Press Enter to open the first learner, or choose another.'],
     tips: ['Or press the name in Learners. In Fee balances, press the learner, then Open the learner’s page.'],
   },
   {

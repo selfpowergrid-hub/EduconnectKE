@@ -17,8 +17,8 @@ export default function TeacherAllocations({ school, access, go }) {
   const from = (table, what = '*') => get(supabase.from(table).select(what).eq('school_id', school.id));
   const load = useLoad(school.id, async () => {
     const [staff, subjects, streams, given, classTeachers, learners] = await Promise.all([
-      get(supabase.from('staff').select('*').eq('school_id', school.id).order('full_name')),
-      from('subjects'), from('streams'), from('teacher_assignments'), from('class_teachers'), from('students', 'id, level_id, stream_id'),
+      get(supabase.from('staff_cards').select('*').eq('school_id', school.id).order('full_name')),
+      from('subjects'), from('streams'), from('teacher_assignments'), from('class_teachers'), from('learner_cards', 'id, level_id, stream_id'),
     ]);
     return { staff, subjects, streams, given, classTeachers, learners };
   }, setData);
@@ -73,8 +73,8 @@ export default function TeacherAllocations({ school, access, go }) {
       >
         <Table label="Who teaches what" columns={columns} rows={shown} />
         {shown.some((person) => !person.app_roles?.length) && (
-          <Notice tone="info" action={access.find('access') && <Button small onClick={() => go('access')}>Roles and access</Button>}>
-            Someone without a sign-in cannot enter marks. {access.find('access') ? 'Give them one in Roles and access.' : 'An administrator gives them one, in Settings.'}
+          <Notice tone="info" action={access.find('access') && <Button small onClick={() => go('access')}>Users and access</Button>}>
+            Someone without a sign-in cannot enter marks. {access.find('access') ? 'Give them one in Users and access.' : 'An administrator gives them one, in Settings.'}
           </Notice>
         )}
       </Section>

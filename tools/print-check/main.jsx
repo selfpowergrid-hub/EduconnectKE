@@ -4,7 +4,8 @@
 //   ?as=librarian                                                  the bursar's sign-in, as a librarian. The Library is switched on
 //   ?as=sports                                                     the bursar's sign-in, as the head of sports. Sports is switched on
 //   &job=accountant | secretary | bursar,teacher | ...             the same person, with another role or several. &job= and nothing: their sign-in was taken away
-//   &off=finance  &on=library                                      that department is switched off or on. The Library is off otherwise
+//   &level=library.view                                            that module at that level for this person alone, whatever their roles say
+//   &off=finance  &on=library                                      that module is switched off or on. The Library is off otherwise
 //   (nothing)                                                      as the browser left it: whoever signed in last, or the sign-in page.
 //                                                                  Any address in school.js or phone number of theirs, password "sample"
 //   &fail=exams  &slow=exams  &empty=exams                        that table gives an error, takes 4 seconds, or has nothing in it
@@ -62,6 +63,7 @@ if (as || Number(localStorage.getItem('taaluma-used')) > now()) startUse();
 params.getAll('empty').forEach((name) => { tables[name] = []; });
 const backend = createBackend(tables, USERS, { fail, slow: params.getAll('slow'), missing: params.getAll('missing'), max: Number(params.get('max')) || undefined, late: early });
 if (params.has('job')) tables.staff.find((s) => s.auth_user_id === USERS[as].id).app_roles = params.get('job').split(',').filter(Boolean);
+params.getAll('level').forEach((chosen) => { const [department, level] = chosen.split('.'); tables.staff_levels.push({ school_id: tables.school_registrations[0].id, staff_id: tables.staff.find((s) => s.auth_user_id === USERS[as].id).id, department, level }); });
 params.getAll('off').forEach((name) => { const [school] = tables.school_registrations; school.departments = school.departments.filter((d) => d !== name); });
 new Set(params.getAll('on')).forEach((name) => tables.school_registrations[0].departments.push(name));
 if (USERS[as]) backend.signIn(USERS[as]);

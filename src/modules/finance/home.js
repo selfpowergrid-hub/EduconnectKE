@@ -23,20 +23,15 @@ const fees = {
   needs: 'finance.see',
   tiles: [
     { id: 'today', label: 'Received today', page: 'fee-payments' },
-    { id: 'owed', label: 'Still owed', page: 'fee-reports', open: { report: 'arrears' } },
-    { id: 'term', label: 'Fees this term', main: true, page: 'finance' },
+    { id: 'term', label: 'Fees this term', page: 'fee-reports' },
   ],
   async ask({ schoolId, today }) {
     const figures = await answer(supabase.rpc('get_fee_position', { p_school_id: schoolId, p_today: today }));
-    if (!figures) return { tiles: { today: NOT_YET, owed: NOT_YET, term: NOT_YET } };
+    if (!figures) return { tiles: { today: NOT_YET, term: NOT_YET } };
     const { term, today_amount: amount, today_receipts: receipts } = figures;
     return {
       tiles: {
         today: { value: shortKes(amount), note: receipts ? `on ${count(receipts, 'receipt')}` : 'no payments yet' },
-        // Without invoices the app does not know who owes: Fee balances works that out by itself.
-        owed: figures.invoices_used
-          ? { value: shortKes(figures.owed), note: `by ${count(figures.owing, 'learner')}` }
-          : { value: null, note: 'Known once you make invoices', page: 'fee-invoices', open: undefined },
         term: figures.term_invoices
           ? { value: percent(figures.term_settled, figures.term_billed), note: `of Term ${term} fees received` }
           : { value: null, note: `Term ${term} has no invoices yet` },
@@ -51,13 +46,13 @@ const payments = {
   needs: 'finance.see',
   async ask({ schoolId, weekAgo }) {
     const rows = await answer(supabase.from('fee_payments')
-      .select('id, year, amount, created_at, students(first_name, last_name)')
+      .select('id, year, amount, created_at, learner_cards(first_name, last_name)')
       .eq('school_id', schoolId).eq('status', 'active').gte('created_at', weekAgo)
       .order('created_at', { ascending: false }).limit(6));
     return {
       needs: [],
       news: (rows || []).map((row) => ({
-        id: row.id, at: row.created_at, title: `${kes(row.amount)} received for ${nameOf(row.students)}`,
+        id: row.id, at: row.created_at, title: `${kes(row.amount)} received for ${nameOf(row.learner_cards)}`,
         page: 'fee-payments', open: { receipt: row.id, year: row.year },
       })),
     };

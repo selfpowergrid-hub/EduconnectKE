@@ -20,7 +20,8 @@ export const HOST = 'sample.supabase.co';
 // [related table, column here, column there, 'many' when it returns a list]
 const LINKS = {
   students: { streams: ['streams', 'stream_id', 'id'] },
-  class_teachers: { staff: ['staff', 'staff_id', 'id'] },
+  learner_cards: { streams: ['streams', 'stream_id', 'id'] },
+  class_teachers: { staff: ['staff', 'staff_id', 'id'], staff_cards: ['staff_cards', 'staff_id', 'id'] },
   fee_invoice_items: { fee_invoices: ['fee_invoices', 'invoice_id', 'id'] },
   fee_payment_allocations: {
     fee_invoices: ['fee_invoices', 'invoice_id', 'id'],
@@ -31,7 +32,7 @@ const LINKS = {
   },
   fee_bursary_awards: { fee_sponsors: ['fee_sponsors', 'sponsor_id', 'id'] },
   fee_receipts: { fee_payments: ['fee_payments', 'payment_id', 'id'] },
-  fee_payments: { fee_receipts: ['fee_receipts', 'id', 'payment_id', 'many'], students: ['students', 'student_id', 'id'] },
+  fee_payments: { fee_receipts: ['fee_receipts', 'id', 'payment_id', 'many'], students: ['students', 'student_id', 'id'], learner_cards: ['learner_cards', 'student_id', 'id'] },
   supplier_invoices: { suppliers: ['suppliers', 'supplier_id', 'id'], supplier_payment_allocations: ['supplier_payment_allocations', 'id', 'invoice_id', 'many'] },
   supplier_payments: { suppliers: ['suppliers', 'supplier_id', 'id'], bank_accounts: ['bank_accounts', 'bank_account_id', 'id'], supplier_payment_allocations: ['supplier_payment_allocations', 'id', 'payment_id', 'many'] },
   supplier_payment_allocations: { supplier_invoices: ['supplier_invoices', 'invoice_id', 'id'] },
@@ -98,14 +99,23 @@ function matches(value, test) {
 export function createBackend(tables, users, { fail = [], slow = [], late = false, missing = [], max = 1000 } = {}) {
   const log = { requests: 0, busy: 0, saves: [], problems: [], emails: [] };
   const accounts = createAccounts(users);
-  Object.assign(tables, { access_levels: ACCESS_LEVELS, role_levels: ROLE_LEVELS });
+  Object.assign(tables, { access_levels: ACCESS_LEVELS, role_levels: ROLE_LEVELS, staff_levels: [] });
   const access = createAccess(tables, accounts);
   const books = createBooks(tables, access);
   const line = { cut: false }; // cut: nothing gets through
   const problem = (text) => { if (!log.problems.includes(text)) log.problems.push(text); };
   let tries = 0;
   Object.assign(tables, { parent_tries: [] });
+  // The two views of supabase/migrations/20270108100000_modules_per_person.sql
+  const VIEWS = {
+    learner_cards: ['students', ['id', 'school_id', 'adm_no', 'first_name', 'last_name', 'level_id', 'stream_id', 'dorm_id', 'boarding_status', 'status', 'photo_path', 'created_at', 'gender', 'kcpe_score', 'fee_category_id', 'parent_name', 'parent_phone']],
+    staff_cards: ['staff', ['id', 'school_id', 'full_name', 'role', 'auth_user_id', 'type', 'subjects', 'app_roles']],
+  };
   const table = (name) => {
+    if (VIEWS[name]) {
+      const [from, columns] = VIEWS[name];
+      return tables[from].map((row) => Object.fromEntries(columns.map((column) => [column, row[column] ?? null])));
+    }
     if (!tables[name]) { problem(`No sample table "${name}"`); tables[name] = []; }
     return tables[name];
   };
@@ -296,7 +306,7 @@ export function createBackend(tables, users, { fail = [], slow = [], late = fals
     let range = '';
 
     if (['GET', 'HEAD'].includes(request.method)) {
-      rows = sort(find(name, params).filter(access.maySee(name, accounts.who(request))), params.get('order'));
+      rows = sort(find(name, params).filter(access.maySee(name, accounts.who(request))).map(access.trim(name, accounts.who(request))), params.get('order'));
       const count = rows.length;
       const from = Number(params.get('offset') || 0);
       rows = rows.slice(from, from + Math.min(max, Number(params.get('limit') || max)));

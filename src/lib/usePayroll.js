@@ -18,7 +18,7 @@ export function usePayroll(schoolId) {
   const load = useLoad(schoolId, async () => {
     const of = (table, columns = '*') => get(supabase.from(table).select(columns).eq('school_id', schoolId));
     const [staff, profiles, runs, banks, paid] = await Promise.all([
-      of('staff', 'id, full_name, role, app_roles'), of('staff_payroll_profiles'), of('payroll_runs'), of('bank_accounts', 'id, name, kind, is_active'), of('statutory_payments'),
+      of('staff_cards', 'id, full_name, role, app_roles'), of('staff_payroll_profiles'), of('payroll_runs'), of('bank_accounts', 'id, name, kind, is_active'), of('statutory_payments'),
     ]);
     return { staff, profiles, runs, banks, paid };
   }, setData);

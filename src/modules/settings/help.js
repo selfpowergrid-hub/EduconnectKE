@@ -1,12 +1,16 @@
 export const pages = {
+  settings: {
+    what: 'The details of the school, the modules that it uses, and who can open them. Only administrators have it.',
+    tips: ['Press a line to open it.'],
+  },
   departments: {
-    what: 'The parts of the app that your school uses. What is off is in nobody’s menu, and nobody can open it.',
-    tips: ['Nothing is deleted when you switch a department off. Switch it on again, and it is all there.', 'What someone may do in a department follows from their roles, in Roles and access.'],
+    what: 'The modules that your school uses. What is off has no card, and nobody can open it.',
+    tips: ['Nothing is deleted when you switch a module off. Switch it on again, and it is all there.', 'Who can open which module is in Users and access.'],
   },
   access: {
-    what: 'Who can sign in, and what they can open. Someone with several roles gets what each of them gives.',
-    steps: ['Press Give a sign-in to add someone from the staff list.', 'Press a name to change their roles or their password, or to take the sign-in away.', 'Press a cell in the table to change what a role may do in your school.'],
-    tips: ['Each person sees a change when they next open the app. What they may no longer do stops at once.', 'You cannot change your own roles. Another administrator can.'],
+    what: 'Who can sign in, and which modules they can open. Their roles say what they start with, and you can choose any module for one person.',
+    steps: ['Press Give a sign-in to add someone from the staff list.', 'Press a name to choose their modules, to change their roles or their password, or to take the sign-in away.', 'Press a cell in the table to change what a role may do for everyone who has it.'],
+    tips: ['Someone with one module goes straight into it after signing in. Someone with more chooses between them.', 'Each person sees a change when they next open the app. What they may no longer do stops at once.', 'You cannot change your own roles. Another administrator can.'],
   },
   'school-info': {
     what: 'The school’s name, logo and contacts. They are printed on report cards, receipts and statements.',
@@ -19,10 +23,10 @@ export const articles = [
   {
     id: 'staff-logins', page: 'access', title: 'Give a member of staff a sign-in',
     keywords: 'staff teacher login create account password add employee sign in credentials bursar accountant auditor secretary librarian coach head of sports games teacher',
-    what: 'Everyone signs in with their own password, and sees what belongs to their work.',
+    what: 'Everyone signs in with their own password, and sees only their own modules.',
     steps: [
       'Add the person in Staff, under People, if they are not there yet.',
-      'Open Roles and access, under Settings, and press Give a sign-in.',
+      'Open Users and access, under Settings, and press Give a sign-in.',
       'Choose the person and their roles, and give an email address and a password.',
       'Send them what is shown then. They can also sign in with their phone number.',
     ],
@@ -34,7 +38,7 @@ export const articles = [
     what: 'They can choose a new password themselves. If that does not work, give them one.',
     steps: [
       'On the sign-in page they press Forgot it? and get a link by email.',
-      'No email came? Open Roles and access, under Settings, and press their name.',
+      'No email came? Open Users and access, under Settings, and press their name.',
       'Look at the address they sign in with. If it is not theirs, press Change the address.',
       'Press New password, and send them the new one.',
     ],
@@ -44,21 +48,28 @@ export const articles = [
     id: 'leaves', page: 'access', title: 'Someone leaves the school',
     keywords: 'leave left fired resign stop access remove block sign in staff teacher transfer take away delete',
     what: 'Take their sign-in away. They stay on the staff list, and what they did stays.',
-    steps: ['Open Roles and access, under Settings, and press their name.', 'Press Take the sign-in away.'],
+    steps: ['Open Users and access, under Settings, and press their name.', 'Press Take the sign-in away.'],
     tips: ['It works at once, also on a phone where they are still signed in.', 'If they come back, choose their roles there again.'],
   },
   {
     id: 'change-roles', page: 'access', title: 'Change what someone may do',
     keywords: 'role roles access permission rights allow see open change administrator deputy secretary two jobs several',
     what: 'A person can have several roles, such as teacher and bursar.',
-    steps: ['Open Roles and access, under Settings, and press their name.', 'Choose their roles, and save.'],
+    steps: ['Open Users and access, under Settings, and press their name.', 'Choose their roles, and save.'],
     tips: ['To change what a role may do for everyone who has it, press its cell in the table on that page.', 'An administrator has everything. A deputy can be one too.'],
   },
   {
-    id: 'switch-departments', page: 'departments', title: 'Switch a department on or off',
+    id: 'choose-modules', page: 'access', title: 'Choose which modules someone can open',
+    keywords: 'module modules access person user open library finance academics sports people allow stop hide only librarian bursar assign give',
+    what: 'A module that someone does not have is not on their screen, and the app refuses it when they type its address.',
+    steps: ['Open Users and access, under Settings, and press their name.', 'Under Modules, choose for each one what they may do, or No access.', 'Press Save.'],
+    tips: ['“As their roles say” takes away what you chose for them.', 'Someone without People sees only what their own module needs: the Library sees a name, a class and the books, never marks or fees.', 'An administrator always has everything.'],
+  },
+  {
+    id: 'switch-departments', page: 'departments', title: 'Switch a module on or off',
     keywords: 'department module on off enable disable hide finance academics library sports menu missing',
-    what: 'Your menu then has only what your school uses.',
-    steps: ['Open Departments, under Settings.', 'Press the switch beside the department.'],
+    what: 'Then there are cards only for what your school uses.',
+    steps: ['Open Modules, under Settings.', 'Press the switch beside the module.'],
     tips: ['Nothing is deleted when it is off.'],
   },
   {

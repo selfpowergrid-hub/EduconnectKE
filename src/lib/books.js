@@ -68,7 +68,7 @@ export function useBooks(schoolId) {
       get(of('fiscal_locks', 'locked_through, set_at').maybeSingle()),
       get(closingsQuery(schoolId)),
       get(of('gl_journals', 'entry_date').order('entry_date').limit(1)),
-      get(of('staff', 'auth_user_id, full_name').not('auth_user_id', 'is', null)),
+      get(of('staff_cards', 'id, auth_user_id, full_name').not('auth_user_id', 'is', null)),
     ]);
     return { accounts, lock, closings, first: first[0]?.entry_date, staff };
   }, setData);

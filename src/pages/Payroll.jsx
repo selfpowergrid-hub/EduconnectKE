@@ -25,7 +25,7 @@ function firstPeriod(book) {
 export default function Payroll({ school }) {
   const book = usePayroll(school.id);
   const [tab, setTab] = useState('employees');
-  const [wanted, opened] = useWanted('show'); // Home opens the payroll of the month
+  const [wanted, opened] = useWanted('show'); // the overview opens the payroll of the month
   if (wanted) { opened(); if (PAGES[wanted.show]) setTab(wanted.show); }
   const [period, setPeriod] = useState(null);
   if (book.runs && !period) setPeriod(firstPeriod(book));

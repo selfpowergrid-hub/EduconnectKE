@@ -28,7 +28,7 @@ export default function FinanceDashboard({ school, access }) {
     const inYear = { p_school_id: id, p_from: `${year}-01-01`, p_to: `${year}-12-31` };
     return { year, ...await answers({
       fees: supabase.rpc('get_fee_overview', { p_school_id: id, p_year: year }),
-      payments: supabase.from('fee_payments').select('id, amount, year, method, paid_at, students(first_name, last_name), fee_receipts(receipt_no)')
+      payments: supabase.from('fee_payments').select('id, amount, year, method, paid_at, learner_cards(first_name, last_name), fee_receipts(receipt_no)')
         .eq('school_id', id).eq('year', year).eq('status', 'active').order('paid_at', { ascending: false }).order('created_at', { ascending: false }).limit(LATEST),
       ledger: supabase.rpc('get_fee_ledger_totals', inYear),
       books: supabase.rpc('get_gl_trial_balance', inYear),
@@ -79,7 +79,7 @@ export default function FinanceDashboard({ school, access }) {
       <Section title="Latest payments">
         {!payments.length ? <EmptyState icon={Receipt} title={`No payments for ${year} yet`} /> : (
           <Table label="Latest payments" rows={payments} columns={[
-            { key: 'name', label: 'Learner', render: (one) => <><PageLink className="ui-link" page={page('fee-payments')} open={{ receipt: one.id, year: one.year }}>{nameOf(one.students) || 'No longer on the register'}</PageLink><span className="ui-small">{longDate(one.paid_at)}, {METHODS[one.method] || one.method || 'not said how'}</span></> },
+            { key: 'name', label: 'Learner', render: (one) => <><PageLink className="ui-link" page={page('fee-payments')} open={{ receipt: one.id, year: one.year }}>{nameOf(one.learner_cards) || 'No longer on the register'}</PageLink><span className="ui-small">{longDate(one.paid_at)}, {METHODS[one.method] || one.method || 'not said how'}</span></> },
             { key: 'receipt', label: 'Receipt', isWide: true, render: (one) => receiptOf(one)?.receipt_no },
             { key: 'amount', label: 'Amount', align: 'right', render: (one) => money(one.amount) },
           ]} />

@@ -1,5 +1,5 @@
 import { ArrowLeftRight, BookCopy, BookDown, BookOpenCheck, BookUp, ClipboardCheck, LibraryBig, PackagePlus } from 'lucide-react';
-import home from './home';
+import today from './home';
 import { copies, readers, titles } from './search';
 
 export default {
@@ -8,7 +8,8 @@ export default {
   label: 'Library',
   icon: LibraryBig,
   about: 'Textbooks and library books: what there is, and who has it',
-  works: 'library.see',
+  card: 'Books, lending, returns and overdue items.',
+  opens: 'library.see',
   groups: [
     {
       pages: [
@@ -55,6 +56,18 @@ export default {
           words: 'borrow borrower lend loan issue return desk circulation counter scan barcode overdue late due renew more time teacher guide staff novel story book reference',
           needs: 'library.edit', edits: 'library.edit',
           load: () => import('../../pages/library/Desk'),
+        },
+      ],
+    },
+    {
+      label: 'People',
+      pages: [
+        {
+          id: 'library-borrowers', path: '/library/borrowers', label: 'Borrowers',
+          about: 'Learners and staff by name and class, with the books that they have.',
+          words: 'borrower readers learners students staff teachers members who has books name class loans',
+          needs: 'library.see', edits: 'library.edit',
+          load: () => import('../../pages/library/Borrowers'),
         },
       ],
     },
@@ -152,7 +165,7 @@ export default {
       ],
     },
   ],
-  home,
+  today,
   learner: { needs: 'library.see', load: () => import('./learner') },
   search: [titles, copies, readers],
   setup: [
