@@ -1,8 +1,8 @@
+import { BUCKET } from './photos';
 import { supabase } from './supabase';
 
 const TARGET_SIZE = 400;
 const WEBP_QUALITY = 0.8;
-const BUCKET = 'student-photos';
 
 // Center-crop the image to a square and resize to TARGET_SIZE × TARGET_SIZE,
 // then encode as WebP. Output is typically 25-40 KB regardless of source size.
@@ -51,14 +51,6 @@ export async function uploadStudentPhoto({ schoolId, studentId, blob }) {
 export async function deleteStudentPhoto(path) {
   if (!path) return;
   await supabase.storage.from(BUCKET).remove([path]);
-}
-
-export function getStudentPhotoUrl(path, cacheKey) {
-  if (!path) return null;
-  const { data } = supabase.storage.from(BUCKET).getPublicUrl(path);
-  const url = data?.publicUrl;
-  if (!url) return null;
-  return cacheKey ? `${url}?v=${cacheKey}` : url;
 }
 
 const LOGO_SIZE = 300;

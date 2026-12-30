@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState } from 'react';
-import { getStudentPhotoUrl, processStudentPhoto } from '../../lib/imageProcessing';
+import { processStudentPhoto } from '../../lib/imageProcessing';
+import { usePhoto } from '../../lib/photos';
 import { Button, Notice } from '../../ui';
 import Face from './Face';
 
@@ -27,14 +28,16 @@ export default function PhotoBox({ learner, name, value, onChange }) {
     setBusy(false);
   };
 
-  const photo = value ? (value.blob ? preview : null) : getStudentPhotoUrl(learner?.photo_path);
+  const own = usePhoto(learner?.photo_path);
+  const photo = value ? (value.blob ? preview : null) : own;
+  const hasPhoto = value ? !!value.blob : !!learner?.photo_path;
   return (
     <div className="ln-photo">
       <Face isLarge {...{ name, photo }} />
       <div>
         <div className="ui-actions">
-          <Button small busy={busy} onClick={() => file.current.click()}>{photo ? 'Change the photo' : 'Add a photo'}</Button>
-          {photo && <Button small variant="quiet" onClick={() => onChange(learner?.photo_path ? { isRemoved: true } : null)}>Remove it</Button>}
+          <Button small busy={busy} onClick={() => file.current.click()}>{hasPhoto ? 'Change the photo' : 'Add a photo'}</Button>
+          {hasPhoto && <Button small variant="quiet" onClick={() => onChange(learner?.photo_path ? { isRemoved: true } : null)}>Remove it</Button>}
         </div>
         <p className="ui-lead">It is cut to a square and made small by itself.</p>
         {problem && <Notice tone="bad">{problem}</Notice>}

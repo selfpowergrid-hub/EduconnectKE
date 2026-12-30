@@ -1,6 +1,5 @@
 import { BW_FILTER, printCellFont } from '../components/PrintSizer';
 import { className } from './format';
-import { getStudentPhotoUrl } from './imageProcessing';
 import { CHART, shillings, shortGrade, signed } from './reportCards';
 
 // Report cards out of the app: those of a class, the one that is shown, and that one as a
@@ -17,7 +16,14 @@ function printWindow(html, wait) {
   const win = window.open('', '_blank');
   win.document.write(html);
   win.document.close();
-  setTimeout(() => win.print(), wait);
+  // The photos come over the internet: wait for them too, but not for one that never comes.
+  const last = Date.now() + 15_000;
+  const print = () => {
+    if (win.closed) return;
+    if (Date.now() < last && [...(win.document.images || [])].some((picture) => !picture.complete)) setTimeout(print, 200);
+    else win.print();
+  };
+  setTimeout(print, wait);
 }
 
 export function printCard({ scale, font, bw }) {
@@ -25,7 +31,8 @@ export function printCard({ scale, font, bw }) {
   printWindow(`<html><head><title>Report Card</title><style>body{font-family:Arial;font-size:${cellFont}px;zoom:${scale / 100};padding:10mm;box-sizing:border-box;${bw ? `filter:${BW_FILTER};` : ''}} table{width:100%;border-collapse:collapse} th,td{border:1px solid #000;padding:${cellFont <= 10 ? '3px 5px' : '6px 8px'};font-size:${cellFont}px} @media print{@page{margin:0}}</style></head><body>${document.getElementById(PAPER).innerHTML}</body></html>`, 400);
 }
 
-// cards: from cardOf() in lib/reportCards.js. paper: { school, info, term, year, showPositions }
+// cards: from cardOf() in lib/reportCards.js. paper: { school, info, term, year, showPositions, photoOf },
+// photoOf(path): the address of a photo, or null
 export function printCards(cards, paper, { scale, font, bw }) {
   const cellFont = printCellFont(font, 12);
   printWindow(`<html><head><title>Bulk Report Cards</title>
@@ -65,13 +72,14 @@ export function printCards(cards, paper, { scale, font, bw }) {
     </style></head><body>${cards.map((card) => cardHTML(card, paper)).join('')}</body></html>`, 600);
 }
 
-function cardHTML(card, { school, info, term, year, showPositions }) {
+function cardHTML(card, { school, info, term, year, showPositions, photoOf }) {
   const { learner, exams, place, entry, trend, fees, remarks } = card;
+  const photo = photoOf(learner.photo_path);
   return `<div class="page">
         <div class="header-grid">
           <div class="header-photo">
-            ${learner.photo_path
-              ? `<div class="photo-box"><img src="${getStudentPhotoUrl(learner.photo_path, learner.id)}" alt="" /></div>`
+            ${photo
+              ? `<div class="photo-box"><img src="${safe(photo)}" alt="" /></div>`
               : `<div class="placeholder">STUDENT PHOTO</div>`}
           </div>
           <div class="header-school">

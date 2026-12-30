@@ -1,4 +1,3 @@
-import { getStudentPhotoUrl } from '../lib/imageProcessing';
 import { className } from '../lib/format';
 import { CHART, shillings, shortGrade, signed } from '../lib/reportCards';
 
@@ -99,7 +98,7 @@ const Trend = ({ chart }) => {
   );
 };
 
-export default function ReportCardPaper({ card, school, info, term, year, showPositions }) {
+export default function ReportCardPaper({ card, photo, school, info, term, year, showPositions }) {
   const { learner, exams, place, entry, trend, fees, remarks } = card;
   return (
     <div style={{ maxWidth: 750, margin: '0 auto', border: '1px solid #000', padding: '20px', background: '#fff', fontSize: 12 }}>
@@ -110,9 +109,9 @@ export default function ReportCardPaper({ card, school, info, term, year, showPo
         borderBottom: '2px solid #000', paddingBottom: 16, marginBottom: 16,
       }}>
         <div style={{ display: 'flex', justifyContent: 'flex-start' }}>
-          {learner.photo_path ? (
+          {photo ? (
             <img
-              src={getStudentPhotoUrl(learner.photo_path, learner.id)}
+              src={photo}
               alt={learner.first_name}
               style={{ width: 100, height: 100, objectFit: 'cover', border: '1px solid #000' }}
             />

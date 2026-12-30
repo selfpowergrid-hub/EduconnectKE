@@ -4,7 +4,7 @@ import '../../components/sports/sports.css';
 import Listing from '../../components/common/Listing';
 import PortfolioWindow from '../../components/sports/PortfolioWindow';
 import { className, count, dayOf } from '../../lib/format';
-import { getStudentPhotoUrl } from '../../lib/imageProcessing';
+import { photoAddress } from '../../lib/photos';
 import { printPortfolio } from '../../lib/printSports';
 import { get, saveProblem } from '../../lib/saving';
 import { fullDate } from '../../lib/sports';
@@ -26,8 +26,9 @@ export default function Portfolios({ school }) {
     setBusy(one.id);
     try {
       const portfolio = await get(supabase.rpc('get_sports_portfolio', { p_school_id: school.id, p_id: one.id }));
+      const photo = portfolio && await photoAddress(portfolio.photo_path);
       if (!portfolio) { await load.reload(); say('This portfolio was taken back.', 'bad'); }
-      else if (!printPortfolio({ school, logo, portfolio, photo: portfolio.photo_path ? getStudentPhotoUrl(portfolio.photo_path) : null, today: dayOf() })) say('The browser did not open the window to print. Allow pop-up windows for this page, then press Print again.', 'bad');
+      else if (!printPortfolio({ school, logo, portfolio, photo, today: dayOf() })) say('The browser did not open the window to print. Allow pop-up windows for this page, then press Print again.', 'bad');
     } catch (error) {
       console.error('The portfolio did not load:', error);
       say('The portfolio did not load. Check your internet connection, then try again.', 'bad');

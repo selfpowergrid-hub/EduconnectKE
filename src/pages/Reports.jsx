@@ -7,6 +7,7 @@ import { NoResults, ResultNotes } from '../components/ResultNotes';
 import { classStaff } from '../lib/classStaff';
 import { balanceQueries, feeBalances, feeFacts } from '../lib/feeBalance';
 import { className, count, nameOf, termNow, TERMS } from '../lib/format';
+import { usePhotos } from '../lib/photos';
 import { cardPdf, PAPER, printCard, printCards } from '../lib/printCards';
 import { reportCards } from '../lib/reportCards';
 import { letterOf } from '../lib/results';
@@ -128,6 +129,14 @@ function Cards({ school, name, shown, cards, who, setWho, paper }) {
   const [settings, change] = usePrintSettings();
   const [isLarge, setIsLarge] = useState(false);
   const [box, room] = useRoom();
+  const photos = usePhotos(shown.map((one) => one.photo_path));
+  const noPhotos = photos.status === 'loading';
+  // A card is not made without a photo that the school has.
+  const withPhotos = (job) => {
+    if (photos.status === 'ready') { job(); return; }
+    say('The photos did not load. Check your internet connection, then try again.', 'bad');
+    photos.reload();
+  };
 
   // On a narrow screen the card takes the place of the list, and has to be in sight.
   const place = useRef(null);
@@ -194,7 +203,7 @@ function Cards({ school, name, shown, cards, who, setWho, paper }) {
       <Section
         title={`${name}, ${paper.term} ${paper.year}`}
         description={`${count(shown.length, 'learner')}${empty.length ? `, ${empty.length} without marks` : ''}. Press a name to see the card.`}
-        actions={<Button variant="primary" icon={Printer} onClick={() => setPrinting('class')}>Print all cards</Button>}
+        actions={<Button variant="primary" icon={Printer} disabled={noPhotos} onClick={() => withPhotos(() => setPrinting('class'))}>Print all cards</Button>}
       >
         <div className={`rp-cards${learner ? ' has-card' : ''}`}>
           <ul className="rp-list" aria-label="Learners">
@@ -219,12 +228,12 @@ function Cards({ school, name, shown, cards, who, setWho, paper }) {
                   <span className="rp-steps">{step(-1)}<span>{at + 1} of {shown.length}</span>{step(1)}</span>
                 </div>
                 <div className="ui-actions">
-                  <Button icon={Printer} onClick={() => setPrinting('one')}>Print</Button>
-                  <Button icon={Download} busy={busy === 'download'} disabled={!!busy} onClick={download}>Download PDF</Button>
-                  <Button icon={Mail} busy={busy === 'send'} disabled={!!busy} onClick={send}>Email to parent</Button>
+                  <Button icon={Printer} disabled={noPhotos} onClick={() => withPhotos(() => setPrinting('one'))}>Print</Button>
+                  <Button icon={Download} busy={busy === 'download'} disabled={!!busy || noPhotos} onClick={() => withPhotos(download)}>Download PDF</Button>
+                  <Button icon={Mail} busy={busy === 'send'} disabled={!!busy || noPhotos} onClick={() => withPhotos(send)}>Email to parent</Button>
                   {room > 0 && room < CARD_WIDTH * 0.8 && <Button variant="quiet" icon={isLarge ? ZoomOut : ZoomIn} onClick={() => setIsLarge(!isLarge)}>{isLarge ? 'Whole card' : 'Larger'}</Button>}
                 </div>
-                <div ref={box} className="rp-view">{room > 0 && <div className="rp-sheet" style={{ zoom }}><ReportCardPaper card={card} {...paper} /></div>}</div>
+                <div ref={box} className="rp-view">{room > 0 && <div className="rp-sheet" style={{ zoom }}><ReportCardPaper card={card} photo={photos.of(card.learner.photo_path)} {...paper} /></div>}</div>
               </>
             ) : <div className="rp-none"><EmptyState icon={FileText} title="No card is open">Choose a learner from the list.</EmptyState></div>}
           </div>
@@ -233,7 +242,7 @@ function Cards({ school, name, shown, cards, who, setWho, paper }) {
       <PrintDialog
         open={!!printing} onClose={() => setPrinting(null)} {...{ settings, pages }} onChange={change}
         title={printing === 'one' ? `Print the card of ${nameOf(learner)}` : `Print ${count(toPrint.length, 'card')} of ${name}`} per={printing === 'class' ? 'learner' : undefined}
-        onPrint={() => (printing === 'one' ? printCard(settings) : toPrint.length ? printCards(toPrint.map(cards.cardOf), paper, settings) : say('There are no cards to print.', 'bad'))}
+        onPrint={() => (printing === 'one' ? printCard(settings) : toPrint.length ? printCards(toPrint.map(cards.cardOf), { ...paper, photoOf: photos.of }, settings) : say('There are no cards to print.', 'bad'))}
       >
         {printing === 'class' && empty.length > 0 && (
           <Notice tone="warn" action={<Switch on={withEmpty} label="Print the cards without marks too" onChange={setWithEmpty} />}>
@@ -241,7 +250,7 @@ function Cards({ school, name, shown, cards, who, setWho, paper }) {
           </Notice>
         )}
       </PrintDialog>
-      <div className="paper" aria-hidden="true"><div id={PAPER} style={{ width: CARD_WIDTH, fontFamily: 'Inter, sans-serif' }}>{card && <ReportCardPaper card={card} {...paper} />}</div></div>
+      <div className="paper" aria-hidden="true"><div id={PAPER} style={{ width: CARD_WIDTH, fontFamily: 'Inter, sans-serif' }}>{card && <ReportCardPaper card={card} photo={photos.of(card.learner.photo_path)} {...paper} />}</div></div>
     </>
   );
 }

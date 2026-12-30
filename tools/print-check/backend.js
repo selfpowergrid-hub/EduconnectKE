@@ -293,6 +293,14 @@ export function createBackend(tables, users, { fail = [], slow = [], late = fals
       }
     }
 
+    // The addresses of photos, which work for an hour. No picture stands behind them here.
+    const photos = '/storage/v1/object/sign/student-photos';
+    if (path === photos && request.method === 'POST') {
+      if (fail.includes('photos')) return json({ message: 'The sample photos are set to fail' }, 500);
+      return json(body.paths.map((one) => ({ path: one, error: null, signedURL: `/object/sign/student-photos/${one}?token=sample` })));
+    }
+    if (path.startsWith(`${photos}/`) && request.method === 'POST') return json({ signedURL: `${path.slice('/storage/v1'.length)}?token=sample` });
+
     if (!path.startsWith('/rest/v1/')) { problem(`Unknown address ${path}`); return json({ message: 'Unknown address' }, 404); }
 
     const name = path.split('/').pop();

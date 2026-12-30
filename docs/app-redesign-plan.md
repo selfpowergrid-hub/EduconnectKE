@@ -303,7 +303,29 @@ The photos are in Storage, in the bucket `student-photos`. The migrations change
 3. After it has run, change the condition, so that secretaries can add photos too:
    `bucket_id = 'student-photos' AND split_part(name, '/', 1) IN (SELECT s::text FROM public.my_schools('people.edit') AS s)`
 
-The bucket is public: whoever has the full address of a photo can open it, without a sign-in. The address contains two long random ids, so it cannot be guessed, but it can be passed on. To close that too, make the bucket private and let the app ask for an address that works for an hour (`createSignedUrl`). That is not done yet.
+**Private photos: built, not live yet.** The bucket is public today: whoever has the full address of a photo can open it, without a sign-in. The address cannot be guessed, but it can be passed on. From here on the app asks for an address that works for an hour, and the database gives one only to whoever may see that learner:
+
+| Who | Whose photos |
+|---|---|
+| People, Academics, Finance and Sports | every learner of the school |
+| A teacher | the learners in their classes |
+| A coach | the athletes in their squads now, and on the team lists of those squads |
+| A parent | their own child, through the server function `parent-portal` |
+| Everyone else, and visitors | nobody's |
+
+Who may add, change and remove a photo stays the same. The app asks through `src/lib/photos.js`: one request for all the photos on a page. When an address does not come, the page shows the first letters of the name. Report cards, team lists and portfolios are not printed until the photos are there, and say so when they do not load.
+
+The release, in this order:
+
+1. Run `20270110100000_who_opens_photos.sql`. The version that is live goes on working with it.
+2. Deploy `parent-portal`: `supabase functions deploy parent-portal --no-verify-jwt`. Then release the app.
+3. Look at a photo in the list of learners, on a report card and in the parent portal.
+4. Run `20270111100000_photos_private.sql`. Its result has to say "Private". Pages that are still open in the older version show first letters until they are loaded again.
+5. Open one of the old addresses without a sign-in: it must be refused. The network that delivers the files can keep a copy for a while.
+
+By hand, if the result of step 1 or 4 says so: under Storage, Policies, add a rule for `student-photos`, only SELECT, role `authenticated`, with the condition `bucket_id = 'student-photos' AND name IN (SELECT public.my_photos())`. Then edit the bucket and switch off "Public bucket".
+
+To take it back: first `supabase/undo/20270111100000_photos_private.sql`, then, if the older rule is wanted too, `supabase/undo/20270110100000_who_opens_photos.sql`. After running `20261225130000` again, run `20270110100000` again.
 
 ### Phase 6: what is done, and what is left
 

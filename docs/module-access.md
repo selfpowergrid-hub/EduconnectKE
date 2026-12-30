@@ -51,4 +51,4 @@ The order matters. Each step works with what is live at that moment.
 ## Left as it is
 
 - The Library shows the phone number of a guardian where it did before: when it is chasing late or lost books. Borrowers does not have it.
-- The storage folder `student-photos` is public to anyone who has the address of a photo.
+- The photos of learners follow the same rule from `20270110100000` and `20270111100000` on: whoever may see a learner may open their photo, and a coach those of their squads. See "Photos of learners" in [app-redesign-plan.md](app-redesign-plan.md).

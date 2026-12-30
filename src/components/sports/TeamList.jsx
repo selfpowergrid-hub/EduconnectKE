@@ -1,7 +1,7 @@
 import { useState } from 'react';
 import { FileSpreadsheet, Printer } from 'lucide-react';
 import { saveExcel } from '../../lib/excel';
-import { getStudentPhotoUrl } from '../../lib/imageProcessing';
+import { usePhotos } from '../../lib/photos';
 import { className, count, dayOf, longDate } from '../../lib/format';
 import { printTeam } from '../../lib/printSports';
 import { get } from '../../lib/saving';
@@ -22,6 +22,7 @@ export default function TeamList({ open, squad, school, onClose }) {
   const [logo, setLogo] = useState(null);
   // Print waits for the logo, so that it is not left off. A school without one, or a lost connection, still prints.
   const crest = useLoad(open ? school.id : null, async () => (await supabase.from('school_information').select('logo_url').eq('school_id', school.id).maybeSingle()).data?.logo_url || null, setLogo);
+  const photos = usePhotos(open ? squad.members.map((one) => one.photo_path) : []);
   const [problem, setProblem] = useState('');
   const [records, setRecords] = useState([]);
   const unfit = useLoad(open ? `${school.id} unfit` : null, () => get(supabase.rpc('get_sports_not_fit', { p_school_id: school.id, p_past: false })), setRecords);
@@ -35,10 +36,15 @@ export default function TeamList({ open, squad, school, onClose }) {
 
   const print = () => {
     if (!picked.length) return nobody();
+    if (photos.status === 'failed') {
+      setProblem('The photos did not load. Check your internet connection, then press Print again.');
+      photos.reload();
+      return false;
+    }
     setProblem('');
     const opened = printTeam({
       school, logo, squad, occasion: form.occasion.trim(), born: form.born, day, match: day === today ? '' : day,
-      members: picked.map((one) => ({ ...one, photo: one.photo_path ? getStudentPhotoUrl(one.photo_path) : null })),
+      members: picked.map((one) => ({ ...one, photo: photos.of(one.photo_path) })),
     });
     if (!opened) setProblem('The browser did not open the window to print. Allow pop-up windows for this page, then press Print again.');
     return opened;
@@ -62,7 +68,7 @@ export default function TeamList({ open, squad, school, onClose }) {
   return (
     <Dialog
       open={open} className="ui-dialog-wide" title={`Team list, ${squadName(squad)}`} onClose={onClose}
-      footer={<><Button variant="primary" icon={Printer} disabled={crest.status === 'loading' || !isKnown} onClick={print}>Print the list</Button><Button icon={FileSpreadsheet} disabled={!isKnown} onClick={excel}>Excel</Button><Button onClick={onClose}>Close</Button></>}
+      footer={<><Button variant="primary" icon={Printer} disabled={crest.status === 'loading' || photos.status === 'loading' || !isKnown} onClick={print}>Print the list</Button><Button icon={FileSpreadsheet} disabled={!isKnown} onClick={excel}>Excel</Button><Button onClick={onClose}>Close</Button></>}
     >
       {problem && <Notice tone="bad">{problem}</Notice>}
       <div className="ui-form">

@@ -687,19 +687,22 @@ export const SCENES = {
       await ui.print('sports-attendance', () => ui.click('Print', ui.page()));
 
       // The team of a squad, at home and away. Once the squad does not load, and once who is
-      // not fit does not.
+      // not fit does not, and once the photos do not.
       await ui.open('Sports', 'Squads');
       ui.failing('get_sports_squad');
       await openLink(ui, 'Netball, Under 17 girls');
       await ui.refuseButton('sports-team', 'Team list', 'did not load');
       ui.failing();
       await ui.click('Try again', ui.page());
-      ui.failing('get_sports_not_fit');
+      ui.failing('get_sports_not_fit', 'photos');
       await ui.click('Team list', ui.page());
       await ui.refuse('sports-team-without-the-unfit', async () => { await ui.until(() => ui.button('Try again', dialog()), 'the "Try again" button'); ui.button('Print the list', dialog())?.click(); }, 'did not load');
-      ui.failing();
+      ui.failing('photos');
       await ui.click('Try again', dialog());
       await ui.set(ui.field('For which match or meet', dialog()), 'County games, Term 2');
+      // Pressing it asks for the photos again, and now they come.
+      await ui.refuse('sports-team-without-photos', () => { ui.failing(); return ui.click('Print the list', dialog()); }, 'photos did not load');
+      await ui.settle();
       await ui.print('sports-team', () => ui.click('Print the list', dialog()));
       [...dialog().querySelectorAll('label')].find((one) => one.textContent.includes('goes away')).querySelector('input').click();
       await ui.settle();

@@ -9,7 +9,7 @@ import MeetSheet from '../../components/sports/MeetSheet';
 import TeamPicker from '../../components/sports/TeamPicker';
 import { saveExcel } from '../../lib/excel';
 import { className, count, dayOf, longDate } from '../../lib/format';
-import { getStudentPhotoUrl } from '../../lib/imageProcessing';
+import { usePhotos } from '../../lib/photos';
 import { printTeam } from '../../lib/printSports';
 import { get, saveProblem } from '../../lib/saving';
 import { ageOn, fullDate, stageInWords, timeRange, weekdayOf, whereInWords, whoseInWords } from '../../lib/sports';
@@ -111,10 +111,16 @@ function TeamPapers({ fixture, school }) {
   }));
   const playing = people.filter((one) => fixture.day < dayOf() || !one.reasons.length);
   const left = people.length - playing.length;
+  const photos = usePhotos(playing.map((one) => one.photo_path));
   const print = () => {
+    if (photos.status === 'failed') {
+      say('The photos did not load. Check your internet connection, then press again.', 'bad');
+      photos.reload();
+      return;
+    }
     const opened = printTeam({
       school, logo, heading: fixture.squad || fixture.sport, occasion: fixture.title, born: fixture.born_from || '', day: fixture.day, match: fixture.day,
-      members: playing.map((one) => ({ ...one, photo: one.photo_path ? getStudentPhotoUrl(one.photo_path) : null })),
+      members: playing.map((one) => ({ ...one, photo: photos.of(one.photo_path) })),
     });
     if (!opened) say('The browser did not open the window to print. Allow pop-up windows for this page, then press again.', 'bad');
     else if (left) say(`${count(left, 'athlete')} left off: they may not play.`);
@@ -133,7 +139,7 @@ function TeamPapers({ fixture, school }) {
   };
   return (
     <div className="ui-actions">
-      <Button icon={Printer} disabled={crest.status === 'loading' || !playing.length} onClick={print}>Print the team list</Button>
+      <Button icon={Printer} disabled={crest.status === 'loading' || photos.status === 'loading' || !playing.length} onClick={print}>Print the team list</Button>
       <Button icon={FileSpreadsheet} disabled={!playing.length} onClick={excel}>Excel</Button>
       {left > 0 && <Badge tone="warn">{count(left, 'athlete')} may not play</Badge>}
     </div>

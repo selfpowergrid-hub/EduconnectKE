@@ -220,11 +220,13 @@ async function answer({ code, phone, admNo, year: wanted }: Asked) {
   const year = wanted || workingYear;
   const byCalendar = year < today.getUTCFullYear() ? 3 : year > today.getUTCFullYear() ? 1 : Math.floor(today.getUTCMonth() / 4) + 1;
 
-  const [results, fees, sports, stream] = await Promise.all([
+  const [results, fees, sports, stream, photo] = await Promise.all([
     resultsOf(schoolId, child),
     feesOf(child.id, year),
     sportsOf(schoolId, child.id),
     child.stream_id ? rows(admin.from("streams").select("name").eq("id", child.stream_id).maybeSingle()) : null,
+    // The photos are private. This address works for an hour; without it the page shows initials.
+    child.photo_path ? admin.storage.from("student-photos").createSignedUrl(child.photo_path, 3600) : null,
   ]);
 
   return {
@@ -245,7 +247,7 @@ async function answer({ code, phone, admNo, year: wanted }: Asked) {
       level_id: child.level_id,
       grade: GRADE_LABEL[child.level_id] || child.level_id,
       stream: stream?.name || null,
-      photo_url: child.photo_path ? `${SUPABASE_URL}/storage/v1/object/public/student-photos/${child.photo_path}` : null,
+      photo_url: photo?.data?.signedUrl || null,
       facts: results,
       fees,
       sports,

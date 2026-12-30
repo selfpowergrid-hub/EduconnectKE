@@ -3,7 +3,7 @@ import { HeartPulse, Megaphone, ShieldCheck } from 'lucide-react';
 import '../../components/sports/sports.css';
 import { get, saveProblem } from '../../lib/saving';
 import { className, longDate } from '../../lib/format';
-import { getStudentPhotoUrl } from '../../lib/imageProcessing';
+import { usePhoto } from '../../lib/photos';
 import { ageOn, attendanceInWords, consentInWords, fullDate, isOpen, kindInWords, loadInWords, sportTerm, squadName, sportYear, termInWords, termKey, untilInWords } from '../../lib/sports';
 import { LOSSES } from '../../lib/followUp';
 import { kitInWords } from '../../lib/sportsKit';
@@ -39,6 +39,7 @@ export default function AthleteWindow({ open, id, school, access, onClose, onCha
   const mayEdit = access.can('sports.edit');
   // What was loaded stays on the screen while it is asked for again, so that nothing jumps.
   const isHere = !!athlete;
+  const photo = usePhoto(athlete?.photo_path);
   const playing = isHere ? athlete.squads.filter((one) => !one.left_on) : [];
   const before = isHere ? athlete.squads.filter((one) => one.left_on) : [];
   const guardians = isHere && athlete.guardians?.length ? athlete.guardians : isHere && athlete.parent?.name ? [{ name: athlete.parent.name, phone: athlete.parent.phone }] : [];
@@ -61,7 +62,7 @@ export default function AthleteWindow({ open, id, school, access, onClose, onCha
                 {athlete.birth_cert_no && <><dt>Birth certificate</dt><dd>{athlete.birth_cert_no}</dd></>}
                 {guardians.map((one, i) => <div key={i} style={{ display: 'contents' }}><dt>{i ? 'Also' : 'Parent'}</dt><dd>{[one.name, one.relationship && one.relationship !== 'guardian' && `(${one.relationship})`, one.phone].filter(Boolean).join(' ')}</dd></div>)}
               </dl>
-              {athlete.photo_path && <img src={getStudentPhotoUrl(athlete.photo_path)} alt={`Photo of ${athlete.name}`} width="80" height="100" style={{ objectFit: 'cover', borderRadius: 10 }} />}
+              {photo && <img src={photo} alt={`Photo of ${athlete.name}`} width="80" height="100" style={{ objectFit: 'cover', borderRadius: 10 }} />}
             </div>
             <div className="sp-part">
               <h3>Fitness to play</h3>

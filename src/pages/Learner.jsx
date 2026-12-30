@@ -6,7 +6,7 @@ import { answer, useLoad } from '../lib/useLoad';
 import { useParts } from '../lib/useParts';
 import { isBoarder } from '../lib/feeBalance';
 import { className, dayOf, longDate, nameOf, termNow, termStart } from '../lib/format';
-import { getStudentPhotoUrl } from '../lib/imageProcessing';
+import { usePhoto } from '../lib/photos';
 import { PageLink } from '../shell/Menus';
 import { PageGuard } from '../shell/PageLoader';
 import { initials } from '../shell/words';
@@ -84,11 +84,12 @@ const Phone = ({ number }) => <a href={`tel:${number.replace(/[^\d+]/g, '')}`}>{
 
 function Head({ learner, guardian, children }) {
   const name = nameOf(learner);
-  const [isBroken, setIsBroken] = useState(false);
-  const photo = learner && !isBroken && getStudentPhotoUrl(learner.photo_path, learner.id);
+  const [broken, setBroken] = useState(null); // the address that gave no picture
+  const own = usePhoto(learner?.photo_path);
+  const photo = own !== broken && own;
   return (
     <header className="lr-head">
-      {photo ? <img className="lr-photo" src={photo} alt="" onError={() => setIsBroken(true)} /> : <span className="lr-photo" aria-hidden="true">{initials(name)}</span>}
+      {photo ? <img className="lr-photo" src={photo} alt="" onError={() => setBroken(photo)} /> : <span className="lr-photo" aria-hidden="true">{initials(name)}</span>}
       <div className="lr-who">
         <h1 className="ui-page-title" tabIndex={-1}>{name || 'Learner'}</h1>
         {learner && (

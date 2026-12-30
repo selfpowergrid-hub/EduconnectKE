@@ -73,6 +73,7 @@ function Child({ one: { creds, at, found }, refresh }) {
   const [params, setParams] = useSearchParams();
   const [busy, setBusy] = useState(false);
   const [problem, setProblem] = useState(''); // why the last question brought nothing
+  const [broken, setBroken] = useState(null); // the address of a photo that works no more
   const running = useRef(false);
   const child = childIn({ found });
   const sports = child.sports && !child.sports.failed ? child.sports : null;
@@ -110,7 +111,7 @@ function Child({ one: { creds, at, found }, refresh }) {
 
   const head = (
     <div className="pp-child">
-      {child.photo_url ? <img src={child.photo_url} alt="" className="pp-photo" /> : <span className="pp-photo" aria-hidden="true">{initials(child.name)}</span>}
+      {child.photo_url && child.photo_url !== broken ? <img src={child.photo_url} alt="" className="pp-photo" onError={() => setBroken(child.photo_url)} /> : <span className="pp-photo" aria-hidden="true">{initials(child.name)}</span>}
       <div>
         <h1>{child.name}</h1>
         <p>{[child.grade, child.stream].filter(Boolean).join(' ')}, <span className="ui-nowrap">admission number {child.adm_no}</span></p>
