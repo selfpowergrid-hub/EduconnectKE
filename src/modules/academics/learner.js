@@ -1,3 +1,4 @@
+import { CalendarCheck } from 'lucide-react';
 import { supabase } from '../../lib/supabase';
 import { answer, answerFor, answers } from '../../lib/useLoad';
 import { count, percent } from '../../lib/format';
@@ -62,6 +63,7 @@ const attendance = {
   id: 'attendance',
   place: 3,
   label: 'Attendance',
+  icon: CalendarCheck,
 
   async ask({ learner, termStart, today }) {
     const rows = await answer(supabase.from('attendance_records').select('att_date, status')

@@ -1,4 +1,4 @@
-import { Award, BookUser, CalendarDays, ClipboardCheck, Flag, GraduationCap, HeartPulse, Medal, Megaphone, Shirt, Star, Target, Timer, Trophy, Users } from 'lucide-react';
+import { Award, BookUser, CalendarDays, ClipboardCheck, Flag, GraduationCap, HeartPulse, Medal, Megaphone, Settings2, Shirt, Star, Target, Timer, Trophy, Users } from 'lucide-react';
 import today from './home';
 import { athletes } from './search';
 
@@ -174,7 +174,7 @@ export default {
       label: 'Set up',
       pages: [
         {
-          id: 'sports-settings', path: '/sports/settings', label: 'Sports settings',
+          id: 'sports-settings', path: '/sports/settings', label: 'Sports settings', icon: Settings2,
           about: 'The sports that the school plays and their events, venues, training rules, fitness tests and the consent form.',
           words: 'sports list add remove rugby football athletics events race relay jump throw consent form words fitness tests talent rule venue pitch field hall pool hours head knock',
           needs: 'sports.setup',

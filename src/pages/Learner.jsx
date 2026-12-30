@@ -22,6 +22,7 @@ import './Learner.css';
 // A part
 //   id, place      where it stands among the others: 1 comes first
 //   label          the name of its tile and its panel
+//   icon           for its tile, when it is not the one of the module
 //   isWide         in the wide column, for a table
 //   ask(about)     asks for the figures, and throws if they do not arrive. null: there is
 //                  nothing to show to this person, so the part is left out
@@ -141,8 +142,8 @@ function Parts({ parts, learner, guardians, access, isRecord, schoolId }) {
     <>
       {shown.length > 0 && (
         <div className="lr-tiles">
-          {shown.map(({ id, label, department, status, figures: found, tile }) => (
-            <StatTile key={id} icon={department.icon} data-department={department.key} label={label} {...(status === 'ready' ? tile(found, about) : without(status))} />
+          {shown.map(({ id, label, icon, department, status, figures: found, tile }) => (
+            <StatTile key={id} icon={icon || department.icon} data-department={department.key} label={label} {...(status === 'ready' ? tile(found, about) : without(status))} />
           ))}
         </div>
       )}

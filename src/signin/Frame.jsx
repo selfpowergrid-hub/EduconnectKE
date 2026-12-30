@@ -2,6 +2,7 @@ import { ArrowLeft } from 'lucide-react';
 import emblem from '../assets/emblem.webp';
 import { DEPARTMENTS } from '../modules';
 import { Notice } from '../ui';
+import ModuleArt from '../ui/ModuleArt';
 import './signin.css';
 
 export const Brand = () => (
@@ -9,12 +10,15 @@ export const Brand = () => (
 );
 
 // The page around the forms: a form on the left and, on a wide screen, the departments on
-// the right. onBack adds a way back to the sign-in form, foot is the line at the bottom.
+// the right. On a narrow one they stand in a strip above the form. onBack adds a way back to the sign-in form, foot is the line at the bottom.
 export default function Frame({ title, about, onBack, foot, children }) {
   return (
     <div className="ui si">
       <main className="si-main">
-        <Brand />
+        <div className="si-top">
+          <Brand />
+          <div className="si-strip" aria-hidden="true">{DEPARTMENTS.map(({ key }) => <ModuleArt key={key} name={key} size={42} />)}</div>
+        </div>
         <div className="si-body">
           {onBack && <button type="button" className="si-back" onClick={onBack}><ArrowLeft size={18} />Back to sign in</button>}
           <div className="si-head">
@@ -52,21 +56,16 @@ function Compass() {
         <circle cx="270" cy="270" r="160" fill="#14385B" />
         {[0, 90, 180, 270].map((turn) => (
           <g key={turn} transform={`rotate(${turn} 270 270)`}>
-            <path d="M270 78 L300 240 L270 270 Z" fill={turn ? '#1F5F97' : '#8FA6BC'} />
-            <path d="M270 78 L240 240 L270 270 Z" fill={turn ? '#3E82BB' : '#D3DCE5'} />
+            <path d="M270 122 L300 240 L270 270 Z" fill={turn ? '#1F5F97' : '#E9A21C'} />
+            <path d="M270 122 L240 240 L270 270 Z" fill={turn ? '#3E82BB' : '#FFE08A'} />
           </g>
         ))}
         <circle cx="270" cy="270" r="100" fill="#FFFFFF" />
       </svg>
       <img src={emblem} alt="" />
-      {DEPARTMENTS.map((department, i) => {
-        const Icon = department.icon;
-        return (
-          <span key={department.key} className="si-point" data-department={department.key} style={point(i)}>
-            <Icon size={20} strokeWidth={1.9} />{department.label}
-          </span>
-        );
-      })}
+      {DEPARTMENTS.map(({ key, label }, i) => (
+        <span key={key} className="si-point" style={point(i)}><ModuleArt name={key} size={72} />{label}</span>
+      ))}
     </div>
   );
 }

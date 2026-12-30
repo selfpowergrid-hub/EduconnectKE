@@ -1,4 +1,4 @@
-import { ArrowLeftRight, BookCopy, BookDown, BookOpenCheck, BookUp, ClipboardCheck, LibraryBig, PackagePlus } from 'lucide-react';
+import { AlarmClock, ArrowLeftRight, BadgeCheck, BookCopy, BookDown, BookOpenCheck, BookUp, BookX, ChartColumn, ClipboardCheck, LibraryBig, ListChecks, PackagePlus, Settings2, Users } from 'lucide-react';
 import today from './home';
 import { copies, readers, titles } from './search';
 
@@ -39,7 +39,7 @@ export default {
           load: () => import('../../pages/library/TakeBack'),
         },
         {
-          id: 'library-takers', path: '/library/subjects', label: 'Who takes what',
+          id: 'library-takers', path: '/library/subjects', label: 'Who takes what', icon: ListChecks,
           about: 'The subjects that not everyone in a class takes, so that the app knows how many books it needs.',
           words: 'subjects electives optional choices takes selection pathway combination',
           needs: 'library.edit', edits: 'library.edit',
@@ -63,7 +63,7 @@ export default {
       label: 'People',
       pages: [
         {
-          id: 'library-borrowers', path: '/library/borrowers', label: 'Borrowers',
+          id: 'library-borrowers', path: '/library/borrowers', label: 'Borrowers', icon: Users,
           about: 'Learners and staff by name and class, with the books that they have.',
           words: 'borrower readers learners students staff teachers members who has books name class loans',
           needs: 'library.see', edits: 'library.edit',
@@ -75,21 +75,21 @@ export default {
       label: 'Follow up',
       pages: [
         {
-          id: 'library-out', path: '/library/not-returned', label: 'Not returned',
+          id: 'library-out', path: '/library/not-returned', label: 'Not returned', icon: AlarmClock,
           about: 'The books that learners still have, class by class or learner by learner.',
           words: 'outstanding overdue late pending unreturned books out with learners missing notes letters parents guardian phone reminder defaulters',
           needs: 'library.see',
           load: () => import('../../pages/library/NotReturned'),
         },
         {
-          id: 'library-lost', path: '/library/lost', label: 'Lost books',
+          id: 'library-lost', path: '/library/lost', label: 'Lost books', icon: BookX,
           about: 'What is done about each lost book: found, replaced, paid for, or let go.',
           words: 'lost missing damaged worn replace replacement charge surcharge pay fine excuse waive found bursar',
           needs: 'library.see', edits: 'library.edit',
           load: () => import('../../pages/library/LostBooks'),
         },
         {
-          id: 'library-clearance', path: '/library/clearance', label: 'Clearance',
+          id: 'library-clearance', path: '/library/clearance', label: 'Clearance', icon: BadgeCheck,
           about: 'Who has returned everything, with a slip to sign for each learner.',
           words: 'clear cleared clearance form leavers leaving certificate transfer end of year candidates form 4 slip',
           needs: 'library.see',
@@ -144,7 +144,7 @@ export default {
           load: () => import('../../pages/library/TextbookReport'),
         },
         {
-          id: 'library-reports', path: '/library/reports', label: 'Library reports',
+          id: 'library-reports', path: '/library/reports', label: 'Library reports', icon: ChartColumn,
           about: 'Lists to look at, print, or open in Excel.',
           words: 'stock accession register textbooks class subject ministry audit issue list issued signature year by year compare missing surplus shortage needs learners per book kicd lost borrowed popular reading late overdue staff teachers',
           needs: 'library.see',
@@ -156,7 +156,7 @@ export default {
       label: 'Set up',
       pages: [
         {
-          id: 'library-settings', path: '/library/settings', label: 'Library settings',
+          id: 'library-settings', path: '/library/settings', label: 'Library settings', icon: Settings2,
           about: 'How books are numbered, how long they are lent, and the order of the subjects in the reports.',
           words: 'accession number prefix subjects order sort lending days limit how many borrow rules',
           needs: 'library.setup',

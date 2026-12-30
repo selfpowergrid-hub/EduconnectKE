@@ -1,4 +1,4 @@
-import { SlidersHorizontal } from 'lucide-react';
+import { KeyRound, LayoutGrid, ListChecks, School, SlidersHorizontal } from 'lucide-react';
 
 export default {
   key: 'settings',
@@ -17,7 +17,7 @@ export default {
           needs: 'settings',
         },
         {
-          id: 'getting-started', path: '/setup', label: 'Getting started',
+          id: 'getting-started', path: '/setup', label: 'Getting started', icon: ListChecks,
           about: 'What to fill in first. A step is ticked by itself once it is done.',
           words: 'setup guide checklist finish progress',
           needs: 'settings',
@@ -29,21 +29,21 @@ export default {
       label: 'School',
       pages: [
         {
-          id: 'departments', path: '/settings/departments', label: 'Modules',
+          id: 'departments', path: '/settings/departments', label: 'Modules', icon: LayoutGrid,
           about: 'Switch on what your school uses. Its card is there straight away.',
           words: 'departments switch on off academics finance library sports',
           needs: 'settings',
           load: () => import('../../pages/Departments'),
         },
         {
-          id: 'access', path: '/settings/access', label: 'Users and access',
+          id: 'access', path: '/settings/access', label: 'Users and access', icon: KeyRound,
           about: 'Who can sign in, and which modules they can open.',
           words: 'roles modules people staff sign-in signin login logins accounts passwords permissions users administrator secretary bursar accountant auditor teacher librarian coach head of sports games',
           needs: 'settings',
           load: () => import('../../pages/Access'),
         },
         {
-          id: 'school-info', path: '/settings/school', label: 'School profile',
+          id: 'school-info', path: '/settings/school', label: 'School profile', icon: School,
           about: 'Name, logo and contacts, and the levels you teach.',
           needs: 'settings',
           words: 'school information motto principal next term levels code',

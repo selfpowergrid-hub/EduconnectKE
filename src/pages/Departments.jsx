@@ -4,7 +4,7 @@ import { inWords } from '../lib/format';
 import { supabase } from '../lib/supabase';
 import { DEPARTMENTS } from '../modules';
 import { modulesOf } from '../modules/roles';
-import { Switch, useAsk, useToast } from '../ui';
+import { ModuleArt, Switch, useAsk, useToast } from '../ui';
 import { get, saveProblem } from '../lib/saving';
 import './Access.css';
 
@@ -58,10 +58,10 @@ export default function Departments({ school }) {
   return (
     <div className="ui ac-departments">
       {DEPARTMENTS.map((d) => {
-        const { key, label, about, icon: Icon } = d;
+        const { key, label, about } = d;
         return (
           <div key={key} className="ac-department" data-department={key}>
-            <span className="ui-link-tile-icon"><Icon size={22} /></span>
+            <ModuleArt name={key} size={46} />
             <div><strong>{label}</strong><p>{about}</p></div>
             {ALWAYS.includes(key)
               ? <span className="ac-always">Always on</span>

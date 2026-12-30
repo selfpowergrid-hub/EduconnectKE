@@ -2,7 +2,6 @@
 
 .ac-departments { max-width: 860px; border-bottom: 1px solid var(--ui-line); }
 .ac-department { display: flex; align-items: center; gap: 16px; padding: 14px 0; border-top: 1px solid var(--ui-line); }
-.ac-department > .ui-link-tile-icon { flex: none; width: 44px; height: 44px; }
 .ac-department > div { flex: 1; min-width: 0; }
 .ac-department strong { font-weight: 600; }
 .ac-department p { color: var(--ui-muted); }
@@ -41,5 +40,5 @@ button.ac-level-none { border-color: var(--ui-edge); }
 
 .ac-modules { display: flex; flex-direction: column; margin: 0; padding: 0; border-bottom: 1px solid var(--ui-line); list-style: none; }
 .ac-modules li { display: flex; align-items: flex-start; gap: 12px; padding: 14px 0; border-top: 1px solid var(--ui-line); }
-.ac-modules .ui-link-tile-icon { flex: none; margin-top: 2px; }
+.ac-modules .ui-art { margin-top: 2px; }
 .ac-modules li > :last-child { flex: 1; min-width: 0; }

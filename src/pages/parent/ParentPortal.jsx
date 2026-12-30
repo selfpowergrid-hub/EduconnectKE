@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
-import { ClipboardList, LogOut, Phone, Plus, RefreshCw, Trophy, UserRoundX, Wallet } from 'lucide-react';
+import { LogOut, Phone, Plus, RefreshCw, UserRoundX } from 'lucide-react';
 import { useSearchParams } from 'react-router';
 import { termNow } from '../../lib/format';
 import { sportsTile } from '../../lib/parentSports';
@@ -138,9 +138,9 @@ function Child({ one: { creds, at, found }, refresh }) {
       {problem && <Notice tone="warn">{problem} What you see is from {timeOf(at)}.</Notice>}
       {child.sports?.failed && <Notice tone="warn">Sports did not load. Press “Look again” below.</Notice>}
       <div className={sports ? 'pp-tiles is-three' : 'pp-tiles'}>
-        <StatTile data-department="academics" icon={ClipboardList} label="Results" {...(results.length ? tileOf(results[0], now) : { value: null, note: 'No marks yet' })} />
-        <StatTile data-department="finance" icon={Wallet} label="Fees" {...feeTile({ year: found.year, term: found.term, owed: Number(fees.billed), paid: Number(fees.paid), balance: Number(fees.balance), due })} />
-        {sports && <StatTile data-department="sports" icon={Trophy} label="Sports" {...sportsTile(sports)} />}
+        <StatTile data-department="academics" art="academics" label="Results" {...(results.length ? tileOf(results[0], now) : { value: null, note: 'No marks yet' })} />
+        <StatTile data-department="finance" art="finance" label="Fees" {...feeTile({ year: found.year, term: found.term, owed: Number(fees.billed), paid: Number(fees.paid), balance: Number(fees.balance), due })} />
+        {sports && <StatTile data-department="sports" art="sports" label="Sports" {...sportsTile(sports)} />}
       </div>
       <Tabs label="What to see" tabs={tabs} value={tab} onChange={(id) => setParams((was) => { const next = new URLSearchParams(was); next.set('show', id); return next; })}>
         {tab === 'results' && <ParentResults results={results} levelNow={child.level_id} yearNow={now.year} />}

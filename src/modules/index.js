@@ -3,7 +3,7 @@
 //
 // The page with all modules, the menus, search, the setup guide and help are all built from the
 // files listed here. A new department is one folder with a file like these, one line
-// in DEPARTMENTS below, and its colour in src/ui/ui.css.
+// in DEPARTMENTS below, its colour in src/ui/ui.css and its picture in src/ui/ModuleArt.jsx.
 //
 // A department
 //   key, path, label, icon, about
@@ -36,7 +36,8 @@
 //   load      fetches the page when it is first opened. Pages that are parts of one file
 //             share one load, so what was chosen on one is still there on the next
 //   tab       which part of the file to show
-//   main      it is at the bottom of a phone, with this icon. Up to three
+//   icon      stands beside its name in the menu, and on the figures and tasks that lead to it
+//   main      it is at the bottom of a phone, and on the card of the module. Up to three
 //   overview  the department's front page. Without load, it lists the other pages
 //   hidden    can be opened, but is not in the menu
 //   under     the page in the menu that it belongs to, when it is not in the menu itself

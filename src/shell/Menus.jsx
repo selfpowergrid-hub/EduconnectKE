@@ -1,6 +1,7 @@
-import { ChevronRight, LayoutDashboard, LayoutGrid } from 'lucide-react';
+import { ChevronRight, House, LayoutGrid } from 'lucide-react';
 import { Link } from 'react-router';
 import { addressOf } from '../modules';
+import ModuleArt from '../ui/ModuleArt';
 import { fetchPage } from './pageFiles';
 import { initials } from './words';
 
@@ -10,6 +11,12 @@ import { initials } from './words';
 export function PageLink({ page, open, children, ...rest }) {
   const ahead = () => { if (page.load) fetchPage(page.load).catch(() => {}); };
   return <Link to={addressOf(page, open)} onPointerEnter={ahead} onFocus={ahead} {...rest}>{children}</Link>;
+}
+
+// The front page of every module has the same icon.
+export function PageIcon({ page, size = 19 }) {
+  const Icon = page.icon || House;
+  return <Icon size={size} strokeWidth={1.9} />;
 }
 
 // The logo of the school, or the first letters of its name.
@@ -22,12 +29,11 @@ export const SchoolMark = ({ name, logo }) => (logo
 export function ModuleMenu({ access, page, school }) {
   const { department, departments } = access;
   if (!department) return null;
-  const Icon = department.icon;
   return (
     <nav className="ui sh-menu" aria-label="Pages" data-department={department.key}>
       {departments.length > 1 && <PageLink page={access.find('home')} className="sh-menu-all"><LayoutGrid size={19} />All modules</PageLink>}
       <div className="sh-menu-head">
-        <span className="sh-menu-icon"><Icon size={21} strokeWidth={1.8} /></span>
+        <ModuleArt name={department.key} size={44} />
         <div>
           <p className="sh-menu-title">{department.label}</p>
           <p className="sh-menu-school">{school.schoolName}</p>
@@ -37,7 +43,7 @@ export function ModuleMenu({ access, page, school }) {
         <div key={group.label || 'front'} className="sh-menu-group" role={group.label && 'group'} aria-label={group.label}>
           {group.label && <p className="sh-menu-label" aria-hidden="true">{group.label}</p>}
           {group.pages.map((item) => (
-            <PageLink key={item.id} page={item} className="sh-menu-link" aria-current={item.id === page?.id ? 'page' : item.id === page?.under ? 'true' : undefined}>{item.label}</PageLink>
+            <PageLink key={item.id} page={item} className="sh-menu-link" aria-current={item.id === page?.id ? 'page' : item.id === page?.under ? 'true' : undefined}><PageIcon page={item} />{item.label}</PageLink>
           ))}
         </div>
       ))}
@@ -53,7 +59,7 @@ export function BottomBar({ access, page }) {
   const { front, pages } = department;
   const items = [
     ...(departments.length > 1 ? [{ ...access.find('home'), icon: LayoutGrid }] : []),
-    { ...front, icon: LayoutDashboard },
+    { ...front, icon: House },
     ...pages.filter((item) => item.main && item !== front).slice(0, 3),
   ].map((item) => ({ ...item, isOpen: [page?.id, page?.under].includes(item.id) }));
   // A page that has no place of its own down here was opened from the front page.
@@ -79,7 +85,8 @@ export function PageRows({ pages, about = false }) {
     <div className="sh-rows">
       {pages.map((item) => (
         <PageLink key={item.id} page={item} className="sh-row">
-          <span>
+          <span className="ui-link-tile-icon"><PageIcon page={item} size={20} /></span>
+          <span className="sh-row-text">
             <span className="sh-row-label">{item.label}</span>
             {about && item.about && <span className="sh-row-about">{item.about}</span>}
           </span>

@@ -10,10 +10,11 @@ import { useLoad } from '../lib/useLoad';
 import { isUnsaved, LEAVE } from '../lib/useUnsaved';
 import { addressOf, setupSteps } from '../modules';
 import { Button, Drawer, EmptyState, PageHeader, useAsk } from '../ui';
+import ModuleArt from '../ui/ModuleArt';
 import Header from './Header';
 import { helpFor } from './helpLoader';
 import Landing from './Landing';
-import { BottomBar, ModuleMenu, PageRows } from './Menus';
+import { BottomBar, ModuleMenu, PageIcon, PageRows } from './Menus';
 import { fetchPage } from './pageFiles';
 import PageLoader, { PageGuard } from './PageLoader';
 import Search from './Search';
@@ -170,9 +171,10 @@ export default function Shell({ school, person, access: everything, plan, studen
           />
         )}
         <main ref={main} id="page" className="sh-main" tabIndex={-1}>
-          <div className="sh-page">
+          <div className="sh-page" data-department={key || undefined}>
             {!focusMode && page && page.id !== 'home' && !page.ownTitle && (
-              <div className="ui sh-title">
+              <div className={`ui sh-title${isFront ? ' sh-banner' : ''}`}>
+                {isFront ? <ModuleArt name={key} size={80} /> : <span className="sh-title-icon"><PageIcon page={page} size={25} /></span>}
                 <PageHeader title={title} description={page.about} />
                 {page.edits && !access.can(page.edits) && <p className="sh-look"><Eye size={18} />You can look here, but not change anything.</p>}
               </div>

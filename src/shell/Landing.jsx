@@ -1,19 +1,28 @@
-import { ArrowRight, School } from 'lucide-react';
+import { ArrowRight, CalendarDays, School } from 'lucide-react';
+import { termNow } from '../lib/format';
 import { EmptyState } from '../ui';
+import ModuleArt from '../ui/ModuleArt';
+import { CompassRose } from './CompassRose';
 import { PageLink } from './Menus';
 import { greeting } from './words';
 import { useNow } from './useNow';
 
 const WIDE = ['people', 'settings'];
+const SHORTCUTS = 3;
 
-// The page after signing in, for someone with more than one module: a card for each.
+// The page after signing in, for someone with more than one module: a card for each, with the
+// pages that people need most.
 //   counts   { learners, staff }, null while they are not known
 export default function Landing({ access, person, counts }) {
-  const hello = greeting(useNow());
+  const now = useNow();
+  const hello = greeting(now);
   const { departments } = access;
+  const between = departments.filter((d) => !WIDE.includes(d.key)).length;
   return (
     <div className="ui sh-landing">
-      <header>
+      <header className="sh-hero">
+        <CompassRose className="sh-hero-rose" />
+        <p className="sh-hero-day"><CalendarDays size={18} />{now.toLocaleDateString('en-GB', { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric' })}<span>{termNow(now)}</span></p>
         <h1 className="ui-page-title" tabIndex={-1}>{person.name ? `${hello}, ${person.name}` : hello}</h1>
         {departments.length > 0 && <p>Where would you like to work today?</p>}
       </header>
@@ -21,25 +30,39 @@ export default function Landing({ access, person, counts }) {
         <EmptyState icon={School} title="No module is open to you yet">Ask the school’s administrator to choose what you work on.</EmptyState>
       ) : (
         <nav aria-label="Modules">
-          <ul className="sh-cards">
-            {departments.map((d) => {
-              const Icon = d.icon;
-              return (
-                <li key={d.key} className={WIDE.includes(d.key) ? 'sh-card-wide' : undefined}>
-                  <PageLink page={d.front} className="sh-card" data-department={d.key}>
-                    <span className="sh-card-icon"><Icon size={26} strokeWidth={1.8} /></span>
-                    <span className="sh-card-text"><strong>{d.label}</strong><span>{d.card}</span></span>
-                    {d.key === 'people' && <Counts {...counts} />}
-                    {d.key === 'settings' && <span className="sh-card-note">Administrators only</span>}
-                    <ArrowRight size={20} className="sh-card-go" />
-                  </PageLink>
-                </li>
-              );
-            })}
+          <ul className="sh-cards" style={{ '--beside': between > 4 ? 3 : between || 1 }}>
+            {departments.map((d) => (
+              <li key={d.key} className={`sh-card${WIDE.includes(d.key) ? ' sh-card-wide' : ''}`} data-department={d.key}>
+                <PageLink page={d.front} className="sh-card-open">
+                  <ModuleArt name={d.key} size={72} className="sh-card-art" />
+                  <span className="sh-card-text"><strong>{d.label}</strong><span>{d.card}</span></span>
+                  {d.key === 'people' && <Counts {...counts} />}
+                  {d.key === 'settings' && <span className="sh-card-note">Administrators only</span>}
+                  <span className="sh-card-go"><ArrowRight size={20} /></span>
+                </PageLink>
+                <Shortcuts department={d} />
+              </li>
+            ))}
           </ul>
         </nav>
       )}
     </div>
+  );
+}
+
+// Straight to a page of the module, past its front page.
+function Shortcuts({ department: { label, front, pages } }) {
+  const others = pages.filter((page) => page !== front && !page.hidden);
+  const most = others.filter((page) => page.main);
+  const shown = (most.length ? most : others).slice(0, SHORTCUTS);
+  if (!shown.length) return null;
+  return (
+    <ul className="sh-card-pages" aria-label={`Pages of ${label}`}>
+      {shown.map((page) => {
+        const Icon = page.icon;
+        return <li key={page.id}><PageLink page={page}>{Icon && <Icon size={18} />}{page.label}</PageLink></li>;
+      })}
+    </ul>
   );
 }
 

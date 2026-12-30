@@ -5,7 +5,7 @@ import { supabase } from '../lib/supabase';
 import { DEPARTMENTS } from '../modules';
 import { given, levelNames, levelOf, LEVELS, modulesOf, ROLES } from '../modules/roles';
 import { Problem, staffAccount } from '../signin/requests';
-import { Button, Choice, Drawer, EmptyState, Field, Notice, PasswordField, Section, useAsk, useToast } from '../ui';
+import { ModuleArt, Button, Choice, Drawer, EmptyState, Field, Notice, PasswordField, Section, useAsk, useToast } from '../ui';
 import { get, saveProblem } from '../lib/saving';
 
 // What a window is doing: run(job) says when it is busy, and what went wrong.
@@ -62,13 +62,12 @@ function Modules({ levels, roles, chosen, onChange, disabled, school }) {
     <>
       <ul className="ac-modules">
         {having.map((d) => {
-          const Icon = d.icon;
           const usual = given(levels, roles, d.key);
           const level = LEVELS[d.key].find((one) => one.id === chosen[d.key]);
           const about = level ? alone(d.key, level) : usual.length === 1 ? alone(d.key, usual[0]) : usual.length ? 'What each of their roles gives, together.' : 'Their roles do not open this module.';
           return (
             <li key={d.key} data-department={d.key}>
-              <span className="ui-link-tile-icon"><Icon size={20} /></span>
+              <ModuleArt name={d.key} size={42} />
               <Field
                 as="select" label={d.label} hint={about} value={level?.id || ''} disabled={disabled}
                 onChange={(event) => { const { [d.key]: was, ...others } = chosen; void was; onChange(event.target.value ? { ...others, [d.key]: event.target.value } : others); }}

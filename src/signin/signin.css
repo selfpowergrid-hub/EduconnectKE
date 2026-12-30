@@ -6,6 +6,7 @@
 .si-main { display: flex; flex-direction: column; padding: clamp(20px, 4vh, 36px) clamp(20px, 6vw, 88px); }
 .si-brand { display: flex; align-items: center; gap: 12px; font-size: 19px; font-weight: 700; white-space: nowrap; color: var(--ui-primary); }
 .si-brand img { object-fit: contain; }
+.si-strip { display: none; }
 /* From the top, not from the middle: the title stays where it is when the form changes. */
 .si-body { display: flex; flex-direction: column; gap: 22px; width: 100%; max-width: 420px; margin-block: clamp(28px, 9vh, 96px) 28px; }
 .si-head { display: flex; flex-direction: column; gap: 6px; }
@@ -30,17 +31,23 @@
 .si-said { display: flex; gap: 10px; }
 .si-said svg { color: var(--ui-good); }
 
-.si-side { display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 28px; padding: 40px 32px; background: var(--ui-deep); }
+.si-side { display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 28px; padding: 40px 32px; background: radial-gradient(circle at 50% 42%, #1B5688 0, #12375F 38%, #0B2039 78%); }
 .si-side > p { max-width: 430px; color: #D3DCE5; font-size: 17px; text-align: center; text-wrap: balance; }
 .si-compass { position: relative; width: min(540px, 100%, 74vh); aspect-ratio: 1; }
 .si-compass > svg { position: absolute; inset: 0; width: 100%; height: 100%; }
 .si-compass > img { position: absolute; top: 37.5%; left: 37.5%; width: 25%; height: 25%; object-fit: contain; }
-.si-point { position: absolute; display: flex; align-items: center; gap: 8px; padding: 10px 15px 10px 12px; border-radius: 999px; background: var(--ui-surface); font-size: 15px; font-weight: 600; white-space: nowrap; transform: translate(-50%, -50%); }
-.si-point svg { color: var(--dept); }
+.si-point { position: absolute; display: flex; flex-direction: column; align-items: center; gap: 7px; color: #FFFFFF; font-size: 15px; font-weight: 600; white-space: nowrap; text-shadow: 0 1px 4px #0B2039; transform: translate(-50%, -42%); }
+.si-point svg { width: clamp(52px, 13.5%, 72px); min-width: 60px; height: auto; border-radius: 19px; box-shadow: 0 12px 24px -8px rgba(3, 12, 24, 0.75); }
 
 @media (max-width: 900px) {
   .si { grid-template-columns: minmax(0, 1fr); }
   .si-side { display: none; }
+  .si-main { padding-top: 0; }
+  .si-top { display: flex; flex-direction: column; gap: 18px; margin-inline: calc(-1 * clamp(20px, 6vw, 88px)); padding: 18px clamp(20px, 6vw, 88px) 22px; border-radius: 0 0 28px 28px; background: radial-gradient(circle at 85% 0, #1E659F 0, #12375F 45%, #0B2039 100%); box-shadow: 0 14px 30px -18px rgba(12, 35, 64, 0.7); }
+  .si-top .si-brand { color: #FFFFFF; }
+  .si-top .si-brand img { width: 46px; height: 46px; padding: 5px; border-radius: 13px; background: #FFFFFF; }
+  .si-strip { display: flex; justify-content: space-between; gap: 8px; max-width: 420px; }
+  .si-body { margin-top: clamp(22px, 4vh, 48px); }
 }
 @media (max-width: 640px) {
   .ui .si-head h1 { font-size: 28px; }
@@ -59,9 +66,9 @@
 .si-cost { padding: 14px 16px; border-radius: 12px; background: var(--ui-soft); font-size: 15px; color: var(--ui-text); }
 
 /* ---- The lock ---- */
-.si-lock { width: 100vw; max-width: none; height: 100dvh; max-height: none; margin: 0; padding: 20px; border: 0; background: var(--ui-deep); overflow-y: auto; }
+.si-lock { width: 100vw; max-width: none; height: 100dvh; max-height: none; margin: 0; padding: 20px; border: 0; background: radial-gradient(circle at 50% 42%, #1B5688 0, #12375F 38%, #0B2039 78%); overflow-y: auto; }
 .si-lock[open] { display: flex; }
-.si-lock-card { display: flex; flex-direction: column; align-items: stretch; gap: 20px; width: min(420px, 100%); margin: auto; padding: 28px; border-radius: 16px; background: var(--ui-surface); }
+.si-lock-card { display: flex; flex-direction: column; align-items: stretch; gap: 20px; width: min(420px, 100%); margin: auto; padding: 30px; border-radius: 24px; background: var(--ui-surface); box-shadow: 0 30px 80px -20px rgba(3, 12, 24, 0.7); }
 .ui .si-lock-card h1 { font-size: 28px; }
 .si-who { overflow-wrap: anywhere; color: var(--ui-muted); }
 .si-who strong { display: block; font-weight: 600; color: var(--ui-ink); }

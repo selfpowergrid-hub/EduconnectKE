@@ -1,6 +1,8 @@
 import { useEffect, useId, useRef, useState } from 'react';
+import { LayoutGrid } from 'lucide-react';
 import { isAboutOne } from '../modules';
-import { Button, Notice } from '../ui';
+import { Button, ModuleArt, Notice } from '../ui';
+import { PageIcon } from './Menus';
 import { searchWords } from './words';
 
 // Pages by their name, by the name they had before, or by module. Every word typed has to
@@ -48,6 +50,14 @@ export default function Search({ open, onClose, access, schoolId, go }) {
 function rowsOf(found, { sources, department }) {
   const rows = found.flatMap(({ value }, i) => (value || []).map((row) => ({ ...row, hint: department ? row.hint : [row.hint, sources[i].department.label].filter(Boolean).join(', ') })));
   return rows.filter((row, i) => rows.findIndex((other) => other.key === row.key) === i);
+}
+
+// The picture of the module for its front page, and otherwise the icon of the page that opens.
+// A page about one, such as one learner, has the icon of the list it is in.
+function RowIcon({ page, find }) {
+  if (page?.overview) return <ModuleArt name={page.department} size={40} />;
+  const shown = page?.icon ? page : find(page?.under);
+  return <span className="ui-link-tile-icon" data-department={page?.department}>{shown?.icon ? <PageIcon page={shown} /> : <LayoutGrid size={19} />}</span>;
 }
 
 function Finder({ access, schoolId, go, onClose }) {
@@ -115,8 +125,9 @@ function Finder({ access, schoolId, go, onClose }) {
             key={row.key} id={`${id}-${i}`} role="option" aria-selected={i === chosen} className="sh-search-row"
             onPointerMove={() => { if (i !== chosen) setActive(i); }} onClick={() => openRow(row)}
           >
-            <span>{row.label}</span>
-            <span>{row.hint}</span>
+            <RowIcon page={access.find(row.page)} find={access.find} />
+            <span className="sh-search-label">{row.label}</span>
+            <span className="sh-search-hint">{row.hint}</span>
           </div>
         ))}
       </div>

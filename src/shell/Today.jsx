@@ -47,7 +47,7 @@ export default function Today({ access, aboutNow, isActive, children }) {
           {tiles.length > 0 && (
             <div className="sh-tiles">
               {tiles.map(({ id, label, value, note, page, open }) => (
-                <StatTile key={id} icon={department.icon} data-department={department.key} {...{ label, value, note }} {...(find(page) && { as: PageLink, page: find(page), open })} />
+                <StatTile key={id} icon={find(page)?.icon || department.icon} data-department={department.key} {...{ label, value, note }} {...(find(page) && { as: PageLink, page: find(page), open })} />
               ))}
             </div>
           )}
@@ -67,7 +67,7 @@ export default function Today({ access, aboutNow, isActive, children }) {
 
 // The whole row opens the page. On a wide screen it ends in what looks like a button.
 function Need({ department, title, note, button, target, open }) {
-  const Icon = department.icon;
+  const Icon = target?.icon || department.icon;
   const row = (
     <>
       <span className="ui-link-tile-icon"><Icon size={21} /></span>
@@ -81,7 +81,7 @@ function Need({ department, title, note, button, target, open }) {
 }
 
 function News({ title, when, target, open }) {
-  const row = <>{title}<span className="sh-row-about">{when}</span></>;
+  const row = <><span className="sh-news-dot" aria-hidden="true" />{title}<span className="sh-row-about">{when}</span></>;
   return target ? <PageLink page={target} open={open} className="sh-news">{row}</PageLink> : <div className="sh-news">{row}</div>;
 }
 

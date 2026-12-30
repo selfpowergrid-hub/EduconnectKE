@@ -327,6 +327,14 @@ By hand, if the result of step 1 or 4 says so: under Storage, Policies, add a ru
 
 To take it back: first `supabase/undo/20270111100000_photos_private.sql`, then, if the older rule is wanted too, `supabase/undo/20270110100000_who_opens_photos.sql`. After running `20261225130000` again, run `20270110100000` again.
 
+### The new look (after 30 December 2026)
+
+- **A picture for each module** (`src/ui/ModuleArt.jsx`), drawn in the code, so it is sharp at every size and nothing is downloaded. It stands on the cards, in the menu, at the top of the front page of a module, on the sign-in page, in Settings and in the parent portal. **A new module needs a drawing there**, and its colour in `src/ui/ui.css`.
+- **Every page in a menu has its own icon** (`icon` in `src/modules/*/index.js`). The same one shows in the menu, beside the title, in search, and on the tiles and reminders that open that page.
+- **White cards on a light ground.** Tables, tiles and lists of lines are cards by themselves. A list inside a window or a panel stays plain. The shades are the `--ui-` values at the top of `ui.css`.
+- **The colour of the module** comes from `data-department`, which the frame now sets on the whole page.
+- Nothing that is printed has changed.
+
 ### Phase 6: what is done, and what is left
 
 **Step 1, done: `Settings.jsx` is gone.** It was five pages in one component of 3,260 lines, and opening one loaded the lists of the others. Now each is a file of its own.

@@ -1,6 +1,7 @@
 import { useId } from 'react';
 import { ChevronRight, CircleAlert, CircleCheck, Info, TriangleAlert } from 'lucide-react';
 import { Button } from './Button';
+import ModuleArt from './ModuleArt';
 
 // The pieces that only show things.
 // tone: 'good', 'warn', 'bad', 'info' or 'neutral'. Each comes with its own
@@ -57,14 +58,14 @@ export function Notice({ tone = 'info', action, children }) {
 
 // One figure. Leave value as null until it is known: it shows a dash, never a 0
 // that only means "not loaded yet". With onClick, or as={a link} and what that link
-// needs, the tile opens a page.
-export function StatTile({ icon, label, value, note, as, ...rest }) {
+// needs, the tile opens a page. art: the picture of this module, in place of an icon.
+export function StatTile({ icon, art, label, value, note, as, ...rest }) {
   const Icon = icon;
   const Tile = as || (rest.onClick ? 'button' : 'div');
   const opens = Tile !== 'div';
   return (
     <Tile className="ui-stat" type={Tile === 'button' ? 'button' : undefined} {...rest}>
-      <span className="ui-stat-label"><Icon size={21} />{label}{opens && <ChevronRight size={19} className="ui-stat-go" />}</span>
+      <span className="ui-stat-label">{art ? <ModuleArt name={art} size={42} /> : <Icon size={21} />}{label}{opens && <ChevronRight size={19} className="ui-stat-go" />}</span>
       <span>
         <span className="ui-stat-value">{typeof value === 'number' ? value.toLocaleString('en-KE') : value ?? '–'}</span>
         {note && <span className="ui-stat-note">{note}</span>}

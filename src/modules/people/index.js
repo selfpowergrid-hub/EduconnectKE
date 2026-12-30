@@ -1,4 +1,4 @@
-import { BriefcaseBusiness, FileText, Users } from 'lucide-react';
+import { BriefcaseBusiness, FileText, Layers, Users } from 'lucide-react';
 import { findLearners } from '../../lib/findLearners';
 import today from './home';
 
@@ -56,7 +56,7 @@ export default {
       label: 'Organise',
       pages: [
         {
-          id: 'streams-dorms', path: '/people/classes', label: 'Streams and dorms',
+          id: 'streams-dorms', path: '/people/classes', label: 'Streams and dorms', icon: Layers,
           about: 'The streams that classes are split into, and the boarding houses.',
           words: 'classes dormitories boarding houses',
           needs: 'people.setup',
