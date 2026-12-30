@@ -99,5 +99,17 @@ export function schoolInLink(search) {
   return known?.code.toUpperCase() === code ? known : { code, name: '' };
 }
 
+// ---- The bus codes of a parent's children, when they asked to keep them on this phone ----
+const BUS_CODES = 'taaluma-bus-codes';
+const childKey = ({ school_code: school, adm_no: adm }) => `${school} ${adm}`.toUpperCase();
+const busCodes = () => { try { return JSON.parse(read(BUS_CODES)) || {}; } catch { return {}; } };
+
+export const busCodeOf = (creds) => busCodes()[childKey(creds)];
+// code: null forgets it.
+export function rememberBusCode(creds, code) {
+  const { [childKey(creds)]: old, ...others } = busCodes();
+  if (code || old) write(BUS_CODES, JSON.stringify(code ? { ...others, [childKey(creds)]: code } : others));
+}
+
 export const lastTab = () => (read(TAB) === 'parent' ? 'parent' : 'staff');
 export const rememberTab = (tab) => write(TAB, tab);

@@ -117,6 +117,7 @@ CREATE TABLE IF NOT EXISTS public.transport_absences (
   reason     TEXT,
   created_at TIMESTAMPTZ NOT NULL DEFAULT now(),
   created_by UUID,
+  told_by    TEXT,                                               -- the parent who said it in the parent portal. NULL: the office
   UNIQUE (student_id, day),
   CHECK (morning OR afternoon)
 );
@@ -256,6 +257,26 @@ AS $$
     WHERE l.trip_id = p_trip_id
   )
   UPDATE transport_trip_learners l SET state = w.state FROM wanted w WHERE l.trip_id = p_trip_id AND l.student_id = w.student_id AND l.state <> w.state
+$$;
+
+-- Where someone who got off should have: the school in the morning, their stop in the afternoon. And
+-- how far from it that was, and whether that is somewhere else. Without a stop there is no name.
+CREATE OR REPLACE FUNCTION public.transport_off_at(p_event transport_trip_events)
+RETURNS TABLE (name TEXT, metres DOUBLE PRECISION, is_elsewhere BOOLEAN)
+LANGUAGE sql
+STABLE
+SECURITY DEFINER
+SET search_path = public
+AS $$
+  SELECT x.name, x.metres, COALESCE(x.name IS NOT NULL AND CASE WHEN x.metres IS NULL THEN x.is_other ELSE x.metres > 300 END, false)
+  FROM (
+    SELECT CASE o.half WHEN 'morning' THEN 'the school' ELSE t.name END AS name,
+      CASE o.half WHEN 'morning' THEN transport_metres(p_event.latitude, p_event.longitude, s.latitude, s.longitude) ELSE transport_metres(p_event.latitude, p_event.longitude, t.latitude, t.longitude) END AS metres,
+      CASE o.half WHEN 'morning' THEN p_event.stop_id IS NOT NULL ELSE p_event.stop_id IS DISTINCT FROM t.id END AS is_other
+    FROM transport_trips o LEFT JOIN transport_trip_learners l ON l.trip_id = o.id AND l.student_id = p_event.student_id
+    LEFT JOIN transport_stops t ON t.id = l.stop_id LEFT JOIN transport_settings s ON s.school_id = o.school_id
+    WHERE o.id = p_event.trip_id
+  ) x
 $$;
 
 -- =====================================================================
@@ -420,15 +441,8 @@ BEGIN
     e.latitude, e.longitude, least(e.happened_at, now())
   FROM transport_trip_events e
   JOIN students s ON s.id = e.student_id
-  JOIN transport_trip_learners l ON l.trip_id = v_trip.id AND l.student_id = e.student_id
-  LEFT JOIN transport_stops t ON t.id = l.stop_id
-  LEFT JOIN transport_settings x ON x.school_id = v_trip.school_id
-  CROSS JOIN LATERAL (
-    SELECT CASE v_half WHEN 'morning' THEN 'the school' ELSE t.name END AS name,
-      CASE v_half WHEN 'morning' THEN transport_metres(e.latitude, e.longitude, x.latitude, x.longitude) ELSE transport_metres(e.latitude, e.longitude, t.latitude, t.longitude) END AS metres,
-      CASE v_half WHEN 'morning' THEN e.stop_id IS NOT NULL ELSE e.stop_id IS DISTINCT FROM t.id END AS is_other
-  ) place
-  WHERE e.id = ANY (v_new) AND e.kind = 'alighted' AND place.name IS NOT NULL AND CASE WHEN place.metres IS NULL THEN place.is_other ELSE place.metres > 300 END
+  CROSS JOIN LATERAL transport_off_at(e) place
+  WHERE e.id = ANY (v_new) AND e.kind = 'alighted' AND place.is_elsewhere
     AND NOT EXISTS (SELECT 1 FROM transport_trip_events u WHERE u.undoes = e.id);
 
   INSERT INTO transport_alerts (id, school_id, kind, is_urgent, trip_id, bus_id, message, latitude, longitude, created_at)
@@ -538,7 +552,7 @@ BEGIN
     'day', p_day, 'is_school_day', transport_is_school_day(p_school_id, p_day), 'has_terms', EXISTS (SELECT 1 FROM school_terms WHERE school_id = p_school_id AND year = extract(year FROM p_day)),
     'buses', (SELECT COALESCE(jsonb_agg(jsonb_build_object('id', b.id, 'name', b.name, 'plate', b.plate, 'has_route', b.route_id IS NOT NULL, 'morning', transport_half(b.id, p_day, 'morning'), 'afternoon', transport_half(b.id, p_day, 'afternoon')) ORDER BY lower(b.name)), '[]')
               FROM transport_buses b WHERE b.school_id = p_school_id AND (b.is_active OR EXISTS (SELECT 1 FROM transport_trips t WHERE t.bus_id = b.id AND t.day = p_day))),
-    'absences', (SELECT COALESCE(jsonb_agg(jsonb_build_object('id', a.id, 'student_id', s.id, 'name', transport_name(s.first_name, s.last_name), 'adm_no', s.adm_no, 'level_id', s.level_id, 'stream', t.name, 'morning', a.morning, 'afternoon', a.afternoon, 'reason', a.reason, 'bus', b.name) ORDER BY lower(transport_name(s.first_name, s.last_name))), '[]')
+    'absences', (SELECT COALESCE(jsonb_agg(jsonb_build_object('id', a.id, 'student_id', s.id, 'name', transport_name(s.first_name, s.last_name), 'adm_no', s.adm_no, 'level_id', s.level_id, 'stream', t.name, 'morning', a.morning, 'afternoon', a.afternoon, 'reason', a.reason, 'told_by', a.told_by, 'bus', b.name) ORDER BY lower(transport_name(s.first_name, s.last_name))), '[]')
                  FROM transport_absences a JOIN students s ON s.id = a.student_id LEFT JOIN streams t ON t.id = s.stream_id LEFT JOIN transport_ways w ON w.student_id = s.id AND w.to_day IS NULL LEFT JOIN transport_buses b ON b.id = w.bus_id
                  WHERE a.school_id = p_school_id AND a.day = p_day),
     -- Every one that is still open, and those of this day that are closed.
@@ -626,7 +640,7 @@ BEGIN
   INSERT INTO transport_absences AS a (school_id, student_id, day, morning, afternoon, reason, created_by)
   SELECT p_school_id, p_student_id, d::date, COALESCE(p_morning, false), COALESCE(p_afternoon, false), transport_text(p_reason), auth.uid()
   FROM generate_series(p_from, p_to, interval '1 day') AS d WHERE extract(isodow FROM d) < 6
-  ON CONFLICT (student_id, day) DO UPDATE SET morning = EXCLUDED.morning, afternoon = EXCLUDED.afternoon, reason = EXCLUDED.reason, created_by = EXCLUDED.created_by;
+  ON CONFLICT (student_id, day) DO UPDATE SET morning = EXCLUDED.morning, afternoon = EXCLUDED.afternoon, reason = EXCLUDED.reason, created_by = EXCLUDED.created_by, told_by = NULL;
   GET DIAGNOSTICS v_n = ROW_COUNT;
   IF v_n = 0 THEN RAISE EXCEPTION 'There is no school on those days'; END IF;
   -- On a trip that is under way, those who were not marked yet are absent now.

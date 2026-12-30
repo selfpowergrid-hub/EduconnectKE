@@ -41,6 +41,14 @@ export const pages = {
     steps: ['Choose the bus.', 'Press “Give learners a seat”, tick them, choose the stop, and save.', 'Press Print for the list that the assistant ticks every day of the week.'],
     tips: ['A bus never gets more learners than it has seats. One seat can be used by one learner in the morning and another in the afternoon.', 'The pencil beside a name changes their stop or bus.'],
   },
+  'transport-parents': {
+    what: 'What parents see of the bus in the parent portal, the codes that let them in, and what you write to them.',
+    steps: ['Press “Show the bus to parents”. Someone who sets up Transport can do this.', 'Choose a bus, press “Make codes”, print them, and hand each family its own.', 'Press “Write to parents” when a bus is late or a road is closed.'],
+    tips: [
+      'Begin with the families of one bus. A parent without a code sees nothing of it.', 'The code is there because other people may know a parent’s phone number and the admission number.',
+      'After ten wrong codes the page of that child is closed for an hour. A new code opens it at once.', 'When a parent says that a child does not come, it shows in Today’s trips with their name, and the crew sees it.',
+    ],
+  },
   'transport-buses': {
     what: 'The buses of the school, with their seats, route and papers.',
     steps: ['Press “Add a bus”, and type its name, number plate and seats.', 'Choose its route.', 'Type when the insurance and the inspection run out: the app warns you 30 days before.'],

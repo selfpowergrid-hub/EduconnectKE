@@ -16,7 +16,7 @@
 //   &early                                                         answers come late, and buttons are pressed the moment they work
 import { StrictMode } from 'react';
 import { createRoot } from 'react-dom/client';
-import { tables, USERS, TODAY, PARENT, seeded } from './school.js';
+import { tables, USERS, TODAY, PARENT, parentOf, seeded } from './school.js';
 import { createBackend } from './backend.js';
 import { createDriver, SCENES } from './printouts.js';
 import { secrets } from './functions.js';
@@ -72,7 +72,12 @@ new Set(params.getAll('on')).forEach((name) => tables.school_registrations[0].de
 if (USERS[as]) backend.signIn(USERS[as]);
 // They signed in before anything was set to fail.
 const failing = fail.splice(0);
-if (as === 'parent') sessionStorage.setItem('parent_session', JSON.stringify({ shown: 0, children: [{ creds: PARENT, at: now(), found: await backend.ask('parent-portal', PARENT) }] }));
+if (as === 'parent') {
+  // child: the admission number of another learner than the usual one, such as 1014, who takes the bus.
+  const other = tables.students.find((s) => s.adm_no === params.get('child'));
+  const creds = other ? parentOf(other) : PARENT;
+  sessionStorage.setItem('parent_session', JSON.stringify({ shown: 0, children: [{ creds, at: now(), found: await backend.ask('parent-portal', creds) }] }));
+}
 fail.push(...failing);
 
 if (capture) {

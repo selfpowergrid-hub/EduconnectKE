@@ -127,7 +127,8 @@ export function createDriver({ tables, log, captured, early = false, fail = [] }
       await trigger();
       const doc = await until(() => captured.find(c => c.done), `${name} to print`);
       if (captured.filter(c => c.done).length > 1) throw new Error('More than one document was printed');
-      results.push({ name, kind: doc.kind, data: doc.data });
+      // A sheet with a link to this app has the address of this computer in it, and its port is not always the same.
+      results.push({ name, kind: doc.kind, data: doc.kind === 'png' ? doc.data : doc.data.replaceAll(window.location.origin, 'https://app.example') });
     } catch (err) {
       results.push({ name, error: err.message });
     }
@@ -660,6 +661,9 @@ export const SCENES = {
       await ui.click('Try again', ui.page());
       await ui.print('transport-bus', () => ui.click('Print this bus', ui.page()));
       await ui.print('transport-buses', () => ui.click('Print every bus', ui.page()));
+
+      await ui.open('Transport', 'Parents');
+      await ui.print('transport-bus-codes', () => ui.click('Print', ui.page()));
     },
   ],
 

@@ -507,5 +507,5 @@ export const tables = {
 
 // The parent who is signed in with ?as=parent: what they typed. Everything else is asked of the
 // server function, as in the real app.
-const child = inClass('f3')[6];
-export const PARENT = { school_code: school_registrations[0].school_code, phone: '+254 700 555 ' + student_guardians.find((g) => g.student_id === child.id).phone.slice(-3), adm_no: child.adm_no };
+export const parentOf = (child) => ({ school_code: school_registrations[0].school_code, phone: '+254 700 555 ' + (student_guardians.find((g) => g.student_id === child.id)?.phone || child.parent_phone).slice(-3), adm_no: child.adm_no });
+export const PARENT = parentOf(inClass('f3')[6]);

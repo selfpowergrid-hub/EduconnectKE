@@ -3,11 +3,18 @@
 // What a parent or guardian sees. They have no account: the code of the school, their phone
 // number and the admission number of their child are the key.
 //
-//   { school_code, phone, adm_no, year? }
+//   { school_code, phone, adm_no, year?, bus_code? }
 //       Gives the child with that admission number, if the phone number is that of one of its
-//       parents or guardians: results of all years, the fees of one year, and Sports when the
-//       child takes part and the school shows it. Without a year it is the year that the school
-//       works in (Finance settings).
+//       parents or guardians: results of all years, the fees of one year, Sports when the
+//       child takes part and the school shows it, and the school bus. Without a year it is the
+//       year that the school works in (Finance settings).
+//   { …, action: "bus", bus_code }                                           only the bus: { transport }
+//   { …, action: "bus-away", bus_code, from, to, morning, afternoon, reason }  the child does not take it
+//   { …, action: "bus-back", bus_code, id }                                  it does after all
+//
+// The bus also needs the bus code that the school gave to the family, because it says where the child
+// is right now. Without it nothing of it goes out, but that there is one. Wrong codes are counted in
+// the database (migration 20270115100000_transport_parents.sql).
 //
 // Only ever that one child. Other children with the same phone number are not looked up, so a
 // shared or mistyped number never shows a child of another family. For a second child a parent
@@ -17,6 +24,7 @@
 //   no_school (404)   there is no school with this code
 //   no_child (401)    the details do not match. It never says which of them is wrong
 //   too_many (429)    too many wrong tries (migration 20261226140000_parent_tries.sql)
+//   not_saved (422)   the absence was not taken. error says why, in words for the parent
 // With anything else (500) something did not load. Nothing is left out without saying so: a
 // parent would take it for "no marks" or "no fees".
 //
@@ -81,12 +89,12 @@ const GRADE_LABEL: Record<string, string> = {
 };
 
 class Refused extends Error {
-  constructor(public code: string, public status: number) {
+  constructor(public code: string, public status: number, public words = "") {
     super(code);
   }
 }
 
-type Asked = { code: string; phone: string; admNo: string; year: number | null };
+type Asked = { code: string; phone: string; admNo: string; year: number | null; action: string; busCode: string | null };
 
 // The number of this try, null when there is no limit yet, or a refusal.
 async function startTry(schoolId: string, phone: string, admNo: string): Promise<number | null> {
@@ -204,7 +212,43 @@ async function sportsOf(schoolId: string, childId: string) {
   return { failed: true };
 }
 
-async function answer({ code, phone, admNo, year: wanted }: Asked) {
+// The school bus of the child, or { locked } when the bus code is missing or not right. null: nothing
+// to show. As with Sports, the rest still goes out when it does not load.
+async function busOf(schoolId: string, childId: string, busCode: string | null) {
+  const { data, error } = await admin.rpc("transport_for_parent", { p_school_id: schoolId, p_student_id: childId, p_code: busCode });
+  if (!error) return data;
+  if (error.code === "PGRST202") return null; // before the migration 20270115100000_transport_parents.sql
+  console.error("parent-portal, bus:", error);
+  return { failed: true };
+}
+
+const isDay = (value: unknown) => typeof value === "string" && /^\d{4}-\d\d-\d\d$/.test(value) && !Number.isNaN(Date.parse(value));
+const isId = (value: unknown) => typeof value === "string" && /^[0-9a-f-]{36}$/i.test(value);
+
+// What a parent does on the page of the bus. Gives the page as it is then.
+// deno-lint-ignore no-explicit-any
+async function busAction({ code, phone, admNo, action, busCode }: Asked, body: any) {
+  const schoolId = await rows(admin.rpc("resolve_school_by_code", { p: code }));
+  if (!schoolId) throw new Refused("no_school", 404);
+  const { child, guardian } = await findChild(schoolId, phone, admNo);
+  const who = { p_school_id: schoolId, p_student_id: child.id, p_code: busCode };
+  if (action === "bus") return { transport: await busOf(schoolId, child.id, busCode) };
+
+  if (action === "bus-away" ? !isDay(body.from) || !isDay(body.to) : !isId(body.id)) throw new Refused("not_saved", 422, "Look at the days again.");
+  const by = guardian?.name ? `${guardian.name}${guardian.relationship ? ` (${guardian.relationship})` : ""}` : `A parent, ${phone}`;
+  const { data, error } = action === "bus-away"
+    ? await admin.rpc("transport_parent_away", {
+      ...who, p_by: by, p_from: body.from, p_to: body.to, p_morning: body.morning === true, p_afternoon: body.afternoon === true,
+      p_reason: typeof body.reason === "string" ? body.reason.slice(0, 1000) : null,
+    })
+    : await admin.rpc("transport_parent_back", { ...who, p_id: body.id });
+  // P0001: the database says why, in words for the parent.
+  if (error?.code === "P0001") throw new Refused("not_saved", 422, error.message);
+  if (error) throw error;
+  return { transport: data };
+}
+
+async function answer({ code, phone, admNo, year: wanted, busCode }: Asked) {
   const schoolId = await rows(admin.rpc("resolve_school_by_code", { p: code }));
   if (!schoolId) throw new Refused("no_school", 404);
 
@@ -220,10 +264,11 @@ async function answer({ code, phone, admNo, year: wanted }: Asked) {
   const year = wanted || workingYear;
   const byCalendar = year < today.getUTCFullYear() ? 3 : year > today.getUTCFullYear() ? 1 : Math.floor(today.getUTCMonth() / 4) + 1;
 
-  const [results, fees, sports, stream, photo] = await Promise.all([
+  const [results, fees, sports, transport, stream, photo] = await Promise.all([
     resultsOf(schoolId, child),
     feesOf(child.id, year),
     sportsOf(schoolId, child.id),
+    busOf(schoolId, child.id, busCode),
     child.stream_id ? rows(admin.from("streams").select("name").eq("id", child.stream_id).maybeSingle()) : null,
     // The photos are private. This address works for an hour; without it the page shows initials.
     child.photo_path ? admin.storage.from("student-photos").createSignedUrl(child.photo_path, 3600) : null,
@@ -251,6 +296,7 @@ async function answer({ code, phone, admNo, year: wanted }: Asked) {
       facts: results,
       fees,
       sports,
+      transport,
       results: listOfExams(results),
     }],
   };
@@ -270,12 +316,15 @@ Deno.serve(async (req) => {
     phone: normalizePhone(text("phone", 40)),
     admNo: text("adm_no", 40),
     year: Number.isInteger(body?.year) && body.year >= 2000 && body.year <= 2100 ? body.year : null,
+    action: text("action", 20),
+    busCode: text("bus_code", 20) || null,
   };
 
   // error: a sentence, for the app as it was before.
   if (!asked.code) return json({ code: "no_school", error: "School code not recognised" }, 404);
   if (!asked.admNo || asked.phone.length < 9) return json({ code: "no_child", error: "Check the phone number and the admission number." }, 401);
   try {
+    if (["bus", "bus-away", "bus-back"].includes(asked.action)) return json(await busAction(asked, body));
     return json(await answer(asked));
   } catch (err) {
     if (err instanceof Refused) {
@@ -284,7 +333,7 @@ Deno.serve(async (req) => {
         no_child: "Those details don't match our records. Check the phone number and admission number.",
         too_many: "Too many wrong tries. Try again later, or ask the school office.",
       };
-      return json({ code: err.code, error: words[err.code] }, err.status);
+      return json({ code: err.code, error: err.words || words[err.code] }, err.status);
     }
     console.error("parent-portal:", err);
     return json({ code: "unexpected_failure", error: "Something went wrong. Try again in a moment." }, 500);

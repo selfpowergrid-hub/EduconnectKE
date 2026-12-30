@@ -13,6 +13,9 @@ export class Problem extends Error {
 
 export const SUPPORT = 'support@logiq.co.ke';
 
+// What to say when something in the parent portal did not work. Only a Problem says it itself.
+export const wordsOf = (error) => { if (error instanceof Problem) return error.message; console.error(error); return UNKNOWN; };
+
 export const NO_ANSWER = 'No answer from the server. Check your internet connection, then try again.';
 export const UNKNOWN = 'Something went wrong on our side. Try again in a moment.';
 const WORDS = {
@@ -61,6 +64,7 @@ async function callFunction(name, body, codes = {}, words = {}) {
   const status = error.context?.status;
   const answer = status ? await error.context.json().catch(() => ({})) : {};
   console.error('The server refused:', name, status, answer);
+  if (answer.code === 'not_saved' && answer.error) throw new Problem(answer.error, 'not_saved'); // it says why itself
   throw problem({ code: answer.code || codes[status], status }, words);
 }
 
@@ -142,10 +146,16 @@ export async function addSchool(row) {
 
 // ---- Parents ----
 
-// what: { school_code, phone, adm_no }, and the year of the fees when it is not the one that
-// the school works in.
+const PORTAL = { 400: 'no_child', 401: 'no_child', 404: 'no_school' };
+
+// what: { school_code, phone, adm_no }, the bus code when they gave it, and the year of the fees
+// when it is not the one that the school works in.
 export async function findChild(what) {
-  const found = await callFunction('parent-portal', what, { 400: 'no_child', 401: 'no_child', 404: 'no_school' });
+  const found = await callFunction('parent-portal', what, PORTAL);
   if (!found?.children?.length) throw problem({ code: 'no_child' });
   return found;
 }
+
+// The school bus of a child, and what a parent says about it: action is 'bus', 'bus-away' or 'bus-back'.
+// Gives what the page shows then.
+export const askBus = async (what, action, more) => (await callFunction('parent-portal', { ...what, ...more, action }, PORTAL))?.transport ?? null;

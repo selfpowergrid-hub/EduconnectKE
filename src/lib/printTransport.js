@@ -1,10 +1,10 @@
-// What Transport prints: the lists of a bus for the week, with boxes to tick, and how every day
-// scholar comes and goes. No database here: the print check reads this file.
+// What Transport prints: the lists of a bus for the week, with boxes to tick, how every day scholar
+// comes and goes, and the bus codes to hand out. No database here: the print check reads this file.
 
 import { count } from './format';
 import { openPaper, printed, printList, whole } from './printLibrary';
 import { safe } from './printPeople';
-import { byStop, classOf, clock, phoneOf, WAYS } from './transport';
+import { byStop, classOf, clock, codeInWords, phoneOf, WAYS } from './transport';
 
 const DAYS = ['Mon', 'Tue', 'Wed', 'Thu', 'Fri'];
 const WHEN = { morning: { title: 'Morning, to school', gets: 'gets on' }, afternoon: { title: 'Afternoon, home', gets: 'gets off' } };
@@ -32,6 +32,23 @@ export function printBusLists({ school, logo, buses }) {
     ${buses.flatMap((bus) => [page(bus, 'morning'), page(bus, 'afternoon')]).join('')}`,
   });
 }
+
+// The bus codes, eight on a page, to cut out and hand to the families. In the order of the list.
+//   address  where parents sign in, with the code of the school in it
+export const printBusCodes = ({ school, logo, address, learners }) => openPaper({
+  school, logo, title: 'Bus codes', isCut: true,
+  body: `<style>
+    .codes { display: grid; grid-template-columns: 1fr 1fr; } .code-slip { display: flex; flex-direction: column; min-height: 68mm; padding: 5mm 6mm; border: 0 dashed #777; border-bottom-width: 1px; break-inside: avoid; } .code-slip:nth-child(odd) { border-right-width: 1px; }
+    .code-slip .from { display: flex; align-items: center; gap: 8px; font-weight: bold; } .code-slip img { width: 26px; height: 26px; object-fit: contain; } .code-slip .who { margin: 8px 0 0; font-size: 13px; font-weight: bold; } .code-slip p { margin: 2px 0 0; }
+    .code-slip .key { display: flex; align-items: baseline; justify-content: space-between; gap: 10px; margin: 8px 0; padding: 7px 10px; border: 1.5px solid #111; border-radius: 6px; } .code-slip .key b { font-size: 21px; letter-spacing: 2px; white-space: nowrap; }
+    .code-slip ol { margin: 0; padding-left: 16px; } .code-slip .keep { margin-top: auto; padding-top: 6px; color: #444; font-size: 9.5px; } .code-slip .link { overflow-wrap: anywhere; font-weight: bold; }
+  </style><div class="codes">${learners.map((one) => `<div class="code-slip">
+    <div class="from">${logo ? `<img src="${safe(logo)}" alt="">` : ''}${safe(school.schoolName || 'School')}</div>
+    <p class="who">${safe(one.name)}</p><p>${whole(safe([classOf(one), one.adm_no && `admission number ${one.adm_no}`, one.bus].filter(Boolean).join(', ')))}</p>
+    <div class="key"><span>Bus code</span><b>${safe(codeInWords(one.code))}</b></div>
+    <ol><li>Open <span class="link">${safe(address)}</span></li><li>Type the phone number that the school has, and the admission number.</li><li>Press School bus, and type the bus code.</li></ol>
+    <p class="keep">Keep this code to yourself: it shows where your child is. Lost it? The school gives you a new one.</p></div>`).join('')}</div>`,
+});
 
 // How day scholars come and go, as the list on the page shows them.
 //   rows  with bus, on_stop and off_stop as names

@@ -75,6 +75,8 @@ export function byStop(bus, when) {
   return [...at, ...(without.length ? [{ id: 'none', name: 'No stop yet', riders: without }] : [])];
 }
 
+// '482913' -> '482 913', as it is read out.
+export const codeInWords = (code) => `${code.slice(0, 3)} ${code.slice(3)}`;
 export const phoneOf = (rider) => rider.guardians[0]?.phone || rider.parent_phone || '';
 export const classOf = (one) => className(one.level_id, one.stream);
 

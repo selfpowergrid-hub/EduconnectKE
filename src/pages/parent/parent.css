@@ -21,15 +21,37 @@
 .pp-tiles { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 14px; }
 .pp-tiles.is-three { grid-template-columns: repeat(3, minmax(0, 1fr)); }
 
+.pp-tiles.is-four { grid-template-columns: repeat(4, minmax(0, 1fr)); }
+
+.pp-bus { display: flex; flex-direction: column; gap: 22px; --tr-high: clamp(280px, 46dvh, 400px); }
+.pp-now { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 14px 24px; padding: 18px 22px; border: 1px solid color-mix(in srgb, var(--tone) 30%, var(--ui-line)); border-left: 6px solid var(--tone); border-radius: 18px; background: var(--tone-tint); }
+.pp-now > :first-child { flex: 1 1 300px; min-width: 0; }
+.ui .pp-now h2 { font-size: 22px; line-height: 1.25; color: var(--ui-ink); overflow-wrap: anywhere; }
+.pp-now p { margin-top: 4px; color: var(--ui-text); }
+.pp-map { display: flex; flex-direction: column; gap: 8px; }
+.pp-map .ui-link { white-space: nowrap; }
+.pp-code { display: flex; flex-direction: column; align-items: flex-start; gap: 14px; }
+.pp-code input[inputmode] { max-width: 190px; font-size: 22px; letter-spacing: 0.16em; font-variant-numeric: tabular-nums; }
+.pp-keep { display: flex; align-items: center; gap: 10px; min-height: 40px; }
+.pp-keep input { width: 20px; height: 20px; accent-color: var(--dept); }
+
 .pp-time { display: flex; flex-wrap: wrap; align-items: center; gap: 4px; }
 .pp-contact { display: flex; gap: 10px; padding-top: 18px; border-top: 1px solid var(--ui-line); color: var(--ui-text); }
 .pp-contact > svg { margin-top: 2px; color: var(--ui-link); }
 .pp-contact a { color: var(--ui-link); font-weight: 600; overflow-wrap: anywhere; }
 
+@media (max-width: 860px) { .pp-tiles.is-four { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
 @media (max-width: 640px) {
   .ui .pp-child h1 { font-size: 22px; }
   .pp-child { gap: 14px; padding: 14px 16px; border-radius: 18px; }
   .pp-photo { width: 60px; height: 60px; border-radius: 16px; font-size: 20px; }
-  .pp-tiles, .pp-tiles.is-three { grid-template-columns: minmax(0, 1fr); gap: 10px; }
-  .pp-tiles > .ui-stat { min-height: 0; gap: 6px; }
+  .pp-tiles, .pp-tiles.is-three, .pp-tiles.is-four { grid-template-columns: minmax(0, 1fr); gap: 10px; }
+  .pp-now { padding: 14px 16px; border-radius: 16px; }
+  .ui .pp-now h2 { font-size: 20px; }
+  .pp-now .ui-button { flex: 1 1 auto; }
+  .pp-tiles > .ui-stat { flex-direction: row; align-items: center; justify-content: space-between; min-height: 0; gap: 12px; padding: 9px 14px; }
+  .pp-tiles .ui-stat-label { flex: none; }
+  .pp-tiles .ui-stat-label > svg { width: 34px; height: 34px; }
+  .pp-tiles .ui-stat-label + span { min-width: 0; text-align: right; }
+  .pp-tiles .ui-stat-value { font-size: 18px; }
 }

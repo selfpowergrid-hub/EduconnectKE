@@ -2,6 +2,7 @@ import { useCallback, useEffect, useRef, useState } from 'react';
 import { LogOut, Phone, Plus, RefreshCw, UserRoundX } from 'lucide-react';
 import { useSearchParams } from 'react-router';
 import { termNow } from '../../lib/format';
+import { busTile, firstName, isMoving } from '../../lib/parentBus';
 import { sportsTile } from '../../lib/parentSports';
 import { isMark, resultsOf, termsWith, tileOf } from '../../lib/termResults';
 import { dueBy, feeTile } from '../../modules/finance/amounts';
@@ -9,16 +10,17 @@ import { initials } from '../../shell/words';
 import { childIn } from '../../signin/useParent';
 import { Button, EmptyState, Notice, StatTile, Tabs, Waiting } from '../../ui';
 import AddChild from './AddChild';
+import ParentBus from './ParentBus';
 import ParentFees from './ParentFees';
 import ParentResults from './ParentResults';
 import ParentSports from './ParentSports';
 import './parent.css';
 
 const OLD = 10 * 60 * 1000; // after ten minutes the figures are asked for again
-const TABS = [{ id: 'results', label: 'Results' }, { id: 'fees', label: 'Fees' }, { id: 'sports', label: 'Sports' }];
+const TABS = [{ id: 'results', label: 'Results' }, { id: 'fees', label: 'Fees' }, { id: 'bus', label: 'School bus' }, { id: 'sports', label: 'Sports' }];
 
-// What a parent or guardian sees: the results and the fees of each of their children, and Sports
-// for a child who takes part, when the school shows it.
+// What a parent or guardian sees: the results and the fees of each of their children, the school bus
+// of a child who has a seat, and Sports for a child who takes part, when the school shows them.
 // parent: from signin/useParent.js.
 export default function ParentPortal({ parent, onSignOut }) {
   const { kept, show, addChild } = parent;
@@ -56,7 +58,7 @@ export default function ParentPortal({ parent, onSignOut }) {
           <Button small variant="quiet" icon={Plus} onClick={() => setAdding(true)}>Another child</Button>
         </div>
         {one.found
-          ? <Child key={one.creds.adm_no} one={one} refresh={parent.refresh} />
+          ? <Child key={one.creds.adm_no} one={one} {...{ parent }} />
           : (
             <EmptyState icon={UserRoundX} title={`Nothing to show for ${one.creds.adm_no}`} action={<Button onClick={onSignOut}>Sign out</Button>}>
               The school’s records no longer have your phone number for this child. Ask the school office, then sign in again.
@@ -69,7 +71,8 @@ export default function ParentPortal({ parent, onSignOut }) {
   );
 }
 
-function Child({ one: { creds, at, found }, refresh }) {
+function Child({ one: { creds, at, found }, parent }) {
+  const { refresh, askAboutBus, openBus } = parent;
   const [params, setParams] = useSearchParams();
   const [busy, setBusy] = useState(false);
   const [problem, setProblem] = useState(''); // why the last question brought nothing
@@ -77,8 +80,11 @@ function Child({ one: { creds, at, found }, refresh }) {
   const running = useRef(false);
   const child = childIn({ found });
   const sports = child.sports && !child.sports.failed ? child.sports : null;
-  const tabs = TABS.filter((one) => one.id !== 'sports' || sports);
-  const tab = tabs.find((one) => one.id === params.get('show'))?.id || 'results';
+  const bus = child.transport && !child.transport.failed ? child.transport : null;
+  const tabs = TABS.filter((one) => (one.id !== 'sports' || sports) && (one.id !== 'bus' || bus));
+  // While a bus is under way, that is what they come for.
+  const [start] = useState(() => (bus && !bus.locked && isMoving(bus) ? 'bus' : 'results'));
+  const tab = [params.get('show'), start, 'results'].find((id) => tabs.some((one) => one.id === id));
 
   // year: the fees of another year. The figures that are there stay until the new ones are.
   const ask = useCallback(async (year) => {
@@ -94,6 +100,8 @@ function Child({ one: { creds, at, found }, refresh }) {
     running.current = false;
     setBusy(false);
   }, [creds, found.year, refresh]);
+
+  const askBus = useCallback((action, more) => askAboutBus(creds, action, more), [askAboutBus, creds]);
 
   // Someone who comes back to this page later gets the figures of that moment.
   const isWhole = !!child.facts; // what an earlier version of the app kept is not enough
@@ -137,14 +145,17 @@ function Child({ one: { creds, at, found }, refresh }) {
       {head}
       {problem && <Notice tone="warn">{problem} What you see is from {timeOf(at)}.</Notice>}
       {child.sports?.failed && <Notice tone="warn">Sports did not load. Press “Look again” below.</Notice>}
-      <div className={sports ? 'pp-tiles is-three' : 'pp-tiles'}>
+      {child.transport?.failed && <Notice tone="warn">The school bus did not load. Press “Look again” below.</Notice>}
+      <div className={`pp-tiles${bus && sports ? ' is-four' : bus || sports ? ' is-three' : ''}`}>
         <StatTile data-department="academics" art="academics" label="Results" {...(results.length ? tileOf(results[0], now) : { value: null, note: 'No marks yet' })} />
         <StatTile data-department="finance" art="finance" label="Fees" {...feeTile({ year: found.year, term: found.term, owed: Number(fees.billed), paid: Number(fees.paid), balance: Number(fees.balance), due })} />
+        {bus && <StatTile data-department="transport" art="transport" label="School bus" {...busTile(bus, firstName(child.name))} />}
         {sports && <StatTile data-department="sports" art="sports" label="Sports" {...sportsTile(sports)} />}
       </div>
       <Tabs label="What to see" tabs={tabs} value={tab} onChange={(id) => setParams((was) => { const next = new URLSearchParams(was); next.set('show', id); return next; })}>
         {tab === 'results' && <ParentResults results={results} levelNow={child.level_id} yearNow={now.year} />}
         {tab === 'fees' && <ParentFees fees={fees} found={found} child={child} due={due} busy={busy} onYear={ask} />}
+        {tab === 'bus' && <div className="pp-bus" data-department="transport"><ParentBus key={bus.locked ? 'locked' : 'open'} {...{ bus }} ask={askBus} name={firstName(child.name)} school={found.school} onOpen={(code, keep) => openBus(creds, code, keep)} /></div>}
         {tab === 'sports' && <ParentSports sports={sports} school={found.school} name={child.name} />}
       </Tabs>
       <p className="pp-time ui-note">

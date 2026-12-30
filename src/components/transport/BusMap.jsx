@@ -12,7 +12,8 @@ import { farInWords, fit, isPlaced, names, pushed, ruler, spread, toPaper } from
 //   buses   [{ id, name, latitude, longitude, heading, tone, words, count }]
 //   focus   { bus, route }: what is looked at. Everything else is faint
 //   tracks  [{ gap, places }]: the way that the bus went
-export default function BusMap({ label, school, routes, buses, focus = null, tracks = [], onPick, children }) {
+//   hasLines  false: only the places, and not the way between them
+export default function BusMap({ label, school, routes, buses, focus = null, tracks = [], hasLines = true, onPick, children }) {
   const frame = useRef(null);
   const [size, setSize] = useState(null);
   const [own, setOwn] = useState(null); // the view that someone chose: { of, view }
@@ -67,7 +68,7 @@ export default function BusMap({ label, school, routes, buses, focus = null, tra
         >
           <defs><pattern id="tr-map-grid" width={grid} height={grid} patternUnits="userSpaceOnUse" x={size.width / 2} y={size.height / 2}><path d={`M ${grid} 0 H 0 V ${grid}`} fill="none" className="tr-map-grid" /></pattern></defs>
           <rect width={size.width} height={size.height} fill="url(#tr-map-grid)" />
-          {[...lines].sort((a, b) => a.isOn - b.isOn).map((route) => <polyline key={route.id} points={path([...route.stops, ...(at ? [at] : [])])} className={`tr-map-line${route.isOn && focus ? ' is-on' : ''}${route.isOn ? '' : ' is-faint'}${tracks.length ? ' is-under' : ''}`} />)}
+          {hasLines && [...lines].sort((a, b) => a.isOn - b.isOn).map((route) => <polyline key={route.id} points={path([...route.stops, ...(at ? [at] : [])])} className={`tr-map-line${route.isOn && focus ? ' is-on' : ''}${route.isOn ? '' : ' is-faint'}${tracks.length ? ' is-under' : ''}`} />)}
           {tracks.map((one, i) => <polyline key={i} points={path(one.places)} className={`tr-map-track${one.gap ? ' is-gap' : ''}`} />)}
           {[...stops].reverse().map((stop) => <circle key={stop.key} cx={stop.x} cy={stop.y} r={stop.isOn ? 6 : 4} className={`tr-map-stop${stop.isOn ? '' : ' is-faint'}${focus && stop.isOn ? ' is-on' : ''}${stop.state ? ` is-${stop.state}` : ''}`} />)}
           {named.map((stop) => <text key={stop.key} x={stop.x + { start: 11, end: -11, middle: 0 }[stop.side]} y={stop.y + (stop.side === 'middle' ? 26 : 5)} textAnchor={stop.side} className={`tr-map-name${stop.state === 'next' ? ' is-next' : ''}`}>{stop.name}</text>)}

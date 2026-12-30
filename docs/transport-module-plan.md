@@ -104,6 +104,7 @@ Fuel, with litres, amount and the reading of the kilometres. Service and repairs
 | | Warnings | Open and closed, with what was done |
 | Learners | Ways to school | Everyone, and who is missing |
 | | Bus lists | Seats, and the list of each bus to print |
+| | Parents | Show the bus to parents or not, messages to them, and the bus code of each child |
 | Set up | Buses, Routes and stops, Crew, Transport settings | |
 | Vehicles | Fuel and service | |
 | Reports | Transport reports | Who rode, late trips, absences, ways to school, cost of each bus |
@@ -127,6 +128,7 @@ Three new roles: **Transport manager**, **Bus assistant** and **Driver**.
 Where a child is, is the most sensitive thing in this app.
 
 - **Parents** see the bus only while their own child is waiting for it or on it. They never see another child, a stop that is not theirs, or the route.
+- **A bus code** of six digits for each child opens the Bus page. The school gives it to the family on paper.
 - **The bus assistant** sees the children of their bus only. The names, photos and phone numbers leave the phone when they sign out.
 - **A lost phone** can be signed out from the office.
 - **Detailed positions are deleted after 90 days.** Times and who rode are kept.
@@ -222,13 +224,33 @@ A try on one real bus comes after step 3, before parents are told anything.
 
 **To go live:** after the updates of steps 1 and 2, switch on the extension `pg_cron` in Supabase, run `supabase/migrations/20270114100000_transport_live.sql`, then release the app. If `pg_cron` is switched on later, run that file once more.
 
+## Step 4: what is done
+
+- **School bus, in the parent portal:** a parent sees how many minutes the bus still needs, and where it is on the map. Then: on the bus, at school or at home, each with its time. There is a button to call the bus assistant while they wait, and the school at other times. The page looks again by itself.
+- **Only for as long as it concerns them:** the bus is on the map while their own child waits for it or is on it. The database itself leaves out every other child, stop and time.
+- **Not taking the bus:** a parent says so for one day or up to a month, all day or one half, and can take it back. Weekends and holidays are left out. The bus app gets it with its next list, and the office sees that it came from the portal and from whom. If the office changes that absence, its own entry counts.
+- **Messages:** the office writes to the parents of one bus or of every bus, such as "Bus 1 comes 20 minutes late". A message goes away by itself after its last day.
+- **Parents, a page of the office:** a switch for the whole school (off at first), the messages, and the codes with slips to print, eight on a page.
+
+**Not as in the plan:**
+
+- **The bus code is new.** Until now a parent signs in with a phone number and an admission number, and both are easy to find out. That is too little for where a child is, and for telling a bus not to wait. Ten wrong codes in an hour close the page for an hour. A new code stops the old one at once.
+- **No SMS yet.** It needs an account that somebody pays for. Parents read everything in the portal, and a locked phone does not ring.
+- A parent sees no names of the bus's other stops, and no line of the road.
+
+**Checked:** 153 checks of the new database rules, and those of steps 1 to 3 again. 46 checks of the new pages on a throwaway database, with the real server function: the code right, wrong and replaced, a whole morning, an absence and its taking back, a message, no connection, and a database without this update. The pages of steps 1 to 3 again, every kind of account, all printed sheets, and pictures at computer and phone sizes.
+
+**Not checked yet:** a real family on a real bus. Parents should be told only after the try on one bus. That try can include a few families: give codes to one bus only, because without a code nobody sees anything.
+
+**To go live:** after the updates of steps 1 to 3, run `supabase/migrations/20270115100000_transport_parents.sql`, then release the app and the server function `parent-portal`. Nothing shows to parents until the school switches it on. The words that parents agree to need a lawyer's look before that.
+
 ## What the owner has to arrange
 
 | What | Needed from | Cost |
 |---|---|---|
 | An Android phone for each bus, with data | Step 2 | The school's |
 | A Google Maps key, or another map | Step 3. Until then a simple drawn map without roads works | Google asks for a payment card |
-| An SMS account | Step 4, only if messages go by SMS | For each message |
+| An SMS account | Only if messages also go by SMS, which waits for it | For each message |
 | A Play Store account | Step 7. Until then the app is installed from a file | Google charges once |
 | A lawyer's look at the privacy text | Before the first real trip | |
 

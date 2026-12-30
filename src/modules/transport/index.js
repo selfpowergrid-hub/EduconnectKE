@@ -1,4 +1,4 @@
-import { Bus, BusFront, Footprints, History, IdCard, ListChecks, MapPinned, Route, Settings2, TriangleAlert } from 'lucide-react';
+import { Bus, BusFront, Footprints, History, IdCard, ListChecks, MapPinned, MessageSquareText, Route, Settings2, TriangleAlert } from 'lucide-react';
 import today from './home';
 import { riders } from './search';
 
@@ -70,6 +70,13 @@ export default {
           words: 'seats riders passengers manifest print register assistant who is on the bus',
           needs: 'transport.see', edits: 'transport.edit',
           load: () => import('../../pages/transport/BusLists'),
+        },
+        {
+          id: 'transport-parents', path: '/transport/parents', label: 'Parents', icon: MessageSquareText,
+          about: 'Whether parents see the bus, their bus codes, and messages to them.',
+          words: 'parent portal guardian family code pin message notice sms late announcement follow track child',
+          needs: 'transport.edit', edits: 'transport.edit',
+          load: () => import('../../pages/transport/Parents'),
         },
       ],
     },

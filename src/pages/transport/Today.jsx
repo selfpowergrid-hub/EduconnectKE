@@ -87,7 +87,7 @@ export default function Today({ school, access }) {
                   { key: 'name', label: 'Learner', render: (one) => <>{one.name}<span className="ui-small">{[one.adm_no, classOf(one)].filter(Boolean).join(', ')}</span></> },
                   { key: 'when', label: 'When', render: (one) => (one.morning && one.afternoon ? 'All day' : one.morning ? 'Morning only' : 'Afternoon only') },
                   { key: 'bus', label: 'Bus', isWide: true, render: (one) => one.bus || 'None' },
-                  { key: 'reason', label: 'Why', isWide: true, render: (one) => one.reason || '' },
+                  { key: 'reason', label: 'Why', isWide: true, render: (one) => <>{one.reason || ''}{one.told_by && <span className="ui-small">From the parent portal: {one.told_by}</span>}</> },
                   ...(mayEdit && day >= today ? [{ key: 'off', label: '', align: 'right', render: (one) => <IconButton icon={CalendarX} label={`${one.name} comes after all`} onClick={() => remove(one)} /> }] : []),
                 ]}
               />
