@@ -13,13 +13,13 @@
 .fe-own > li { display: grid; grid-template-columns: minmax(0, 1fr) repeat(3, 112px) 44px; align-items: end; gap: 8px 10px; padding: 14px 0; border-top: 1px solid var(--ui-line); }
 .fe-own-name { align-self: center; }
 .fe-own-note { grid-column: 1 / -1; }
-.fe-own .ui-input { min-height: 44px; }
+.fe-own .ui-input { min-height: var(--ui-press); }
 .fe-own > li > .ui-field .ui-input { padding-inline: 10px; text-align: right; font-variant-numeric: tabular-nums; }
-.fe-own > li > .ui-icon-button { min-height: 44px; }
+.fe-own > li > .ui-icon-button { min-height: var(--ui-press); }
 
 /* An opening balance in its row. */
 .fe-before { display: inline-flex; flex-direction: column; align-items: flex-end; gap: 4px; }
-.ui .fe-before .ui-input { width: 128px; min-height: 40px; padding: 0 10px; text-align: right; font-variant-numeric: tabular-nums; }
+.ui .fe-before .ui-input { width: 128px; min-height: var(--ui-press); padding: 0 10px; text-align: right; font-variant-numeric: tabular-nums; }
 .fe-before .ui-small { white-space: normal; }
 
 @media (max-width: 640px) {

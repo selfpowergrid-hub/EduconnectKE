@@ -8,3 +8,14 @@
 .bars-around .bars-line::before { content: ''; position: absolute; inset: -5px auto -5px 50%; border-left: 1px solid var(--ui-edge); }
 .bars-around .bars-line > i { left: 50%; border-radius: 0 999px 999px 0; }
 .bars-around .bars-line > i.is-below { right: 50%; left: auto; border-radius: 999px 0 0 999px; background: #A34A08; }
+
+@media (max-width: 640px) {
+  .bars { gap: 10px; padding: 14px; }
+}
+@media (max-width: 360px) {
+  .bars { grid-template-columns: fit-content(36%) minmax(24px, 1fr) max-content; font-size: 14px; }
+}
+@media (min-width: 901px) and (pointer: fine) {
+  .bars { gap: 8px 14px; padding: 12px 16px; border-radius: 14px; }
+  .bars-line { height: 11px; }
+}

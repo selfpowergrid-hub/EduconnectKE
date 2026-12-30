@@ -15,7 +15,7 @@
 .sp-rows > li > .ui-badge { flex: none; white-space: nowrap; }
 
 /* A box to tick with a name beside it. The whole line can be pressed. */
-.sp-tick { display: flex; align-items: center; gap: 12px; min-width: 0; min-height: 44px; cursor: pointer; overflow-wrap: anywhere; font-weight: 400; text-align: left; }
+.sp-tick { display: flex; align-items: center; gap: 12px; min-width: 0; min-height: var(--ui-press); cursor: pointer; overflow-wrap: anywhere; font-weight: 400; text-align: left; }
 .sp-tick input { flex: none; width: 22px; height: 22px; margin: 0; accent-color: var(--ui-primary); cursor: inherit; }
 .sp-tick:has(:disabled) { cursor: default; color: var(--ui-muted); }
 .sp-tick strong { font-weight: 600; }
@@ -28,7 +28,7 @@
 /* The few things to tick or type at the top of a window. */
 .sp-chips { display: flex; flex-wrap: wrap; gap: 8px; margin: 0; padding: 0; border: 0; }
 .sp-chips legend { margin-bottom: 6px; padding: 0; font-weight: 600; }
-.sp-chip { display: inline-flex; align-items: center; min-height: 44px; padding: 0 14px; border: 1px solid var(--ui-edge); border-radius: 999px; cursor: pointer; }
+.sp-chip { display: inline-flex; align-items: center; min-height: var(--ui-press); padding: 0 14px; border: 1px solid var(--ui-edge); border-radius: 999px; cursor: pointer; }
 .sp-chip:hover { background: var(--ui-hover); }
 .sp-chip:has(:checked) { border-color: var(--ui-primary); background: var(--ui-primary); color: #FFFFFF; font-weight: 600; }
 .sp-chip:has(:focus-visible) { outline: 3px solid var(--ui-focus); outline-offset: 2px; }
@@ -38,7 +38,7 @@
 .sp-coach { display: grid; grid-template-columns: minmax(0, 1fr) 44px; align-items: end; gap: 8px; }
 
 /* The yes and no of a parent. */
-.sp-answer { display: flex; align-items: center; justify-content: space-between; gap: 16px; min-height: 44px; padding: 6px 0; border-top: 1px solid var(--ui-line); }
+.sp-answer { display: flex; align-items: center; justify-content: space-between; gap: 16px; min-height: var(--ui-press); padding: 6px 0; border-top: 1px solid var(--ui-line); }
 .sp-answer > p { min-width: 0; }
 .sp-yesno { display: flex; flex: none; gap: 6px; margin: 0; padding: 0; border: 0; }
 
@@ -72,7 +72,7 @@ button.sp-chip:disabled { cursor: default; opacity: 0.6; }
 /* ---- Training and care ---- */
 
 /* The week that is shown, with the buttons to the one before and after. */
-.sp-week { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; min-height: 44px; }
+.sp-week { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; min-height: var(--ui-press); }
 .sp-week p { font-weight: 600; }
 .sp-off > span:first-child { color: var(--ui-muted); text-decoration: line-through; }
 
@@ -107,7 +107,7 @@ button.sp-chip:disabled { cursor: default; opacity: 0.6; }
 .sp-marks { display: flex; flex: none; flex-wrap: wrap; align-items: center; justify-content: flex-end; gap: 8px 12px; }
 .ui .sp-marks .ui-input { width: 92px; text-align: right; font-variant-numeric: tabular-nums; }
 .ui .sp-marks select.ui-input { width: 150px; text-align: left; }
-.sp-marks .sp-tick { min-height: 44px; gap: 8px; }
+.sp-marks .sp-tick { min-height: var(--ui-press); gap: 8px; }
 .sp-marks .sp-figure { align-items: flex-end; }
 .sp-sheet > li > span:first-child { min-width: 0; overflow-wrap: anywhere; }
 @media (max-width: 640px) {

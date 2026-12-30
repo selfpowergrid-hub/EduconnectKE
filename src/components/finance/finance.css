@@ -3,12 +3,12 @@
 /* What a class pays: a votehead, its three terms and the year. */
 .fi-sheet { display: flex; flex-direction: column; margin: 0; padding: 0; border: 1px solid var(--ui-line); border-radius: 14px; background: var(--ui-surface); box-shadow: var(--ui-shadow); overflow: clip; list-style: none; }
 .fi-sheet > li { display: grid; grid-template-columns: minmax(0, 1fr) repeat(3, 116px) 104px 44px; align-items: center; gap: 6px 10px; padding: 9px 16px; border-top: 1px solid var(--ui-line); }
-.fi-sheet > li.fi-heads { padding-block: 10px; border: 0; background: var(--ui-soft); color: var(--ui-muted); font-size: 14px; font-weight: 600; text-align: right; }
+.fi-sheet > li.fi-heads { padding-block: 10px; border: 0; background: var(--ui-soft); color: var(--ui-muted); font-size: var(--ui-tiny); font-weight: 600; text-align: right; }
 .fi-heads > :first-child { text-align: left; }
 .fi-sheet.is-plain > li { grid-template-columns: minmax(0, 1fr) repeat(3, 116px) 104px; }
 .fi-sheet .ui-field label { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
-.ui .fi-sheet .ui-input { min-height: 42px; padding-inline: 10px; text-align: right; font-variant-numeric: tabular-nums; }
-.fi-sheet .ui-field-error { font-size: 14px; }
+.ui .fi-sheet .ui-input { min-height: var(--ui-press); padding-inline: 10px; text-align: right; font-variant-numeric: tabular-nums; }
+.fi-sheet .ui-field-error { font-size: var(--ui-tiny); }
 .fi-year, .fi-total > span { text-align: right; font-weight: 600; font-variant-numeric: tabular-nums; }
 .fi-sheet > li.fi-total { background: var(--ui-soft); font-weight: 600; }
 .fi-sheet > li.fi-total > :first-child { text-align: left; }
@@ -42,7 +42,7 @@
 .fi-amount { font-size: 22px; font-variant-numeric: tabular-nums; }
 .fi-under { display: block; margin-top: 4px; }
 .fi-facts { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(140px, 100%), 1fr)); gap: 12px 20px; margin: 0; }
-.fi-facts dt { font-size: 14px; color: var(--ui-muted); }
+.fi-facts dt { font-size: var(--ui-tiny); color: var(--ui-muted); }
 .fi-facts dd { margin: 0; overflow-wrap: anywhere; }
 .ui .fi-part { width: 120px; min-height: 40px; padding-inline: 10px; text-align: right; font-variant-numeric: tabular-nums; }
 
@@ -53,7 +53,7 @@
 .fi-entry li { grid-template-columns: repeat(2, minmax(0, 1fr)) 44px; }
 .fi-lines li:has(.ui-field-error) { align-items: start; }
 .fi-line-what, .fi-line-head { grid-column: 1 / -1; }
-.fi-lines li > .ui-icon-button { min-height: 48px; }
+.fi-lines li > .ui-icon-button { min-height: var(--ui-box); }
 .fi-lines-foot { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 12px; }
 @media (min-width: 700px) {
   .fi-lines li { grid-template-columns: repeat(6, minmax(0, 1fr)) 44px; }

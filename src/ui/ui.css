@@ -33,6 +33,32 @@
 
   --dept: #123F6B;
   --dept-tint: #E3ECF4;
+
+  /* How large things are, for a finger. */
+  --ui-body: 16px;        --ui-note: 15px;          --ui-tiny: 14px;
+  --ui-title: 28px;       --ui-heading: 20px;
+  --ui-box: 44px;         /* to type in */
+  --ui-press: 44px;       --ui-press-small: 38px;   /* to press */
+  --ui-column: 280px;     /* the least width of a box in a form */
+  --ui-row: 12px;         /* above and below what is in a row of a table */
+  --ui-gap: 28px;         /* between the parts of a page */
+}
+/* On a phone short boxes stand two beside each other. */
+@media (max-width: 640px) {
+  :root { --ui-heading: 18px; --ui-column: 140px; --ui-row: 9px; --ui-gap: 20px; }
+}
+/* With a mouse, on a screen that is wide but mostly not high: smaller, so that more of a page
+   and the whole of a form is in sight. */
+@media (min-width: 901px) and (pointer: fine) {
+  :root {
+    --ui-body: 15px;      --ui-note: 14px;          --ui-tiny: 13px;
+    --ui-title: 23px;     --ui-heading: 17px;
+    --ui-box: 38px;
+    --ui-press: 36px;     --ui-press-small: 31px;
+    --ui-column: 200px;
+    --ui-row: 7px;
+    --ui-gap: 20px;
+  }
 }
 
 /* One colour per module: put data-department on a page or a tile. */
@@ -46,7 +72,7 @@
 [data-department='transport'] { --dept: #9E1F47; --dept-tint: #FBE5EC; }
 
 /* ---- Basics ---- */
-.ui { font-family: Figtree, 'Segoe UI', system-ui, sans-serif; font-size: 16px; line-height: 1.4; color: var(--ui-ink); }
+.ui { font-family: Figtree, 'Segoe UI', system-ui, sans-serif; font-size: var(--ui-body); line-height: 1.4; color: var(--ui-ink); }
 .ui, .ui *, .ui *::before, .ui *::after { box-sizing: border-box; }
 .ui h1, .ui h2, .ui h3, .ui h4 { margin: 0; font-family: inherit; font-weight: 700; line-height: 1.2; letter-spacing: -0.01em; }
 .ui p { margin: 0; }
@@ -57,21 +83,21 @@
 .ui :focus-visible { outline: 3px solid var(--ui-focus); outline-offset: 2px; }
 
 /* ---- Page ---- */
-.ui-page { display: flex; flex-direction: column; gap: 28px; }
+.ui-page { display: flex; flex-direction: column; gap: var(--ui-gap); }
 .ui-page[hidden] { display: none; }
 .ui-page-head, .ui-section-head { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 12px 16px; }
 .ui-page-head > :first-child, .ui-section-head > :first-child { flex: 1 1 260px; min-width: 0; }
 /* Heights in whole pixels: what stands below then starts on a whole pixel too, and the
    report card download, which copies the screen, stays as it is. */
-.ui .ui-page-title { font-size: 28px; line-height: 34px; }
+.ui .ui-page-title { font-size: var(--ui-title); line-height: calc(var(--ui-title) + 6px); }
 .ui-page-head .ui-lead { line-height: 22px; }
 .ui-page-title:focus { outline: none; }
 .ui-section { display: flex; flex-direction: column; gap: 14px; min-width: 0; }
-.ui-section-title { font-size: 20px; }
+.ui-section-title { font-size: var(--ui-heading); }
 .ui-section .ui-section .ui-section-title { font-size: 17px; }
 .ui .ui-lead { margin-top: 4px; color: var(--ui-muted); }
 .ui-lead a { color: var(--ui-link); }
-.ui-note { font-size: 15px; color: var(--ui-muted); }
+.ui-note { font-size: var(--ui-note); color: var(--ui-muted); }
 .ui-actions { display: flex; flex-wrap: wrap; gap: 10px; }
 .ui-place { scroll-margin-top: 16px; } /* part of a page that a link can open */
 .ui-place:focus { outline: none; }
@@ -81,8 +107,8 @@
 .ui-phone-only, .ui-small.ui-phone-only { display: none; }
 
 /* ---- Buttons ---- */
-.ui-button { display: inline-flex; align-items: center; justify-content: center; gap: 8px; min-height: 44px; padding: 0 18px; border: 1px solid transparent; border-radius: 10px; font-size: 16px; font-weight: 600; line-height: 1.2; text-decoration: none; cursor: pointer; transition: background-color 0.15s, box-shadow 0.15s; }
-.ui-button-small { min-height: 38px; padding: 0 14px; font-size: 15px; }
+.ui-button { display: inline-flex; align-items: center; justify-content: center; gap: 8px; min-height: var(--ui-press); padding: 0 18px; border: 1px solid transparent; border-radius: 10px; font-size: var(--ui-body); font-weight: 600; line-height: 1.2; text-decoration: none; cursor: pointer; transition: background-color 0.15s, box-shadow 0.15s; }
+.ui-button-small { min-height: var(--ui-press-small); padding: 0 14px; font-size: var(--ui-note); }
 .ui-button-primary { background: var(--ui-primary); box-shadow: 0 1px 2px rgba(12, 35, 64, 0.25), inset 0 1px 0 rgba(255, 255, 255, 0.14); color: #FFFFFF; }
 .ui-button-primary:hover { background: var(--ui-primary-deep); }
 .ui-button-secondary { border-color: var(--ui-edge); background: var(--ui-surface); color: var(--ui-primary); }
@@ -91,30 +117,30 @@
 .ui-button-danger { background: var(--ui-danger); color: #FFFFFF; }
 .ui-button-danger:hover { background: var(--ui-danger-deep); }
 .ui-button:disabled { background: var(--ui-neutral-tint); border-color: transparent; box-shadow: none; color: var(--ui-muted); cursor: not-allowed; }
-.ui-icon-button { width: 40px; min-height: 40px; padding: 0; }
+.ui-icon-button { width: 40px; min-height: var(--ui-press); padding: 0; }
 .ui-icon-button:disabled { background: none; opacity: 0.45; }
 
 /* ---- Boxes to fill in ---- */
 .ui-field { position: relative; display: flex; flex-direction: column; gap: 6px; }
-.ui-field label { font-size: 15px; font-weight: 600; }
-.ui-field-hint { font-size: 15px; color: var(--ui-muted); }
-.ui-field-error { display: flex; gap: 6px; font-size: 15px; font-weight: 600; color: var(--ui-bad); }
+.ui-field label { font-size: var(--ui-note); font-weight: 600; }
+.ui-field-hint { font-size: var(--ui-note); color: var(--ui-muted); }
+.ui-field-error { display: flex; gap: 6px; font-size: var(--ui-note); font-weight: 600; color: var(--ui-bad); }
 .ui-field-error svg { margin-top: 2px; }
 .ui-field-box { position: relative; }
 .ui-field-box > .ui-icon-button { position: absolute; top: 4px; right: 4px; }
 .ui .ui-field-box:has(> .ui-icon-button) > .ui-input { padding-right: 52px; }
-.ui-field-aside { position: absolute; top: 0; right: 0; font-size: 15px; }
+.ui-field-aside { position: absolute; top: 0; right: 0; font-size: var(--ui-note); }
 /* A button that reads as a link, in a line of text or beside a label. */
 .ui-link { padding: 0; border: 0; background: none; color: var(--ui-link); font: inherit; font-weight: 600; text-align: inherit; text-decoration: underline; text-underline-offset: 2px; cursor: pointer; }
 .ui-link:hover { color: var(--ui-primary); }
-.ui .ui-input { width: 100%; min-height: 48px; padding: 0 14px; border: 1px solid var(--ui-edge); border-radius: 10px; background: var(--ui-surface); color: var(--ui-ink); font-size: 16px; }
+.ui .ui-input { width: 100%; min-height: var(--ui-box); padding: 0 14px; border: 1px solid var(--ui-edge); border-radius: 10px; background: var(--ui-surface); color: var(--ui-ink); font-size: var(--ui-body); }
 .ui textarea.ui-input { min-height: 96px; padding-block: 12px; line-height: 1.4; resize: vertical; }
 .ui .ui-input:focus { border-color: var(--ui-primary) !important; box-shadow: none; }
 .ui .ui-input[aria-invalid='true'] { border-color: var(--ui-bad) !important; box-shadow: inset 0 0 0 1px var(--ui-bad); }
 .ui .ui-input:disabled { background: var(--ui-soft); color: var(--ui-muted); cursor: not-allowed; }
 
 /* Boxes beside each other, as many as there is room for. ui-form-wide takes the whole line. */
-.ui-form { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(280px, 100%), 1fr)); gap: 18px 20px; align-items: end; }
+.ui-form { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(var(--ui-column), 100%), 1fr)); gap: 14px 16px; align-items: end; }
 .ui-form-wide { grid-column: 1 / -1; }
 /* What a page shows: a class, a term. Above the thing that it changes. */
 .ui-filters { display: flex; flex-wrap: wrap; align-items: end; gap: 14px; }
@@ -135,8 +161,8 @@
 .ui-choice:has(:disabled) { border-color: var(--ui-line); cursor: not-allowed; }
 .ui-choice input { flex: none; width: 20px; height: 20px; margin: 0; accent-color: var(--ui-primary); }
 .ui .ui-choice input:focus { box-shadow: none; }
-.ui-choice span { font-size: 15px; color: var(--ui-text); }
-.ui-choice strong { display: block; font-size: 16px; font-weight: 600; color: var(--ui-ink); }
+.ui-choice span { font-size: var(--ui-note); color: var(--ui-text); }
+.ui-choice strong { display: block; font-size: var(--ui-body); font-weight: 600; color: var(--ui-ink); }
 .ui-switch { flex: none; width: 58px; height: 34px; padding: 4px; border: 0; border-radius: 999px; background: var(--ui-edge); cursor: pointer; }
 .ui-switch > span { display: block; width: 26px; height: 26px; border-radius: 50%; background: #FFFFFF; transition: transform 0.15s; }
 .ui-switch[aria-checked='true'] { background: var(--ui-primary); }
@@ -149,11 +175,11 @@
 .ui-table-scroll { overflow-x: auto; }
 .ui-table-long > .ui-button { margin-top: 8px; }
 .ui-table a { color: var(--ui-link); }
-.ui-small { display: block; font-size: 14px; font-weight: 400; color: var(--ui-muted); }
+.ui-small { display: block; font-size: var(--ui-tiny); font-weight: 400; color: var(--ui-muted); }
 .ui-small.ui-warn { font-weight: 600; color: var(--ui-warn); }
 .ui-table { width: 100%; border: 1px solid var(--ui-line); border-collapse: separate; border-spacing: 0; border-radius: 14px; background: var(--ui-surface); box-shadow: var(--ui-shadow); overflow: clip; font-variant-numeric: tabular-nums; }
-.ui-table th, .ui-table td { padding: 12px 16px; border-bottom: 1px solid var(--ui-line); font-weight: 400; text-align: left; vertical-align: middle; }
-.ui-table thead th { padding-block: 10px; background: var(--ui-soft); font-size: 14px; font-weight: 600; color: var(--ui-muted); }
+.ui-table th, .ui-table td { padding: var(--ui-row) 14px; border-bottom: 1px solid var(--ui-line); font-weight: 400; text-align: left; vertical-align: middle; }
+.ui-table thead th { padding-block: calc(var(--ui-row) - 1px); background: var(--ui-soft); font-size: var(--ui-tiny); font-weight: 600; color: var(--ui-muted); }
 .ui-table tbody th { font-weight: 600; }
 .ui-dialog .ui-table { box-shadow: none; }
 .ui-table > :last-child > tr:last-child > * { border-bottom: 0; }
@@ -173,8 +199,8 @@
 :is(.sh-page, .pp-main) :is(.ui-lines, .sp-rows, .lb-who, .lb-sum, .ac-departments):not(.ui-dialog *, .lr-panels *) > :first-child { border-top: 0; }
 
 /* ---- Labels and notes ---- */
-.ui-badge { display: inline-flex; align-items: center; gap: 6px; padding: 3px 11px; border-radius: 999px; background: var(--tone-tint); color: var(--tone); font-size: 14px; font-weight: 600; }
-.ui-notice { display: flex; flex-wrap: wrap; align-items: center; gap: 12px; padding: 12px 14px; border-radius: 10px; background: var(--tone-tint); color: var(--tone); font-size: 15px; }
+.ui-badge { display: inline-flex; align-items: center; gap: 6px; padding: 3px 11px; border-radius: 999px; background: var(--tone-tint); color: var(--tone); font-size: var(--ui-tiny); font-weight: 600; }
+.ui-notice { display: flex; flex-wrap: wrap; align-items: center; gap: 12px; padding: 12px 14px; border-radius: 10px; background: var(--tone-tint); color: var(--tone); font-size: var(--ui-note); }
 .ui-notice > :nth-child(2) { flex: 1 1 220px; }
 .ui-tone-good { --tone: var(--ui-good); --tone-tint: var(--ui-good-tint); }
 .ui-tone-warn { --tone: var(--ui-warn); --tone-tint: var(--ui-warn-tint); }
@@ -185,16 +211,16 @@
 /* ---- Tiles ---- */
 .ui-tiles { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(220px, 100%), 1fr)); gap: 14px; }
 .ui-tiles:has(> :nth-child(6):last-child) { grid-template-columns: repeat(auto-fill, minmax(max(220px, 100% / 3 - 14px), 1fr)); } /* six stand three by three */
-.ui-stat { display: flex; flex-direction: column; gap: 16px; min-height: 124px; padding: 16px; border: 1px solid var(--ui-line); border-radius: 16px; background: var(--ui-surface); box-shadow: var(--ui-shadow); color: var(--ui-ink); font-size: 16px; line-height: 1.4; text-align: left; text-decoration: none; }
+.ui-stat { display: flex; flex-direction: column; gap: 16px; min-height: 124px; padding: 16px; border: 1px solid var(--ui-line); border-radius: 16px; background: var(--ui-surface); box-shadow: var(--ui-shadow); color: var(--ui-ink); font-size: var(--ui-body); line-height: 1.4; text-align: left; text-decoration: none; }
 .ui-stat-label { display: flex; align-items: center; gap: 12px; font-weight: 600; line-height: 1.25; color: var(--ui-text); }
 .ui-stat-label > svg:first-child:not(.ui-art) { box-sizing: content-box; padding: 9px; border-radius: 12px; background: var(--dept-tint); color: var(--dept); }
 .ui-stat-go { margin-left: auto; color: var(--ui-edge); transition: transform 0.18s; }
 .ui-stat-value { display: block; font-size: 27px; font-weight: 700; line-height: 1.1; }
-.ui-stat-note { display: block; margin-top: 2px; font-size: 15px; color: var(--ui-text); }
-.ui-link-tile { display: flex; flex-direction: column; align-items: flex-start; gap: 10px; padding: 14px; border: 1px solid var(--ui-line); border-radius: 16px; background: var(--ui-surface); box-shadow: var(--ui-shadow); color: var(--ui-ink); font-size: 16px; line-height: 1.4; text-align: left; }
+.ui-stat-note { display: block; margin-top: 2px; font-size: var(--ui-note); color: var(--ui-text); }
+.ui-link-tile { display: flex; flex-direction: column; align-items: flex-start; gap: 10px; padding: 14px; border: 1px solid var(--ui-line); border-radius: 16px; background: var(--ui-surface); box-shadow: var(--ui-shadow); color: var(--ui-ink); font-size: var(--ui-body); line-height: 1.4; text-align: left; }
 .ui-link-tile-icon { display: flex; align-items: center; flex: none; justify-content: center; width: 40px; height: 40px; border-radius: 12px; background: var(--dept-tint); color: var(--dept); }
 .ui-link-tile-label { display: block; font-weight: 600; }
-.ui-link-tile-note { display: block; font-size: 15px; color: var(--ui-muted); }
+.ui-link-tile-note { display: block; font-size: var(--ui-note); color: var(--ui-muted); }
 button.ui-stat, button.ui-link-tile { cursor: pointer; }
 button.ui-stat, a.ui-stat, button.ui-link-tile { transition: border-color 0.18s, box-shadow 0.18s, transform 0.18s; }
 button.ui-stat:hover, a.ui-stat:hover, button.ui-link-tile:hover { border-color: var(--dept); box-shadow: var(--ui-raised); transform: translateY(-2px); }
@@ -202,7 +228,7 @@ button.ui-stat:hover, a.ui-stat:hover, button.ui-link-tile:hover { border-color:
 
 /* ---- Tabs ---- */
 .ui-tabs { display: flex; flex-wrap: wrap; gap: 8px; }
-.ui-tab { min-height: 38px; padding: 0 16px; border: 1px solid var(--ui-edge); border-radius: 999px; background: var(--ui-surface); color: var(--ui-ink); font-size: 15px; font-weight: 600; cursor: pointer; }
+.ui-tab { min-height: var(--ui-press-small); padding: 0 16px; border: 1px solid var(--ui-edge); border-radius: 999px; background: var(--ui-surface); color: var(--ui-ink); font-size: var(--ui-note); font-weight: 600; cursor: pointer; }
 .ui-tab:hover { background: var(--ui-hover); }
 .ui-tab, .ui-input { transition: background-color 0.15s, border-color 0.15s; }
 .ui-tab[aria-selected='true'] { border-color: var(--ui-primary); background: var(--ui-primary); color: #FFFFFF; }
@@ -249,12 +275,23 @@ body:has(.ui-savebar) .ui-toasts { bottom: 170px; } /* the buttons to save stay 
 @keyframes ui-pulse { 50% { opacity: 0.5; } }
 
 @media (max-width: 640px) {
-  .ui-page { gap: 24px; }
   .ui-filters-many { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px 10px; }
   .ui-find-first > :first-child { grid-column: 1 / -1; }
   .ui .ui-page-title { font-size: 24px; line-height: 30px; }
   .ui-tiles { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; }
-  .ui-table th, .ui-table td { padding: 10px; }
+  .ui-form { gap: 12px 10px; }
+  .ui-form .ui-input { padding-inline: 10px; }
+  /* One that would stand alone at the end, and long words, take the line. */
+  .ui-form > .ui-field:has(textarea), .ui-form:not(:has(> .ui-form-wide)) > .ui-field:last-child:nth-child(odd), .ui-form > .ui-form-wide:first-child ~ .ui-field:last-child:nth-child(even) { grid-column: 1 / -1; }
+  .ui-choices { gap: 8px; }
+  .ui-choice { padding: 9px 12px; }
+  .ui-stat { gap: 8px; min-height: 0; padding: 12px; }
+  .ui-stat-go { display: none; }
+  .ui-stat-label { gap: 8px; font-size: 15px; overflow-wrap: anywhere; }
+  .ui-stat-label > svg:first-child:not(.ui-art) { width: 18px; height: 18px; padding: 7px; border-radius: 10px; }
+  .ui-stat-value { font-size: 22px; overflow-wrap: anywhere; }
+  .ui-dialog-body { gap: 14px; }
+  .ui-table th, .ui-table td { padding: var(--ui-row) 10px; }
   .ui-wide-only { display: none; }
   .ui-phone-only { display: revert; }
   .ui-small.ui-phone-only { display: block; }
@@ -262,6 +299,66 @@ body:has(.ui-savebar) .ui-toasts { bottom: 170px; } /* the buttons to save stay 
   .ui-dialog-wide .ui-dialog-head { padding-left: 16px; }
   .ui-dialog-wide .ui-dialog-body { padding-inline: 16px; }
   .ui-dialog-wide .ui-dialog-foot { padding: 12px 16px; border-top: 1px solid var(--ui-line); }
+}
+
+@media (max-width: 360px) {
+  .ui-table { font-size: 14px; }
+  .ui-table th, .ui-table td { padding-inline: 6px; }
+}
+
+@media (min-width: 901px) and (pointer: fine) {
+  .ui-section { gap: 10px; }
+  .ui .ui-lead { margin-top: 1px; }
+  .ui-button { padding: 0 14px; border-radius: 9px; }
+  .ui-button-small { padding: 0 12px; }
+  .ui-icon-button { width: 34px; min-height: 34px; padding: 0; }
+  .ui-field { gap: 4px; }
+  .ui .ui-input { padding-inline: 11px; border-radius: 9px; }
+  .ui textarea.ui-input { min-height: 66px; padding-block: 8px; }
+  .ui-field-box > .ui-icon-button { top: 2px; right: 2px; }
+  .ui-filters, .ui-filters-many { gap: 10px; }
+  .ui-filters > .ui-field { flex-basis: 230px; }
+  /* As wide as what is chosen needs, and not all across the page. */
+  .ui-filters-many { display: flex; flex-wrap: wrap; }
+  .ui-filters-many > .ui-field { flex: 1 1 130px; max-width: 200px; }
+  .ui-filters-many > .ui-filter-long, .ui-find-first > .ui-field:first-child { flex-basis: 220px; max-width: 320px; }
+  .ui-savebar { padding: 9px 0; }
+  .ui-choice { gap: 10px; padding: 8px 12px; }
+  .ui-choices { gap: 7px; }
+  .ui-choices:has(> .ui-choice:nth-child(3)) { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(205px, 100%), 1fr)); }
+  .ui-choice input { width: 17px; height: 17px; }
+  .ui-switch { width: 48px; height: 28px; }
+  .ui-switch > span { width: 20px; height: 20px; }
+  .ui-switch[aria-checked='true'] > span { transform: translateX(20px); }
+  .ui-row-actions { margin: -4px 0; }
+  .ui-lines > li { padding-block: 5px; }
+  .ui-notice { padding: 8px 12px; }
+  .ui-tiles { gap: 12px; }
+  .ui-stat { gap: 8px; min-height: 0; padding: 12px 14px; border-radius: 14px; }
+  .ui-stat-label { gap: 10px; }
+  .ui-stat-label > svg:first-child:not(.ui-art) { width: 18px; height: 18px; padding: 7px; border-radius: 10px; }
+  .ui-stat-value { font-size: 22px; }
+  .ui-stat-note { margin-top: 0; }
+  .ui-link-tile-icon { width: 34px; height: 34px; border-radius: 10px; }
+  .ui-tab { padding: 0 14px; }
+  .ui-tab-panel > * + * { margin-top: 16px; }
+  .ui-empty { padding: 22px 20px; }
+  .ui-empty > svg { width: 24px; height: 24px; padding: 13px; box-shadow: 0 0 0 7px var(--ui-soft); }
+  .ui-skeleton > span { height: 34px; }
+
+  .ui-dialog { border-radius: 16px; }
+  .ui-dialog-wide { width: min(860px, calc(100vw - 32px)); }
+  .ui-drawer { border-radius: 0; }
+  .ui-dialog-head { padding: 14px 12px 0 20px; }
+  .ui-dialog-title { font-size: 19px; }
+  .ui-dialog-body { gap: 12px; padding: 12px 20px; }
+  .ui-dialog-foot { gap: 8px; padding: 6px 20px 16px; }
+  .ui-drawer .ui-dialog-foot { padding-top: 12px; }
+  /* Four or eight boxes: four beside each other, so that none is left alone. */
+  .ui-dialog-wide .ui-form:has(> .ui-field:nth-child(8)):not(:has(> .ui-field:nth-child(9))), .ui-dialog-wide .ui-form:has(> .ui-field:nth-child(4):last-child) { grid-template-columns: repeat(4, minmax(0, 1fr)); }
+  /* A small window with many boxes: two beside each other. */
+  .ui-dialog:not(.ui-drawer) .ui-dialog-body:has(> .ui-field ~ .ui-field ~ .ui-field ~ .ui-field) { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); align-items: end; }
+  .ui-dialog:not(.ui-drawer) .ui-dialog-body:has(> .ui-field ~ .ui-field ~ .ui-field ~ .ui-field) > :is(:not(.ui-field), :has(textarea)) { grid-column: 1 / -1; }
 }
 
 /* Fingers need more room than a mouse. */

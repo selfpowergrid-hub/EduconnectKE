@@ -1,4 +1,4 @@
-import { ArrowRight, CalendarDays, School } from 'lucide-react';
+import { ArrowRight, CalendarDays, ListChecks, School } from 'lucide-react';
 import { termNow } from '../lib/format';
 import { EmptyState } from '../ui';
 import ModuleArt from '../ui/ModuleArt';
@@ -6,6 +6,7 @@ import { CompassRose } from './CompassRose';
 import { PageLink } from './Menus';
 import { greeting } from './words';
 import { useNow } from './useNow';
+import './landing.css';
 
 const WIDE = ['people', 'settings'];
 const SHORTCUTS = 3;
@@ -13,7 +14,8 @@ const SHORTCUTS = 3;
 // The page after signing in, for someone with more than one module: a card for each, with the
 // pages that people need most.
 //   counts   { learners, staff }, null while they are not known
-export default function Landing({ access, person, counts }) {
+//   setup    how far the setup of the school is. On a phone it stands here, not in the top bar
+export default function Landing({ access, person, counts, setup }) {
   const now = useNow();
   const hello = greeting(now);
   const { departments } = access;
@@ -24,7 +26,8 @@ export default function Landing({ access, person, counts }) {
         <CompassRose className="sh-hero-rose" />
         <p className="sh-hero-day"><CalendarDays size={18} />{now.toLocaleDateString('en-GB', { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric' })}<span>{termNow(now)}</span></p>
         <h1 className="ui-page-title" tabIndex={-1}>{person.name ? `${hello}, ${person.name}` : hello}</h1>
-        {departments.length > 0 && <p>Where would you like to work today?</p>}
+        {setup.remind && <PageLink page={access.find('getting-started')} className="sh-hero-setup"><ListChecks size={17} />Setup {setup.done} of {setup.total}</PageLink>}
+        {departments.length > 0 && <p className="sh-hero-ask">Where would you like to work today?</p>}
       </header>
       {!departments.length ? (
         <EmptyState icon={School} title="No module is open to you yet">Ask the school’s administrator to choose what you work on.</EmptyState>

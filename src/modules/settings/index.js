@@ -6,7 +6,7 @@ export default {
   label: 'Settings',
   icon: SlidersHorizontal,
   about: 'The school’s details, its modules, and who may do what',
-  card: 'School setup, user accounts and who can open which module.',
+  card: 'School setup, user accounts and access.',
   opens: 'settings',
   groups: [
     {

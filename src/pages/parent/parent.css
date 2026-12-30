@@ -1,10 +1,10 @@
 /* The parent portal. Made for a phone first. */
 
 .pp { min-height: 100dvh; background: var(--ui-canvas); }
-.pp-head { display: flex; align-items: center; gap: 12px; padding: 12px max(16px, calc((100% - 860px) / 2)); background: linear-gradient(100deg, #0B2039, #15487C); color: #C9D5E0; font-size: 14px; }
+.pp-head { display: flex; align-items: center; gap: 12px; padding: 12px max(16px, calc((100% - 860px) / 2)); background: linear-gradient(100deg, #0B2039, #15487C); color: #C9D5E0; font-size: var(--ui-tiny); }
 .pp-head > div { flex: 1; min-width: 0; }
 .pp-school { font-size: 18px; font-weight: 700; line-height: 1.25; color: #FFFFFF; overflow-wrap: anywhere; }
-.pp-mark { display: flex; flex: none; align-items: center; justify-content: center; width: 44px; height: 44px; border-radius: 12px; background: var(--ui-surface); color: var(--ui-primary); font-size: 16px; font-weight: 700; object-fit: contain; }
+.pp-mark { display: flex; flex: none; align-items: center; justify-content: center; width: 44px; height: 44px; border-radius: 12px; background: var(--ui-surface); color: var(--ui-primary); font-size: var(--ui-body); font-weight: 700; object-fit: contain; }
 .pp-head > .ui-button { flex: none; border-color: #8FA6BC; background: transparent; color: #FFFFFF; }
 .pp-head > .ui-button:hover { background: rgba(255, 255, 255, 0.14); }
 

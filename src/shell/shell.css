@@ -24,9 +24,9 @@
 .sh-banner { gap: 0 20px; padding: 20px 24px; border: 1px solid var(--ui-line); border-radius: 22px; background: linear-gradient(100deg, var(--dept-tint) 0%, var(--ui-surface) 72%); box-shadow: var(--ui-shadow); }
 .sh-banner > svg { border-radius: 21px; box-shadow: 0 12px 22px -10px var(--dept); }
 .ui.sh-banner .ui-page-title { font-size: 32px; line-height: 38px; }
-.ui .sh-look { display: flex; align-items: center; gap: 8px; margin-top: 10px; font-size: 15px; font-weight: 600; color: var(--ui-text); }
+.ui .sh-look { display: flex; align-items: center; gap: 8px; margin-top: 10px; font-size: var(--ui-note); font-weight: 600; color: var(--ui-text); }
 
-.sh-mark { display: flex; flex: none; align-items: center; justify-content: center; width: 40px; height: 40px; overflow: hidden; border-radius: 11px; background: var(--ui-deep); color: #FFFFFF; font-size: 16px; font-weight: 700; }
+.sh-mark { display: flex; flex: none; align-items: center; justify-content: center; width: 40px; height: 40px; overflow: hidden; border-radius: 11px; background: var(--ui-deep); color: #FFFFFF; font-size: var(--ui-body); font-weight: 700; }
 .sh-mark-logo { border: 1px solid var(--ui-line); background: #FFFFFF; }
 .sh-mark img { width: 100%; height: 100%; object-fit: contain; }
 
@@ -38,57 +38,21 @@
 .sh-menu-head { display: flex; align-items: center; gap: 12px; padding: 2px 4px; }
 .sh-menu-head > div { min-width: 0; }
 .sh-menu-title { font-size: 19px; font-weight: 700; line-height: 1.2; }
-.sh-menu-school { display: -webkit-box; overflow: hidden; -webkit-box-orient: vertical; -webkit-line-clamp: 2; font-size: 14px; line-height: 1.3; color: #C9D8E6; }
+.sh-menu-school { display: -webkit-box; overflow: hidden; -webkit-box-orient: vertical; -webkit-line-clamp: 2; font-size: var(--ui-tiny); line-height: 1.3; color: #C9D8E6; }
 .sh-menu-group { display: flex; flex-direction: column; gap: 2px; }
-.sh-menu-label { padding: 0 12px 4px; font-size: 14px; color: #A9BDD1; }
+.sh-menu-label { padding: 0 12px 4px; font-size: var(--ui-tiny); color: #A9BDD1; }
 .sh-menu-link { display: flex; align-items: center; gap: 11px; min-height: 40px; padding: 4px 12px; border-radius: 11px; color: #E8EFF6; line-height: 1.25; text-decoration: none; transition: background-color 0.15s; }
 .sh-menu-link svg { color: #9FC1DF; }
 .sh-menu-link:hover { background: rgba(255, 255, 255, 0.12); color: #FFFFFF; }
 .sh-menu-link[aria-current] { background: var(--ui-light); color: var(--ui-deep); font-weight: 700; }
 .sh-menu-link[aria-current] svg { color: var(--dept); }
 
-/* ---- The page with all modules ---- */
-.sh-landing { display: flex; flex-direction: column; gap: 22px; }
-.sh-hero { position: relative; display: flex; flex-direction: column; justify-content: center; gap: 6px; min-height: 172px; padding: 26px 36px; border-radius: 24px; background: linear-gradient(112deg, #0B2039 0%, #113A66 58%, #1E659F 100%); box-shadow: 0 18px 40px -18px rgba(12, 35, 64, 0.6); color: #FFFFFF; overflow: hidden; }
-.sh-hero > :not(svg) { position: relative; }
-.sh-hero-rose { position: absolute; top: 50%; right: -40px; width: 400px; height: 400px; transform: translateY(-50%) rotate(14deg); }
-.ui .sh-hero-day { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 9px; margin-bottom: 6px; font-weight: 600; color: #DDEBF8; }
-.sh-hero-day > span { padding: 2px 11px; border-radius: 999px; background: #FFD873; font-size: 14px; color: #4A2F00; }
-.ui.sh-landing .ui-page-title { max-width: 22ch; font-size: 38px; line-height: 44px; overflow-wrap: anywhere; }
-.sh-hero > p:last-child { font-size: 18px; color: #DCEAF7; }
-
-.sh-cards { display: grid; grid-template-columns: repeat(var(--beside), minmax(0, 1fr)); gap: 18px; margin: 0; padding: 0; list-style: none; }
-.sh-card { position: relative; display: flex; flex-direction: column; border: 1px solid var(--ui-line); border-radius: 22px; background: linear-gradient(180deg, var(--dept-tint) 0, var(--ui-surface) 118px); box-shadow: var(--ui-shadow); transition: border-color 0.2s, box-shadow 0.2s, transform 0.2s; }
-.sh-card:hover { border-color: var(--dept); box-shadow: var(--ui-raised); transform: translateY(-3px); }
-.sh-card-open { display: flex; flex: 1; flex-direction: column; gap: 16px; padding: 22px 22px 18px; border-radius: 22px; color: var(--ui-ink); text-decoration: none; }
-.sh-card-art { border-radius: 19px; box-shadow: 0 10px 20px -8px var(--dept); transition: transform 0.25s; }
-.sh-card:hover .sh-card-art { transform: scale(1.05) rotate(-2deg); }
-.sh-card-text { display: flex; flex-direction: column; gap: 4px; }
-.sh-card-text strong { font-size: 22px; line-height: 1.25; letter-spacing: -0.01em; }
-.sh-card-text > span { color: var(--ui-text); }
-.sh-card-go { position: absolute; top: 22px; right: 20px; display: flex; align-items: center; justify-content: center; width: 38px; height: 38px; border-radius: 50%; background: var(--ui-surface); color: var(--dept); transition: background-color 0.2s, color 0.2s; }
-.sh-card-open:hover .sh-card-go { background: var(--dept); color: #FFFFFF; }
-.sh-card-pages { display: flex; flex-direction: column; margin: 0 14px 14px; padding: 8px 0 0; border-top: 1px solid var(--ui-line); list-style: none; }
-.sh-card-pages a { display: flex; align-items: center; gap: 11px; min-height: 42px; padding: 4px 10px; border-radius: 11px; color: var(--ui-text); font-weight: 600; text-decoration: none; }
-.sh-card-pages a:hover { background: var(--dept-tint); color: var(--dept); }
-.sh-card-pages svg { color: var(--dept); }
-
-/* People, which every module draws from, and Settings take the whole line. */
-.sh-card-wide { grid-column: 1 / -1; background: linear-gradient(90deg, var(--dept-tint) 0, var(--ui-surface) 60%); }
-.sh-card-wide .sh-card-open { flex-direction: row; align-items: center; gap: 20px; padding: 20px 76px 16px 22px; }
-.sh-card-wide .sh-card-text { flex: 1; min-width: 0; }
-.sh-card-wide .sh-card-go { top: 37px; background: var(--dept-tint); }
-.sh-card-wide .sh-card-pages { flex-flow: row wrap; gap: 4px; margin: 0 14px 10px 104px; padding: 6px 0 0; }
-.sh-card-counts { display: flex; flex: none; gap: 30px; text-align: right; color: var(--ui-text); }
-.sh-card-counts b { display: block; font-size: 32px; line-height: 1.1; letter-spacing: -0.02em; color: var(--ui-ink); }
-.sh-card-note { flex: none; padding: 5px 12px; border-radius: 999px; background: var(--ui-neutral-tint); font-size: 14px; font-weight: 600; color: var(--ui-neutral); }
-
 /* ---- Top bar ---- */
 .sh-head { position: relative; z-index: 90; display: flex; flex: none; align-items: center; justify-content: space-between; gap: 14px; height: 64px; padding: 0 max(28px, calc((100% - 1200px) / 2)); border-bottom: 1px solid var(--ui-line); background: var(--ui-surface); }
 .sh-head-place { display: none; align-items: center; gap: 12px; min-width: 0; }
 .sh-head-place > div { min-width: 0; }
 .sh-head-title { overflow: hidden; font-size: 18px; font-weight: 700; line-height: 1.25; text-overflow: ellipsis; white-space: nowrap; }
-.sh-head-sub { overflow: hidden; font-size: 14px; color: var(--ui-muted); text-overflow: ellipsis; white-space: nowrap; }
+.sh-head-sub { overflow: hidden; font-size: var(--ui-tiny); color: var(--ui-muted); text-overflow: ellipsis; white-space: nowrap; }
 /* Outside the modules it names the school. The search box is then a button, as on a phone. */
 .sh-head-school { height: 72px; }
 .sh-head-school .sh-head-place { display: flex; flex: 1; }
@@ -96,23 +60,23 @@
 .sh-head-school .sh-head-sub { display: none; }
 .sh-head-school .sh-find { flex: none; order: 1; }
 .sh-head-school .sh-head-side { order: 2; }
-.sh-find { display: flex; flex: 0 1 400px; align-items: center; gap: 10px; min-width: 0; height: 42px; padding: 0 12px; border: 1px solid var(--ui-edge); border-radius: 12px; background: var(--ui-canvas); color: var(--ui-muted); font-size: 16px; text-align: left; cursor: pointer; }
+.sh-find { display: flex; flex: 0 1 400px; align-items: center; gap: 10px; min-width: 0; height: 42px; padding: 0 12px; border: 1px solid var(--ui-edge); border-radius: 12px; background: var(--ui-canvas); color: var(--ui-muted); font-size: var(--ui-body); text-align: left; cursor: pointer; }
 .sh-find:hover { background: var(--ui-hover); }
 .sh-find-text { flex: 1; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .sh-find kbd { flex: none; padding: 1px 6px; border: 1px solid #C2CDD7; border-radius: 6px; font: inherit; font-size: 13px; }
 .sh-head-side { display: flex; flex: none; align-items: center; gap: 12px; }
 .sh-head-button { display: flex; align-items: center; justify-content: center; width: 40px; height: 40px; padding: 0; border: 0; border-radius: 10px; background: transparent; color: var(--ui-link); cursor: pointer; }
 .sh-head-button:hover { background: var(--ui-hover); }
-.sh-setup { display: flex; align-items: center; gap: 8px; min-height: 38px; padding: 0 14px; border-radius: 999px; background: var(--ui-info-tint); color: var(--ui-info); font-size: 15px; font-weight: 600; text-decoration: none; white-space: nowrap; }
+.sh-setup { display: flex; align-items: center; gap: 8px; min-height: 38px; padding: 0 14px; border-radius: 999px; background: var(--ui-info-tint); color: var(--ui-info); font-size: var(--ui-note); font-weight: 600; text-decoration: none; white-space: nowrap; }
 .sh-setup:hover { box-shadow: 0 0 0 2px var(--ui-info); }
-.sh-who { display: flex; flex-direction: column; max-width: 200px; font-size: 14px; line-height: 1.3; text-align: right; }
+.sh-who { display: flex; flex-direction: column; max-width: 200px; font-size: var(--ui-tiny); line-height: 1.3; text-align: right; }
 .sh-who > * { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-.sh-who strong { font-size: 15px; }
+.sh-who strong { font-size: var(--ui-note); }
 .sh-who span { color: var(--ui-muted); }
 
 .sh-account { position: relative; }
-.sh-avatar { display: flex; align-items: center; justify-content: center; width: 40px; height: 40px; padding: 0; border: 0; border-radius: 50%; background: linear-gradient(145deg, #2871B5, #0F3A66); color: #FFFFFF; font-size: 15px; font-weight: 700; cursor: pointer; }
-.sh-account-box { position: absolute; top: 48px; right: 0; display: flex; flex-direction: column; gap: 14px; width: min(300px, calc(100vw - 28px)); padding: 18px; border: 1px solid var(--ui-line); border-radius: 14px; background: var(--ui-surface); box-shadow: 0 12px 32px rgba(12, 35, 64, 0.18); color: var(--ui-ink); font-size: 15px; }
+.sh-avatar { display: flex; align-items: center; justify-content: center; width: 40px; height: 40px; padding: 0; border: 0; border-radius: 50%; background: linear-gradient(145deg, #2871B5, #0F3A66); color: #FFFFFF; font-size: var(--ui-note); font-weight: 700; cursor: pointer; }
+.sh-account-box { position: absolute; top: 48px; right: 0; display: flex; flex-direction: column; gap: 14px; width: min(300px, calc(100vw - 28px)); padding: 18px; border: 1px solid var(--ui-line); border-radius: 14px; background: var(--ui-surface); box-shadow: 0 12px 32px rgba(12, 35, 64, 0.18); color: var(--ui-ink); font-size: var(--ui-note); }
 .sh-account-name { font-size: 17px; font-weight: 700; }
 .sh-account-mail { overflow-wrap: anywhere; color: var(--ui-muted); }
 .sh-account-box dl { display: flex; flex-direction: column; gap: 6px; margin: 0; }
@@ -120,18 +84,18 @@
 .sh-account-box dl > div { display: flex; justify-content: space-between; gap: 12px; }
 .sh-account-box dt { color: var(--ui-muted); }
 .sh-account-box dd { margin: 0; font-weight: 600; }
-.sh-account-box .sh-account-note { margin-top: -6px; font-size: 14px; color: var(--ui-muted); }
+.sh-account-box .sh-account-note { margin-top: -6px; font-size: var(--ui-tiny); color: var(--ui-muted); }
 .sh-account-link { display: flex; align-items: center; gap: 8px; color: var(--ui-link); font-weight: 600; text-decoration: none; }
 
 /* ---- Lists of pages ---- */
 .sh-rows { display: flex; flex-direction: column; border: 1px solid var(--ui-line); border-radius: 18px; background: var(--ui-surface); box-shadow: var(--ui-shadow); overflow: hidden; }
 .sh-rows > :first-child { border-top: 0; }
 .sh-row-text { flex: 1; min-width: 0; }
-.sh-row { display: flex; align-items: center; justify-content: space-between; gap: 14px; width: 100%; min-height: 60px; padding: 10px 16px; border: 0; border-top: 1px solid var(--ui-line); background: transparent; color: var(--ui-ink); font-size: 16px; line-height: 1.35; text-align: left; text-decoration: none; cursor: pointer; }
+.sh-row { display: flex; align-items: center; justify-content: space-between; gap: 14px; width: 100%; min-height: 60px; padding: 10px 16px; border: 0; border-top: 1px solid var(--ui-line); background: transparent; color: var(--ui-ink); font-size: var(--ui-body); line-height: 1.35; text-align: left; text-decoration: none; cursor: pointer; }
 .sh-row:hover { background: var(--ui-hover); }
 .sh-row > svg { color: var(--ui-muted); }
 .sh-row-label { display: block; font-weight: 600; }
-.sh-row-about { display: block; font-size: 15px; font-weight: 400; color: var(--ui-muted); }
+.sh-row-about { display: block; font-size: var(--ui-note); font-weight: 400; color: var(--ui-muted); }
 .sh-front { max-width: 720px; }
 
 /* ---- Today, on the front page of a module ---- */
@@ -182,7 +146,7 @@ a.sh-need:hover .ui-button { background: var(--ui-hover); }
 .sh-search-row { display: flex; align-items: center; gap: 14px; min-height: 52px; padding: 5px 10px; border-radius: 10px; cursor: pointer; }
 .sh-search-row[aria-selected='true'] { background: var(--ui-hover); }
 .sh-search-label { flex: 1; min-width: 0; font-weight: 600; }
-.sh-search-hint { font-size: 15px; color: var(--ui-muted); text-align: right; }
+.sh-search-hint { font-size: var(--ui-note); color: var(--ui-muted); text-align: right; }
 .sh-search > .ui-notice { margin: 0 16px 12px; }
 .sh-search-status { padding: 0 20px 14px; color: var(--ui-muted); }
 .sh-search-status:empty { display: none; }
@@ -191,6 +155,54 @@ a.sh-need:hover .ui-button { background: var(--ui-hover); }
 .sh-guide { display: flex; flex-direction: column; gap: 10px; }
 .sh-guide ol, .sh-guide ul { display: flex; flex-direction: column; gap: 6px; margin: 0; padding-left: 22px; }
 .sh-guide ul { padding: 12px 14px 12px 32px; border-radius: 10px; background: var(--ui-soft); }
+
+/* ---- With a mouse: more in sight (see the sizes in ui.css) ---- */
+@media (min-width: 901px) and (pointer: fine) {
+  .sh-main { padding: 16px 24px 22px; }
+  .sh-title { gap: 0 13px; margin-bottom: 14px; }
+  .sh-title-icon { width: 42px; height: 42px; border-radius: 13px; }
+  .sh-title-icon svg { width: 21px; height: 21px; }
+  .sh-banner { gap: 0 16px; padding: 11px 16px; border-radius: 18px; }
+  .sh-banner > svg { width: 54px; height: 54px; border-radius: 14px; }
+  .ui.sh-banner .ui-page-title { font-size: 25px; line-height: 30px; }
+
+  .sh-menu { gap: 11px; width: 228px; padding: 10px 10px 14px; }
+  .sh-menu-all { min-height: 36px; }
+  .sh-menu-head > svg { width: 38px; height: 38px; }
+  .sh-menu-title { font-size: 17px; }
+  .sh-menu-label { padding-bottom: 2px; }
+  .sh-menu-group { gap: 1px; }
+  .sh-menu-link { min-height: 32px; padding-block: 3px; border-radius: 9px; }
+  .sh-menu-link svg { width: 17px; height: 17px; }
+
+  .sh-head { height: 54px; }
+  .sh-head-school { height: 62px; }
+  .sh-head-school .sh-mark { width: 42px; height: 42px; }
+  .sh-find { height: 36px; }
+  .sh-setup { min-height: 32px; }
+  .sh-head-button, .sh-avatar { width: 36px; height: 36px; }
+  .sh-account-box { top: 43px; gap: 10px; padding: 14px; }
+
+  .sh-row { min-height: 50px; padding: 7px 14px; }
+  .sh-today { gap: 16px; margin-bottom: 20px; }
+  .sh-today h2, .sh-latest h2 { font-size: var(--ui-heading); }
+  .sh-latest { margin-top: 20px; }
+  .sh-tiles { gap: 12px; }
+  .sh-need { gap: 12px; min-height: 48px; padding: 6px 14px; }
+  /* Many reminders: two beside each other. */
+  .sh-today ul:has(> :nth-child(4)) { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .sh-today ul:has(> :nth-child(4)) > :nth-child(2) { border-top: 0; }
+  .sh-today ul:has(> :nth-child(4)) > :nth-child(even) { border-left: 1px solid var(--ui-line); }
+  .sh-news { min-height: 46px; padding-block: 6px; }
+  .sh-news-dot { top: 12px; }
+  .sh-setup-card { margin-bottom: 18px; padding: 12px 12px 12px 18px; border-radius: 16px; }
+  .sh-setup-card h2 { font-size: var(--ui-heading); }
+  .sh-steps { gap: 18px; }
+  .sh-steps-progress { padding: 11px 16px 14px; }
+  .sh-steps-list li { padding: 8px 14px; }
+  .sh-search-row { min-height: 42px; padding-block: 3px; }
+  .sh-search-row > .ui-art { width: 34px; height: 34px; }
+}
 
 /* ---- Phone ---- */
 .sh-bottom, .sh-phone-only { display: none; }
@@ -235,30 +247,7 @@ a.sh-need:hover .ui-button { background: var(--ui-hover); }
   .ui-toasts { bottom: calc(92px + env(safe-area-inset-bottom)); } /* above the bar */
 }
 
-@media (max-width: 1100px) {
-  .sh-cards { grid-template-columns: repeat(min(var(--beside), 2), minmax(0, 1fr)); }
-}
-
 @media (max-width: 760px) {
-  .sh-landing { gap: 16px; }
-  .sh-hero { min-height: 0; padding: 20px; border-radius: 20px; }
-  .sh-hero-rose { right: -110px; width: 290px; height: 290px; opacity: 0.75; }
-  .ui .sh-hero-day { margin-bottom: 2px; font-size: 15px; }
-  .ui.sh-landing .ui-page-title { font-size: 28px; line-height: 34px; }
-  .sh-hero > p:last-child { font-size: 16px; }
-  .sh-cards { grid-template-columns: minmax(0, 1fr); gap: 12px; }
-  .sh-card { border-radius: 18px; background: linear-gradient(90deg, var(--dept-tint) 0, var(--ui-surface) 55%); }
-  .sh-card-open, .sh-card-wide .sh-card-open { flex-flow: row wrap; align-items: center; gap: 6px 14px; padding: 14px 46px 14px 14px; }
-  .sh-card-art { width: 56px; height: 56px; border-radius: 15px; }
-  .sh-card-text, .sh-card-wide .sh-card-text { flex: 1 1 0; min-width: 0; }
-  .sh-card-text strong { font-size: 18px; }
-  .sh-card-go, .sh-card-wide .sh-card-go { top: calc(50% - 15px); right: 10px; width: 30px; height: 30px; background: none; }
-  .sh-card-wide .sh-card-note { margin-left: 70px; }
-  .sh-card-counts { flex-basis: 100%; padding-left: 70px; gap: 22px; text-align: left; }
-  .sh-card-counts b { display: inline; font-size: 18px; }
-  /* On a phone the bar at the bottom has them. */
-  .sh-card .sh-card-pages { display: none; }
-
   .sh-title { gap: 0 12px; }
   .sh-title-icon { width: 44px; height: 44px; border-radius: 13px; }
   .sh-banner { padding: 14px 16px; border-radius: 18px; }
@@ -277,21 +266,18 @@ a.sh-need:hover .ui-button { background: var(--ui-hover); }
   .sh-need > svg { display: block; }
 }
 
-/* On a phone the setup progress is a line of its own, so that the name of the school fits. */
-@media (max-width: 520px) {
-  .sh-head-school { flex-wrap: wrap; }
-  .sh-head-school .sh-find { order: 0; }
-  .sh-head-school .sh-head-side { display: contents; }
-  .sh-head-school .sh-setup { flex: 1 0 100%; order: 9; justify-content: center; margin-top: 4px; }
+/* On a phone the page with all modules shows the setup progress in its welcome, so that the
+   name of the school fits. */
+@media (max-width: 700px) {
+  .sh-head-school .sh-head-title { display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; font-size: 17px; line-height: 1.15; white-space: normal; text-wrap: balance; }
+}
+@media (max-width: 700px) and (min-height: 501px) {
+  .sh-head-school .sh-setup { display: none; }
 }
 
 @media (max-width: 420px) {
   .sh-bottom { gap: 0; padding-right: 4px; padding-left: 4px; }
   .sh-bottom-link { font-size: 12px; }
-}
-
-@media (prefers-reduced-motion: reduce) {
-  .sh-card:hover, .sh-card:hover .sh-card-art { transform: none; }
 }
 
 /* Printing from the browser's own menu: the page, all of it, without the frame. */

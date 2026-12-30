@@ -3,7 +3,7 @@
 /* The classes that a title is for: small boxes to tick, many on a line. */
 .lb-chips { display: flex; flex-wrap: wrap; gap: 8px; margin: 0; padding: 0; border: 0; }
 .lb-chips legend { margin-bottom: 6px; padding: 0; font-weight: 600; }
-.lb-chip { display: inline-flex; align-items: center; min-height: 44px; padding: 0 14px; border: 1px solid var(--ui-edge); border-radius: 999px; cursor: pointer; }
+.lb-chip { display: inline-flex; align-items: center; min-height: var(--ui-press); padding: 0 14px; border: 1px solid var(--ui-edge); border-radius: 999px; cursor: pointer; }
 .lb-chip:hover { background: var(--ui-hover); }
 .lb-chip:has(:checked) { border-color: var(--ui-primary); background: var(--ui-primary); color: #FFFFFF; font-weight: 600; }
 .lb-chip:has(:focus-visible) { outline: 3px solid var(--ui-focus); outline-offset: 2px; }
@@ -21,7 +21,7 @@
 .lb-line-boxes { display: grid; grid-auto-flow: column; grid-auto-columns: minmax(0, 1fr); gap: 10px; grid-area: boxes; }
 .lb-lines li > .ui-icon-button { grid-area: remove; }
 .lb-line-open > .ui-icon-button { margin-top: 31px; }
-.lb-picked { display: flex; align-items: center; justify-content: space-between; gap: 12px; min-height: 44px; }
+.lb-picked { display: flex; align-items: center; justify-content: space-between; gap: 12px; min-height: var(--ui-press); }
 .lb-picked p { min-width: 0; overflow-wrap: anywhere; }
 @media (min-width: 700px) {
   .lb-lines:not(.has-numbers) > li:not(.lb-line-open) { grid-template: 'title boxes remove' auto / minmax(0, 1fr) 240px 44px; }
@@ -50,11 +50,11 @@
 
 /* ---- Textbooks of a class ---- */
 /* A box to tick with a name beside it. The whole line can be pressed. */
-.lb-tick { display: flex; align-items: center; gap: 12px; min-width: 0; min-height: 44px; cursor: pointer; overflow-wrap: anywhere; }
+.lb-tick { display: flex; align-items: center; gap: 12px; min-width: 0; min-height: var(--ui-press); cursor: pointer; overflow-wrap: anywhere; }
 .lb-tick input { flex: none; width: 22px; height: 22px; margin: 0; accent-color: var(--ui-primary); cursor: inherit; }
 .lb-tick:has(:disabled) { cursor: default; }
 .lb-tick strong { font-weight: 600; }
-.lb-give-more { display: flex; flex-wrap: wrap; gap: 6px 18px; padding: 2px 0 4px 34px; font-size: 15px; font-weight: 400; }
+.lb-give-more { display: flex; flex-wrap: wrap; gap: 6px 18px; padding: 2px 0 4px 34px; font-size: var(--ui-note); font-weight: 400; }
 .lb-give-more > .ui-small { flex-basis: 100%; }
 .lb-wrap { white-space: normal; }
 .ui-small.lb-few { font-weight: 600; color: var(--ui-warn); }
@@ -75,7 +75,7 @@
 .lb-readers > li > :first-child { padding-top: 8px; overflow-wrap: anywhere; }
 .lb-has { display: flex; flex-wrap: wrap; gap: 8px; min-width: 0; }
 .lb-has-one { padding: 5px 11px; border-radius: 9px; background: var(--ui-soft); }
-.lb-book { display: inline-flex; align-items: center; gap: 8px; min-height: 44px; padding: 5px 14px; border: 1px solid var(--ui-edge); border-radius: 10px; background: var(--ui-surface); color: var(--ui-ink); font-size: 15px; line-height: 1.3; text-align: left; overflow-wrap: anywhere; cursor: pointer; }
+.lb-book { display: inline-flex; align-items: center; gap: 8px; min-height: var(--ui-press); padding: 5px 14px; border: 1px solid var(--ui-edge); border-radius: 10px; background: var(--ui-surface); color: var(--ui-ink); font-size: var(--ui-note); line-height: 1.3; text-align: left; overflow-wrap: anywhere; cursor: pointer; }
 .lb-book:hover { background: var(--ui-hover); }
 .lb-book strong { font-weight: 600; }
 .lb-book.is-marked { border-color: var(--tone); background: var(--tone-tint); color: var(--tone); box-shadow: inset 0 0 0 1px var(--tone); }
@@ -92,7 +92,7 @@
 .lb-desk-two { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(360px, 100%), 1fr)); align-items: start; gap: 26px 32px; }
 .lb-found { max-width: 620px; }
 .lb-found > li { padding: 0; }
-.lb-found button { display: flex; flex: 1; flex-wrap: wrap; align-items: baseline; justify-content: space-between; gap: 2px 16px; min-width: 0; min-height: 48px; padding: 9px 10px; border: 0; background: none; color: inherit; font: inherit; text-align: left; overflow-wrap: anywhere; cursor: pointer; }
+.lb-found button { display: flex; flex: 1; flex-wrap: wrap; align-items: baseline; justify-content: space-between; gap: 2px 16px; min-width: 0; min-height: var(--ui-press); padding: 9px 10px; border: 0; background: none; color: inherit; font: inherit; text-align: left; overflow-wrap: anywhere; cursor: pointer; }
 .lb-found button:hover { background: var(--ui-hover); }
 .lb-found button > .ui-small { display: inline; }
 .lb-line { flex-wrap: wrap; align-items: center; }
@@ -109,7 +109,7 @@
 .lb-choose > input:disabled { cursor: default; }
 .lb-choose > span { min-width: 0; overflow-wrap: anywhere; }
 .lb-amount { width: 116px; margin-left: auto; }
-.lb-amount .ui-input { min-height: 42px; padding-inline: 10px; text-align: right; font-variant-numeric: tabular-nums; }
+.lb-amount .ui-input { min-height: var(--ui-press); padding-inline: 10px; text-align: right; font-variant-numeric: tabular-nums; }
 .lb-amount label { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
 /* A stock count. */
 .lb-two { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(200px, 100%), 1fr)); gap: 14px; }
@@ -127,7 +127,7 @@
 .lb-last > li > :first-child { min-width: 0; }
 .lb-short { padding-inline: 11px; font-weight: 600; }
 .lb-many { display: inline-block; width: 92px; }
-.lb-many .ui-input { min-height: 44px; padding-inline: 10px; text-align: right; font-variant-numeric: tabular-nums; }
+.lb-many .ui-input { min-height: var(--ui-press); padding-inline: 10px; text-align: right; font-variant-numeric: tabular-nums; }
 .lb-tick-end { justify-content: flex-end; }
 .lb-tags > * { white-space: nowrap; }
 .ui-phone-only > .lb-tags { margin-top: 6px; }
@@ -153,4 +153,10 @@
   .lb-who > li { grid-template-columns: minmax(0, 1fr) 132px; }
   .lb-readers > li { grid-template-columns: minmax(0, 1fr); gap: 6px; }
   .lb-readers > li > :first-child { padding-top: 0; }
+}
+
+@media (min-width: 901px) and (pointer: fine) {
+  .lb-chips { gap: 6px; }
+  .lb-chip { min-height: 30px; padding: 0 12px; }
+  .lb-kinds { grid-template-columns: repeat(auto-fill, minmax(min(150px, 100%), 1fr)); gap: 7px; }
 }

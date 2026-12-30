@@ -1,0 +1,134 @@
+/* The page with all modules. It fits on one screen, without scrolling: the sizes follow the
+   height of the window (dvh), and four shapes follow from its width and height.
+     wide     modules beside each other, People and Settings a line each
+     tablet   the same, narrower
+     phone    a tile for each module, two beside each other
+     low      a phone on its side, or a very low window: all tiles in one line */
+
+.sh-main:has(.sh-landing) { display: flex; flex-direction: column; padding-block: var(--edge); --edge: clamp(12px, 2.6dvh, 30px); }
+.sh-page:has(> .sh-landing) { display: flex; flex: 1 0 auto; width: 100%; }
+.sh-landing { --gap: clamp(9px, 1.9dvh, 20px); --pad: clamp(9px, 1.7dvh, 22px); --art: clamp(44px, 8.2dvh, 80px); display: flex; flex: 1; flex-direction: column; gap: var(--gap); min-width: 0; }
+.sh-landing > nav { display: flex; flex: 1; flex-direction: column; }
+
+/* ---- The welcome ---- */
+.sh-hero { position: relative; display: flex; flex-flow: row wrap; align-items: baseline; align-content: center; gap: clamp(2px, 0.6dvh, 8px) 18px; min-height: clamp(76px, 17dvh, 200px); padding: clamp(10px, 1.9dvh, 26px) 32px; border-radius: 22px; background: linear-gradient(112deg, #0B2039 0%, #113A66 58%, #1E659F 100%); box-shadow: 0 18px 40px -18px rgba(12, 35, 64, 0.6); color: #FFFFFF; overflow: hidden; }
+.sh-hero > :not(svg) { position: relative; }
+.sh-hero-rose { position: absolute; top: 50%; right: -40px; width: 380px; height: 380px; transform: translateY(-50%) rotate(14deg); }
+.ui .sh-hero-day { display: flex; flex: 1 0 100%; flex-wrap: wrap; align-items: center; gap: 4px 9px; font-weight: 600; color: #DDEBF8; }
+.sh-hero-day > span { padding: 2px 11px; border-radius: 999px; background: #FFD873; font-size: 14px; color: #4A2F00; }
+.ui.sh-landing .ui-page-title { font-size: clamp(26px, 4.4dvh, 40px); line-height: 1.15; overflow-wrap: anywhere; }
+.sh-hero-ask { font-size: 17px; color: #DCEAF7; }
+.sh-hero-setup { display: none; }
+
+/* ---- The cards ---- */
+.sh-cards { display: grid; grid-template-columns: repeat(var(--beside), minmax(0, 1fr)); gap: var(--gap); margin: 0; padding: 0; list-style: none; }
+.sh-card { position: relative; display: flex; flex-direction: column; min-width: 0; border: 1px solid var(--ui-line); border-radius: 20px; background: linear-gradient(180deg, var(--dept-tint) 0, var(--ui-surface) 110px); box-shadow: var(--ui-shadow); transition: border-color 0.2s, box-shadow 0.2s, transform 0.2s; }
+.sh-card:hover { border-color: var(--dept); box-shadow: var(--ui-raised); transform: translateY(-2px); }
+.sh-card-open { display: flex; flex: 1; flex-direction: column; gap: clamp(7px, 1.4dvh, 16px); min-width: 0; padding: var(--pad) 18px clamp(7px, 1.4dvh, 16px); border-radius: 20px; color: var(--ui-ink); text-decoration: none; }
+.sh-card-art { width: var(--art); height: var(--art); border-radius: 24%; box-shadow: 0 10px 20px -8px var(--dept); transition: transform 0.25s; }
+.sh-card:hover .sh-card-art { transform: scale(1.05) rotate(-2deg); }
+.sh-card-text { display: flex; flex-direction: column; gap: 3px; min-width: 0; }
+.sh-card-text strong { font-size: 21px; line-height: 1.25; letter-spacing: -0.01em; }
+.sh-card-text > span { line-height: 1.35; color: var(--ui-text); }
+.sh-card-go { position: absolute; top: calc(var(--pad) + var(--art) / 2 - 18px); right: 16px; display: flex; align-items: center; justify-content: center; width: 36px; height: 36px; border-radius: 50%; background: var(--ui-surface); color: var(--dept); transition: background-color 0.2s, color 0.2s; }
+.sh-card-open:hover .sh-card-go { background: var(--dept); color: #FFFFFF; }
+
+.sh-card-pages { display: flex; flex-direction: column; margin: 0 10px clamp(5px, 1dvh, 12px); padding: clamp(3px, 0.7dvh, 8px) 0 0; border-top: 1px solid var(--ui-line); list-style: none; }
+.sh-card-pages a { display: flex; align-items: center; gap: 11px; min-height: clamp(30px, 4.7dvh, 44px); padding: 2px 10px; border-radius: 10px; color: var(--ui-text); font-weight: 600; line-height: 1.2; text-decoration: none; }
+.sh-card-pages a:hover { background: var(--dept-tint); color: var(--dept); }
+.sh-card-pages svg { color: var(--dept); }
+
+/* People, which every module draws from, and Settings take the whole line. */
+.sh-card-wide { flex-direction: row; align-items: center; grid-column: 1 / -1; padding-right: 66px; background: linear-gradient(90deg, var(--dept-tint) 0, var(--ui-surface) 60%); }
+.sh-card-wide .sh-card-open { flex-direction: row; align-items: center; gap: 18px; padding-block: var(--pad); }
+.sh-card-wide .sh-card-text { flex: 1; }
+.sh-card-wide .sh-card-go { top: calc(50% - 18px); background: var(--dept-tint); }
+.sh-card-wide .sh-card-pages { flex-direction: row; gap: 2px; margin: 0; padding: 0 0 0 10px; border-top: 0; border-left: 1px solid var(--ui-line); }
+.sh-card-wide .sh-card-pages a { gap: 8px; min-height: 40px; white-space: nowrap; }
+.sh-card-counts { display: flex; flex: none; gap: 24px; text-align: right; color: var(--ui-text); }
+.sh-card-counts b { display: block; font-size: 28px; line-height: 1.1; letter-spacing: -0.02em; color: var(--ui-ink); }
+.sh-card-note { flex: none; padding: 5px 12px; border-radius: 999px; background: var(--ui-neutral-tint); font-size: var(--ui-tiny); font-weight: 600; color: var(--ui-neutral); }
+
+/* The usual laptop: the name of a module stands beside its picture. */
+@media (min-width: 901px) and (min-height: 501px) and (max-height: 880px) {
+  .sh-card:not(.sh-card-wide) .sh-card-open { display: grid; grid-template-columns: var(--art) minmax(0, 1fr); align-content: start; align-items: center; column-gap: 13px; }
+  .sh-card:not(.sh-card-wide) .sh-card-text { display: contents; }
+  .sh-card:not(.sh-card-wide) .sh-card-text > span { grid-column: 1 / -1; }
+}
+@media (max-height: 610px) {
+  .sh-card:not(.sh-card-wide) .sh-card-text > span { display: none; }
+}
+
+@media (max-width: 1100px) {
+  .sh-card-note { display: none; }
+  .sh-card:not(.sh-card-wide) .sh-card-go { display: none; }
+  .sh-card-open { padding-inline: 14px; }
+  .sh-card-pages { margin-inline: 6px; }
+  .sh-card-pages a { gap: 9px; padding-inline: 8px; }
+}
+
+/* ---- Tablet ---- */
+@media (max-width: 900px) {
+  .sh-hero { padding-inline: 24px; }
+  .sh-card-pages { margin-inline: 4px; }
+  .sh-card-pages a { gap: 7px; padding-inline: 6px; font-size: 15px; letter-spacing: -0.01em; }
+  .sh-card-wide .sh-card-pages { display: none; } /* the bar at the bottom of the module has them */
+}
+
+/* ---- Phone, and a low window ---- */
+@media (max-width: 760px), (max-height: 500px) {
+  .sh-landing { --gap: 10px; --art: clamp(40px, 7.6dvh, 72px); }
+  .sh-cards { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .sh-cards:has(> :nth-child(5)) { flex: 1; grid-auto-rows: 1fr; max-height: 660px; } /* many tiles share out the height that is left */
+  .sh-card, .sh-card-wide { flex-direction: column; align-items: stretch; grid-column: auto; padding: 0; background: linear-gradient(180deg, var(--dept-tint) 0, var(--ui-surface) 75%); }
+  .sh-card .sh-card-open, .sh-card-wide .sh-card-open { flex-direction: column; align-items: flex-start; gap: clamp(5px, 1dvh, 11px); padding: clamp(8px, 1.4dvh, 16px) 14px; }
+  .sh-card-text, .sh-card-wide .sh-card-text { flex: none; }
+  .sh-card-text strong { font-size: 18px; }
+  .sh-card-text > span { font-size: 14px; line-height: 1.3; }
+  .sh-card .sh-card-pages, .sh-card .sh-card-go, .sh-card-wide .sh-card-text > span { display: none; }
+  .sh-card-counts { flex-wrap: wrap; gap: 0 10px; font-size: 14px; text-align: left; }
+  .sh-card-counts b { display: inline; font-size: 15px; letter-spacing: 0; }
+  .sh-card-note { display: block; padding: 0; background: none; font-size: 14px; font-weight: 400; color: var(--ui-text); }
+}
+@media (max-width: 760px) and (min-height: 501px) {
+  .sh-hero { min-height: 0; padding: clamp(12px, 2.2dvh, 22px) 18px; border-radius: 20px; }
+  .sh-hero-rose { right: -120px; width: 280px; height: 280px; opacity: 0.75; }
+  .ui .sh-hero-day { font-size: 15px; }
+  .sh-hero-ask { font-size: 15px; }
+  /* An odd one out: the first takes the line. */
+  .sh-card:first-child:nth-last-child(odd) { grid-column: 1 / -1; }
+}
+@media (max-width: 760px) and (max-height: 720px) {
+  .sh-card:not(.sh-card-wide) .sh-card-text > span { display: none; }
+}
+@media (max-width: 700px) and (min-height: 501px) {
+  .sh-hero-setup { display: flex; align-items: center; gap: 8px; min-height: 36px; margin-top: 4px; padding: 0 14px; border: 1px solid rgba(255, 255, 255, 0.4); border-radius: 999px; background: rgba(11, 32, 57, 0.55); color: #FFFFFF; font-size: 14px; font-weight: 600; text-decoration: none; }
+  .sh-hero-setup ~ .sh-hero-ask { display: none; }
+}
+
+/* The smallest phones. */
+@media (max-width: 760px) and (min-height: 501px) and (max-height: 650px) {
+  .sh-hero { padding-block: 9px; }
+  .ui .sh-hero-day { font-size: 14px; }
+  .sh-hero-day > span { padding-block: 0; font-size: 13px; }
+  .ui.sh-landing .ui-page-title { font-size: 22px; }
+  .sh-hero-setup { min-height: 32px; margin-top: 0; }
+  .sh-card-text strong { font-size: 17px; }
+  .sh-card .sh-card-counts, .sh-card .sh-card-note { display: none; }
+}
+
+@media (max-height: 500px) {
+  .sh-hero { flex-wrap: nowrap; align-items: center; justify-content: space-between; min-height: 0; padding: 8px 18px; border-radius: 16px; }
+  .ui .sh-hero-day { flex: none; order: 1; font-size: 15px; }
+  .ui.sh-landing .ui-page-title { font-size: 22px; }
+  .sh-hero-ask, .sh-hero-rose { display: none; }
+  .sh-landing { --art: clamp(40px, 18dvh, 84px); }
+  .sh-cards { grid-template-columns: none; grid-auto-columns: minmax(0, 1fr); grid-auto-flow: column; }
+  .sh-card .sh-card-open, .sh-card-wide .sh-card-open { align-items: center; justify-content: center; padding-inline: 6px; text-align: center; }
+  .sh-card-text strong { font-size: 16px; }
+  .sh-card-counts, .sh-card-note, .sh-card .sh-card-text > span { display: none; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .sh-card:hover, .sh-card:hover .sh-card-art { transform: none; }
+}

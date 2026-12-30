@@ -1,6 +1,6 @@
 /* Parts of the Learners page. */
 
-.ln-face { display: inline-flex; flex: none; align-items: center; justify-content: center; width: 36px; height: 36px; border-radius: 11px; background: var(--ui-info-tint); color: var(--ui-primary); font-size: 14px; font-weight: 700; object-fit: cover; }
+.ln-face { display: inline-flex; flex: none; align-items: center; justify-content: center; width: 36px; height: 36px; border-radius: 11px; background: var(--ui-info-tint); color: var(--ui-primary); font-size: var(--ui-tiny); font-weight: 700; object-fit: cover; }
 .ln-face-large { width: 84px; height: 84px; border-radius: 20px; font-size: 28px; }
 .ln-who { display: flex; align-items: center; gap: 12px; min-width: 0; }
 .ln-photo { display: flex; flex-wrap: wrap; align-items: center; gap: 12px 16px; }
@@ -13,8 +13,17 @@
 .ln-guardian { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(260px, 100%), 1fr)); gap: 14px 20px; margin: 0; padding: 16px; border: 1px solid var(--ui-line); border-radius: 12px; }
 .ln-guardian-head { display: flex; grid-column: 1 / -1; align-items: end; justify-content: space-between; gap: 12px; }
 .ln-guardian-head > .ui-field { flex: 0 1 200px; }
-.ln-guardian-head > span { display: flex; align-items: center; gap: 6px; min-height: 48px; white-space: nowrap; }
+.ln-guardian-head > span { display: flex; align-items: center; gap: 6px; min-height: var(--ui-press); white-space: nowrap; }
 
 @media (max-width: 640px) {
-  .ln-guardian { padding: 12px; }
+  .ln-form { gap: 20px; }
+  .ln-guardian { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px 10px; padding: 12px; }
+  .ln-face-large { width: 60px; height: 60px; border-radius: 16px; font-size: 21px; }
+}
+
+@media (min-width: 901px) and (pointer: fine) {
+  .ln-form { gap: 16px; }
+  .ln-face { width: 32px; height: 32px; border-radius: 9px; }
+  .ln-face-large { width: 54px; height: 54px; border-radius: 15px; font-size: 20px; }
+  .ln-guardian { grid-template-columns: repeat(auto-fill, minmax(min(180px, 100%), 1fr)); gap: 10px 14px; padding: 11px 13px; }
 }

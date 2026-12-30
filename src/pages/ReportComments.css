@@ -8,4 +8,10 @@
 .rc-about dd { margin: 0; }
 .rc-roles { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(320px, 100%), 1fr)); gap: 18px 24px; }
 .rc-role { display: flex; flex-direction: column; gap: 6px; }
-.ui .rc-role textarea.ui-input { min-height: 76px; }
+.ui .rc-role textarea.ui-input { min-height: 62px; }
+
+@media (min-width: 901px) and (pointer: fine) {
+  .rc-roles { gap: 12px 20px; }
+  .rc-role { gap: 2px; }
+  .ui .rc-role textarea.ui-input { min-height: 0; field-sizing: content; }
+}

@@ -137,7 +137,7 @@ export default function Shell({ school, person, access: everything, plan, studen
   } else if (!page) {
     content = <NoPage isElsewhere={everything.exists(pathname)} mayOpenAll={access.can('settings')} home={access.find('home')} onHome={() => go('home')} />;
   } else if (page.id === 'home') {
-    content = <Landing {...{ access, person }} counts={{ learners: studentCount, staff: staffCount }} />;
+    content = <Landing {...{ access, person, setup }} counts={{ learners: studentCount, staff: staffCount }} />;
   } else if (page.plan && !planMeetsRequirement(plan, page.plan)) {
     content = <PlanGate currentPlan={plan} requiredPlan={page.plan} featureName={page.label} />;
   } else if (page.load) {

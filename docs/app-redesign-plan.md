@@ -333,6 +333,9 @@ To take it back: first `supabase/undo/20270111100000_photos_private.sql`, then, 
 - **Every page in a menu has its own icon** (`icon` in `src/modules/*/index.js`). The same one shows in the menu, beside the title, in search, and on the tiles and reminders that open that page.
 - **White cards on a light ground.** Tables, tiles and lists of lines are cards by themselves. A list inside a window or a panel stays plain. The shades are the `--ui-` values at the top of `ui.css`.
 - **The colour of the module** comes from `data-department`, which the frame now sets on the whole page.
+- **The page with all modules fits on one screen** (`src/shell/landing.css`), from a small phone to a large monitor. Its sizes follow the height of the window. On a phone the modules are tiles, two beside each other. With more than four modules between People and Settings it needs another look.
+- **How large things are** stands in one place: `--ui-box`, `--ui-press`, `--ui-body` and the others at the top of `ui.css`. There are two sets: one for a finger, and a smaller one for a mouse on a screen at least 901 px wide. Use them for a new page, and not sizes of its own.
+- **Forms** put short boxes beside each other: up to four in a wide window, two on a phone.
 - Nothing that is printed has changed.
 
 ### Phase 6: what is done, and what is left

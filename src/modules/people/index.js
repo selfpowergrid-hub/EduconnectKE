@@ -8,7 +8,7 @@ export default {
   label: 'People',
   icon: Users,
   about: 'Learners, their guardians, and staff',
-  card: 'The school register. Every module draws its learners and staff from here.',
+  card: 'The register of the whole school.',
   opens: 'people.see',
   groups: [
     {
