@@ -8,6 +8,7 @@ import { get } from '../../lib/saving';
 import { supabase } from '../../lib/supabase';
 import { classOf, PAPERS, seatsInWords, taken, untilInWords, WAYS } from '../../lib/transport';
 import { useLoad } from '../../lib/useLoad';
+import { bookingTime } from '../../lib/vehicles';
 import { PageLink } from '../../shell/Menus';
 import { EmptyState, Notice, Section, StatTile, Table, Waiting } from '../../ui';
 
@@ -30,7 +31,9 @@ function OwnBus({ school }) {
 
 function Office({ school, access }) {
   const [figures, setFigures] = useState(null);
+  const [vehicles, setVehicles] = useState({ next: [] });
   const load = useLoad(school.id, () => get(supabase.rpc('get_transport_overview', { p_school_id: school.id })), setFigures);
+  useLoad(school.id, () => get(supabase.rpc('get_transport_vehicle_figures', { p_school_id: school.id })), setVehicles);
   if (load.status !== 'ready') return <div className="ui ui-page" data-department="transport"><Waiting label="Loading the figures" rows={8} failed={load.status === 'failed'} onRetry={load.reload}>The figures did not load.</Waiting></div>;
   const page = (id) => access.find(id);
   const today = dayOf();
@@ -66,6 +69,18 @@ function Office({ school, access }) {
         <EmptyState icon={Footprints} title="Nobody’s way to school is written down yet" action={page('transport-ways') && access.can('transport.edit') && <PageLink page={page('transport-ways')} open={{ tab: 'classes' }} className="ui-button ui-button-primary">Start with a class</PageLink>}>
           For each day scholar, say how they come and how they go home. A whole class fits on one page.
         </EmptyState>
+      )}
+      {vehicles.next.length > 0 && (
+        <Section title="Matches and outings this week" actions={<PageLink page={page('transport-bookings')} className="ui-link">All bookings</PageLink>}>
+          <Table
+            label="Matches and outings this week" rows={vehicles.next} most={4}
+            columns={[
+              { key: 'what', label: 'What for', render: (one) => <>{one.what}{one.place && <span className="ui-small">{one.place}</span>}</> },
+              { key: 'when', label: 'When', render: bookingTime },
+              { key: 'bus', label: 'Bus', render: (one) => <>{one.bus}<span className="ui-small">{one.driver || <span className="ui-warn">No driver yet</span>}</span></> },
+            ]}
+          />
+        </Section>
       )}
       <Section title="Buses">
         {!buses.length ? <p>No bus yet. {access.can('transport.setup') && <PageLink page={page('transport-buses')} className="ui-link">Add the first one</PageLink>}</p> : (

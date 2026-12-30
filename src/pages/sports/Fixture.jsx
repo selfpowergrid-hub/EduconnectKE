@@ -3,6 +3,7 @@ import { ArrowLeft, CalendarX, FileSpreadsheet, PenLine, Printer, SearchX } from
 import '../../components/sports/sports.css';
 import AthleteWindow from '../../components/sports/AthleteWindow';
 import EntryPicker from '../../components/sports/EntryPicker';
+import FixtureBus from '../../components/sports/FixtureBus';
 import FixtureWindow from '../../components/sports/FixtureWindow';
 import MatchSheet from '../../components/sports/MatchSheet';
 import MeetSheet from '../../components/sports/MeetSheet';
@@ -87,6 +88,7 @@ function OneFixture({ id, school, access }) {
       {fixture.cancelled && <Notice tone="warn">This fixture was called off.</Notice>}
       {load.status === 'failed' && <Notice tone="bad" action={<Button small onClick={load.reload}>Try again</Button>}>This may be out of date. Check your internet connection.</Notice>}
       {fixture.entries.length > 0 && fixture.may_work && !fixture.cancelled && <TeamPapers fixture={fixture} school={school} />}
+      {fixture.is_away && <FixtureBus fixture={fixture} school={school} />}
       {sheet}
       {open === 'change' && lists && <FixtureWindow fixture={fixture} squads={lists.squads} sports={lists.sports} venues={lists.venues} wholeSports={lists.whole_sports} school={school} onClose={() => { setOpen(null); load.reload(); }} onSaved={load.reload} />}
       {open === 'team' && <TeamPicker fixture={fixture} school={school} onClose={() => { setOpen(null); load.reload(); }} onSaved={load.reload} />}

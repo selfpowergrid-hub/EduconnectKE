@@ -268,6 +268,27 @@ A try on one real bus comes after step 3, before parents are told anything.
 
 **To go live:** after the updates of steps 1 to 4, run `supabase/migrations/20270116100000_transport_fares.sql`, then release the app.
 
+## Step 6: what is done
+
+- **Fuel and service:** every fill and every job on a bus, with the kilometres, the amount and the place. The page shows how far a litre takes each bus, and when its next service is.
+- **A wrong reading is caught:** kilometres that cannot follow the last ones are refused. When the meter was replaced, one tick says so.
+- **Told in time:** two weeks or 500 km before a service, and 30 days before insurance, inspection, a licence or a PSV badge runs out. All of these stand on one page, Papers, and are renewed there. A new insurance or inspection goes to the bus by itself.
+- **The money is counted once:** a cost can be tied to its bill or petty cash voucher in Finance. Transport only keeps what it was for. Who does not see Finance finds a bill only by its whole number.
+- **Bookings:** a bus for a match or an outing. The app shows which buses are free and have enough seats, never gives one bus or one driver to two trips, and asks first when a school run falls in the same time or a paper runs out before it.
+- **A coach asks for a bus** on the page of an away match in Sports. The transport office gives one, or says why not, and the coach reads the answer there, with the number plate and the driver. When the match moves or is called off, both see it.
+- **Reports,** to print or for Excel: ways to school by class, who rode, absences, buses on time, late trips, what each bus costs, costs by month, and costs beside the bills of Finance.
+
+**Good to know:**
+
+- What a bus costs is what was written down here. The pay of the crew is not in it.
+- The transport manager renews licences and badges. A secretary renews the papers of a bus, not those of a person.
+- The crew does not see bookings in the bus app yet, and does not write down fuel there. That can come with step 7.
+- The bus of a match shows in Sports only when the school uses Transport in the app.
+
+**Checked:** 232 checks of the new database rules, and those of steps 1 to 5 again. 69 checks of the new pages on a throwaway database. With 900 learners on 20 buses and a year of trips, the slowest report took half a second. The pages of steps 1 to 5 again, every kind of account, all printed sheets (11 are new), and pictures at computer and phone sizes.
+
+**To go live:** after the updates of steps 1 to 5, run `supabase/migrations/20270117100000_transport_vehicles.sql`, then release the app.
+
 ## What the owner has to arrange
 
 | What | Needed from | Cost |

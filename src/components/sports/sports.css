@@ -138,3 +138,9 @@ button.sp-chip:disabled { cursor: default; opacity: 0.6; }
 .sp-back-rows .sp-yesno { flex-wrap: wrap; }
 .sp-counts { display: grid; grid-template-columns: repeat(3, minmax(0, 120px)); gap: 8px 12px; }
 .sp-counts > p { grid-column: 1 / -1; }
+
+/* The bus of a match. */
+.sp-buses { display: flex; flex-direction: column; gap: 10px; margin: 0; padding: 0; list-style: none; }
+.sp-buses > li { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 10px 20px; padding: 12px 16px; border: 1px solid var(--ui-line); border-radius: 14px; background: var(--ui-surface); }
+.sp-buses > li > div:first-child { flex: 1 1 260px; min-width: 0; }
+.sp-buses p { margin-top: 4px; }

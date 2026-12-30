@@ -1,4 +1,4 @@
-import { Banknote, Bus, BusFront, Footprints, History, IdCard, ListChecks, MapPinned, MessageSquareText, Route, Settings2, TriangleAlert } from 'lucide-react';
+import { BadgeCheck, Banknote, Bus, BusFront, CalendarCheck, ChartColumn, Footprints, Fuel, History, IdCard, ListChecks, MapPinned, MessageSquareText, Route, Settings2, TriangleAlert } from 'lucide-react';
 import today from './home';
 import { riders } from './search';
 
@@ -7,7 +7,7 @@ export default {
   path: '/transport',
   label: 'Transport',
   icon: Bus,
-  about: 'How day scholars come and go, where the buses are, routes, stops and crews',
+  about: 'How day scholars come and go, where the buses are, what they cost, routes, stops and crews',
   card: 'Buses on the map, routes and ways to school.',
   opens: 'transport.own',
   groups: [
@@ -77,6 +77,39 @@ export default {
           words: 'parent portal guardian family code pin message notice sms late announcement follow track child',
           needs: 'transport.edit', edits: 'transport.edit',
           load: () => import('../../pages/transport/Parents'),
+        },
+      ],
+    },
+    {
+      label: 'Vehicles',
+      pages: [
+        {
+          id: 'transport-bookings', path: '/transport/bookings', label: 'Bookings', icon: CalendarCheck,
+          about: 'A bus for a match or an outing: who asks for one, and what is booked.',
+          words: 'book hire trip outing tour excursion match game away fixture sports reserve request bus free',
+          needs: 'transport.see', edits: 'transport.edit',
+          load: () => import('../../pages/transport/Bookings'),
+        },
+        {
+          id: 'transport-costs', path: '/transport/costs', label: 'Fuel and service', icon: Fuel,
+          about: 'What each bus used, what was done to it, and when its next service is.',
+          words: 'fuel diesel petrol litres kilometres mileage odometer repair garage mechanic maintenance tyres service cost expense',
+          needs: 'transport.see', edits: 'transport.edit',
+          load: () => import('../../pages/transport/Costs'),
+        },
+        {
+          id: 'transport-papers', path: '/transport/papers', label: 'Papers', icon: BadgeCheck,
+          about: 'Insurance, inspection, licences and PSV badges, with what runs out first at the top.',
+          words: 'documents insurance inspection licence license psv badge expiry expire renew ntsa sticker',
+          needs: 'transport.see', edits: 'transport.edit',
+          load: () => import('../../pages/transport/Papers'),
+        },
+        {
+          id: 'transport-reports', path: '/transport/reports', label: 'Transport reports', icon: ChartColumn,
+          about: 'Ways to school by class, who rode, late trips, absences and the cost of each bus.',
+          words: 'report statistics summary list print excel punctual lateness attendance cost month bill',
+          needs: 'transport.see',
+          load: () => import('../../pages/transport/TransportReports'),
         },
       ],
     },

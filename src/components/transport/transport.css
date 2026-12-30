@@ -193,6 +193,11 @@
 .tr-tick { display: flex; align-items: center; gap: 12px; min-width: 0; min-height: var(--ui-press); cursor: pointer; overflow-wrap: anywhere; font-weight: 400; }
 .tr-tick input { flex: none; width: 22px; height: 22px; margin: 0; accent-color: var(--ui-primary); cursor: inherit; }
 .tr-tick:has(:disabled) { cursor: default; }
+/* Two small buttons at the end of a line, beside each other. */
+.tr-pair { display: inline-flex; flex-wrap: wrap; justify-content: flex-end; gap: 6px; }
+.tr-ask { font-size: var(--ui-body); }
+.tr-chosen strong > svg { vertical-align: -3px; }
+.tr-found .ui-choice:has(:disabled) { opacity: 0.62; cursor: default; }
 .tr-fare-buttons { display: flex; flex-wrap: wrap; gap: 4px; margin-top: 4px; }
 /* An amount in a table: the heading of the column says what it is. */
 .tr-price { display: inline-block; width: 128px; text-align: left; }

@@ -5,6 +5,7 @@
 
 import { drive, metres } from '../bus-trip/drive.js';
 import { uuid } from './school.js';
+import { createVehicles } from './vehicles.js';
 
 const refuse = (message, code = '42501') => { throw Object.assign(new Error(message), { code }); };
 const nameOf = (student) => [student.first_name, student.last_name].filter(Boolean).join(' ').replace(/\s+/g, ' ').trim();
@@ -164,6 +165,7 @@ export function createTransport(tables, access) {
   };
 
   return {
+    ...createVehicles(tables, access, { crewOf, stopsOf, lateOf, ridersOf: (bus) => ({ morning: on(bus).filter((w) => w.come_by === 'bus').length, afternoon: on(bus).filter((w) => w.go_by === 'bus').length }) }),
     transport_for_parent: ({ p_student_id, p_code }, who) => {
       if (who) refuse('permission denied for function transport_for_parent');
       const key = tables.transport_parent_codes.find((c) => c.student_id === p_student_id);

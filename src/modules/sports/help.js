@@ -76,7 +76,7 @@ export const pages = {
   'sports-fixture': {
     what: 'One match or meet: who was picked, how they did, and the list of the team.',
     steps: ['For a match, press “Pick the team”. For a meet, press “Enter athletes” under each event.', 'Press “Print the team list” to take it with you.', 'Afterwards, type the score, or the times, distances and places, then press Save.'],
-    tips: ['Who is not fit that day, is too old, has no consent form, or whose parent said no cannot be picked. The reason shows beside their name.', 'A fixture that has passed takes the team as it played.'],
+    tips: ['Who is not fit that day, is too old, has no consent form, or whose parent said no cannot be picked. The reason shows beside their name.', 'A fixture that has passed takes the team as it played.', 'For a match away, press “Ask for a bus”. The transport office answers on this page. It shows only when the school has its buses in the app.'],
   },
   'sports-records': {
     what: 'The school records of each event, the results of a year of sport, and its medals.',

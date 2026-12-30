@@ -57,6 +57,32 @@ export const pages = {
       'Under “Who has paid” you see how each fare stands. The crew of a bus never sees it, and the app never tells them to leave a child behind.',
     ],
   },
+  'transport-bookings': {
+    what: 'A bus for something beside the school run: an away match, an outing, a meeting. Coaches ask for one from the page of their match, and you answer here.',
+    steps: ['Look first at “Waiting for a bus”. Press “Give a bus”, choose one that is free, and book it.', 'Press “Book a bus” for anything else, and say when it leaves and when it is back.', 'When nobody goes after all, press the button at the end of its line to call it off.'],
+    tips: [
+      'The app never gives a bus or a driver to two trips at once, or more people than there are seats.', 'When a school run falls in that time, it says so. Tick “Book it all the same” once those learners have another bus.',
+      'When a match moves or is called off, it says so here and on Home. The booking stays until you change it.',
+    ],
+  },
+  'transport-costs': {
+    what: 'Every fill of fuel, and everything that was done to a bus, with what it cost and what the kilometres said.',
+    steps: ['Press “Write down fuel” with the slip of the station in your hand: the bus, the litres, the amount and the kilometres.', 'Under “Service and repairs”, press “Write down work”. For a service, also say when the next one is.', 'When Finance has entered the bill, choose it in the same window.'],
+    tips: [
+      'The money itself is entered and paid in Finance. Here you say which bus it was for, so nothing is counted twice.', 'With the kilometres at every fill, you see how far a litre takes each bus. A bus that suddenly uses more needs a look.',
+      'You are told two weeks or 500 km before a service.', 'If the app does not accept the kilometres, one of the two readings is wrong. For a new meter, tick “This is a new meter”.',
+    ],
+  },
+  'transport-papers': {
+    what: 'The insurance and the inspection of each bus, and the licence and PSV badge of each driver. What has run out stands at the top.',
+    steps: ['Press “Renew” on the line of the paper.', 'Type until when the new one is good, and save.'],
+    tips: ['Home warns 30 days before a paper runs out.', 'A new insurance or inspection is a cost as well, so it is kept under Fuel and service too.', 'Licences and badges are renewed by those who may set up Transport.'],
+  },
+  'transport-reports': {
+    what: 'Lists for the head, the board or the parents’ meeting. Each can be printed, or opened in Excel.',
+    steps: ['Choose the report.', 'Choose the time, where there is one.', 'Press Print or Excel.'],
+    tips: ['Who rode, late trips and absences come from the bus app: they show what the crews wrote down.', '“Beside the bills of Finance” shows bills that are only partly written down here, and costs without a bill.'],
+  },
   'transport-buses': {
     what: 'The buses of the school, with their seats, route and papers.',
     steps: ['Press “Add a bus”, and type its name, number plate and seats.', 'Choose its route.', 'Type when the insurance and the inspection run out: the app warns you 30 days before.'],
@@ -75,6 +101,19 @@ export const pages = {
 };
 
 export const articles = [
+  {
+    id: 'transport-book', page: 'transport-bookings', title: 'Book a bus for an outing or a match',
+    keywords: 'hire bus trip excursion museum away game tour reserve free driver',
+    what: 'So that no bus is promised twice, and the driver knows.',
+    steps: ['In Transport, open Bookings and press “Book a bus”.', 'Say what it is for, when it leaves and when it is back, and how many travel.', 'Choose one of the buses that are free, and press “Book it”.'],
+    tips: ['A coach asks for a bus on the page of the match, in Sports. It then waits for you here.'],
+  },
+  {
+    id: 'transport-fuel', page: 'transport-costs', title: 'Write down the fuel of a bus',
+    keywords: 'diesel petrol fill station receipt litres mileage odometer kilometres consumption',
+    what: 'What it cost, and how far a litre takes the bus.',
+    steps: ['In Transport, open Fuel and service, and press “Write down fuel”.', 'Choose the bus, and type the litres, the amount and the kilometres on the meter.', 'If Finance has the bill, choose it. Press Save.'],
+  },
   {
     id: 'transport-where', page: 'transport-live', title: 'See where a school bus is',
     keywords: 'gps tracking map location position find bus late parent asks where',

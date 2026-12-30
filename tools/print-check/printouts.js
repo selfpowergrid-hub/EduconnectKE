@@ -673,6 +673,31 @@ export const SCENES = {
       await ui.click('Who has paid', ui.page());
       await ui.print('transport-fares', () => ui.click('Print', ui.page()));
     },
+
+    // The buses themselves: bookings, what they cost, their papers, and the reports. In the made-up
+    // school no bus was ten minutes late, so that report has nothing to print.
+    async (ui) => {
+      await ui.open('Transport', 'Bookings');
+      await ui.print('transport-bookings', () => ui.click('Print', ui.page()));
+
+      ui.failing('get_transport_costs');
+      await ui.open('Transport', 'Fuel and service');
+      await ui.refuse('transport-fuel', async () => {}, 'did not load');
+      ui.failing();
+      await ui.click('Try again', ui.page());
+      await ui.print('transport-fuel', () => ui.click('Print', ui.page()));
+      await ui.click('Service and repairs', ui.page());
+      await ui.print('transport-work', () => ui.click('Print', ui.page()));
+
+      await ui.open('Transport', 'Papers');
+      await ui.print('transport-papers', () => ui.click('Print', ui.page()));
+
+      await ui.open('Transport', 'Transport reports');
+      for (const id of ['ways', 'riders', 'absences', 'punctual', 'costs', 'months', 'bills']) {
+        await ui.set(await ui.until(() => ui.field('Report'), 'the report list'), id);
+        await ui.print(`transport-report-${id}`, () => ui.click('Print', ui.page()));
+      }
+    },
   ],
 
   // The bursar's sign-in, as the head of sports; Sports is switched on for this scene only.
