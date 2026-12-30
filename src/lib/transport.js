@@ -78,6 +78,26 @@ export function byStop(bus, when) {
 export const phoneOf = (rider) => rider.guardians[0]?.phone || rider.parent_phone || '';
 export const classOf = (one) => className(one.level_id, one.stream);
 
+/* ---- Trips ---- */
+
+export const HALVES = { morning: 'Morning', afternoon: 'Afternoon' };
+export const TRIP_STATES = {
+  active: { label: 'On the way', tone: 'info' }, completed: { label: 'Finished', tone: 'good' }, alert: { label: 'Finished, look at it', tone: 'bad' },
+};
+export const RIDER_STATES = {
+  expected: { label: 'Waiting', tone: 'neutral' }, onBoard: { label: 'On the bus', tone: 'info' }, dropped: { label: 'Got off', tone: 'good' }, absent: { label: 'Absent', tone: 'warn' },
+};
+// '2026-07-15T03:24:10Z' -> '6:24 am', as the clocks at the school say.
+export const timeOf = (at) => clock(new Intl.DateTimeFormat('en-GB', { hour: '2-digit', minute: '2-digit', timeZone: 'Africa/Nairobi' }).format(new Date(at)));
+
+// The morning or the afternoon of a bus, from get_transport_day(), in a few words.
+export function halfInWords(one) {
+  const away = one.absent > 0 && `${one.absent} absent`;
+  if (one.state === 'none') return [one.first_at && `first stop at ${clock(one.first_at)}`, one.all ? `${count(one.expected, 'learner')} expected` : 'nobody has a seat', away].filter(Boolean).join(', ');
+  const times = one.ended_at ? `${timeOf(one.started_at)} to ${timeOf(one.ended_at)}` : `since ${timeOf(one.started_at)}`;
+  return [times, one.on_board > 0 && `${one.on_board} on the bus`, one.dropped > 0 && `${one.dropped} got off`, one.expected > 0 && `${one.expected} ${one.ended_at ? 'not marked' : 'to come'}`, away].filter(Boolean).join(', ');
+}
+
 /* ---- A place on the map ---- */
 
 // What is copied from a map: '-0.28330, 36.06670', or the address of a place in Google Maps.
@@ -89,3 +109,14 @@ export function placeFrom(text) {
   return Math.abs(latitude) <= 90 && Math.abs(longitude) <= 180 ? { latitude: latitude.toFixed(5), longitude: longitude.toFixed(5) } : null;
 }
 export const placeInWords = (stop) => (stop.latitude === null || stop.latitude === '' || stop.latitude === undefined ? '' : `${stop.latitude}, ${stop.longitude}`);
+export const mapOf = ({ latitude, longitude }) => `https://www.google.com/maps/search/?api=1&query=${latitude},${longitude}`;
+
+// Where this device is now, for who stands at the stop or at school. Throws a sentence when it is
+// not known.
+export const whereIAm = () => new Promise((resolve, reject) => {
+  navigator.geolocation.getCurrentPosition(
+    ({ coords }) => resolve({ latitude: coords.latitude.toFixed(5), longitude: coords.longitude.toFixed(5) }),
+    (error) => { console.error('No place:', error.message); reject(new Error(error.code === 1 ? 'This device may not say where it is. Allow it for this page, then try again.' : 'This device does not know where it is now. Try again in the open.')); },
+    { enableHighAccuracy: true, timeout: 20_000 },
+  );
+});

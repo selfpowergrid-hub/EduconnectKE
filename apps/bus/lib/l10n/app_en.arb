@@ -1,0 +1,490 @@
+{
+  "@@locale": "en",
+  "appName": "ShuleRide",
+  "loginTitle": "Sign in",
+  "loginSubtitle": "Use the same email or phone number, and password, as for the school system.",
+  "signIn": "Sign in",
+  "checking": "Checking…",
+  "privacyNote": "By signing in you agree to how ShuleRide uses your data.",
+  "chooseRoleTitle": "Which school today?",
+  "chooseRoleSubtitle": "You work on a bus for more than one school. Choose one; you can switch later.",
+  "roleAssistant": "Bus assistant",
+  "roleDriver": "Driver",
+  "notRegisteredTitle": "You're not in the crew of a bus",
+  "notRegisteredBody": "Ask the school to make {who} a driver or bus assistant. Then tap Try again.",
+  "@notRegisteredBody": {
+    "placeholders": {
+      "who": {
+        "type": "String"
+      }
+    }
+  },
+  "signOut": "Sign out",
+  "menu": "Menu",
+  "switchRole": "Switch school",
+  "retry": "Try again",
+  "greetingMorning": "Good morning, {name}",
+  "@greetingMorning": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "greetingAfternoon": "Good afternoon, {name}",
+  "@greetingAfternoon": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "greetingEvening": "Good evening, {name}",
+  "@greetingEvening": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "today": "Today",
+  "morningTrip": "Morning trip",
+  "afternoonTrip": "Afternoon trip",
+  "startTrip": "Start trip",
+  "tripStartsAt": "Starts {time}",
+  "@tripStartsAt": {
+    "placeholders": {
+      "time": {
+        "type": "String"
+      }
+    }
+  },
+  "studentsOnBus": "{count, plural, =1{1 child on this bus} other{{count} children on this bus}}",
+  "@studentsOnBus": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "noBusTitle": "You're not on a bus yet",
+  "noBusBody": "Ask your transport manager to assign you to a bus.",
+  "statusOnTrip": "On trip",
+  "statusAlert": "Needs attention",
+  "undo": "Undo",
+  "allSynced": "All synced",
+  "waitingToSync": "{count} waiting",
+  "@waitingToSync": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "onBoardCount": "{onBoard} of {total} on board",
+  "@onBoardCount": {
+    "placeholders": {
+      "onBoard": {
+        "type": "int"
+      },
+      "total": {
+        "type": "int"
+      }
+    }
+  },
+  "errorAccessTitle": "We couldn't load your account",
+  "errorTooManyRequests": "Too many attempts. Wait a few minutes, then try again.",
+  "errorNetwork": "You seem to be offline. Check your connection and try again.",
+  "errorGeneric": "Something went wrong. Please try again.",
+  "openTrip": "Open trip",
+  "seeTrip": "See trip",
+  "tripStartedAt": "Started {time}",
+  "@tripStartedAt": {
+    "placeholders": {
+      "time": {
+        "type": "String"
+      }
+    }
+  },
+  "tripFinishedAt": "Finished {time}",
+  "@tripFinishedAt": {
+    "placeholders": {
+      "time": {
+        "type": "String"
+      }
+    }
+  },
+  "tripFinished": "Finished",
+  "tripNotStarted": "Not started",
+  "finishOtherTripFirst": "Finish the other trip first.",
+  "stillOpenMorning": "The morning trip of {date} is still open",
+  "@stillOpenMorning": {
+    "placeholders": {
+      "date": {
+        "type": "String"
+      }
+    }
+  },
+  "stillOpenAfternoon": "The afternoon trip of {date} is still open",
+  "@stillOpenAfternoon": {
+    "placeholders": {
+      "date": {
+        "type": "String"
+      }
+    }
+  },
+  "noRouteTitle": "Your bus has no route yet",
+  "noRouteBody": "Ask your transport manager to give it one.",
+  "leftAtSchool": "{count, plural, =1{1 child is} other{{count} children are}} still marked on board. Look through the bus now. Tap each child who has got off.",
+  "@leftAtSchool": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "refusedNotice": "The school's system is not accepting this trip. Your taps are safe on this phone. Call your transport manager.",
+  "storageNotice": "This phone is full. Delete some photos or videos now, and keep this app open.",
+  "signOutBlockedTitle": "You can't sign out yet",
+  "signOutBlockedTrip": "A trip is still running. End it first.",
+  "signOutBlockedWaiting": "{count, plural, =1{1 thing is} other{{count} things are}} still waiting to be sent. Find signal, then try again.",
+  "@signOutBlockedWaiting": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "ok": "OK",
+  "cancel": "Cancel",
+  "checkBusTitle": "Is this your bus?",
+  "checkBusHint": "Check the number plate before you start.",
+  "expectedCount": "{count, plural, =1{1 child expected} other{{count} children expected}}",
+  "@expectedCount": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "reportedAbsentTitle": "Not coming today",
+  "noAbsences": "No absences reported",
+  "absentCount": "{count, plural, =1{1 reported absent} other{{count} reported absent}}",
+  "@absentCount": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "listSavedAt": "This list was saved on {date}. It may have changed.",
+  "@listSavedAt": {
+    "placeholders": {
+      "date": {
+        "type": "String"
+      }
+    }
+  },
+  "sharingExplained": "The school sees where the bus is from the start of the trip until you end it.",
+  "nextStop": "Next stop",
+  "atStop": "You are at",
+  "minutesAway": "{minutes, plural, =1{About 1 minute} other{About {minutes} minutes}}",
+  "@minutesAway": {
+    "placeholders": {
+      "minutes": {
+        "type": "int"
+      }
+    }
+  },
+  "dueAt": "Planned for {time}",
+  "@dueAt": {
+    "placeholders": {
+      "time": {
+        "type": "String"
+      }
+    }
+  },
+  "stopProgress": "Stop {n} of {total}",
+  "@stopProgress": {
+    "placeholders": {
+      "n": {
+        "type": "int"
+      },
+      "total": {
+        "type": "int"
+      }
+    }
+  },
+  "previousStop": "Back to the stop before",
+  "leaveStop": "Next stop",
+  "leaveSchool": "Leave school",
+  "thisStop": "This stop",
+  "allChildren": "All children",
+  "noChildrenHereTitle": "No children at this stop",
+  "noChildrenHereBody": "Carry on to the next one.",
+  "nobodyOnBoardTitle": "Nobody is on the bus",
+  "nobodyOnBoardBody": "Children you marked on board show here.",
+  "cardExpected": "Waiting",
+  "cardOnBoard": "On the bus",
+  "cardOff": "Off the bus",
+  "cardAbsent": "Absent",
+  "medicalFlag": "has medical notes",
+  "isOnBoard": "{name} is on the bus",
+  "@isOnBoard": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "isOff": "{name} got off",
+  "@isOff": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "isAbsent": "{name} marked absent",
+  "@isAbsent": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "tooSoon": "You just marked {name}. To change it, press and hold the photo.",
+  "@tooSoon": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "alreadyOff": "{name} is already off the bus. To change it, press and hold the photo.",
+  "@alreadyOff": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "farTitle": "Is {name} getting off here?",
+  "@farTitle": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "farBodySchool": "This is not school. If you say yes, the school will be told.",
+  "farBodyStop": "This is not {stop}. If you say yes, the school will be told.",
+  "@farBodyStop": {
+    "placeholders": {
+      "stop": {
+        "type": "String"
+      }
+    }
+  },
+  "farYes": "Yes, getting off here",
+  "farNo": "No, still on the bus",
+  "markAbsent": "Mark absent",
+  "undoLast": "Undo \"{what}\"",
+  "@undoLast": {
+    "placeholders": {
+      "what": {
+        "type": "String"
+      }
+    }
+  },
+  "medicalTitle": "Medical",
+  "noMedical": "No medical notes",
+  "callPerson": "Call {name}",
+  "@callPerson": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "callFailed": "This phone can't make the call. The number is {phone}.",
+  "@callFailed": {
+    "placeholders": {
+      "phone": {
+        "type": "String"
+      }
+    }
+  },
+  "markAllBoarded": "Mark all boarded",
+  "headcountTitle": "Count the children on the bus",
+  "headcountBody": "Walk through the bus and count. Then type the number.",
+  "headcountLabel": "Children on the bus",
+  "confirmCount": "Confirm",
+  "headcountDiffers": "You counted {typed}, but the list has {total}: {onBoard} marked on the bus and {notMarked} not marked. Tap each child who is on the bus, then count again.",
+  "@headcountDiffers": {
+    "placeholders": {
+      "typed": {
+        "type": "int"
+      },
+      "total": {
+        "type": "int"
+      },
+      "onBoard": {
+        "type": "int"
+      },
+      "notMarked": {
+        "type": "int"
+      }
+    }
+  },
+  "tapTheChildren": "Tap the children",
+  "headcountList": "Not marked yet",
+  "headcountOk": "Headcount agrees: {count}",
+  "@headcountOk": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "notBoardedTitle": "{count, plural, =1{1 child is not on the bus} other{{count} children are not on the bus}}",
+  "@notBoardedTitle": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "notBoardedBody": "You left {stop}. What happened?",
+  "@notBoardedBody": {
+    "placeholders": {
+      "stop": {
+        "type": "String"
+      }
+    }
+  },
+  "onTheBus": "On the bus",
+  "waitForThem": "Go back and wait",
+  "notOffTitle": "{count, plural, =1{1 child is still on the bus} other{{count} children are still on the bus}}",
+  "@notOffTitle": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "notOffBody": "They should have got off at {stop}.",
+  "@notOffBody": {
+    "placeholders": {
+      "stop": {
+        "type": "String"
+      }
+    }
+  },
+  "gotOff": "Got off",
+  "stillOnBus": "Still on the bus",
+  "allOffAtSchool": "All off at school",
+  "endTrip": "End trip",
+  "finishTitle": "Before you finish",
+  "finishStepOff": "Everyone is off the bus",
+  "finishStillOn": "{count, plural, =1{1 child is still marked on the bus} other{{count} children are still marked on the bus}}",
+  "@finishStillOn": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "neverBoarded": "Was never on",
+  "finishStepWalk": "I walked to the back of the bus and looked at every seat",
+  "finishStepHold": "Hold the button to finish",
+  "holdToEnd": "Hold to end the trip",
+  "tripEnded": "Trip ended",
+  "driverStillOn": "The bus assistant still has {count, plural, =1{1 child} other{{count} children}} marked on the bus. The trip can't end yet.",
+  "@driverStillOn": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "neverMarked": "{count, plural, =1{1 child was never marked} other{{count} children were never marked}}",
+  "@neverMarked": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "doneTitle": "Trip finished",
+  "doneMorning": "{count, plural, =0{No children rode today.} =1{1 child got to school.} other{{count} children got to school.}}",
+  "@doneMorning": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "doneAfternoon": "{count, plural, =0{No children rode today.} =1{1 child got home.} other{{count} children got home.}}",
+  "@doneAfternoon": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "doneDriver": "The bus is parked and its location is no longer shared.",
+  "doneSending": "Your phone will send the rest when it has signal. Keep it on.",
+  "backToToday": "Back to Today",
+  "driverOnBoard": "{count, plural, =0{No children on board} =1{1 child on board} other{{count} children on board}}",
+  "@driverOnBoard": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "driverNote": "The bus assistant marks the children.",
+  "assistantRuns": "The bus assistant runs this trip and shares the location.",
+  "sharingOn": "Sharing location",
+  "sharingElsewhere": "Location is shared from the other phone",
+  "locationOff": "Location is off, so the school can't see the bus.",
+  "locationDenied": "ShuleRide may not use location, so the school can't see the bus.",
+  "turnOn": "Turn on",
+  "sharingNoticeTitle": "Trip running",
+  "sharingNoticeText": "ShuleRide is sharing the bus's location with the school.",
+  "notSentYet": "{count} waiting, no signal",
+  "@notSentYet": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "emergency": "Emergency",
+  "emergencyTitle": "Send an emergency alert?",
+  "emergencyBody": "The school gets a red alert with the bus and where it is.",
+  "holdToSend": "Hold to send the alert",
+  "emergencySending": "Sending the alert",
+  "emergencySent": "The school has been alerted",
+  "emergencyWaiting": "No signal yet. The alert will go as soon as there is. Call the school now.",
+  "callSchool": "Call the school",
+  "close": "Close",
+  "noStopSet": "No stop set",
+  "language": "Language",
+  "english": "English",
+  "kiswahili": "Kiswahili",
+  "privacyFull": "Read the full privacy policy",
+  "screenLockTitle": "Turn on your phone's screen lock",
+  "screenLockBody": "This app shows children's names and photos. A PIN, pattern or fingerprint keeps them private if the phone is lost. Set one, then come back here.",
+  "screenLockOpen": "Open phone settings",
+  "whoLabel": "Email or phone number",
+  "passwordLabel": "Password",
+  "showPassword": "Show the password",
+  "hidePassword": "Hide the password",
+  "forgotPassword": "Forgotten your password? Ask the school office for a new one.",
+  "errorIncomplete": "Fill in both boxes.",
+  "errorWrongSignIn": "That doesn't match a sign-in we know. Check both, then try again.",
+  "noteLabel": "Note from the school",
+  "collectedBy": "Collected by"
+}

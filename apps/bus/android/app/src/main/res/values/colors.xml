@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <color name="launcher_background">#0F6E56</color>
+    <!-- The app's own background, so that nothing flashes when it opens. -->
+    <color name="splash_background">#FAFAF7</color>
+</resources>

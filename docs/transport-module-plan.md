@@ -1,6 +1,6 @@
 # Plan: Transport (Phase 7, third module)
 
-**Status:** approved on 30 December 2026. Step 1 is built and tested on the owner's computer. Nothing is live.
+**Status:** approved on 30 December 2026. Steps 1 and 2 are built and tested on the owner's computer. Nothing is live.
 **For:** the owner, who decides, and whoever builds it.
 **Belongs to:** [app-redesign-plan.md](app-redesign-plan.md). Its rules for every phase, and "How a module plugs in", hold here too.
 **Made from:** the owner's request, and ShuleRide, the bus app the owner had built before (read on 30 December 2026: its code, its database and its 108 written decisions). Built before Stores, at the owner's word.
@@ -172,11 +172,32 @@ A try on one real bus comes after step 3, before parents are told anything.
 
 - Insurance, inspection, licence and PSV badge came here already, from step 6.
 - A learner has one bus. Another bus in the afternoon than in the morning is not possible, as in ShuleRide.
-- "Transport settings" has nothing in it yet, so the page is not there. It comes with the dates of the terms, in step 2.
+- "Transport settings" came in step 2, with the dates of the terms.
 
 **Checked:** 221 checks of the database rules, among them who may see and change what, and two people giving away the last seat at the same moment. Every page opened as each kind of person, and every form filled in and saved on a throwaway database (39 checks). The lists of a school with 2,500 learners come in under a third of a second. Four new printouts; the 131 others are the same.
 
 **To go live:** run `supabase/migrations/20270112100000_transport_ways.sql` on the live database, then release the app. Until then the new app would show Transport to nobody, because the database does not know it. After that an administrator switches it on under Settings, Modules.
+
+## Step 2: what is done
+
+- **The bus app** is in [apps/bus](../apps/bus/README.md). It is ShuleRide's crew app, joined to this one: people sign in with the email or phone number, and password, that they have for the school. Its parent part, SMS codes, Google Maps and Firebase are taken out.
+- **It works before the map is filled in.** Where a stop or the school has no place yet, the crew press "Next stop" themselves, and a learner who gets off is compared with the stop on the screen.
+- **What the assistant sees of a learner:** photo, class, special needs, the note from the office, who may collect them, and the parents' phone numbers. The driver sees numbers and no names.
+- **Today's trips,** for the office: each bus with its morning and afternoon, who is on it, and when and where each learner got on and off. It looks again every half a minute.
+- **Warnings:** a call for help, a learner still marked on the bus after the trip, someone who got off in the wrong place, and someone nobody marked. A red one is only closed with a word about what was done.
+- **Absences:** the office says who does not come, for one day or up to a month. The crew sees it.
+- **Settings:** the place of the school, when the buses arrive and leave, and the dates of the terms. The dates are the school's own, so other modules can use them later.
+
+**Not as in the plan:**
+
+- No job makes the trips of the day beforehand. A trip is there once the crew starts it, so nothing has to run at night.
+- The checks that need a clock (running late, no signal, off the route) come in step 3, with the map.
+
+**Checked:** 102 checks of the database rules, and the 221 of step 1 again. The bus app: 108 tests, and whole trips in a browser against the real rules. That found one fault, now mended: a learner who got off at a stop without a place was reported 20,000 km away. The office pages: 29 checks on a throwaway database, every page as each kind of person, and all 135 printed documents. The Android version builds.
+
+**Not checked yet:** the app on a real phone, in a moving bus. Sharing the location with the screen locked, and sending after a stretch without signal, need that. Do it before the first real trip.
+
+**To go live:** after the update of step 1, run `supabase/migrations/20270113100000_transport_trips.sql` on the live database, then release the app. The bus app is given out as a file until step 7.
 
 ## What the owner has to arrange
 

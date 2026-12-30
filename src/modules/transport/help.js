@@ -3,6 +3,16 @@ export const pages = {
     what: 'How the day scholars come to school, the buses of the school, and what still has to be done. The driver and the assistant of a bus see their own bus here.',
     tips: ['Press a figure to see who it is about.', 'Press a bus to see its learners, stop by stop.'],
   },
+  'transport-today': {
+    what: 'Every bus with its morning and its afternoon: not started, on the way or finished, and how many learners are on it. The bus app of the crew sends it.',
+    steps: ['Look first at what is red or orange at the top. Press “Say what was done” when it is solved.', 'Press “See who” to see when and where each learner got on and off.', 'Press “Report an absence” when a parent says that a learner stays away. The crew sees it at once.'],
+    tips: ['The page looks again by itself every half a minute.', 'Choose another day to look back, or to see who will not come.', 'Red means a call for help, or a learner who was still marked on a bus after the trip ended. It stays until someone writes what was done.'],
+  },
+  'transport-settings': {
+    what: 'Where the school is, when the buses should be there and when they leave, and the days of each term.',
+    steps: ['Stand at the school gate with your phone and press “I am at school now”, or copy the two numbers from Google Maps.', 'Type the times and the days of the terms, and press Save.'],
+    tips: ['Without the place, the app cannot see that a bus has reached school: the assistant says it.'],
+  },
   'transport-ways': {
     what: 'How each day scholar comes to school and goes home: by school bus, walking, by matatu and so on. Boarders are not here.',
     steps: ['Press “By class” and choose a class.', 'Choose how each learner comes and goes, and for the bus also the bus and the stops.', 'Press Save.'],
@@ -21,7 +31,7 @@ export const pages = {
   'transport-routes': {
     what: 'A route is the road that a bus drives, with its stops.',
     steps: ['Press “Add a route” and give it a name.', 'Type the stops in the order of the morning, with the times.', 'Press Save, then choose the route for a bus under Buses.'],
-    tips: ['The place of a stop is for the live map that comes later. Stand at the stop with your phone and press the round button, or copy the two numbers from Google Maps.', 'A stop that learners use cannot be taken off.'],
+    tips: ['With the place of a stop, the bus app knows when the bus is there. Stand at the stop with your phone and press the round button, or copy the two numbers from Google Maps.', 'A stop that learners use cannot be taken off.'],
   },
   'transport-crew': {
     what: 'The people of the staff who drive the buses, and those who look after the learners on them.',
@@ -62,5 +72,12 @@ export const articles = [
       'They sign in on their phone, and their bus opens.',
     ],
     tips: ['A driver sees no names.'],
+  },
+  {
+    id: 'transport-absent', page: 'transport-today', title: 'Report that a learner does not take the bus',
+    keywords: 'absent absence ill sick stay away not coming parent called holiday',
+    what: 'So the bus does not wait, and nobody is worried.',
+    steps: ['In Transport, Today’s trips, press “Report an absence”.', 'Type the name, choose the learner, the days, and the morning, the afternoon or both.', 'Press Save. The assistant sees it on their phone.'],
+    tips: ['If they come after all, press the button at the end of their line. The assistant can also just let them on.'],
   },
 ];

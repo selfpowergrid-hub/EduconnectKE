@@ -3,7 +3,7 @@ import { ArrowDown, ArrowUp, LocateFixed, Plus, X } from 'lucide-react';
 import { count } from '../../lib/format';
 import { get } from '../../lib/saving';
 import { supabase } from '../../lib/supabase';
-import { placeFrom, placeInWords } from '../../lib/transport';
+import { placeFrom, placeInWords, whereIAm } from '../../lib/transport';
 import { useWindow } from '../../lib/useWindow';
 import { Button, Choice, Dialog, Field, IconButton, Notice, useToast } from '../../ui';
 
@@ -27,14 +27,11 @@ export default function RouteWindow({ route, school, onClose, onSaved }) {
   const change = (i, values) => set({ stops: stops.map((one, j) => (j === i ? { ...one, ...values } : one)) });
   const move = (i, by) => { const next = [...stops]; [next[i], next[i + by]] = [next[i + by], next[i]]; set({ stops: next }); };
   // Standing at the stop with a phone: where it is comes from the phone itself.
-  const here = (stop, i) => {
+  const here = async (stop, i) => {
     setFinding(stop.id);
     setLost('');
-    navigator.geolocation.getCurrentPosition(
-      ({ coords }) => { setFinding(''); change(i, { place: `${coords.latitude.toFixed(5)}, ${coords.longitude.toFixed(5)}` }); },
-      (error) => { console.error('No place:', error.message); setFinding(''); setLost(error.code === 1 ? 'This device may not say where it is. Allow it for this page, then try again.' : 'This device does not know where it is now. Try again in the open.'); },
-      { enableHighAccuracy: true, timeout: 20_000 },
-    );
+    try { change(i, { place: placeInWords(await whereIAm()) }); } catch (error) { setLost(error.message); }
+    setFinding('');
   };
   const filled = stops.filter((one) => one.name.trim());
   // The bus gets to each stop later than to the one before: the other way round in the afternoon.

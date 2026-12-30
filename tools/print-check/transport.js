@@ -1,5 +1,5 @@
 // Transport in the made-up school, and what the database works out from it: as in
-// supabase/migrations/20270112100000_transport_ways.sql. Only the functions that read are here.
+// supabase/migrations/20270112100000_transport_ways.sql and 20270113100000_transport_trips.sql. Only the functions that read are here.
 // Changing something is tried on a real database.
 
 import { uuid } from './school.js';
@@ -39,6 +39,28 @@ export function createTransport(tables, access) {
     }];
   });
 
+  // 15 July 2026, a Wednesday: Bus 1 has brought its learners to school, but one was never marked
+  // and one got off somewhere else; Bus 2 is on its way. Yesterday someone was left on the bus.
+  tables.transport_settings = [{ school_id, latitude: 0.52036, longitude: 35.26993, arrive_at: '07:15', leave_at: '16:15' }];
+  tables.school_terms = [[2026, 1, '2026-01-05', '2026-04-02'], [2026, 2, '2026-04-27', '2026-07-31'], [2026, 3, '2026-08-24', '2026-10-23']].map(([year, term, starts_on, ends_on]) => ({ school_id, year, term, starts_on, ends_on }));
+  const riders = (bus, key) => tables.transport_ways.filter((w) => w.bus_id === tables.transport_buses[bus].id && w[key] === 'bus').map((w) => w.student_id);
+  const [first, second] = [riders(0, 'come_by'), riders(1, 'come_by')];
+  tables.transport_absences = [[first[1], true, true, 'Ill'], [second[1], false, true, null]].map(([student_id, morning, afternoon, reason], i) => ({ id: uuid('tra', i + 1), school_id, student_id, day: '2026-07-15', morning, afternoon, reason }));
+  tables.transport_trips = [[0, '2026-07-15', 'morning', '03:18', '04:04', 'completed', 'Agnes Moraa', null], [1, '2026-07-15', 'morning', '03:24', null, 'active', 'John Barasa', null], [0, '2026-07-14', 'afternoon', '13:16', '14:09', 'completed', 'Agnes Moraa', 5]]
+    .map(([bus, day_, half, from, to, state, crew, headcount], i) => ({ id: uuid('trt', i + 1), school_id, bus_id: tables.transport_buses[bus].id, day: day_, half, state, started_at: `${day_}T${from}:00Z`, ended_at: to && `${day_}T${to}:00Z`, walked_at: to && `${day_}T${to}:00Z`, crew, headcount }));
+  tables.transport_trip_learners = [
+    ...first.map((id, i) => [0, id, i === 1 ? 'absent' : i === 3 ? 'expected' : 'dropped', `03:${20 + i * 4}`, '04:01']),
+    ...second.map((id, i) => [1, id, i ? 'expected' : 'onBoard', '03:26', null]),
+    ...riders(0, 'go_by').map((id, i) => [2, id, 'dropped', '13:14', `13:${30 + i * 4}`]),
+  ].map(([trip, student_id, state, on, off]) => ({ trip_id: tables.transport_trips[trip].id, student_id, state, on: ['onBoard', 'dropped'].includes(state) ? on : null, off: state === 'dropped' ? off : null }));
+  const called = (id) => nameOf(tables.students.find((s) => s.id === id));
+  tables.transport_alerts = [
+    ['left_on_bus', true, 2, `${called(first[0])} was still marked on Bus 1 after the afternoon trip`, '2026-07-14T14:12:00Z', null, null],
+    ['wrong_place', false, 0, `${called(first[2])} got off Bus 1 about 640 m from the school`, '2026-07-15T03:58:00Z', 0.51533, 35.27311],
+    ['not_marked', false, 0, `Nobody marked ${called(first[3])} on the morning trip of Bus 1`, '2026-07-15T04:05:00Z', null, null],
+    ['emergency', true, 1, 'Emergency on Bus 2, sent by John Barasa', '2026-07-15T03:31:00Z', 0.51102, 35.26120],
+  ].map(([kind, is_urgent, trip, message, created_at, latitude, longitude], i) => ({ id: uuid('trx', i + 1), school_id, kind, is_urgent, trip_id: tables.transport_trips[trip].id, message, created_at, latitude, longitude, closed_at: i === 3 ? '2026-07-15T03:40:00Z' : null, closed_by: i === 3 ? 'David Mutua' : null, note: i === 3 ? 'A flat tyre. The van brought them to school' : null }));
+
   const check = (person, ability) => { if (!access.can(person, ability)) refuse('You may not do this in Transport of this school'); };
   const now = (id) => tables.transport_ways.find((w) => w.student_id === id && !w.to_day);
   const on = (bus) => tables.transport_ways.filter((w) => w.bus_id === bus.id && !w.to_day);
@@ -54,7 +76,50 @@ export function createTransport(tables, access) {
   const tally = (key) => day.map((s) => now(s.id)?.[key]).filter(Boolean).reduce((sum, way) => ({ ...sum, [way]: (sum[way] || 0) + 1 }), {});
   const person = (s) => ({ id: s.id, name: nameOf(s), adm_no: s.adm_no, level_id: s.level_id, stream_id: s.stream_id, stream: streamOf(s) });
 
+  const half = (bus, day_, when) => {
+    const trip = tables.transport_trips.find((t) => t.bus_id === bus.id && t.day === day_ && t.half === when);
+    const away = (id) => tables.transport_absences.some((a) => a.student_id === id && a.day === day_ && a[when]);
+    const states = trip ? tables.transport_trip_learners.filter((l) => l.trip_id === trip.id).map((l) => l.state) : on(bus).filter((w) => w[when === 'morning' ? 'come_by' : 'go_by'] === 'bus').map((w) => (away(w.student_id) ? 'absent' : 'expected'));
+    const of = (state) => states.filter((one) => one === state).length;
+    const times = tables.transport_stops.filter((t) => t.route_id === bus.route_id && t[when]).map((t) => t[when]).sort();
+    return { trip_id: trip?.id || null, state: trip?.state || 'none', started_at: trip?.started_at || null, ended_at: trip?.ended_at || null, headcount: trip?.headcount ?? null, crew: trip?.crew || null, first_at: times[0] || null, all: states.length, expected: of('expected'), on_board: of('onBoard'), dropped: of('dropped'), absent: of('absent') };
+  };
+
   return {
+    get_transport_day: ({ p_day }, who) => {
+      check(who, 'transport.see');
+      const year = Number(p_day.slice(0, 4));
+      const has_terms = tables.school_terms.some((t) => t.year === year);
+      const dayOfWeek = new Date(`${p_day}T00:00Z`).getUTCDay();
+      return {
+        day: p_day, has_terms, is_school_day: dayOfWeek > 0 && dayOfWeek < 6 && (!has_terms || tables.school_terms.some((t) => t.starts_on <= p_day && p_day <= t.ends_on)),
+        buses: tables.transport_buses.filter((b) => b.is_active || tables.transport_trips.some((t) => t.bus_id === b.id && t.day === p_day)).map((b) => ({ id: b.id, name: b.name, plate: b.plate, has_route: !!b.route_id, morning: half(b, p_day, 'morning'), afternoon: half(b, p_day, 'afternoon') })),
+        absences: tables.transport_absences.filter((a) => a.day === p_day).map((a) => { const s = tables.students.find((one) => one.id === a.student_id); return { ...person(s), id: a.id, student_id: s.id, morning: a.morning, afternoon: a.afternoon, reason: a.reason, bus: tables.transport_buses.find((b) => b.id === now(s.id)?.bus_id)?.name || null }; }).sort((a, b) => (a.name < b.name ? -1 : 1)),
+        alerts: tables.transport_alerts.filter((a) => !a.closed_at || a.created_at.startsWith(p_day)).sort((a, b) => !!a.closed_at - !!b.closed_at || b.is_urgent - a.is_urgent || (a.created_at < b.created_at ? 1 : -1)),
+      };
+    },
+    get_transport_trip: ({ p_trip_id }, who) => {
+      check(who, 'transport.see');
+      const trip = tables.transport_trips.find((t) => t.id === p_trip_id);
+      if (!trip) return null;
+      const bus = tables.transport_buses.find((b) => b.id === trip.bus_id);
+      const stop = (id) => tables.transport_stops.find((t) => t.id === id)?.name || 'School';
+      const moment = (time, at) => (time ? { at: `${trip.day}T${time}:00Z`, stop: at, method: 'photoTap' } : null);
+      const home = trip.half === 'afternoon';
+      return {
+        id: trip.id, bus: bus.name, plate: bus.plate, route: tables.transport_routes.find((r) => r.id === bus.route_id)?.name || null, day: trip.day, half: trip.half, walked_at: trip.walked_at, ...half(bus, trip.day, trip.half),
+        learners: tables.transport_trip_learners.filter((l) => l.trip_id === trip.id).map((l) => {
+          const s = tables.students.find((one) => one.id === l.student_id);
+          const own = stop(now(s.id)?.[home ? 'off_stop_id' : 'on_stop_id']);
+          return { ...person(s), state: l.state, stop: own, told: tables.transport_absences.some((a) => a.student_id === s.id && a.day === trip.day && a[trip.half]), on: moment(l.on, home ? 'School' : own), off: moment(l.off, home ? own : 'School'), parent_phone: tables.student_guardians.find((g) => g.student_id === s.id && g.phone)?.phone || s.parent_phone };
+        }),
+      };
+    },
+    get_transport_settings: (args, who) => {
+      check(who, 'transport.see');
+      const { latitude, longitude, arrive_at, leave_at } = tables.transport_settings[0];
+      return { latitude, longitude, arrive_at, leave_at, terms: tables.school_terms.map(({ year, term, starts_on, ends_on }) => ({ year, term, starts_on, ends_on })) };
+    },
     get_transport_overview: (args, who) => {
       check(who, 'transport.see');
       const ways = day.map((s) => now(s.id) || {});

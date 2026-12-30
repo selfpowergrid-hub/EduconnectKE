@@ -1,0 +1,28 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <!-- `flutter build` fills this in. -->
+  <base href="$FLUTTER_BASE_HREF">
+  <meta charset="UTF-8">
+  <meta name="description" content="The app of the bus crew">
+  <meta name="theme-color" content="#FAFAF7" media="(prefers-color-scheme: light)">
+  <meta name="theme-color" content="#121211" media="(prefers-color-scheme: dark)">
+  <meta name="mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-title" content="ShuleRide">
+  <link rel="apple-touch-icon" href="icons/Icon-maskable-192.png">
+  <link rel="icon" type="image/png" href="favicon.png">
+  <link rel="manifest" href="manifest.json">
+  <title>ShuleRide</title>
+  <style>
+    html { background: #FAFAF7; color-scheme: light dark; }
+    #splash { position: fixed; inset: 0; display: grid; place-items: center; }
+    @media (prefers-color-scheme: dark) { html { background: #121211; } }
+  </style>
+</head>
+<body>
+  <!-- Shown until the app has drawn its first screen. -->
+  <div id="splash"><img src="icons/Icon-192.png" width="96" height="96" alt="ShuleRide"></div>
+  <script>addEventListener("flutter-first-frame", () => document.getElementById("splash")?.remove());</script>
+  <script src="flutter_bootstrap.js" async></script>
+</body>
+</html>
