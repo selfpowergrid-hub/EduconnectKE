@@ -1,6 +1,6 @@
 # Plan: Sports (Phase 7, second module)
 
-**Status:** steps 1 to 4 went live on 29 December 2026, with Sports switched off: see "On the live app" below. Steps 5 to 7 wait for the owner's yes.
+**Status:** all seven steps are live, with Sports switched off: steps 1 to 4 since 29 December 2026, steps 5 to 7 since 30 December 2026. See "On the live app" below.
 **For:** the owner, who decides, and whoever builds it.
 **Belongs to:** [app-redesign-plan.md](app-redesign-plan.md). Its rules for every phase, and "How a module plugs in", hold here too.
 **Made from:** a partnership proposal made to a school with a sports academy (the file is in this folder but not in git, because the repository is public), what the app already holds, a 2026 school games notice, and sports-medicine advice on young athletes. **Not yet from a school's own sports records.**
@@ -314,7 +314,7 @@ Two new roles: **Head of sports** and **Coach**. A person can hold several roles
 
 ## Step 5: what is done
 
-Built and checked, not yet on the live app.
+Built and checked, and live since 30 December 2026.
 
 **For the school**
 
@@ -356,7 +356,7 @@ Built and checked, not yet on the live app.
 
 ## Step 6: what is done
 
-Built and checked, not yet on the live app.
+Built and checked, and live since 30 December 2026.
 
 **For parents**
 
@@ -394,7 +394,7 @@ Built and checked, not yet on the live app.
 
 ## Step 7: what is done
 
-Built and checked, not yet on the live app.
+Built and checked, and live since 30 December 2026.
 
 **For Sports**
 
@@ -435,7 +435,7 @@ Built and checked, not yet on the live app.
 
 **Not checked:** the live database, a real phone.
 
-## On the live app, 29 December 2026
+## On the live app, 29 and 30 December 2026
 
 - **The database:** the three migrations were first run, twice over, on a copy of the live database made that day. Every Sports function was then used on the copy (93 calls, none failed), and then the three were run on the live database.
 - **What changed for what was there:** nothing, but for the new Sports lines in the two level tables. The live structure was compared with the copy's, and every older table has the rows it had.
@@ -444,6 +444,10 @@ Built and checked, not yet on the live app.
 - **To use Sports:** switch it on in Settings, Departments, then give people the roles Head of sports and Coach in Settings, Roles and access.
 
 - **Step 4, later that day:** the same way. Its migration ran twice on a new copy, and every Sports function was used on it (131 checks, none failed). When it was then run on the live database, the same text was found to be there already. How it got there is not known. Nothing differed, and every table kept its rows.
+- **Steps 5 to 7, on 30 December:** the same way. The three migrations ran twice on a new copy, and every Sports function was used on it (200 checks, none failed). A fee and lost kit were charged to real invoices there and taken off again: the invoices were as before, and the books balanced. Then the three were run on the live database. Its structure is that of the copy, and the 99 older tables kept their rows.
+- **The server function** `parent-portal` was deployed again and answers.
+- **The app, on 30 December:** three addresses show the sign-in page with the new code. `educonnect-ke.vercel.app` is still blank, for the same reason.
+- **Before a sport fee can be charged,** the learners need an invoice for that term, so the fee structure of the year comes first.
 
 **Not checked:** signing in to the live app and using Sports there.
 
