@@ -1,6 +1,6 @@
 # Plan: Transport (Phase 7, third module)
 
-**Status:** approved on 30 December 2026. All seven steps are built and tested on the owner's computer. Nothing is live, and the app has not been on a real bus yet.
+**Status:** approved on 30 December 2026. All seven steps are built and tested, and the office pages, the parent's page and the database are live since that day. The bus app is not given out yet, and has not been on a real bus.
 **For:** the owner, who decides, and whoever builds it.
 **Belongs to:** [app-redesign-plan.md](app-redesign-plan.md). Its rules for every phase, and "How a module plugs in", hold here too.
 **Made from:** the owner's request, and ShuleRide, the bus app the owner had built before (read on 30 December 2026: its code, its database and its 108 written decisions). Built before Stores, at the owner's word.
@@ -311,6 +311,18 @@ A try on one real bus comes after step 3, before parents are told anything.
 **Not tried yet:** the released app on a phone. A virtual phone was not possible on the owner's computer. So the trial week starts with what only a phone can show: installing, the screen lock, and the location while the phone is locked.
 
 **To go live:** after the updates of steps 1 to 6, run `supabase/migrations/20270118100000_transport_crew_bookings.sql`, then release the website, then the app.
+
+## Release: 30 December 2026
+
+1. A copy of the live data was made first. The seven updates ran twice on it, and Transport was used in earnest there, in every school.
+2. On the live database: `pg_cron` was switched on, then the updates `20270112100000` to `20270118100000` ran, one after the other. No record of a school changed.
+3. The server function `parent-portal` was deployed again.
+4. `main` was pushed, and the websites built.
+5. Checked afterwards: the live structure is that of the copy, a stranger reads nothing, the clock runs every minute, and the sign-in page opens.
+
+**Still to do:** the file of the bus app, with its address in `public/bus-app/app.json`, and then the trial on one bus.
+
+A school sees Transport once its administrator switches it on under Settings, Departments.
 
 ## What the owner has to arrange
 
