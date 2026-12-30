@@ -1,4 +1,4 @@
-import { Bus, BusFront, Footprints, History, IdCard, ListChecks, MapPinned, MessageSquareText, Route, Settings2, TriangleAlert } from 'lucide-react';
+import { Banknote, Bus, BusFront, Footprints, History, IdCard, ListChecks, MapPinned, MessageSquareText, Route, Settings2, TriangleAlert } from 'lucide-react';
 import today from './home';
 import { riders } from './search';
 
@@ -83,6 +83,13 @@ export default {
     {
       label: 'Set up',
       pages: [
+        {
+          id: 'transport-fares', path: '/transport/fares', label: 'Fares', icon: Banknote,
+          about: 'What each stop costs for a term, and who has paid.',
+          words: 'fare price cost money fee payment paid charge bus fees arrears',
+          needs: 'transport.see', edits: 'transport.setup',
+          load: () => import('../../pages/transport/Fares'),
+        },
         {
           id: 'transport-buses', path: '/transport/buses', label: 'Buses', icon: Bus,
           about: 'Every school bus with its number plate, seats, route, insurance and inspection.',

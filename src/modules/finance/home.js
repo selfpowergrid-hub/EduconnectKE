@@ -152,4 +152,23 @@ const sports = {
   },
 };
 
-export default [fees, payments, bills, payroll, lostBooks, sports];
+/* ---- Bus fares ---- */
+
+const busFares = {
+  id: 'bus-fares',
+  needs: 'finance.edit',
+  with: 'transport',
+  async ask({ schoolId }) {
+    const figures = await answer(supabase.rpc('get_transport_fare_figures', { p_school_id: schoolId }));
+    if (!figures) return { needs: [] };
+    const { to_charge: waiting, amount, changed, term } = figures;
+    return {
+      needs: [
+        ...(waiting ? [{ id: 'bus-fares', title: `Charge the bus fare to ${count(waiting, 'learner')}`, note: `${kes(amount)} in all, not on their invoice for Term ${term} yet`, button: 'Open', page: 'fee-bus' }] : []),
+        ...(changed ? [{ id: 'bus-fares-changed', title: `${count(changed, 'learner')} ${changed === 1 ? 'rides' : 'ride'} another way than was charged`, note: 'Another stop, one way only, or no longer on the bus', button: 'Look', page: 'fee-bus', open: { show: 'changed' } }] : []),
+      ],
+    };
+  },
+};
+
+export default [fees, payments, bills, payroll, lostBooks, sports, busFares];

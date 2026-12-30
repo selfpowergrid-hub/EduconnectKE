@@ -52,6 +52,15 @@ export const pages = {
     steps: ['Under “Sport fees”, choose the term and the sport, type the amount and save it.', 'Press “Tick all”, look down the list, then press Charge.', 'Under “Lost kit”, look at what Sports asks for, tick it, and press Charge.'],
     tips: ['Someone does not pay, such as a scholarship holder? Tick them, press “Does not pay” and say why.', 'A learner without an invoice for the term gets one first, in Invoices.', 'Nobody is charged the same fee twice. When an invoice is cancelled, the fee waits to be charged again.', '“Take it off” takes the line from the invoice. What was paid for it stays with the learner.'],
   },
+  'fee-bus': {
+    what: 'The fare of everyone who has a seat on a school bus. Transport says who rides and from which stop, and you put it on the invoices.',
+    steps: ['Under “Prices”, look at what each stop costs in this term, or type it.', 'Under “Charge”, press “Tick all”, look down the list, then press Charge.', 'Choose “Not paid in full” under “Show” to see who still has to pay.'],
+    tips: [
+      'Someone who joined in the middle of the term? Tick only them, press “Another amount” and say why. The app does not guess it.', 'Someone does not pay? Tick them, press “Does not pay” and say why.', 'A learner without an invoice for the term gets one first, in Invoices.',
+      '“Rides another way now” means that Transport changed their stop, or took them off the bus, after they were charged. Press Change, and give the new amount or leave the old one.',
+      '“Pays already” means that their invoice has something for transport from your fee structure. Use one of the two, not both.',
+    ],
+  },
   'pocket-money': {
     what: 'Money kept for learners. It never mixes with school fees.',
     steps: ['Find the learner, and press their name.', 'Press “Put money in” or “Give money out”.', 'Press Print if the parent asks for a statement.'],

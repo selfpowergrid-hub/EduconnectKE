@@ -49,6 +49,14 @@ export const pages = {
       'After ten wrong codes the page of that child is closed for an hour. A new code opens it at once.', 'When a parent says that a child does not come, it shows in Today’s trips with their name, and the crew sees it.',
     ],
   },
+  'transport-fares': {
+    what: 'What the bus costs from each stop for a term, one way and both ways. Finance puts it on the invoices.',
+    steps: ['Choose the term.', 'Type the two prices of each stop, or fill in those of the term before.', 'Press “Save the prices”. Finance then charges them, under Bus fares.'],
+    tips: [
+      'One way is for a learner who takes the bus only in the morning, or only in the afternoon.', 'Who gets on at one stop and off at another pays the dearer one of the two.', 'A new price is for those who are charged from now on.',
+      'Under “Who has paid” you see how each fare stands. The crew of a bus never sees it, and the app never tells them to leave a child behind.',
+    ],
+  },
   'transport-buses': {
     what: 'The buses of the school, with their seats, route and papers.',
     steps: ['Press “Add a bus”, and type its name, number plate and seats.', 'Choose its route.', 'Type when the insurance and the inspection run out: the app warns you 30 days before.'],

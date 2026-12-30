@@ -188,7 +188,16 @@
 .tr-log .is-later svg { opacity: 0.55; }
 .tr-how .ui-badge { white-space: nowrap; }
 .tr-how { display: flex; flex-wrap: wrap; align-items: center; gap: 2px 8px; }
-.tr-part { display: flex; flex-direction: column; gap: 8px; max-width: 74ch; }
+.tr-words { display: flex; flex-direction: column; gap: 8px; max-width: 74ch; }
+.tr-tabbed { display: flex; flex-direction: column; gap: 22px; }
+.tr-tick { display: flex; align-items: center; gap: 12px; min-width: 0; min-height: var(--ui-press); cursor: pointer; overflow-wrap: anywhere; font-weight: 400; }
+.tr-tick input { flex: none; width: 22px; height: 22px; margin: 0; accent-color: var(--ui-primary); cursor: inherit; }
+.tr-tick:has(:disabled) { cursor: default; }
+.tr-fare-buttons { display: flex; flex-wrap: wrap; gap: 4px; margin-top: 4px; }
+/* An amount in a table: the heading of the column says what it is. */
+.tr-price { display: inline-block; width: 128px; text-align: left; }
+.tr-price label { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
+.tr-price .ui-input { text-align: right; font-variant-numeric: tabular-nums; }
 .tr-nowrap { white-space: nowrap; }
 .tr-code { font-weight: 600; font-variant-numeric: tabular-nums; white-space: nowrap; }
 .ui .tr-fine { display: flex; align-items: center; gap: 8px; color: var(--ui-good); font-weight: 600; }
@@ -202,5 +211,6 @@
   .tr-controls { flex-wrap: wrap; gap: 8px; }
   .tr-controls input { order: 1; flex-basis: 100%; }
   .tr-controls output { flex: 1; }
+  .tr-price { width: 92px; }
 }
 @media (prefers-reduced-motion: reduce) { .tr-map-bus { transition: none; } }

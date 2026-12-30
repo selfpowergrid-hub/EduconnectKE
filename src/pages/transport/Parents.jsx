@@ -53,7 +53,7 @@ function ForParents({ school, data: { for_parents: isOn, learners }, mayChange, 
       title="Parent portal" description={isOn ? 'Parents with a bus code see the bus of their own child.' : 'Parents do not see the bus.'}
       actions={mayChange && <Button variant={isOn ? 'secondary' : 'primary'} busy={busy} onClick={flip}>{isOn ? 'Stop showing it' : 'Show the bus to parents'}</Button>}
     >
-      <div className="tr-part">
+      <div className="tr-words">
         <p><strong>They see</strong> the bus on the map while their own child waits for it or is on it, when the child got on and off, their own stop, and the name and phone number of the bus assistant. They can say that their child does not come.</p>
         <p><strong>They never see</strong> other children, the stops of others, or the route.</p>
         {!isOn && !mayChange && <p>Someone who sets up Transport can switch it on.</p>}

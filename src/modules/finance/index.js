@@ -1,4 +1,4 @@
-import { BadgePercent, BookX, ChartColumn, FileText, HandCoins, History, Landmark, NotebookTabs, PiggyBank, Receipt, Scale, Settings2, ShieldCheck, TableProperties, Tags, Truck, UserPen, Volleyball, Wallet } from 'lucide-react';
+import { BadgePercent, BookX, Bus, ChartColumn, FileText, HandCoins, History, Landmark, NotebookTabs, PiggyBank, Receipt, Scale, Settings2, ShieldCheck, TableProperties, Tags, Truck, UserPen, Volleyball, Wallet } from 'lucide-react';
 import { findLearners } from '../../lib/findLearners';
 import today from './home';
 import receipts from './search';
@@ -98,6 +98,13 @@ export default {
           words: 'sport fee games fee squad team rugby football swimming charge kit jersey lost damaged bursary',
           needs: 'finance.see', edits: 'finance.edit', with: 'sports',
           load: () => import('../../pages/SportsCharges'),
+        },
+        {
+          id: 'fee-bus', path: '/finance/bus-fares', label: 'Bus fares', icon: Bus,
+          about: 'What the school bus costs for a term, and who has paid it. Put it on the invoices, or take it off again.',
+          words: 'transport fare school bus stop route charge unpaid arrears day scholars',
+          needs: 'finance.see', edits: 'finance.edit', with: 'transport',
+          load: () => import('../../pages/BusFares'),
         },
       ],
     },

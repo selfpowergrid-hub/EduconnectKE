@@ -1,6 +1,6 @@
 // Transport in the made-up school, and what the database works out from it: as in
 // supabase/migrations/20270112100000_transport_ways.sql, 20270113100000_transport_trips.sql,
-// 20270114100000_transport_live.sql and 20270115100000_transport_parents.sql. Only the functions that read are here.
+// 20270114100000_transport_live.sql, 20270115100000_transport_parents.sql and 20270116100000_transport_fares.sql. Only the functions that read are here.
 // Changing something is tried on a real database.
 
 import { drive, metres } from '../bus-trip/drive.js';
@@ -82,7 +82,34 @@ export function createTransport(tables, access) {
   tables.transport_parent_codes = seated.slice(0, -1).map((w, i) => ({ student_id: w.student_id, school_id, code: String(482913 + i * 1037), used_at: i % 3 ? null : '2026-07-14T05:12:00Z' }));
   tables.transport_notices = [{ id: uuid('trn', 1), school_id, bus_id: tables.transport_buses[1].id, words: 'The road at Market gate is closed. Bus 2 comes some 15 minutes late.', until_day: '2026-07-15', created_at: '2026-07-15T03:35:00Z', by: 'Agnes Moraa' }];
 
+  // Four of the five stops have a price in Term 2, and Bus 1 is partly charged.
+  tables.transport_fares = [['Kapsoya stage', 4000, 7000], ['Munyaka', 3500, 6000], ['Main stage', 2500, 4500], ['Lake road', 3000, 5500]]
+    .map(([name, one_way, both_ways], i) => ({ id: uuid('trf', i + 1), school_id, stop_id: tables.transport_stops.find((t) => t.name === name).id, year: 2026, term: 2, one_way, both_ways, set_at: '2026-05-05T06:00:00Z' }));
+  const PAID = [7000, 2000, 0]; // of the first three who are charged
+  const fareOf = (way) => {
+    const stop = (id) => tables.transport_stops.find((t) => t.id === id);
+    const both = way.come_by === 'bus' && way.go_by === 'bus';
+    const at = stop(way.come_by === 'bus' ? way.on_stop_id : way.off_stop_id);
+    const price = at && tables.transport_fares.find((f) => f.stop_id === at.id);
+    return { what: at ? `${at.name}, ${both ? 'both ways' : way.come_by === 'bus' ? 'mornings only' : 'afternoons only'}` : null, fare: price?.[both ? 'both_ways' : 'one_way'] ?? null };
+  };
+  tables.transport_fare_charges = seated.filter((w) => fareOf(w).fare).slice(0, 4).map((w, i) => ({
+    id: uuid('trg', i + 1), school_id, student_id: w.student_id, year: 2026, term: 2, outcome: i === 3 ? 'excused' : 'charged', ...fareOf(w), seen_what: fareOf(w).what,
+    amount: i === 3 ? null : fareOf(w).fare, reason: i === 3 ? 'Child of the driver' : null, day: '2026-05-20', set_at: '2026-05-20T06:00:00Z', batch_id: uuid('trh', 1),
+  }));
+
   const check = (person, ability) => { if (!access.can(person, ability)) refuse('You may not do this in Transport of this school'); };
+  const invoiceOf = (id) => tables.fee_invoices.find((one) => one.student_id === id && one.year === 2026 && one.term === 2 && one.status !== 'cancelled')?.invoice_no || null;
+  const fareRows = (year, term) => (year === 2026 && term === 2 ? tables.transport_ways.filter((w) => w.bus_id && !w.to_day) : []).map((w) => {
+    const made = tables.transport_fare_charges.find((c) => c.student_id === w.student_id);
+    const { what, fare } = fareOf(w);
+    const own = tables.student_votehead_charges.find((c) => c.student_id === w.student_id && c.t2 > 0);
+    const at = tables.transport_fare_charges.indexOf(made);
+    return {
+      student_id: w.student_id, bus_id: w.bus_id, is_riding: true, what, fare, why_not: !what ? 'no_stop' : fare ? null : 'no_price', invoice_no: invoiceOf(w.student_id), outcome: made?.outcome || null, amount: made?.amount ?? null,
+      was_what: made?.what || null, was_fare: made?.fare ?? null, day: made?.day || null, paid: made?.outcome === 'charged' ? Math.min(PAID[at], made.amount) : 0, changed: null, reason: made?.reason || null, twice: own ? { what: 'Transport', amount: own.t2 } : null, by: made ? 'Ruth Njeri' : null,
+    };
+  });
   const now = (id) => tables.transport_ways.find((w) => w.student_id === id && !w.to_day);
   const on = (bus) => tables.transport_ways.filter((w) => w.bus_id === bus.id && !w.to_day);
   const streamOf = (s) => tables.streams.find((t) => t.id === s.stream_id)?.name || null;
@@ -160,6 +187,27 @@ export function createTransport(tables, access) {
         away: tables.transport_absences.filter((a) => a.student_id === p_student_id && a.day >= today).map((a) => ({ id: a.id, day: a.day, morning: a.morning, afternoon: a.afternoon, reason: a.told_by ? a.reason : null, is_own: !!a.told_by })),
         notices: tables.transport_notices.filter((one) => !one.bus_id || one.bus_id === bus.id).map(({ id, words, created_at }) => ({ id, words, at: created_at })),
       };
+    },
+    get_transport_fares: ({ p_year, p_term }, who) => {
+      const seesMoney = access.can(who, 'finance.see') && school.departments.includes('finance');
+      if (!seesMoney) check(who, 'transport.see');
+      const [year, term] = [p_year ?? 2026, p_term ?? 2];
+      const priceOf = (id) => (year === 2026 && term === 2 ? tables.transport_fares.find((f) => f.stop_id === id) : null);
+      const later = year * 3 + term > 2026 * 3 + 2;
+      const using = (id) => tables.transport_ways.filter((w) => !w.to_day && [w.on_stop_id, w.off_stop_id].includes(id));
+      return {
+        year, term, now: { year: 2026, term: 2 }, can_charge: school.departments.includes('finance'),
+        routes: tables.transport_routes.filter((r) => r.is_active).map((r) => ({ id: r.id, name: r.name, stops: stopsOf(r.id).map(({ id, name }) => ({ id, name, one_way: priceOf(id)?.one_way ?? null, both_ways: priceOf(id)?.both_ways ?? null, one: using(id).filter((w) => (w.come_by === 'bus') !== (w.go_by === 'bus')).length, both: using(id).filter((w) => w.come_by === 'bus' && w.go_by === 'bus').length })) })).sort((a, b) => (a.name < b.name ? -1 : 1)),
+        before: later ? { year: 2026, term: 2, prices: Object.fromEntries(tables.transport_fares.map((f) => [f.stop_id, { one_way: f.one_way, both_ways: f.both_ways }])) } : null,
+        learners: !seesMoney && !access.can(who, 'transport.setup') ? null : fareRows(year, term).map(({ reason, twice, by, ...one }) => { const s = tables.students.find((x) => x.id === one.student_id); return { ...person(s), ...one, bus: tables.transport_buses.find((b) => b.id === one.bus_id).name, ...(seesMoney && { reason, twice, by }) }; }).sort((a, b) => (a.name < b.name ? -1 : 1)),
+        structure: seesMoney && year === 2026 ? ['Transport'] : [],
+      };
+    },
+    get_transport_fare_figures: (args, who) => {
+      if (!access.can(who, 'transport.setup')) check(who, 'finance.see');
+      const open = fareRows(2026, 2).filter((one) => !one.outcome);
+      const ready = open.filter((one) => one.fare && one.invoice_no && !one.twice);
+      return { term: 2, to_charge: ready.length, amount: ready.reduce((sum, one) => sum + one.fare, 0), changed: 0, unpriced: open.filter((one) => one.why_not === 'no_price').length };
     },
     get_transport_parents: (args, who) => {
       check(who, 'transport.edit');

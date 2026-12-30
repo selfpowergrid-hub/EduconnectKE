@@ -664,6 +664,14 @@ export const SCENES = {
 
       await ui.open('Transport', 'Parents');
       await ui.print('transport-bus-codes', () => ui.click('Print', ui.page()));
+
+      ui.failing('get_transport_fares');
+      await ui.open('Transport', 'Fares');
+      await ui.refuse('transport-fares', async () => {}, 'did not load');
+      ui.failing();
+      await ui.click('Try again', ui.page());
+      await ui.click('Who has paid', ui.page());
+      await ui.print('transport-fares', () => ui.click('Print', ui.page()));
     },
   ],
 

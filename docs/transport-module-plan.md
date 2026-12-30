@@ -105,7 +105,7 @@ Fuel, with litres, amount and the reading of the kilometres. Service and repairs
 | Learners | Ways to school | Everyone, and who is missing |
 | | Bus lists | Seats, and the list of each bus to print |
 | | Parents | Show the bus to parents or not, messages to them, and the bus code of each child |
-| Set up | Buses, Routes and stops, Crew, Transport settings | |
+| Set up | Fares, Buses, Routes and stops, Crew, Transport settings | What each stop costs, and who has paid |
 | Vehicles | Fuel and service | |
 | Reports | Transport reports | Who rode, late trips, absences, ways to school, cost of each bus |
 
@@ -243,6 +243,30 @@ A try on one real bus comes after step 3, before parents are told anything.
 **Not checked yet:** a real family on a real bus. Parents should be told only after the try on one bus. That try can include a few families: give codes to one bus only, because without a code nobody sees anything.
 
 **To go live:** after the updates of steps 1 to 3, run `supabase/migrations/20270115100000_transport_parents.sql`, then release the app and the server function `parent-portal`. Nothing shows to parents until the school switches it on. The words that parents agree to need a lawyer's look before that.
+
+## Step 5: what is done
+
+- **Prices:** each stop has a price for a term, one way and both ways. Transport or Finance types them, and the prices of the term before can be filled in with one press.
+- **Bus fares, a page of Finance:** everyone with a seat on a bus, what their fare is, and how it stands. The bursar ticks all of them and charges. Each gets a line "Bus fare: Kapsoya stage, both ways" on the invoice of the term, and so it also counts in the balance, the statement, the books and the parent portal.
+- **Another amount:** for someone who joined or left in the middle of a term. The bursar types it, with the reason. The app does not guess it.
+- **Does not pay:** with a reason. It can be undone, and a charge can be taken off again.
+- **Rides another way now:** when Transport changes a stop or takes someone off a bus after they were charged, Finance is told, and gives the new amount or leaves the old one.
+- **Who has paid:** in full, in part or not at all, for each bus, to print or for Excel. The transport office sees this too, without the reasons. The crew sees nothing of it.
+- **Nobody pays twice:** when an invoice already has something for transport from the fee structure, that learner is marked "Pays already" and left out of "Tick all". The database refuses it unless the bursar charges it knowingly.
+
+**How a fare is set (question 4):** taken as suggested, for each stop. Who gets on at one stop and off at another pays the dearer of the two.
+
+**Good to know:**
+
+- What a family pays goes to their oldest invoice first, and on an invoice to the school fees before the bus. So a fare can show as not paid although the family paid something.
+- A learner without an invoice for the term gets one first. When an invoice is cancelled, its fare waits to be charged again.
+- A school that does not use Finance in the app can still write down its prices.
+
+**Checked:** 120 checks of the new database rules, and those of steps 1 to 4 again. 39 checks of the new pages on a throwaway database. In a school with 900 learners on buses, charging 300 at once took less than two seconds. The pages of steps 1 to 4 again, every kind of account, all printed sheets, and pictures at computer and phone sizes.
+
+**Before the first fare is charged:** a school that has transport in its fee structure now has to choose one of the two ways. The page says so, but does not change the fee structure.
+
+**To go live:** after the updates of steps 1 to 4, run `supabase/migrations/20270116100000_transport_fares.sql`, then release the app.
 
 ## What the owner has to arrange
 
