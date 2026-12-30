@@ -1,6 +1,6 @@
 # Modules: the page after signing in, and who can open what
 
-**Status:** built and tested on branch `feature/module-launcher`, 30 December 2026. Not released: nothing has been pushed, deployed or run on the live database.
+**Status:** live since 30 December 2026: both database updates and the app (`main` at `ff6d96b`). The steps below are how it was done, and how to go back.
 **Audience:** whoever releases this, or adds the next module.
 
 ## What it does
@@ -38,7 +38,7 @@ The order matters. Each step works with what is live at that moment.
 6. Give people who still have the old version open some time to load the new one, then run `20270109100000_registers_closed.sql`. **From then on the old version no longer works** for anyone without People: it reads `students` and `staff` itself.
 7. Run the outside checks of access again.
 
-**Until step 6 the gaps are open:** Finance can read the whole learner record through the server, and everyone with a role can read the staff list.
+**Until step 6 the gaps were open:** Finance could read the whole learner record through the server, and everyone with a role could read the staff list.
 
 **To go back:** run `supabase/undo/20270109100000_registers_closed.sql` first, then release the earlier app, then `supabase/undo/20270108100000_modules_per_person.sql`. The last one deletes what was chosen for single people.
 
