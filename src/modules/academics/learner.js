@@ -15,7 +15,8 @@ const marks = {
   async ask({ learner, schoolId }) {
     const got = await answer(supabase.from('marks').select('*').eq('student_id', learner.id).order('year', { ascending: false }));
     if (!got) return null;
-    const all = got.filter(isMark);
+    // A mark whose subject was removed belongs nowhere. The report cards leave it out too.
+    const all = got.filter((mark) => isMark(mark) && mark.subject_id);
     const terms = termsWith(all);
     if (!terms.length) return [];
     const levels = [...new Set(terms.map((t) => t.level))];
