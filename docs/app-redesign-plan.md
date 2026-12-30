@@ -303,7 +303,7 @@ The photos are in Storage, in the bucket `student-photos`. The migrations change
 3. After it has run, change the condition, so that secretaries can add photos too:
    `bucket_id = 'student-photos' AND split_part(name, '/', 1) IN (SELECT s::text FROM public.my_schools('people.edit') AS s)`
 
-**Private photos: built, not live yet.** The bucket is public today: whoever has the full address of a photo can open it, without a sign-in. The address cannot be guessed, but it can be passed on. From here on the app asks for an address that works for an hour, and the database gives one only to whoever may see that learner:
+**Private photos: live since 30 December 2026,** the app and both database updates. Before that, whoever had the full address of a photo could open it, without a sign-in. Now the app asks for an address that works for an hour, and the database gives one only to whoever may see that learner:
 
 | Who | Whose photos |
 |---|---|
@@ -315,13 +315,13 @@ The photos are in Storage, in the bucket `student-photos`. The migrations change
 
 Who may add, change and remove a photo stays the same. The app asks through `src/lib/photos.js`: one request for all the photos on a page. When an address does not come, the page shows the first letters of the name. Report cards, team lists and portfolios are not printed until the photos are there, and say so when they do not load.
 
-The release, in this order:
+For another database, the release goes in this order:
 
-1. Run `20270110100000_who_opens_photos.sql`. The version that is live goes on working with it.
+1. Run `20270110100000_who_opens_photos.sql`. The older version goes on working with it.
 2. Deploy `parent-portal`: `supabase functions deploy parent-portal --no-verify-jwt`. Then release the app.
 3. Look at a photo in the list of learners, on a report card and in the parent portal.
 4. Run `20270111100000_photos_private.sql`. Its result has to say "Private". Pages that are still open in the older version show first letters until they are loaded again.
-5. Open one of the old addresses without a sign-in: it must be refused. The network that delivers the files can keep a copy for a while.
+5. Open one of the old addresses without a sign-in: it must be refused. The network that delivers the files can keep a copy for a while: add `?t=1` to the address to ask the server itself.
 
 By hand, if the result of step 1 or 4 says so: under Storage, Policies, add a rule for `student-photos`, only SELECT, role `authenticated`, with the condition `bucket_id = 'student-photos' AND name IN (SELECT public.my_photos())`. Then edit the bucket and switch off "Public bucket".
 
