@@ -69,3 +69,6 @@
 .fi-accounts .fi-stopped { background: none; border: 1px solid var(--ui-line); }
 .fi-account-name { display: flex; align-items: center; gap: 9px; color: var(--dept); overflow-wrap: anywhere; }
 .fi-account-foot { display: flex; align-items: center; justify-content: space-between; gap: 10px; width: 100%; margin-top: auto; padding-top: 6px; }
+/* One amount with its button beside it. */
+.fi-fee { display: flex; flex-wrap: wrap; align-items: flex-end; gap: 12px; }
+.fi-fee > .ui-field { flex: 0 1 320px; }

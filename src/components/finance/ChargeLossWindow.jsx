@@ -9,14 +9,16 @@ import { useWindow } from '../../lib/useWindow';
 import { Badge, Button, Choice, Dialog, Field, Notice, useToast } from '../../ui';
 import { Facts } from '../common/Paper';
 
-const WAYS = {
-  sent_back: { name: 'Do not charge it', note: 'It goes back to the Library, with your reason', label: 'Why it is not charged', example: 'Such as the family has a full bursary', empty: 'Say why. The Library sees it.', done: 'goes back to the Library' },
+const waysOf = (of) => ({
+  sent_back: { name: 'Do not charge it', note: `It goes back to ${of.inText}, with your reason`, label: 'Why it is not charged', example: 'Such as the family has a full bursary', empty: `Say why. ${of.department} sees it.`, done: `goes back to ${of.inText}` },
   paid: { name: 'It is paid already', note: 'In another way than on the invoice', label: 'How it was paid', example: 'Such as cash, receipt 214', empty: 'Say how, such as the number of the receipt.', done: 'is paid' },
-};
+});
 
-// The window for Finance with one lost book: before it is charged, a way to send it back; after
+// The window for Finance with something that was lost: before it is charged, a way to send it back; after
 // that, a way to take the charge off.
-export default function ChargeLossWindow({ open, loss, school, mayEdit, onClose, onChanged }) {
+export default function ChargeLossWindow({ open, loss, school, mayEdit, of, onClose, onChanged }) {
+  const WAYS = waysOf(of);
+  const name = loss.number || loss.title;
   const say = useToast();
   const [idFor, arrived] = useSendId();
   const [how, setHow] = useState('');
@@ -28,17 +30,17 @@ export default function ChargeLossWindow({ open, loss, school, mayEdit, onClose,
     const values = { p_how: how, p_lines: [{ loan_id: loss.id, ...(how === 'paid' && { amount }) }], p_day: dayOf(), p_note: form.note.trim() || null };
     save({
       found: { ...(!form.note.trim() && { note: WAYS[how].empty }), ...(how === 'paid' && !(amount > 0) && { amount: 'Type the amount.' }) },
-      send: () => get(supabase.rpc('settle_library_losses', { p_school_id: school.id, p_id: idFor(values), ...values })).catch(refreshed),
-      done: async () => { arrived(); await onChanged(); say(`${loss.number} ${WAYS[how].done}.`); onClose(); },
+      send: () => get(supabase.rpc(of.settles, { p_school_id: school.id, p_id: idFor(values), ...values })).catch(refreshed),
+      done: async () => { arrived(); await onChanged(); say(`${name} ${WAYS[how].done}.`); onClose(); },
     });
   };
   const takeOff = () => save({
-    send: () => get(supabase.rpc('take_off_library_charge', { p_school_id: school.id, p_loan_id: loss.id })).catch(refreshed),
-    done: async () => { await onChanged(); say(`${kes(loss.amount)} taken off. The book waits under “To charge” again.`); onClose(); },
+    send: () => get(supabase.rpc(of.takesOff, { p_school_id: school.id, p_loan_id: loss.id })).catch(refreshed),
+    done: async () => { await onChanged(); say(`${kes(loss.amount)} taken off. It waits under “To charge” again.`); onClose(); },
   });
   return (
     <Dialog
-      open={open} title={`${loss.title}, ${loss.number}`} onClose={close} onSubmit={mayEdit && !isCharged ? () => { if (how && !busy) settle(); } : undefined}
+      open={open} title={[loss.title, loss.number].filter(Boolean).join(', ')} onClose={close} onSubmit={mayEdit && !isCharged ? () => { if (how && !busy) settle(); } : undefined}
       footer={(
         <>
           {mayEdit && (isCharged ? <Button busy={busy} onClick={takeOff}>Take the charge off</Button> : <Button type="submit" variant="primary" busy={busy} disabled={!how}>Save</Button>)}

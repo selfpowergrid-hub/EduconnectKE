@@ -1,4 +1,4 @@
-import { Award, BookUser, CalendarDays, ClipboardCheck, Flag, GraduationCap, HeartPulse, Medal, Megaphone, Star, Target, Timer, Trophy, Users } from 'lucide-react';
+import { Award, BookUser, CalendarDays, ClipboardCheck, Flag, GraduationCap, HeartPulse, Medal, Megaphone, Shirt, Star, Target, Timer, Trophy, Users } from 'lucide-react';
 import home from './home';
 import { athletes } from './search';
 
@@ -7,7 +7,7 @@ export default {
   path: '/sports',
   label: 'Sports',
   icon: Trophy,
-  about: 'Squads, athletes, training, fixtures, records, talent, goals and consent',
+  about: 'Squads, athletes, training, fixtures, records, talent, goals, kit and consent',
   works: 'sports.own',
   groups: [
     {
@@ -128,6 +128,13 @@ export default {
           needs: 'sports.own',
           load: () => import('../../pages/sports/Fixture'),
         },
+        {
+          id: 'sports-kit', path: '/sports/kit', label: 'Kit', icon: Shirt,
+          about: 'What the department holds, who has it, and what was lost.',
+          words: 'jersey uniform boots balls equipment store stock issue give out return borrow lost damaged broken replace charge bibs racquet',
+          needs: 'sports.see',
+          load: () => import('../../pages/sports/Kit'),
+        },
       ],
     },
     {
@@ -182,6 +189,7 @@ export default {
     { id: 'sports-squads', page: 'sports-squads', table: 'sport_squads', title: 'Make the squads', why: 'Each sport has its teams, such as the under 17 girls. Then add the learners who are in them.' },
     { id: 'sports-venues', page: 'sports-settings', table: 'sport_venues', title: 'Say where the squads train', why: 'So that a ground is never booked for two squads at once.', optional: true },
     { id: 'sports-tests', page: 'sports-settings', table: 'sport_tests', title: 'Choose the fitness tests', why: 'Nine usual ones can be added in one press. Testing days find talent with them.', optional: true },
+    { id: 'sports-kit', page: 'sports-kit', table: 'sport_kit', title: 'List the kit', why: 'Each kind with how many there are. Then the app knows who has what.', optional: true },
   ],
   help: () => import('./help'),
 };

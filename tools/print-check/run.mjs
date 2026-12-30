@@ -148,7 +148,7 @@ try {
     runTab(browser, port, `${base}parent&on=sports`, { next: 0 }),
     runTab(browser, port, `${base}teacher`, { next: 0 }),
     runTab(browser, port, `${base}librarian`, { next: 0 }),
-    runTab(browser, port, `${base}bursar&on=library`, { next: 0 }),
+    runTab(browser, port, `${base}bursar&on=library&on=sports`, { next: 0 }),
     runTab(browser, port, `${base}sports`, { next: 0 }),
   ]);
   const results = tabs.flatMap(t => t.results).sort((a, b) => (a.name < b.name ? -1 : 1));

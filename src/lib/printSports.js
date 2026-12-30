@@ -10,6 +10,7 @@ import {
   ageOn, averageInWords, CONSENT_QUESTIONS, CONSENT_WORDS, figure, figureWithUnit, goalFigures, goalState, markInWords, ordinal, ownResult, reasonInWords, sportTerm,
   squadName, termAfter, termInWords, trainingInWords,
 } from './sports';
+import { kitInWords } from './sportsKit';
 
 // members: in the order of the list, each with photo: the address of the picture, or null.
 // born: the age rule, or ''. day: on which the ages are counted. match: the day of the match when
@@ -78,6 +79,36 @@ export function printTestingDay({ school, logo, testing, tests, groups, results,
 
 // A list of Sports with many columns, across the page. The rows are those of the Excel file.
 export const printWideList = ({ school, title, headings, rows }) => printList({ school, title, isWide: true, corner: 'Sports', isCounted: true, columns: headings.map((label, i) => ({ label, value: (row) => row[i] })), rows });
+
+// Who has which kit, squad by squad, with room to sign: to carry when it is given out or collected.
+//   rows  lines of get_sports_kit().out
+export function printKitOut({ school, rows, today }) {
+  const groupOf = (one) => (one.is_staff ? 'Staff' : one.squad || 'Without a squad');
+  const groups = [...new Set(rows.map(groupOf))].sort((a, b) => a.localeCompare(b)).map((group) => [group, rows.filter((one) => groupOf(one) === group)]);
+  const many = (some) => { const n = some.reduce((sum, one) => sum + one.quantity, 0); return `${n} ${n === 1 ? 'piece' : 'pieces'}`; };
+  return printList({
+    school, corner: 'Sports', title: `Sports kit given out, on ${day(today)}`, about: `${many(rows)} in all.`, isCounted: true, sign: ['Games teacher', 'Head of sports'],
+    rows: groups.flatMap(([group, some]) => [{ group, note: many(some) }, ...some]),
+    columns: [
+      { label: 'Name', value: (one) => one.name, under: (one) => [one.adm_no, one.is_staff ? '' : className(one.level_id, one.stream)].filter(Boolean).join(', ') },
+      { label: 'Kit', value: (one) => kitInWords(one), under: (one) => one.note },
+      { label: 'Given', is: 'code', value: (one) => shortDay(one.given_on) },
+      { label: 'Back by', is: 'code', isSpare: true, value: (one) => shortDay(one.due_on) },
+      { label: 'Signature', is: 'space', value: () => '' },
+    ],
+  });
+}
+
+// What the department holds, with a column to count it again.
+export const printKitHeld = ({ school, rows, today }) => printList({
+  school, corner: 'Sports', title: `Sports kit, on ${day(today)}`, isCounted: true, sign: ['Counted by (name, sign, date)', 'Head of sports'],
+  columns: [
+    { label: 'Kit', value: (one) => one.name, under: (one) => one.sport || 'Every sport' }, { label: 'Kept in', isSpare: true, value: (one) => one.place },
+    { label: 'In the store', is: 'share', value: (one) => String(one.held - one.out) }, { label: 'Out', is: 'share', value: (one) => String(one.out) }, { label: 'Together', is: 'share', value: (one) => String(one.held) },
+    { label: 'Counted', is: 'space', value: () => '' },
+  ],
+  rows,
+});
 
 const REPORT_STYLE = `
   .paper + .paper { break-before: page; } .paper h2 { margin-top: 0; padding-top: 12px; } .paper h3 { margin: 16px 0 0; font-size: 12px; break-after: avoid; } .paper table { margin-top: 6px; } .paper .facts { margin-top: 10px; }

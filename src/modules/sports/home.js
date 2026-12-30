@@ -59,4 +59,23 @@ const squads = {
   },
 };
 
-export default [squads];
+// Kit that should be back, and losses that nobody has decided about. For who gives it out.
+const kit = {
+  id: 'sports-kit',
+  needs: 'sports.edit',
+  async ask({ schoolId }) {
+    const figures = await answer(supabase.rpc('get_sports_kit_figures', { p_school_id: schoolId }));
+    if (!figures) return { needs: [] };
+    const { late, late_holders: holders, left, open } = figures;
+    const need = (id, title, note, show) => ({ id, title, note, button: 'Open', page: 'sports-kit', open: { show } });
+    return {
+      needs: [
+        ...(left ? [need('sports-kit-left', `${count(left, 'learner')} who left still ${left === 1 ? 'has' : 'have'} sports kit`, 'Collect it, or say that it is lost', 'left')] : []),
+        ...(late ? [need('sports-kit-late', `${count(late, 'piece')} of sports kit should be back`, `With ${count(holders, 'person', 'people')}`, 'late')] : []),
+        ...(open ? [need('sports-kit-lost', `Decide about ${count(open, 'loss', 'losses')} of sports kit`, 'Replaced, paid for, or nobody pays', 'lost')] : []),
+      ],
+    };
+  },
+};
+
+export default [squads, kit];

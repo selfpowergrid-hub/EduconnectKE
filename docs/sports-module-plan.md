@@ -392,6 +392,49 @@ Built and checked, not yet on the live app.
 
 **Not checked:** the live database and server function, a real phone.
 
+## Step 7: what is done
+
+Built and checked, not yet on the live app.
+
+**For Sports**
+
+- **Kit**, a new page under "Every week", with three lists: who has what, what the school has, and what was lost or damaged.
+- **Giving out:** to a whole squad with the number on each jersey, to one learner, or to a coach, such as six footballs. Whoever has none yet is ticked already.
+- **Taking back:** one piece or a whole squad at once. Each piece came back, is broken, or is lost. Part of what someone has can come back, and the rest stays on their name.
+- **Lost or broken:** it was found, a new one was brought, the family pays, or nobody pays. Only the head of sports can say that nobody pays.
+- **The stock:** what was bought, donated, thrown away or counted again, with who did it and when.
+- Home says when kit is late, when someone who left still has some, and when a loss waits for a decision. The page of an athlete and of a learner shows what kit they have.
+
+**For Finance**
+
+- **Sports charges**, a new page, with two lists. "Sport fees" sets what a sport costs for a term and charges it to the athletes who are ticked. "Lost kit" charges what Sports asks for.
+- Each charge is a line on the learner's invoice for the term. It can be taken off again, and what was paid for it stays with the learner.
+- A learner who does not pay the fee is marked with the reason. A sports scholarship shows beside the name; the bursar decides.
+
+**As it works, where the plan above did not say**
+
+- Nobody can be charged the same fee twice for the same sport and term. When an invoice is cancelled, the fee waits to be charged again.
+- A learner without an invoice for the term cannot be charged until there is one. The page says who.
+- A new amount for a fee is for those who are charged from then on.
+- The same number on the same kind of kit cannot be with two people.
+- Kit that was charged and then found stays on the invoice until Finance takes it off. Home tells Finance.
+- Sports counts kit only. What the school buys is still recorded in Finance.
+- A coach cannot open Kit. Whoever works in Sports can, such as the games teacher.
+
+**For the builder**
+
+- The database: `supabase/migrations/20270107100000_sports_kit.sql`, after `20270106100000`. It can be run again.
+- The list of lost library books in Finance and the list of lost kit are now one piece of code, `src/components/finance/LossCharges.jsx`.
+
+**How it was checked**
+
+- The migration on a throwaway database: 241 checks, and those of steps 1 to 6 again. Thirty-six rules were broken on purpose, and the checks caught all thirty-six.
+- The pages by clicking through them on that database: 179 checks, as head of sports, coach, teacher, bursar, auditor and administrator. The parts of the earlier steps and of the Library that changed were run again.
+- A made-up school with 1,500 learners and 1,500 pieces given out: the kit page takes under a fifth of a second, and charging a fee to 240 learners under a second.
+- The print check in its three modes: five new documents, and the 126 earlier ones unchanged.
+
+**Not checked:** the live database, a real phone.
+
 ## On the live app, 29 December 2026
 
 - **The database:** the three migrations were first run, twice over, on a copy of the live database made that day. Every Sports function was then used on the copy (93 calls, none failed), and then the three were run on the live database.

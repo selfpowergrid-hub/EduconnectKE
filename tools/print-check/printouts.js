@@ -655,6 +655,19 @@ export const SCENES = {
       await ui.open('Sports', 'Athletes');
       await ui.print('sports-athletes', () => ui.click('Print', ui.page()));
 
+      // The kit: who has it, what there is, and what was lost. Once it does not load.
+      ui.failing('get_sports_kit');
+      await ui.open('Sports', 'Kit');
+      await ui.refuseButton('sports-kit-out', 'Print', 'did not load');
+      ui.failing();
+      await ui.click('Try again', ui.page());
+      await ui.print('sports-kit-out', () => ui.click('Print', ui.page()));
+      await ui.click('What we have', ui.page());
+      await ui.print('sports-kit-held', () => ui.click('Print', ui.page()));
+      await ui.click('Lost and damaged', ui.page());
+      await ui.pick('Show', 'All of 2026, and what is open');
+      await ui.print('sports-kit-lost', () => ui.click('Print', ui.page()));
+
       // Who is not fit, and the injuries counted. Once the list does not load.
       ui.failing('get_sports_not_fit');
       await ui.open('Sports', 'Not fit');
@@ -767,7 +780,7 @@ export const SCENES = {
     },
   ],
 
-  // The bursar, in a school that has the Library too.
+  // The bursar, in a school that has the Library and Sports too.
   bursar: [
     async (ui) => {
       ui.failing('get_library_charges');
@@ -776,6 +789,20 @@ export const SCENES = {
       ui.failing();
       await ui.click('Try again', ui.page());
       await ui.print('finance-lost-books', () => ui.click('Print', ui.page()));
+
+      // The fee of a sport for the term, and lost kit that was charged.
+      ui.failing('get_sports_fees', 'get_sports_charges');
+      await ui.open('Finance', 'Sports charges');
+      await ui.refuseButton('finance-sport-fee', 'Print', 'did not load');
+      ui.failing('get_sports_charges');
+      await ui.click('Try again', ui.page());
+      await ui.pick('Sport', 'Netball, KES 800');
+      await ui.print('finance-sport-fee', () => ui.click('Print', ui.page()));
+      await ui.click('Lost kit', ui.page());
+      await ui.refuseButton('finance-lost-kit', 'Print', 'did not load');
+      ui.failing();
+      await ui.click('Try again', ui.page());
+      await ui.print('finance-lost-kit', () => ui.click('Print', ui.page()));
     },
   ],
 

@@ -136,4 +136,25 @@ const lostBooks = {
   },
 };
 
-export default [fees, payments, bills, payroll, lostBooks];
+/* ---- What Sports leaves to be charged ---- */
+
+const sports = {
+  id: 'sports-charges',
+  needs: 'finance.edit',
+  with: 'sports',
+  async ask({ schoolId }) {
+    const figures = await answer(supabase.rpc('get_sports_charge_figures', { p_school_id: schoolId }));
+    if (!figures) return { needs: [] };
+    const { to_charge: waiting, amount, back, fees: unpaid, term } = figures;
+    const open = (show) => ({ button: 'Open', page: 'fee-sports', open: { show } });
+    return {
+      needs: [
+        ...(unpaid ? [{ id: 'sport-fees', title: `Charge the sport fee to ${count(unpaid, 'athlete')}`, note: `Not on their invoice for Term ${term} yet`, ...open('fees') }] : []),
+        ...(waiting ? [{ id: 'sport-kit', title: `${count(waiting, 'loss', 'losses')} of sports kit to charge`, note: `${kes(amount)} in all. Sports asks for it`, ...open('kit') }] : []),
+        ...(back ? [{ id: 'sport-kit-back', title: `${count(back, 'loss', 'losses')} of sports kit found again after the charge`, note: 'Take the charge off, so that the family does not pay for it', ...open('kit') }] : []),
+      ],
+    };
+  },
+};
+
+export default [fees, payments, bills, payroll, lostBooks, sports];

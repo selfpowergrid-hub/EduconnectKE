@@ -1,7 +1,7 @@
 // Sports in the made-up school, and what the database works out from it: as in
 // supabase/migrations/20270101100000_sports_squads.sql, 20270102100000_sports_talent.sql,
-// 20270103100000_sports_training.sql, 20270104100000_sports_competitions.sql and
-// 20270105100000_sports_development.sql.
+// 20270103100000_sports_training.sql, 20270104100000_sports_competitions.sql,
+// 20270105100000_sports_development.sql and 20270107100000_sports_kit.sql.
 // Only the functions that read are here, for the printouts. Changing something is tried on a
 // real database, and so is how the talent list and the averages are worked out: here they are
 // written out by hand.
@@ -106,6 +106,19 @@ const SCHOLARSHIPS = [
 const PORTFOLIOS = [['1003', 'Example University, sports office', 'A parent', '2026-07-06', 'Leads by example in training and in class.\nWe recommend her without hesitation.', true, false], ['1001', 'Sample Sports Club', 'A parent', '2026-06-01', null, false, true]];
 // The average now, and the one before.
 const AVERAGES = { 1001: [61, 66], 1002: [48, 47], 1003: [72, 72], 1004: [55, null], 1005: [58, 64] };
+// Kit: sport (null: every sport), name, price of a new one, where it is kept, how many in all.
+const KIT = [['Netball', 'Match jersey, blue', 1500, 'Games store', 14], ['Football', 'Match boots', 3200, 'Games store', 8], ['Football', 'Football', 2400, 'Games store', 10], [null, 'Training bib', null, 'Box 3', 30]];
+// Who has or had it: kind of kit, admission number or member of staff, squad, how many, number, given on,
+// back by, note. Then, when it was lost or came back broken: on, how, how it stands, amount, on, why.
+const LOANS = [
+  [0, '1001', 0, 1, '7', '2026-05-11', '2026-07-31'], [0, '1003', 0, 1, '4', '2026-05-11', '2026-07-31'], [0, '1005', 0, 1, '1', '2026-05-11', '2026-07-10'], [0, '1015', 0, 1, '12', '2026-05-11', '2026-07-31', 'Sleeve mended'],
+  [1, '1002', 1, 1, null, '2026-05-12', null], [2, 'Peter Kiplagat', null, 6, null, '2026-05-04', null, 'For training'], [3, '1016', null, 1, null, '2026-06-02', '2026-07-10'],
+  [0, '1009', 0, 1, '9', '2026-05-11', null, null, '2026-07-06', 'lost', 'to_charge', 1500, '2026-07-07', 'Left on the bus'], [2, '1004', null, 2, null, '2026-05-18', null, null, '2026-06-29', 'lost', 'charged', 4800, '2026-07-02', 'Lost at the river'],
+  [1, '1006', 1, 1, null, '2026-05-12', null, null, '2026-07-01', 'worn_out', 'excused', null, '2026-07-02', 'Torn in a match'], [0, '1011', 0, 1, '10', '2026-05-11', null, null, '2026-07-13', 'lost', 'open', null, null, null],
+];
+// What a sport costs in Term 2 of 2026, and what was decided: admission number, or why they do not pay.
+const FEES = { Netball: 800, Football: 600 };
+const FEE_CHARGES = [['Netball', '1003', null], ['Netball', '1005', null], ['Netball', '1001', 'Sports scholarship'], ['Football', '1002', null]];
 const STAGES = { friendly: 'Friendly', league: 'League match', sports_day: 'Sports day', tournament: 'Tournament', zone: 'Zone games', sub_county: 'Sub-county games', county: 'County games', regional: 'Regional games', national: 'National games' };
 const yearOf = (day) => Number(day.slice(0, 4)) + (day.slice(5, 7) === '12' ? 1 : 0);
 const dayWords = (day, withYear) => new Date(`${day}T12:00:00Z`).toLocaleDateString('en-GB', { day: 'numeric', month: 'long', year: withYear ? 'numeric' : undefined, timeZone: 'UTC' });
@@ -349,7 +362,59 @@ export function createSports(tables, access) {
   const mayDevelop = (person, s) => squadRows(s).filter((q) => access.can(person, 'sports.edit') || coachedBy(person).has(q.id)).map((q) => q.sport_id);
   const edit = (person) => { if (!access.can(person, 'sports.edit')) refuse('You may not do this in Sports of this school'); };
 
+  const kits = KIT.map(([sport, name, price, place, held], i) => ({ id: uuid('spk', i + 1), name, sport_id: sport && sportBy(sport).id, sport, price, place, is_active: true, held }));
+  const invoiceOf = (s) => tables.fee_invoices.find((one) => one.student_id === s?.id && one.year === 2026 && one.term === 2 && one.status !== 'cancelled');
+  const isPlaying = (s, sport_id) => tables.sport_squad_members.some((m) => m.student_id === s.id && !m.left_on && (!sport_id || tables.sport_squads.find((q) => q.id === m.squad_id).sport_id === sport_id));
+  const loans = LOANS.map(([k, who, squad, quantity, number, given_on, due_on, note = null, ended_on, how, state, amount, day, reason], i) => {
+    const [kit, s, q] = [kits[k], learner(who), tables.sport_squads[squad]];
+    const f = !s && tables.staff.find((one) => one.full_name === who);
+    return {
+      id: uuid('spl', i + 1), kit_id: kit.id, kit: kit.name, sport: kit.sport, price: kit.price, student_id: s?.id || null, staff_id: f ? f.id : null, is_staff: !s, name: s ? nameOf(s) : who, adm_no: s?.adm_no || null,
+      level_id: s?.level_id || null, stream: s ? streamName(s) : null, at_school: !s || (s.status || 'Active') === 'Active', squad_id: q?.id || null, squad: q ? `${sportOf(q)}, ${q.name}${q.gender === 'mixed' ? '' : ` ${q.gender}`}` : null,
+      quantity, number, given_on, due_on, note, ...(ended_on ? { ended_on, how, state, found_on: null, outcome: state === 'open' ? null : state, day, amount, reason, invoice_no: state === 'charged' ? invoiceOf(s).invoice_no : null, asked_by: 'Ruth Njeri', by: state === 'open' ? null : 'Ruth Njeri' } : { playing: !s || isPlaying(s, kit.sport_id) }),
+    };
+  });
+  const [out, lost] = [loans.filter((one) => !one.ended_on), loans.filter((one) => one.ended_on)];
+  const seeMoney = (person) => { if (!access.can(person, 'finance.see')) refuse('You may not do this in Finance of this school'); };
+  const feesOf = (year, term) => tables.sports.map((p) => {
+    const isNow = year === 2026 && term === 2;
+    return {
+      id: p.id, name: p.name, amount: (isNow && FEES[p.name]) || null,
+      athletes: tables.students.filter((s) => (s.status || 'Active') === 'Active' && isPlaying(s, p.id)).map((s) => {
+        const made = isNow && FEE_CHARGES.find(([sport, adm]) => sport === p.name && adm === s.adm_no);
+        const invoice = isNow ? invoiceOf(s)?.invoice_no || null : null;
+        return {
+          student_id: s.id, name: nameOf(s), adm_no: s.adm_no, level_id: s.level_id, stream: streamName(s), squads: squadRows(s).filter((q) => q.sport_id === p.id).map((q) => `${q.name}${q.gender === 'mixed' ? '' : ` ${q.gender}`}`).join(', '), invoice, scholarship: s.adm_no === '1001' ? 'The school' : null,
+          outcome: made ? (made[2] ? 'excused' : 'charged') : null, amount: made && !made[2] ? FEES[p.name] : null, reason: (made && made[2]) || null, day: made ? '2026-05-20' : null, by: made ? 'Ruth Njeri' : null, invoice_no: made && !made[2] ? invoice : null,
+        };
+      }).sort(byNameAndNumber),
+    };
+  }).filter((p) => p.amount || p.athletes.length).sort((a, b) => byText(a.name, b.name));
+
   return {
+    get_sports_kit: (args, person) => {
+      see(person);
+      return {
+        kit: kits.map((k) => ({ ...k, out: out.filter((one) => one.kit_id === k.id).reduce((sum, one) => sum + one.quantity, 0) })).sort((a, b) => !a.sport - !b.sport || byText(a.sport || '', b.sport || '') || byText(a.name, b.name)),
+        out: [...out].sort(byNameAndNumber), lost: [...lost].sort((a, b) => byText(b.ended_on, a.ended_on)),
+        sports: tables.sports.map(({ id, name }) => ({ id, name })), squads: tables.sport_squads.map((q) => ({ id: q.id, sport_id: q.sport_id, name: `${sportOf(q)}, ${q.name}${q.gender === 'mixed' ? '' : ` ${q.gender}`}` })).sort((a, b) => byText(a.name, b.name)),
+        can_charge: (school.departments || []).includes('finance'),
+      };
+    },
+    get_sports_kit_past: (args, person) => { see(person); return { moves: [], loans: [] }; },
+    get_sports_kit_staff: (args, person) => { edit(person); return tables.staff.map((one) => ({ id: one.id, name: one.full_name, job: one.role })).sort((a, b) => byText(a.name, b.name)); },
+    get_sports_kit_of: ({ p_student_id }, person) => { check(person); return { out: out.filter((one) => one.student_id === p_student_id), lost: lost.filter((one) => one.student_id === p_student_id && ['open', 'to_charge'].includes(one.state)) }; },
+    get_sports_kit_figures: (args, person) => { see(person); const late = out.filter((one) => one.due_on && one.due_on < TODAY); return { late: late.length, late_holders: late.length, left: 0, open: lost.filter((one) => one.state === 'open').length }; },
+    get_sports_charges: (args, person) => {
+      seeMoney(person);
+      return { year: 2026, term: 2, rows: lost.filter((one) => ['to_charge', 'charged'].includes(one.state)).map((one) => { const invoice = one.state === 'to_charge' && invoiceOf(tables.students.find((s) => s.id === one.student_id)); return { ...one, invoice: invoice ? { id: invoice.id, invoice_no: invoice.invoice_no } : null }; }).sort((a, b) => byText(b.day, a.day)) };
+    },
+    get_sports_fees: ({ p_year, p_term }, person) => { seeMoney(person); const [year, term] = [p_year ?? 2026, p_term ?? 2]; return { year, term, now: { year: 2026, term: 2 }, sports: feesOf(year, term) }; },
+    get_sports_charge_figures: (args, person) => {
+      seeMoney(person);
+      const asked = lost.filter((one) => one.state === 'to_charge');
+      return { to_charge: asked.length, amount: asked.reduce((sum, one) => sum + one.amount, 0), back: 0, fees: feesOf(2026, 2).filter((p) => p.amount).flatMap((p) => p.athletes).filter((one) => !one.outcome && one.invoice).length, term: 2 };
+    },
     get_sports_fixtures: ({ p_from, p_to }, person) => {
       check(person);
       const edit = access.can(person, 'sports.edit');

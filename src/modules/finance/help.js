@@ -43,6 +43,11 @@ export const pages = {
     steps: ['Look at the amount. It is what a new copy costs, and you can change it.', 'Tick the books, and press “Charge”.', 'Is it not right to charge it? Press the name, and send it back to the Library with the reason.'],
     tips: ['Each book is a line of its own on the invoice of this term. A learner without an invoice for this term gets one first, in Invoices.', 'A book that is found after it was charged comes under “Found again”. Take the charge off there. What was paid for it stays with the learner.', 'Did they pay in cash at the library? Press the name and choose “It is paid already”. The app then only notes it, so record the money itself where it belongs.'],
   },
+  'fee-sports': {
+    what: 'What a sport costs a learner for a term, and sports kit that a family pays for. You put both on the invoices.',
+    steps: ['Under “Sport fees”, choose the term and the sport, type the amount and save it.', 'Press “Tick all”, look down the list, then press Charge.', 'Under “Lost kit”, look at what Sports asks for, tick it, and press Charge.'],
+    tips: ['Someone does not pay, such as a scholarship holder? Tick them, press “Does not pay” and say why.', 'A learner without an invoice for the term gets one first, in Invoices.', 'Nobody is charged the same fee twice. When an invoice is cancelled, the fee waits to be charged again.', '“Take it off” takes the line from the invoice. What was paid for it stays with the learner.'],
+  },
   'pocket-money': {
     what: 'Money kept for learners. It never mixes with school fees.',
     steps: ['Find the learner, and press their name.', 'Press “Put money in” or “Give money out”.', 'Press Print if the parent asks for a statement.'],
@@ -122,6 +127,13 @@ export const articles = [
     keywords: 'bursary discount waiver concession sponsor reduce fees scholarship cdf',
     what: 'It lowers what a learner owes and shows on their statement.',
     steps: ['Open Discounts and bursaries, under Finance.', 'Add the sponsor if they are new.', 'Choose the learner and the amount.'],
+  },
+  {
+    id: 'sport-fee', page: 'fee-sports', title: 'Charge a fee for a sport',
+    keywords: 'sport sports fee swimming squad team charge athlete levy term scholarship lost kit jersey',
+    what: 'It becomes a line on the invoice of each athlete you choose.',
+    steps: ['Make the invoices of the term first.', 'Open Sports charges, under Finance, and choose the sport.', 'Type the amount for the term and save the fee.', 'Press “Tick all”, take out whoever should not pay, and press Charge.'],
+    tips: ['Someone with a sports scholarship is marked in the list. Tick them and press “Does not pay”.'],
   },
   {
     id: 'payroll', page: 'payroll', title: 'Run payroll',

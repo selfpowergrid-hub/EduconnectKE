@@ -3,6 +3,7 @@ import { Megaphone } from 'lucide-react';
 import '../../components/sports/sports.css';
 import NominateWindow from '../../components/sports/NominateWindow';
 import { count, longDate } from '../../lib/format';
+import { kitInWords } from '../../lib/sportsKit';
 import { attendanceInWords, consentInWords, inSentence, isOpen, lastTesting, markInWords, sportTerm, sportYear, squadName, termInWords, termKey, untilInWords } from '../../lib/sports';
 import { PageLink } from '../../shell/Menus';
 import { Badge, Button, Section } from '../../ui';
@@ -31,6 +32,8 @@ export default function LearnerSports({ figures: athlete, about, find }) {
       {playing.length > 0 && <p><Badge tone={consent?.may_play ? 'good' : 'warn'}>{consent ? consentInWords(consent) : `No consent form for ${sportYear()}`}</Badge></p>}
       {before.length > 0 && <p className="ui-small">Was in {before.map((one) => `${squadName(one)} until ${longDate(one.left_on)}`).join(', ')}.</p>}
       {playing.length > 0 && athlete.care && <p className="ui-small">{attendanceInWords(athlete.care.attendance)}</p>}
+      {athlete.kit?.out.length > 0 && <p className="ui-small">Has kit of the school: {athlete.kit.out.map(kitInWords).join('; ')}.</p>}
+      {athlete.kit?.lost.length > 0 && <p className="ui-small ui-warn">Lost or broken, and not settled: {athlete.kit.lost.map(kitInWords).join('; ')}.</p>}
       {competed && <p className="ui-small">{competed}</p>}
       {playing.length > 0 && <p><PageLink page={find('sports-progress-athlete')} open={{ athlete: athlete.student_id, term: termKey(term) }} className="ui-link">Goals and report, {termInWords(term)}</PageLink></p>}
       {last && <p className="ui-small">Tested on {longDate(last.day.day)}: {last.text}.</p>}

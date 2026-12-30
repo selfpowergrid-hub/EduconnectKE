@@ -15,12 +15,13 @@ const own = {
   async ask({ learner, schoolId }) {
     const athlete = await answer(supabase.rpc('get_sports_athlete', { p_school_id: schoolId, p_student_id: learner.id, p_year: sportYear() }));
     if (!athlete) return null;
-    const [form, care, done] = await Promise.all([
+    const [form, care, done, kit] = await Promise.all([
       answer(supabase.rpc('get_sports_form', { p_school_id: schoolId, p_student_id: learner.id })),
       answer(supabase.rpc('get_sports_care', { p_school_id: schoolId, p_student_id: learner.id })),
       answer(supabase.rpc('get_sports_athlete_competitions', { p_school_id: schoolId, p_student_id: learner.id })),
+      answer(supabase.rpc('get_sports_kit_of', { p_school_id: schoolId, p_student_id: learner.id })),
     ]);
-    return { ...athlete, form, care, done };
+    return { ...athlete, form, care, done, kit };
   },
 
   tile: (athlete) => {

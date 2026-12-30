@@ -5,6 +5,8 @@ import { get, saveProblem } from '../../lib/saving';
 import { className, longDate } from '../../lib/format';
 import { getStudentPhotoUrl } from '../../lib/imageProcessing';
 import { ageOn, attendanceInWords, consentInWords, fullDate, isOpen, kindInWords, loadInWords, sportTerm, squadName, sportYear, termInWords, termKey, untilInWords } from '../../lib/sports';
+import { LOSSES } from '../../lib/followUp';
+import { kitInWords } from '../../lib/sportsKit';
 import { supabase } from '../../lib/supabase';
 import { useLoad } from '../../lib/useLoad';
 import { PageLink } from '../../shell/Menus';
@@ -28,6 +30,8 @@ export default function AthleteWindow({ open, id, school, access, onClose, onCha
   const caring = useLoad(open ? `${school.id} ${id} care` : null, () => get(supabase.rpc('get_sports_care', { p_school_id: school.id, p_student_id: id })), setCare);
   const [done, setDone] = useState(undefined);
   const doing = useLoad(open ? `${school.id} ${id} competitions` : null, () => get(supabase.rpc('get_sports_athlete_competitions', { p_school_id: school.id, p_student_id: id })), setDone);
+  const [kit, setKit] = useState(undefined);
+  const kitting = useLoad(open ? `${school.id} ${id} kit` : null, () => get(supabase.rpc('get_sports_kit_of', { p_school_id: school.id, p_student_id: id })), setKit);
   const [hurt, setHurt] = useState(null); // { what: 'record' | 'clear' | 'note', record }
   const careChanged = async () => { await caring.reload(); await onChanged?.(); };
   const [recording, setRecording] = useState(false);
@@ -87,6 +91,22 @@ export default function AthleteWindow({ open, id, school, access, onClose, onCha
               {athlete.consent && <p className="ui-small">{athlete.consent.given_by ? `Signed by ${athlete.consent.given_by}` : 'Signed'} on {longDate(athlete.consent.given_on)}.{athlete.consent.note ? ` ${athlete.consent.note}` : ''}</p>}
               {earlier.length > 0 && <p className="ui-small">Earlier: {earlier.map((one) => `${one.year}, ${consentInWords(one).toLowerCase()}`).join('; ')}.</p>}
             </div>
+            {kit !== null && (
+              <div className="sp-part">
+                <h3>Kit of the school</h3>
+                {kit === undefined ? <Waiting label="Loading the kit" rows={2} failed={kitting.status === 'failed'} onRetry={kitting.reload}>The kit did not load.</Waiting> : (
+                  <>
+                    {!kit.out.length && <p>Has none now.</p>}
+                    {(kit.out.length > 0 || kit.lost.length > 0) && (
+                      <ul className="sp-rows" aria-label="Kit of the school">
+                        {kit.out.map((one) => <li key={one.id}><span>{kitInWords(one)}<span className="ui-small">{[`Since ${longDate(one.given_on)}`, one.due_on && `back by ${longDate(one.due_on)}`].filter(Boolean).join(', ')}</span></span></li>)}
+                        {kit.lost.map((one) => <li key={one.id}><span>{kitInWords(one)}<span className="ui-small">{one.how === 'lost' ? 'Lost' : 'Came back broken'} on {longDate(one.ended_on)}</span></span><Badge tone={LOSSES[one.state].tone}>{LOSSES[one.state].name}</Badge></li>)}
+                      </ul>
+                    )}
+                  </>
+                )}
+              </div>
+            )}
             {done !== null && (
               <div className="sp-part">
                 <h3>Matches and meets</h3>

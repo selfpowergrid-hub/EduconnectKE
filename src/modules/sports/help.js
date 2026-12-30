@@ -93,6 +93,11 @@ export const pages = {
     steps: ['Press “Print forms for these” and give each parent theirs.', 'When a signed form comes back, press Record beside the learner, or tick several that have the same answers.', 'Choose yes or no to each question, and save.'],
     tips: ['No consent to play: the learner is not picked for a team. No consent to travel: not for a team that goes away.', 'Consent is for one year. The year of sport begins in December, when the schools close.'],
   },
+  'sports-kit': {
+    what: 'What kit the school has, who has it, and what became of what was lost.',
+    steps: ['Under “What we have”, press “Add kit” for each kind, and say how many there are.', 'Under “Who has what”, press “Give out” and choose a squad, a learner or a coach.', 'When it comes back, press “Take back”. Say what is broken or lost.', 'Under “Lost and damaged”, press a name and say what happens: found, replaced, paid for, or nobody pays.'],
+    tips: ['Type the number of each jersey when you give it out. The same number cannot be with two learners.', '“The family pays for it” sends it to Finance, who puts it on the invoice.', 'Print the list by squad, with room to sign.', 'What the school buys is recorded in Finance. Here you only count it.'],
+  },
   'sports-settings': {
     what: 'The sports that the school plays and their events, the venues, the training rules, the fitness tests, who goes on the talent list, the words of the consent form, and whether parents see Sports.',
     steps: ['Tick the sports and press Add. Type one that is not in the list.', 'Press Change beside a sport to say whether its results are a match score or events such as races.', 'Under “Events”, add or stop the races, jumps and throws.', 'Add the venues, and say how many squads each takes at once.', 'Under “Training and safety”, say when a coach is warned, and how long a knock to the head keeps someone out.', 'Press “Add the usual tests”, or add your own.', 'Press Change beside a sport to say which tests matter for it.', 'Change the words of the consent form if the school has its own, and save.', 'Under “Parent portal”, say whether parents see Sports of their child.'],
@@ -227,6 +232,31 @@ export const articles = [
       'Press “Show Sports to parents”.',
     ],
     tips: ['What a coach writes in a report shows there as soon as it is saved.', 'Parents see that a match is away, not where. They ask the school.', 'Children who never were in a squad have no Sports page.'],
+  },
+  {
+    id: 'sports-kit-give', page: 'sports-kit', title: 'Give out jerseys and get them back',
+    keywords: 'kit jersey uniform boots balls equipment issue give out return collect season borrow store',
+    what: 'Each learner has what is on their name, until you take it back.',
+    steps: [
+      'Open Kit, in Sports. Under “What we have”, press “Add kit” if the jerseys are not in the list yet.',
+      'Press “Give out”, choose the jerseys and the squad. Everyone who has none is ticked.',
+      'Type the number on each jersey, give the day they must be back, and press “Give out”.',
+      'At the end, choose the squad under “Who has what”, press “Tick all”, then “Take back”.',
+      'Mark what is broken or lost, and save.',
+    ],
+    tips: ['Balls go to the coach: choose “Staff” and type how many.', 'Home says when kit is late, or when someone who left the school still has some.'],
+  },
+  {
+    id: 'sports-kit-lost', page: 'sports-kit', title: 'A learner lost sports kit',
+    keywords: 'lost broken damaged jersey kit pay charge replace fee invoice',
+    what: 'Say what happens about it. Only Finance puts it on an invoice.',
+    steps: [
+      'In Kit, press “Take back” beside it, choose “Lost” and save.',
+      'Under “Lost and damaged”, press the name.',
+      'Choose what happens: it was found, they brought a new one, the family pays, or nobody pays.',
+      'When the family pays, look at the amount and save. Finance sees it under “Sports charges”.',
+    ],
+    tips: ['Found after it was charged? Say so here. Finance is told to take the charge off.'],
   },
   {
     id: 'sports-portfolio', page: 'sports-portfolios', title: 'Make a portfolio for a scout or a university',

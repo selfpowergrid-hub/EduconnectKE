@@ -85,6 +85,13 @@ export default {
           needs: 'finance.see', edits: 'finance.edit', with: 'library',
           load: () => import('../../pages/LostBookCharges'),
         },
+        {
+          id: 'fee-sports', path: '/finance/sports', label: 'Sports charges',
+          about: 'What a sport costs for a term, and sports kit that a family pays for. Put it on the invoices, or take it off again.',
+          words: 'sport fee games fee squad team rugby football swimming charge kit jersey lost damaged bursary',
+          needs: 'finance.see', edits: 'finance.edit', with: 'sports',
+          load: () => import('../../pages/SportsCharges'),
+        },
       ],
     },
     {
