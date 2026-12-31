@@ -1,4 +1,5 @@
 import { longDate } from '../../lib/format';
+import { toInWords } from '../../lib/issues';
 import { amountInWords } from '../../lib/stores';
 import { supabase } from '../../lib/supabase';
 
@@ -30,6 +31,22 @@ export const deliveries = {
     return data.map((one) => ({
       key: `delivery ${one.id}`, label: one.grn_no, hint: [one.from || 'from the school farm', longDate(one.day), one.is_void && 'taken back'].filter(Boolean).join(', '),
       page: 'stores-deliveries', open: { delivery: one.id },
+    }));
+  },
+};
+
+// Issue vouchers, by their number, who got it, who took it, or the page in the signed book.
+export const issues = {
+  needs: 'stores.see',
+  finds: 'issue voucher',
+  type: 'its number, or who got it',
+  async find(text, { schoolId }) {
+    if (text.trim().length < 3) return [];
+    const { data, error } = await supabase.rpc('find_store_issues', { p_school_id: schoolId, p_text: text });
+    if (error) throw error;
+    return data.map((one) => ({
+      key: `issue ${one.id}`, label: one.siv_no, hint: [toInWords(one), longDate(one.day), one.is_void && 'taken back'].filter(Boolean).join(', '),
+      page: 'stores-give', open: { issue: one.id },
     }));
   },
 };

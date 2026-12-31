@@ -6,11 +6,13 @@ import Listing from '../../components/common/Listing';
 import SheetButtons from '../../components/common/SheetButtons';
 import CostWindow from '../../components/transport/CostWindow';
 import { count, dayAfter, dayOf, kes, longDate, money } from '../../lib/format';
+import { costsOf, givenOf } from '../../lib/issues';
 import { get } from '../../lib/saving';
 import { supabase } from '../../lib/supabase';
 import { useLoad } from '../../lib/useLoad';
 import { useWanted } from '../../lib/useWanted';
 import { isInBooks, kmInWords, litresInWords, paidInWords, perLitre, serviceInWords, WORK } from '../../lib/vehicles';
+import { PageLink } from '../../shell/Menus';
 import { Badge, Button, EmptyState, Field, IconButton, Section, Table, Tabs, Waiting } from '../../ui';
 
 const TABS = [{ id: 'fuel', label: 'Fuel' }, { id: 'work', label: 'Service and repairs' }];
@@ -32,12 +34,17 @@ export default function Costs({ school, access }) {
   const key = isRight ? `${school.id} ${period.from} ${period.to}` : null;
   const load = useLoad(key, async () => ({ key, ...await get(supabase.rpc('get_transport_costs', { p_school_id: school.id, p_from: period.from, p_to: period.to })) }), setData);
   const isThere = data?.key === key;
+  // What the buses got from the store of the school. Stores keeps it, so nobody writes it down here again.
+  const [fromStore, setFromStore] = useState([]);
+  const store = useLoad(key && access.uses('stores') ? key : null, () => get(supabase.rpc('get_transport_store', { p_school_id: school.id, p_from: period.from, p_to: period.to })), setFromStore);
   const buses = data?.buses || [];
   const nameOf = (id) => buses.find((one) => one.id === id)?.name || '';
   const isBus = buses.some((one) => one.id === bus);
   const isFuel = tab === 'fuel';
   const rows = isThere ? data[tab].filter((one) => !isBus || one.bus_id === bus) : [];
   const used = buses.filter((one) => one.is_active);
+  const got = store.status === 'ready' ? fromStore.filter((one) => !isBus || one.bus_id === bus) : [];
+  const voucher = access.can('stores.see') && access.find('stores-give');
 
   const paid = (one) => (one.paid_with
     ? <>{one.paid_with.no}{one.paid_with.is_void ? <span className="ui-small ui-warn">Made void in Finance</span> : <span className="ui-small">{one.paid_with.who}</span>}</>
@@ -98,6 +105,20 @@ export default function Costs({ school, access }) {
                     : { icon: Wrench, title: 'Nothing written down', text: 'Service, repairs, tyres, insurance and inspection. Say when the next service is, and you are told in time.' }}
                 />
               </Tabs>
+              {access.uses('stores') && store.status === 'failed' && <Waiting failed onRetry={store.reload}>What the buses got from the store did not load.</Waiting>}
+              {got.length > 0 && (
+                <Section title="From the store of the school" description={`${count(got.length, 'thing')}, together ${kes(costsOf(got).cost)}. The storekeeper wrote it down, so do not write it down here again.`}>
+                  <Table
+                    label="From the store of the school" rows={got} most={10}
+                    columns={[
+                      { key: 'bus', label: 'Bus', render: (one) => <>{one.bus}<span className="ui-small">{longDate(one.day)}</span></> },
+                      { key: 'what', label: 'What', render: (one) => <>{one.name}<span className="ui-small">{[givenOf(one), one.what_for].filter(Boolean).join(', ')}</span></> },
+                      { key: 'no', label: 'Voucher', isWide: true, render: (one) => (voucher ? <PageLink page={voucher} open={{ issue: one.issue_id }} className="ui-link">{one.siv_no}</PageLink> : one.siv_no) },
+                      { key: 'cost', label: 'Cost', align: 'right', render: (one) => (one.cost === null ? <span className="ui-small">Not known</span> : <strong>{money(one.cost)}</strong>) },
+                    ]}
+                  />
+                </Section>
+              )}
             </>
           )}
         </>

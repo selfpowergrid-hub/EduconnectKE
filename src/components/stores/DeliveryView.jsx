@@ -1,16 +1,20 @@
 import { useState } from 'react';
+import { useNavigate } from 'react-router';
 import { acceptedOf, costOf, deliveredOf, inspectedInWords, orderedOf, priceOf, rejectedOf } from '../../lib/deliveries';
 import { kes, longDate, money } from '../../lib/format';
+import { canGoBack } from '../../lib/issues';
 import { printReceived } from '../../lib/printStores';
-import { measureOf, SOURCES } from '../../lib/stores';
+import { amountInWords, measureOf, SOURCES } from '../../lib/stores';
 import { supabase } from '../../lib/supabase';
 import { oneDelivery } from '../../lib/useDeliveries';
 import { useLoad } from '../../lib/useLoad';
 import { useVoid } from '../../lib/useVoid';
 import { useLogo } from '../../lib/useTransport';
+import { addressOf } from '../../modules';
 import { PageLink } from '../../shell/Menus';
 import { Badge, Button, Notice, Table, useToast } from '../../ui';
 import Paper, { Facts } from '../common/Paper';
+import SendBack from './SendBack';
 
 // The window with one delivery: its goods received note.
 //   onChanged  after it was taken back
@@ -20,6 +24,8 @@ export default function DeliveryView({ id, school, access, onClose, onChanged, o
   const voidIt = useVoid();
   const [delivery, setDelivery] = useState(null);
   const [problem, setProblem] = useState('');
+  const [isSending, setIsSending] = useState(false);
+  const navigate = useNavigate();
   const { logo, isReady } = useLogo(school.id);
   const load = useLoad(id, () => oneDelivery(school.id, id), setDelivery);
   const takeBack = async () => {
@@ -36,10 +42,13 @@ export default function DeliveryView({ id, school, access, onClose, onChanged, o
   const one = delivery || { grn_no: 'Delivery', lines: [], inspected_by: [] };
   const cost = costOf(one.lines);
   const unpriced = one.lines.filter((line) => line.item_id && line.cost === null && line.delivered > line.rejected).length;
+  const mayGoBack = !one.is_void && ['supplier', 'bought'].includes(one.source) && one.lines.some((line) => canGoBack(line) > 0);
+  // Its voucher opens, to print it.
+  if (isSending) return <SendBack delivery={one} school={school} onClose={() => setIsSending(false)} onSaved={(voucher) => navigate(addressOf(access.find('stores-give'), { issue: voucher }))} />;
   return (
     <Paper
       open className="ui-dialog-wide" title={one.grn_no} load={{ ...load, status: load.status === 'ready' && !isReady ? 'loading' : load.status }} loading="Loading the delivery" problem={problem} onClose={onClose} onPrint={() => printReceived({ school, logo, delivery })}
-      actions={access.can('stores.edit') && <>{one.is_void && <Button onClick={() => onAgain(delivery)}>Enter it again</Button>}{one.may_void && !one.is_billed && <Button variant="quiet" onClick={takeBack}>Take it back</Button>}</>}
+      actions={access.can('stores.edit') && <>{one.is_void && <Button onClick={() => onAgain(delivery)}>Enter it again</Button>}{mayGoBack && <Button onClick={() => setIsSending(true)}>Some goes back</Button>}{one.may_void && !one.is_billed && <Button variant="quiet" onClick={takeBack}>Take it back</Button>}</>}
     >
       {one.is_void && <Notice tone="warn">This was taken back, so it is not in the stock. Why: {one.void_reason}</Notice>}
       <Facts facts={[
@@ -51,7 +60,7 @@ export default function DeliveryView({ id, school, access, onClose, onChanged, o
         columns={[
           { key: 'name', label: 'What', render: (line) => (line.isAll ? 'Together' : <>{line.item_id ? <PageLink page={access.find('stores-item')} open={{ item: line.item_id }} className="ui-link">{line.name}</PageLink> : line.name}<span className="ui-small">{[!line.item_id && 'not kept in the store', orderedOf(line) && `ordered ${orderedOf(line)}`, line.expires_on && `expires ${longDate(line.expires_on)}`].filter(Boolean).join(', ')}</span></>) },
           { key: 'delivered', label: 'Came', isWide: true, render: (line) => !line.isAll && deliveredOf(line) },
-          { key: 'accepted', label: 'Accepted', render: (line) => !line.isAll && <>{line.delivered > line.rejected ? acceptedOf(line) : 'none'}{line.rejected > 0 && <span className="fi-under"><Badge tone="warn">{rejectedOf(line)} rejected</Badge><span className="ui-small">{line.reason}</span></span>}</> },
+          { key: 'accepted', label: 'Accepted', render: (line) => !line.isAll && <>{line.delivered > line.rejected ? acceptedOf(line) : 'none'}{line.rejected > 0 && <span className="fi-under"><Badge tone="warn">{rejectedOf(line)} rejected</Badge><span className="ui-small">{line.reason}</span></span>}{line.sent_back > 0 && <span className="fi-under"><Badge tone="warn">{amountInWords(line, line.sent_back)} went back later</Badge></span>}</> },
           { key: 'price', label: 'Price of one', align: 'right', isWide: true, render: (line) => !line.isAll && (priceOf(line) === null ? '–' : <>{money(priceOf(line))}<span className="ui-small">{line.item_id && measureOf(line)}</span></>) },
           { key: 'cost', label: 'Cost (KES)', align: 'right', render: (line) => (line.isAll ? <strong>{money(cost)}</strong> : line.cost === null ? '–' : money(line.cost)) },
         ]}

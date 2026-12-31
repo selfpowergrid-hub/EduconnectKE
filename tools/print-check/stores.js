@@ -1,6 +1,6 @@
 // The store of the made-up school, and what the database works out from it: as in
-// supabase/migrations/20270119100000_stores_stock.sql and 20270120100000_stores_deliveries.sql. Only
-// the functions that read are here.
+// supabase/migrations/20270119100000_stores_stock.sql, 20270120100000_stores_deliveries.sql and
+// 20270121100000_stores_issues.sql. Only the functions that read are here.
 // Changing something is tried on a real database.
 
 import { uuid } from './school.js';
@@ -37,7 +37,17 @@ const CAME = [
   { order: 0, day: '2026-07-14', note_no: 'DN 0419', by: [], is_void: 'Typed twice', lines: [[0, 0, 90, 0, null, 4300, null]] },
 ];
 
-export function createStores(tables, access, { hasDeliveries = true } = {}) {
+// What went out: to whom, the day, and [item, how much, what it cost].
+const WENT = [
+  { to: 'Kitchen', day: '2026-07-13', taken_by: 'Rose <Cook> Atieno', what_for: 'Lunch and supper', book_no: '41', lines: [[0, 90, 4000], [1, 20, 2666.67], [4, 0.5, 20]] },
+  { level: 'f3', day: '2026-07-14', taken_by: 'Peter Class Teacher', what_for: 'New books for the term', lines: [[6, 120, 4800]] },
+  { to: 'Laboratory', day: '2026-07-14', taken_by: null, what_for: null, is_void: 'Not taken after all', lines: [[10, 1, null]] },
+  { to_kind: 'sports', day: '2026-07-14', taken_by: 'The coach', what_for: 'Washing the kit', lines: [[8, 6, 900]] },
+  { back: 0, day: '2026-07-15', taken_by: 'Driver of the supplier', what_for: 'Weevils in it', lines: [[0, 90, 4300]] },
+  { to: 'Kitchen', day: '2026-07-15', taken_by: 'Rose <Cook> Atieno', what_for: 'Tea', lines: [[5, 1, null]] },
+];
+
+export function createStores(tables, access, { hasDeliveries = true, hasIssues = true } = {}) {
   const school_id = tables.school_registrations[0].id;
   const keeper = tables.staff.find((s) => s.auth_user_id)?.auth_user_id || null;
   const base = (list, i) => uuid(list, i + 1);
@@ -70,8 +80,30 @@ export function createStores(tables, access, { hasDeliveries = true } = {}) {
     });
   }
 
+  Object.assign(tables, { store_takers: (hasIssues ? ['Kitchen', 'Laboratory'] : []).map((name, i) => ({ id: base('stq', i), school_id, name })), store_issues: [], store_issue_lines: [] });
+  if (hasIssues) {
+    WENT.forEach(({ to, level, to_kind, back, day, taken_by, what_for, book_no, is_void, lines }, n) => {
+      const id = base('sto', n);
+      const at = `${day}T10:${10 + n}:00Z`;
+      const delivery = tables.store_deliveries[back];
+      tables.store_issues.push({
+        id, school_id, siv_no: `SIV-2026-${String(n + 1).padStart(6, '0')}`, day, to_kind: to_kind || (to ? 'place' : level ? 'class' : 'supplier'), taker_id: tables.store_takers.find((one) => one.name === to)?.id || null, level_id: level || null, stream_id: null, staff_id: null, student_id: null, bus_id: null, delivery_id: delivery?.id || null, to_name: null,
+        taken_by, what_for, book_no: book_no || null, voided_at: is_void ? at : null, void_reason: is_void || null, created_at: at, created_by: keeper,
+      });
+      lines.forEach(([item, quantity, cost], i) => {
+        const { id: item_id, unit, pack, pack_size } = tables.store_items[item];
+        const row = { id: base('stv', tables.store_issue_lines.length), school_id, issue_id: id, place: i + 1, item_id, delivery_line_id: delivery ? tables.store_delivery_lines.find((one) => one.delivery_id === delivery.id && one.item_id === item_id).id : null, kit_id: null, unit, pack, pack_size, quantity, cost };
+        tables.store_issue_lines.push(row);
+        if (!is_void) tables.store_moves.push({ id: base('stm', 200 + tables.store_issue_lines.length), school_id, item_id, day, kind: 'issue', quantity: -quantity, cost: null, expires_on: null, issue_line_id: row.id, created_by: keeper, created_at: at });
+      });
+    });
+    tables.store_moves.sort((a, b) => (a.day === b.day ? (a.quantity < 0) - (b.quantity < 0) : a.day < b.day ? -1 : 1));
+  }
+
   const nameOf = (list, id) => tables[list].find((one) => one.id === id);
   const supplierOf = (one) => nameOf('suppliers', one.supplier_id)?.name || one.from_name;
+  const toName = (one) => (one.to_kind === 'place' ? nameOf('store_takers', one.taker_id).name : one.to_kind === 'supplier' ? supplierOf(nameOf('store_deliveries', one.delivery_id)) : one.to_name);
+  const sentBack = (line) => tables.store_issue_lines.filter((one) => one.delivery_line_id === line.id && !nameOf('store_issues', one.issue_id).voided_at).reduce((all, one) => all + one.quantity, 0);
   const linesOf = (one) => tables.store_delivery_lines.filter((line) => line.delivery_id === one.id);
   const counted = (test) => tables.store_deliveries.filter((one) => !one.voided_at && test(one));
   const whoIs = (id) => tables.staff.find((s) => s.auth_user_id === id)?.full_name || null;
@@ -79,7 +111,7 @@ export function createStores(tables, access, { hasDeliveries = true } = {}) {
   const orderLinesOf = (orderId) => tables.purchase_order_items.filter((line) => !orderId || line.po_id === orderId).map((line) => {
     const { status } = nameOf('purchase_orders', line.po_id);
     const came = counted(() => true).flatMap(linesOf).filter((one) => one.order_item_id === line.id);
-    const sum = (key) => round(came.reduce((all, one) => all + (key === 'rejected' ? one.rejected : one.delivered - one.rejected), 0) / (line.store_size || 1), 3);
+    const sum = (key) => round(came.reduce((all, one) => all + (key === 'rejected' ? one.rejected : one.delivered - one.rejected - sentBack(one)), 0) / (line.store_size || 1), 3);
     const billed = tables.supplier_invoice_items.filter((one) => one.order_item_id === line.id && nameOf('supplier_invoices', one.invoice_id).status !== 'void').reduce((all, one) => all + one.quantity, 0);
     const accepted = sum('accepted');
     return { order_id: line.po_id, line, order_item_id: line.id, accepted, rejected: sum('rejected'), billed, to_come: Math.max(status === 'open' ? line.quantity - accepted : status === 'billed' && line.store_item_id ? billed - accepted : 0, 0) };
@@ -93,14 +125,14 @@ export function createStores(tables, access, { hasDeliveries = true } = {}) {
   const named = (list, id) => tables[list].find((one) => one.id === id)?.name || null;
   const movesOf = (item, until) => tables.store_moves.filter((m) => m.item_id === item.id && m.day <= until);
   const about = (i) => ({ id: i.id, name: i.name, kind: named('store_kinds', i.kind_id), place: named('store_places', i.place_id), unit: i.unit, pack: i.pack, pack_size: i.pack_size, is_active: i.is_active });
-  // In the made-up store everything was counted, some came in, and nothing went out.
+  // What went out has its cost written beside it in this made-up store. The database works it out.
   const asShown = (i, day) => {
     const moves = movesOf(i, day);
     const there = moves.filter((m) => m.quantity > 0);
     const priced = there.filter((m) => m.cost).at(-1);
     return {
       ...about(i), low_at: i.low_at, expires: i.expires, note: i.note, is_counted: moves.length > 0, quantity: moves.length ? moves.reduce((sum, m) => sum + m.quantity, 0) : null, expires_on: there.map((m) => m.expires_on).filter(Boolean).sort()[0] || null,
-      value: !moves.length || there.some((m) => m.cost === null) ? (moves.length && !there.length ? 0 : null) : round(there.reduce((sum, m) => sum + m.cost, 0)), price: priced ? round((priced.cost / priced.quantity) * (i.pack_size || 1)) : null, last_day: moves.at(-1)?.day || null,
+      value: !moves.length || there.some((m) => m.cost === null) ? (moves.length && !there.length ? 0 : null) : round(there.reduce((sum, m) => sum + m.cost, 0) - moves.filter((m) => m.issue_line_id).reduce((sum, m) => sum + (nameOf('store_issue_lines', m.issue_line_id).cost || 0), 0)), price: priced ? round((priced.cost / priced.quantity) * (i.pack_size || 1)) : null, last_day: moves.at(-1)?.day || null,
     };
   };
   const listed = (day = TODAY) => [...tables.store_items].sort(byName).map((i) => asShown(i, day));
@@ -121,9 +153,10 @@ export function createStores(tables, access, { hasDeliveries = true } = {}) {
           ...about(i), opening: sum(before), closing: sum(moves),
           lines: moves.filter((m) => !before.includes(m)).map((m) => {
             const paper = m.delivery_line_id && nameOf('store_deliveries', nameOf('store_delivery_lines', m.delivery_line_id).delivery_id);
+            const given = m.issue_line_id && nameOf('store_issues', nameOf('store_issue_lines', m.issue_line_id).issue_id);
             return {
               id: m.id, day: m.day, kind: m.kind, quantity: m.quantity, cost: m.cost, expires_on: m.expires_on, balance: sum(moves.slice(0, moves.indexOf(m) + 1)), by: whoIs(m.created_by), may_change: m.kind === 'start' && access.can(person, 'stores.setup'),
-              delivery_id: paper?.id || null, paper: paper?.grn_no || null, note_no: paper?.note_no || null, from: paper ? supplierOf(paper) : null, source: paper?.source || null,
+              delivery_id: paper?.id || null, paper: paper?.grn_no || given?.siv_no || null, issue_id: given?.id || null, to: given ? toName(given) : null, to_kind: given?.to_kind || null, level_id: given?.level_id || null, book_no: given?.book_no || null, what_for: given?.what_for || null, note_no: paper?.note_no || null, from: paper ? supplierOf(paper) : null, source: paper?.source || null,
             };
           }),
         };
@@ -156,10 +189,36 @@ export function createStores(tables, access, { hasDeliveries = true } = {}) {
         is_void: !!one.voided_at, void_reason: one.void_reason, is_billed: !!one.bill_id, may_void: !one.voided_at && access.can(person, 'stores.setup'),
         lines: linesOf(one).map((line) => {
           const [item, on] = [nameOf('store_items', line.item_id), nameOf('purchase_order_items', line.order_item_id)];
-          return { id: line.id, item_id: line.item_id, name: item?.name || line.description, kind: item ? named('store_kinds', item.kind_id) : null, unit: line.unit, pack: line.pack, pack_size: line.pack_size, delivered: line.delivered, rejected: line.rejected, reason: line.reason, cost: line.cost, expires_on: line.expires_on, order_item_id: line.order_item_id, ordered: on?.quantity ?? null, size: on?.store_size ?? null, word: on?.store_word ?? null };
+          return { id: line.id, item_id: line.item_id, name: item?.name || line.description, kind: item ? named('store_kinds', item.kind_id) : null, unit: line.unit, pack: line.pack, pack_size: line.pack_size, delivered: line.delivered, rejected: line.rejected, sent_back: sentBack(line), reason: line.reason, cost: line.cost, expires_on: line.expires_on, order_item_id: line.order_item_id, ordered: on?.quantity ?? null, size: on?.store_size ?? null, word: on?.store_word ?? null };
         }),
       }));
     },
+    get_store_issues: ({ p_from, p_to, p_id }, person) => {
+      check(person, 'stores.see');
+      return tables.store_issues.filter((one) => (!p_id || one.id === p_id) && (!p_from || one.day >= p_from) && (!p_to || one.day <= p_to)).sort((a, b) => (`${a.day}${a.created_at}` < `${b.day}${b.created_at}` ? 1 : -1)).map((one) => {
+        const delivery = nameOf('store_deliveries', one.delivery_id);
+        return {
+          id: one.id, siv_no: one.siv_no, day: one.day, to_kind: one.to_kind, to: toName(one), taker_id: one.taker_id, staff_id: one.staff_id, level_id: one.level_id, stream_id: one.stream_id, student_id: one.student_id, bus_id: one.bus_id, delivery_id: one.delivery_id, grn_no: delivery?.grn_no || null, lpo_no: nameOf('purchase_orders', delivery?.order_id)?.lpo_no || null,
+          taken_by: one.taken_by, what_for: one.what_for, book_no: one.book_no, by: whoIs(one.created_by), created_at: one.created_at, is_void: !!one.voided_at, void_reason: one.void_reason, may_void: !one.voided_at && access.can(person, 'stores.setup'),
+          lines: tables.store_issue_lines.filter((line) => line.issue_id === one.id).map((line) => { const item = nameOf('store_items', line.item_id); return { id: line.id, item_id: item.id, name: item.name, kind: named('store_kinds', item.kind_id), unit: line.unit, pack: line.pack, pack_size: line.pack_size, quantity: line.quantity, cost: line.cost, kit_id: null, kit: null, delivery_line_id: line.delivery_line_id }; }),
+        };
+      });
+    },
+    get_store_people: (_, person) => {
+      check(person, 'stores.edit');
+      return {
+        takers: tables.store_takers.map(({ id, name }) => ({ id, name, issues: tables.store_issues.filter((one) => one.taker_id === id).length, last_by: tables.store_issues.filter((one) => one.taker_id === id && !one.voided_at).at(-1)?.taken_by || null })),
+        staff: tables.staff.map(({ id, full_name, role }) => ({ id, name: full_name, job: role })).sort(byName), classes: [], buses: [], has_sports: false, kits: [], kit_of: {},
+      };
+    },
+    get_store_learner: (_, person) => { check(person, 'stores.see'); return []; },
+    find_store_learners: (_, person) => { check(person, 'stores.edit'); return []; },
+    find_store_issues: ({ p_text }, person) => {
+      check(person, 'stores.see');
+      const words = p_text.toLowerCase().split(/\s+/).filter(Boolean);
+      return tables.store_issues.filter((one) => words.every((word) => [one.siv_no, one.book_no, one.taken_by, toName(one)].join(' ').toLowerCase().includes(word))).slice(0, 6).map((one) => ({ id: one.id, siv_no: one.siv_no, day: one.day, to_kind: one.to_kind, to: toName(one), level_id: one.level_id, is_void: !!one.voided_at }));
+    },
+    get_transport_store: () => [],
     find_store_deliveries: ({ p_text }, person) => {
       check(person, 'stores.see');
       const words = p_text.toLowerCase().split(/\s+/).filter(Boolean);

@@ -131,8 +131,8 @@ export function startOf(item, form, was) {
 
 /* ---- The ledger ---- */
 
-export const MOVES = { start: 'Counted at the start', delivery: 'Came in' };
-// What is written beside a line. A delivery: its number, and who brought it.
-export const remarkOf = (line) => [line.paper ? [line.paper, line.from || SOURCES[line.source]].join(', ') : MOVES[line.kind], line.expires_on && `expires ${longDate(line.expires_on)}`].filter(Boolean).join(', ');
+export const MOVES = { start: 'Counted at the start', delivery: 'Came in', issue: 'Given out' };
+// What is written beside a line. A delivery: its number, and who brought it. What went out: its voucher.
+export const remarkOf = (line) => (line.kind === 'issue' ? [line.paper, line.what_for, line.book_no && `page ${line.book_no}`] : [line.paper ? [line.paper, line.from || SOURCES[line.source]].join(', ') : MOVES[line.kind], line.expires_on && `expires ${longDate(line.expires_on)}`]).filter(Boolean).join(', ');
 export const unitCost = (line) => (line.cost === null || !line.quantity ? null : round(line.cost / Math.abs(line.quantity), 2));
 

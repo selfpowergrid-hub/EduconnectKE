@@ -4,16 +4,19 @@ import { Bars } from '../../components/Bars';
 import OnItsWay from '../../components/stores/OnItsWay';
 import Signs from '../../components/stores/Signs';
 import { count, dayOf, kes, shortKes } from '../../lib/format';
+import { costsOf, givenInWords, toInWords } from '../../lib/issues';
 import { amountInWords, isExpiring, isGone, isLow, isUncounted, worthOf } from '../../lib/stores';
 import { useStoreOrders } from '../../lib/useDeliveries';
+import { useIssues } from '../../lib/useIssues';
 import { useStores } from '../../lib/useStores';
 import { PageLink } from '../../shell/Menus';
 import { EmptyState, Section, StatTile, Table, Waiting } from '../../ui';
 
-// Stores, Overview: how much there is, what is running low, and what is on its way.
+// Stores, Overview: how much there is, what is running low, what is on its way, and what went out today.
 export default function Stores({ school, access }) {
   const { items, status, reload } = useStores(school.id);
   const { orders } = useStoreOrders(school.id); // when they do not load, Deliveries says so
+  const { issues } = useIssues(school.id, dayOf(), dayOf()); // and here Give out
   const mayEdit = access.can('stores.edit');
   const page = (id) => access.find(id);
   const today = dayOf();
@@ -36,6 +39,8 @@ export default function Stores({ school, access }) {
   }
   const [uncounted, expiring, worth] = [used.filter(isUncounted), used.filter((one) => isExpiring(one, today)), worthOf(used)];
   const short = used.filter((one) => isLow(one) || isGone(one)).sort((a, b) => (a.quantity > 0) - (b.quantity > 0));
+  const given = issues.filter((one) => !one.is_void);
+  const { cost } = costsOf(given.flatMap((one) => one.lines));
   const kinds = [...new Set(used.map((one) => one.kind))].map((kind) => ({ kind, ...worthOf(used.filter((one) => one.kind === kind)) })).filter((one) => one.value > 0).sort((a, b) => b.value - a.value);
   const columns = [
     { key: 'name', label: 'Item', render: (one) => <><PageLink page={page('stores-item')} open={{ item: one.id }} className="ui-link">{one.name}</PageLink><span className="ui-small">{[one.kind, one.place].filter(Boolean).join(', ')}</span></> },
@@ -51,6 +56,24 @@ export default function Stores({ school, access }) {
         <StatTile as={PageLink} page={page('stores-stock')} open={{ show: 'low' }} icon={PackageMinus} label="Running low" value={short.length} note={short.length ? `${short.filter(isGone).length} with nothing left` : 'there is enough of all'} />
         <StatTile as={PageLink} page={page('stores-stock')} open={{ show: 'expiring' }} icon={CalendarClock} label="Expires soon" value={expiring.length} note="within 30 days" />
       </div>
+      {mayEdit && uncounted.length < used.length && (
+        <div className="ui-actions">
+          <PageLink page={page('stores-give')} open={{ add: 'one' }} className="ui-button ui-button-primary">Give out</PageLink>
+          <PageLink page={page('stores-deliveries')} open={{ add: 'one' }} className="ui-button ui-button-secondary">Take in a delivery</PageLink>
+        </div>
+      )}
+      {given.length > 0 && (
+        <Section title="Given out today" description={`${count(given.length, 'voucher')}${cost ? `, for ${kes(cost)}` : ''}.`}>
+          <Table
+            label="Given out today" rows={given} most={5}
+            columns={[
+              { key: 'to', label: 'Who got it', render: (one) => <><PageLink page={page('stores-give')} open={{ issue: one.id }} className="ui-link">{toInWords(one)}</PageLink><span className="ui-small">{one.siv_no}</span></> },
+              { key: 'what', label: 'What', render: (one) => givenInWords(one.lines, 3) },
+              { key: 'by', label: 'Taken by', isWide: true, render: (one) => one.taken_by || '–' },
+            ]}
+          />
+        </Section>
+      )}
       {short.length > 0 && <Section title="Running low" description="There is no more left than the level at which to order."><Table label="Running low" rows={short} columns={columns} most={8} /></Section>}
       {coming}
       {expiring.length > 0 && <Section title="Expires soon" description="Use these first."><Table label="Expires soon" rows={[...expiring].sort((a, b) => a.expires_on.localeCompare(b.expires_on))} columns={columns.filter((one) => one.key !== 'low')} most={8} /></Section>}

@@ -6,6 +6,7 @@ import { get, saveProblem } from '../../lib/saving';
 import { supabase } from '../../lib/supabase';
 import { together } from '../../lib/useLoad';
 import { useStoreOrders } from '../../lib/useDeliveries';
+import { useTakers } from '../../lib/useIssues';
 import { useStores } from '../../lib/useStores';
 import { useUnsaved } from '../../lib/useUnsaved';
 import { useWindow } from '../../lib/useWindow';
@@ -14,26 +15,33 @@ import { Button, Choice, Dialog, Field, IconButton, Notice, Section, Table, useA
 const LISTS = {
   place: { key: 'places', title: 'Stores and shelves', about: 'Where things are kept. Lists, counts and the ledger can be made for one of them.', add: 'Add a store', label: 'Name of the store or shelf', such: 'Such as Food store', most: 60, none: 'None yet. A school with one store needs none.' },
   kind: { key: 'kinds', title: 'Kinds', about: 'What sort of thing an item is. The usual kinds, such as Food, are there to choose from anyway.', add: 'Add a kind', label: 'Name of the kind', such: 'Such as Uniform', most: 40, none: 'None is used yet.' },
+  taker: { key: 'takers', title: 'Places that take things', about: 'Who gets things from the store, such as the kitchen. The usual ones are there to choose from anyway, and one that is typed on a voucher comes here by itself.', add: 'Add a place', label: 'Name of the place', such: 'Such as School farm', most: 40, none: 'None is used yet.' },
 };
 
-// Stores, Settings: the names of the stores and of the kinds, who inspects, and whether a bill waits for
+// Stores, Settings: the names of the stores, of the kinds and of the places that take things, who inspects, and whether a bill waits for
 // its goods.
 export default function StoreSettings({ school, access }) {
   const store = useStores(school.id);
   const [open, setOpen] = useState(null); // { what, one }: one is null for a new name
   const coming = useStoreOrders(school.id);
-  const { status, reload } = together(store, coming);
+  const people = useTakers(school.id);
+  const lists = { ...store, takers: people.takers.map((one) => ({ ...one, vouchers: one.issues })) };
+  const refresh = () => Promise.all([store.reload(), people.reload()]);
+  const { status, reload } = together(store, coming, people);
   if (status !== 'ready' && !store.items.length && !store.kinds.length) return <div className="ui ui-page" data-department="stores"><Waiting label="Loading the settings" rows={5} failed={status === 'failed'} onRetry={reload}>The settings did not load.</Waiting></div>;
   return (
     <div className="ui ui-page" data-department="stores">
       <div className="st-names">
-        {Object.keys(LISTS).map((what) => <Names key={what} what={what} rows={store[LISTS[what].key]} school={school} onOpen={(one) => setOpen({ what, one })} onSaved={store.reload} />)}
+        {Object.keys(LISTS).map((what) => <Names key={what} what={what} rows={lists[LISTS[what].key]} school={school} onOpen={(one) => setOpen({ what, one })} onSaved={refresh} />)}
       </div>
       {coming.status === 'ready' ? <Checking key={JSON.stringify(coming.settings)} settings={coming.settings} school={school} hasFinance={access.uses('finance')} onSaved={coming.reload} /> : <Waiting label="Loading the committee" rows={3} failed={coming.status === 'failed'} onRetry={coming.reload}>The committee did not load.</Waiting>}
-      {open && <NameWindow key={open.one?.id || open.what} {...open} school={school} onClose={() => setOpen(null)} onSaved={store.reload} />}
+      {open && <NameWindow key={open.one?.id || open.what} {...open} school={school} onClose={() => setOpen(null)} onSaved={refresh} />}
     </div>
   );
 }
+
+// What has the name: '12 items', '3 vouchers', or '' when nothing has.
+const inIt = (one) => (one.items ? count(one.items, 'item') : one.vouchers ? count(one.vouchers, 'voucher') : '');
 
 function Names({ what, rows, school, onOpen, onSaved }) {
   const { title, about, add, none } = LISTS[what];
@@ -41,7 +49,7 @@ function Names({ what, rows, school, onOpen, onSaved }) {
   const ask = useAsk();
   const [problem, setProblem] = useState('');
   const remove = async (one) => {
-    if (!await ask({ title: `Remove ${one.name}?`, action: 'Remove', danger: true, body: 'Nothing is in it, so nothing else changes.' })) return;
+    if (!await ask({ title: `Remove ${one.name}?`, action: 'Remove', danger: true, body: `${what === 'taker' ? 'It got nothing yet' : 'Nothing is in it'}, so nothing else changes.` })) return;
     setProblem('');
     try {
       await get(supabase.rpc('remove_store_name', { p_school_id: school.id, p_what: what, p_id: one.id }));
@@ -58,8 +66,8 @@ function Names({ what, rows, school, onOpen, onSaved }) {
         <Table
           label={title} rows={rows}
           columns={[
-            { key: 'name', label: 'Name', render: (one) => <>{one.name}<span className="ui-small">{one.items ? count(one.items, 'item') : 'nothing in it'}</span></> },
-            { key: 'edit', label: <span className="sr-only">Change</span>, align: 'right', render: (one) => <span className="ui-nowrap">{!one.items && <IconButton icon={Trash2} label={`Remove ${one.name}`} onClick={() => remove(one)} />}<IconButton icon={Pencil} label={`Rename ${one.name}`} onClick={() => onOpen(one)} /></span> },
+            { key: 'name', label: 'Name', render: (one) => <>{one.name}<span className="ui-small">{inIt(one) || (what === 'taker' ? 'got nothing yet' : 'nothing in it')}</span></> },
+            { key: 'edit', label: <span className="sr-only">Change</span>, align: 'right', render: (one) => <span className="ui-nowrap">{!inIt(one) && <IconButton icon={Trash2} label={`Remove ${one.name}`} onClick={() => remove(one)} />}<IconButton icon={Pencil} label={`Rename ${one.name}`} onClick={() => onOpen(one)} /></span> },
           ]}
         />
       )}
@@ -119,7 +127,7 @@ function NameWindow({ what, one, school, onClose, onSaved }) {
     >
       {wrong.save && <Notice tone="bad">{wrong.save}</Notice>}
       <Field label={label} placeholder={such} maxLength={most} {...box('name')} />
-      {one?.items > 0 && <p className="ui-note">{count(one.items, 'item')} in it will have the new name.</p>}
+      {one && inIt(one) && <p className="ui-note">{inIt(one)}{one.items ? ' in it' : ' to it'} will have the new name.</p>}
     </Dialog>
   );
 }

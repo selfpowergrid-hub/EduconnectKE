@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { ChartColumn, NotebookText, PackageCheck } from 'lucide-react';
+import { ChartColumn, NotebookText, PackageCheck, PackageMinus } from 'lucide-react';
 import '../../components/finance/finance.css';
 import '../../components/stores/stores.css';
 import Period from '../../components/books/Period';
@@ -8,12 +8,14 @@ import LedgerTable from '../../components/stores/LedgerTable';
 import Report from '../../components/reports/Report';
 import { acceptedOf, costOf, priceOf, rejectedOf } from '../../lib/deliveries';
 import { count, dayOf, kes, longDate, money } from '../../lib/format';
-import { arrivalsSheet, ledgerSheet, printArrivals, printLedger, printStock, stockSheet } from '../../lib/printStores';
+import { costsOf, gathered, givenOf, isBack, toOf } from '../../lib/issues';
+import { arrivalsSheet, gatheredSheet, givenSheet, ledgerSheet, printArrivals, printGathered, printGiven, printLedger, printStock, stockSheet } from '../../lib/printStores';
 import { day as fullDay } from '../../lib/printLibrary';
 import { get } from '../../lib/saving';
 import { amountInWords, inUnits, measureOf, SOURCES, usedWords, worthInWords, worthOf } from '../../lib/stores';
 import { supabase } from '../../lib/supabase';
 import { useDeliveries } from '../../lib/useDeliveries';
+import { useIssues } from '../../lib/useIssues';
 import { useLoad } from '../../lib/useLoad';
 import { useStores } from '../../lib/useStores';
 import { useLogo } from '../../lib/useTransport';
@@ -21,9 +23,10 @@ import { useWanted } from '../../lib/useWanted';
 import { PageLink } from '../../shell/Menus';
 import { Badge, Choice, EmptyState, Field, Section, Table, Waiting } from '../../ui';
 
-const REPORTS = { stock: { name: 'What is in store', Part: InStore, isDay: true }, received: { name: 'Goods received', Part: Received }, ledger: { name: 'Stores ledger', Part: Ledger } };
+const REPORTS = { stock: { name: 'What is in store', Part: InStore, isDay: true }, received: { name: 'Goods received', Part: Received }, given: { name: 'Given out', Part: Given }, ledger: { name: 'Stores ledger', Part: Ledger } };
 
-// Stores, Stores reports: what there is on any day, what came in, and the ledger of every item.
+// Stores, Stores reports: what there is on any day, what came in, what went out, and the ledger of
+// every item.
 export default function StoreReports({ school, access }) {
   const today = dayOf();
   const year = Number(today.slice(0, 4));
@@ -136,6 +139,63 @@ function Received({ school, access, period, only, onOnly }) {
   );
 }
 
+const BY = { lines: 'Line by line', who: 'By who got it', item: 'By item', back: 'Back to suppliers' };
+function Given({ school, access, period, only, onOnly }) {
+  const { issues, status, reload } = useIssues(school.id, period.from, period.to);
+  const { logo, isReady } = useLogo(school.id);
+  const [chosenBy, setBy] = useState('lines');
+  const [to, setTo] = useState('');
+  if (status !== 'ready' || !isReady) return <Waiting label="Loading the report" rows={8} failed={status === 'failed'} onRetry={reload}>The report did not load.</Waiting>;
+  const there = issues.filter((one) => !one.is_void).reverse(); // the oldest first, as in a book
+  const hasBack = there.some(isBack);
+  const by = chosenBy === 'back' && !hasBack ? 'lines' : chosenBy;
+  const all = there.filter((one) => isBack(one) === (by === 'back'));
+  const names = [...new Set(all.map(toOf))].sort((a, b) => a.localeCompare(b));
+  const who = names.includes(to) ? to : '';
+  const kinds = [...new Set(all.flatMap((one) => one.lines.map((line) => line.kind)))].sort((a, b) => a.localeCompare(b));
+  const kind = kinds.includes(only.kind) ? only.kind : '';
+  const rows = all.filter((one) => !who || toOf(one) === who).flatMap((issue) => issue.lines.filter((line) => !kind || line.kind === kind).map((line) => ({ ...line, issue })));
+  const { cost, unpriced } = costsOf(rows);
+  const about = `${[who, kind].filter(Boolean).join(', ')}${who || kind ? '. ' : ''}${count(new Set(rows.map((row) => row.issue.id)).size, 'voucher')}, for ${kes(cost)}${unpriced ? `, without ${count(unpriced, 'line')} that ${unpriced === 1 ? 'has' : 'have'} no price` : ''}.`;
+  const onPaper = `${fullDay(period.from)} to ${fullDay(period.to)}. ${about}`;
+  const title = by === 'back' ? 'Back to suppliers' : by === 'who' ? 'Given out, by who got it' : by === 'item' ? 'Given out, by item' : 'Given out';
+  const isGathered = by === 'who' || by === 'item';
+  const groups = isGathered ? gathered(rows, by) : [];
+  const shown = isGathered ? groups : rows;
+  const { headings, rows: lines } = isGathered ? gatheredSheet(groups, by === 'item', title) : givenSheet(rows, title);
+  const costOfOne = (one) => (one.isAll ? money(cost) : one.cost === null || (one.unpriced && !one.cost) ? '–' : money(one.cost));
+  const columns = isGathered ? [
+    { key: 'name', label: by === 'item' ? 'Item' : 'Who got it', render: (one) => (one.isAll ? 'Together' : by === 'item' ? <><PageLink page={access.find('stores-item')} open={{ item: one.id }} className="ui-link">{one.name}</PageLink><span className="ui-small">{one.row.kind}</span></> : <button type="button" className="ui-link" onClick={() => { setTo(one.name); setBy('lines'); }}>{one.name}</button>) },
+    ...(by === 'item' ? [{ key: 'quantity', label: 'How much', render: (one) => !one.isAll && <>{amountInWords(one.row, one.quantity)}{one.row.pack && one.quantity >= one.row.pack_size && <span className="ui-small">{inUnits(one.quantity, one.row.unit)}</span>}</> }] : []),
+    { key: 'vouchers', label: 'Vouchers', align: 'right', isWide: true, render: (one) => !one.isAll && one.vouchers },
+    { key: 'cost', label: 'Cost (KES)', align: 'right', render: costOfOne },
+  ] : [
+    { key: 'to', label: by === 'back' ? 'Back to' : 'Who got it', render: (row) => (row.isAll ? 'Together' : <><PageLink page={access.find('stores-give')} open={{ issue: row.issue.id }} className="ui-link">{toOf(row.issue)}</PageLink><span className="ui-small">{longDate(row.issue.day)}, {row.issue.siv_no}</span></>) },
+    { key: 'what', label: 'What', render: (row) => !row.isAll && <>{row.name}<span className="ui-small ui-phone-only">{givenOf(row)}</span></> },
+    { key: 'quantity', label: 'How much', isWide: true, render: (row) => !row.isAll && givenOf(row) },
+    { key: 'by', label: by === 'back' ? 'Why' : 'Taken by', isWide: true, render: (row) => !row.isAll && ((by === 'back' ? row.issue.what_for : row.issue.taken_by) || '–') },
+    { key: 'cost', label: 'Cost (KES)', align: 'right', render: costOfOne },
+  ];
+  return (
+    <>
+      <div className="ui-filters">
+        <Field as="select" label="Show" value={by} onChange={(event) => setBy(event.target.value)}>{Object.entries(BY).filter(([key]) => key !== 'back' || hasBack).map(([key, name]) => <option key={key} value={key}>{name}</option>)}</Field>
+        {names.length > 1 && <Field as="select" label={by === 'back' ? 'Back to' : 'Who got it'} value={who} onChange={(event) => setTo(event.target.value)}><option value="">Everyone</option>{names.map((one) => <option key={one}>{one}</option>)}</Field>}
+        {kinds.length > 1 && <Field as="select" label="Kind" value={kind} onChange={(event) => onOnly({ kind: event.target.value })}><option value="">Every kind</option>{kinds.map((one) => <option key={one}>{one}</option>)}</Field>}
+      </div>
+      <Report
+        key={`${by} ${who} ${kind}`} school={school}
+        report={{
+          title, about: `${longDate(period.from)} to ${longDate(period.to)}. ${about}`, rows: shown, total: { id: 'all', isAll: true }, columns,
+          file: title, headings, line: (row) => lines[shown.indexOf(row)], foot: [['Together', ...headings.slice(1).map((heading) => (heading === 'Cost (KES)' ? cost : null))]],
+          onPrint: () => (isGathered ? printGathered({ school, logo, title, groups, isByItem: by === 'item', about: onPaper }) : printGiven({ school, logo, title, rows, about: onPaper })),
+          none: { icon: PackageMinus, title: 'Nothing went out in this time', text: 'Choose other days.' },
+        }}
+      />
+    </>
+  );
+}
+
 function Ledger({ school, access, period, only, onOnly }) {
   const [ledgers, setLedgers] = useState([]);
   const [chosen, setChosen] = useState('');
@@ -157,7 +217,7 @@ function Ledger({ school, access, period, only, onOnly }) {
         title={one ? `Ledger of ${one.name}` : 'Stores ledger'} description={shown.length > 0 ? `${during}${one ? `, counted in ${one.unit}` : `. ${count(shown.length, 'item')}${partOf(only) && `: ${partOf(only)}`}`}.` : undefined}
         actions={<SheetButtons school={school} disabled={!shown.length} sheet={() => ({ ...ledgerSheet(shown), onPrint: () => printLedger({ school, logo, ledgers: shown, isEach, about: `${fullDay(period.from)} to ${fullDay(period.to)}.` }) })} />}
       >
-        {!shown.length ? <EmptyState icon={NotebookText} title="There is nothing in the ledger">Nothing was in the store by then. Choose a later day, or another kind or place.</EmptyState> : one ? <LedgerTable ledger={one} deliveries={access.find('stores-deliveries')} /> : (
+        {!shown.length ? <EmptyState icon={NotebookText} title="There is nothing in the ledger">Nothing was in the store by then. Choose a later day, or another kind or place.</EmptyState> : one ? <LedgerTable ledger={one} find={access.find} /> : (
           <>
             <Table
               label="Stores ledger" rows={shown} most={50}

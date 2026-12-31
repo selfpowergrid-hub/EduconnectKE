@@ -1,6 +1,6 @@
 export const pages = {
   stores: {
-    what: 'How much there is in the store, what is running low, what expires soon, and what is on its way.',
+    what: 'How much there is in the store, what is running low, what expires soon, what is on its way, and what went out today.',
     tips: ['Press a figure to see which items it is about.', 'Press an item to see its ledger.'],
   },
   'stores-stock': {
@@ -26,18 +26,26 @@ export const pages = {
       'A mistake can be taken back on the same day by whoever typed it. After that it takes someone with full control. Then press “Enter it again”.', 'What is not kept in the store, such as desks for a class, can be on the note too.',
     ],
   },
+  'stores-give': {
+    what: 'Everything that left the store, and who got it. Each time gets an issue voucher with its own number.',
+    steps: ['Press “Give out”, and choose who gets it: the kitchen or another place, a member of staff, a class, a learner, a bus or Sports.', 'Choose the items, and type how much. The app shows what is left after it.', 'Type who takes it, and save.', 'Print the voucher, and let whoever takes the goods sign it.'],
+    tips: [
+      'If you keep a signed book, type the page of the book in place of printing.', 'Yesterday’s can still be written in: choose the day.', 'For what goes out every day, open the last voucher and press “Give the same again”.',
+      'A mistake can be taken back on the same day by whoever typed it. After that it takes someone with full control.', 'For Sports, say what a thing is there. It is then added to the kit of Sports.', 'What goes back to a supplier begins at its delivery: open it under Deliveries and press “Some goes back”.',
+    ],
+  },
   'stores-first-count': {
     what: 'Every item that is not counted yet. This is done once, on the day that the store moves into the app.',
     steps: ['Print the sheet, and count with someone beside you.', 'Type what you counted, and the price when you know it.', 'Press Save. You can save a part and go on later.'],
     tips: ['Type 0 when there is none. An empty box means: not counted yet.', 'Choose the day on which you counted, when that was not today.'],
   },
   'stores-reports': {
-    what: 'What was in store at the end of any day, what came in, and the stores ledger of one item or of all.',
-    tips: ['Choose a kind or a store to see only a part.', 'The value is what was paid, with the oldest used first. It is a report, and is not booked in the accounts.', 'Press an item in the ledger to see every line of it.'],
+    what: 'What was in store at the end of any day, what came in, what went out and what it cost, and the stores ledger of one item or of all.',
+    tips: ['Choose a kind or a store to see only a part.', 'Under “Given out”, choose “By who got it” to see what the kitchen or a class used.', 'The value is what was paid, with the oldest used first. It is a report, and is not booked in the accounts.', 'Press an item in the ledger to see every line of it.'],
   },
   'stores-settings': {
-    what: 'The names of your stores and shelves and of the kinds of things, and who inspects what comes in.',
-    tips: ['With the rule for bills on, Finance cannot put a bill in the books before its goods are accepted.', 'A new name shows on every item at once.', 'A store or a kind can be removed when nothing is in it.'],
+    what: 'The names of your stores and shelves and of the kinds of things, the places that take things, and who inspects what comes in.',
+    tips: ['With the rule for bills on, Finance cannot put a bill in the books before its goods are accepted.', 'A new name shows on every item at once.', 'A store or a kind can be removed when nothing is in it, and a place when it got nothing yet.'],
   },
 };
 
@@ -72,6 +80,20 @@ export const articles = [
       'Look at what the window says when the bill and the goods differ. Then save, and pay the bill.',
     ],
     tips: ['An order can come in parts, with a bill for each. Tick “This is the last bill” when no more follows.', 'In Stores, Settings, you can make it a rule that a bill waits for its goods.'],
+  },
+  {
+    id: 'stores-give-out', page: 'stores-give', title: 'Give something out',
+    keywords: 'issue voucher siv s11 requisition kitchen give out class staff bus sports sign book',
+    what: 'So that the stock is right, and everyone can see who got what.',
+    steps: ['In Stores, open Give out and press “Give out”.', 'Choose who gets it, the items, and how much.', 'Type who takes it, and save.', 'Print the voucher and let them sign it, or type the page of your signed book.'],
+    tips: ['Nobody has to approve it in the app. Whoever takes the goods signs for them.', 'The app never gives out more than there is, on any day.'],
+  },
+  {
+    id: 'stores-send-back', page: 'stores-deliveries', title: 'Send goods back to the supplier',
+    keywords: 'return supplier bad spoilt weevils reject back credit replace',
+    what: 'For what was accepted and turned out bad later.',
+    steps: ['Under Deliveries, open the delivery that it came with.', 'Press “Some goes back”, and type how much and why.', 'Print the voucher, and let the driver of the supplier sign it.', 'When they bring new goods, take them in on the same order.'],
+    tips: ['When the delivery is on a bill already, tell the bursar.'],
   },
   {
     id: 'stores-ledger', page: 'stores-reports', title: 'Print the stores ledger for the auditor',

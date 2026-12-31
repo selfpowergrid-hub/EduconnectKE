@@ -1,6 +1,6 @@
 # Plan: Stores (Phase 7, fourth module)
 
-**Status:** approved on 31 December 2026. Steps 1 and 2 are built on branch `feature/stores` and are not live. The plan replaces the one set aside on 27 December.
+**Status:** approved on 31 December 2026. Steps 1, 2 and 3 are built on branch `feature/stores` and are not live. The plan replaces the one set aside on 27 December.
 **For:** the owner, who decides, and whoever builds it.
 **Belongs to:** [app-redesign-plan.md](app-redesign-plan.md). Its rules for every phase, and "How a module plugs in", hold here too.
 **Made from:** how suppliers, orders, bills, Sports kit and Transport work in the app today, and what the Ministry asks of a school (below). **Not yet from a school's own store records.** A ledger or a form in use now can change the layout of the papers (question 1).
@@ -198,7 +198,7 @@ Each step is one commit, after the owner has seen it.
 |---|---|---|
 | 1. Stock (done) | The module, Storekeeper, items, Excel, first count, ledger | Knowing what is there |
 | 2. Deliveries (done) | Take in against an order or without one, goods received note, several bills for one order, Finance shows what arrived | Checking before paying |
-| 3. Giving out | Vouchers, taking back, to Sports and to a bus, reports of what was used, Home | Running the store every day |
+| 3. Giving out (done) | Vouchers, taking back, to Sports and to a bus, reports of what was used, Home | Running the store every day |
 | 4. Running low | Term dates in Settings, days left, requests, orders made from them | Not running out |
 | 5. Counting | Stock count, write-off, disposal, handover sheet | The auditor, and a new head |
 | 6. Kitchen | Menu, ration, who eats, today's food, cost for each learner | The food bill |
@@ -251,6 +251,26 @@ Each step is one commit, after the owner has seen it.
 **Checked:** 123 checks of the database rules for deliveries, and the 284 of step 1 and 43 of money that goes out again. 101 checks by clicking through it as storekeeper, bursar, administrator, auditor and teacher, also on a phone. With 3,000 deliveries that no bill charges for, the list opens in about 1 to 2 seconds. Four new printouts and four of Stores that changed on purpose; the 149 others are the same.
 
 **To go live:** run `supabase/migrations/20270119100000_stores_stock.sql` and then `supabase/migrations/20270120100000_stores_deliveries.sql` on the live database, after a rehearsal on a copy, then release the app. The app needs both before it is released: Finance reads the new columns. After that an administrator switches Stores on under Settings, Modules.
+
+## Step 3: what is done
+
+- **Give out:** to a place such as the kitchen, a member of staff, a class or one stream, a learner, a bus, or Sports. Several items on one voucher, in full bags and what is loose. The window shows what is left after it, and says when it is time to order. An earlier day can be chosen. Never more than there is, on any day.
+- **Issue voucher:** numbered (`SIV-2026-000001`), on screen and on paper, with room for both to sign. A school that keeps a signed book types its page. The last voucher can be given again with one button, for what goes out every day.
+- **A mistake** is taken back with a reason, and typed again with everything filled in. Whoever typed it can do so on the same day; after that it takes full control.
+- **Back to the supplier:** from the delivery that it came with. Its order waits for the goods again, and Finance sees what stayed.
+- **To Sports:** a thing can be a kind of kit there, which then has that many more. **To a bus:** what it cost stands in Transport, under Fuel and service and in the two reports of costs, and is not written down there again.
+- **What it cost** is what was paid, with the oldest used first. What was given out and what is left always come to what was paid. Nothing is booked in the accounts.
+- **Reports:** given out, line by line, by who got it, by item, and what went back to suppliers. The ledger now says to whom.
+- Also: today's vouchers on the Overview, a learner's page, search, help, the audit log, and a list of the places in Settings.
+
+**Not as in the plan:**
+
+- Nothing about giving out stands among the things that need someone on the start page: nobody has to do anything about it.
+- Food that was given out but comes back unused is written by taking the voucher back and typing it again with less.
+
+**Checked:** 135 checks of the database rules for giving out, among them 40 items with random deliveries, vouchers and returns against a slow reckoning by hand. The 123 of deliveries, 284 of stock and 43 of money that goes out again. 97 checks by clicking through it as storekeeper, head, secretary, administrator, auditor and teacher, also on a phone, and all those of the earlier steps and of Transport. With 4,000 vouchers and 20,000 lines, a month opens in about half a second and a year in a little over one. Seven new printouts, and four of Stores that changed on purpose, because goods now go out in the made-up school; the 153 others are the same.
+
+**To go live:** after the two updates of steps 1 and 2, also run `supabase/migrations/20270121100000_stores_issues.sql`, before the app is released. If one of the first two is run again later, run this one again after it.
 
 ## Questions
 

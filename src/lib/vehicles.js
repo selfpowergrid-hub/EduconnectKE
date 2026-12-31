@@ -71,3 +71,27 @@ export function papersOf(setup, today, soon) {
   return rows.sort((a, b) => PAPER_ORDER[a.state] - PAPER_ORDER[b.state] || (a.until || '').localeCompare(b.until || '') || a.whose.localeCompare(b.whose));
 }
 export const PAPER_STATES = { out: { label: 'Has run out', tone: 'bad' }, soon: { label: 'Runs out soon', tone: 'warn' }, none: { label: 'Not written down', tone: 'neutral' }, good: { label: 'Good', tone: 'good' } };
+
+/* ---- From the store of the school ---- */
+
+const cents = (n) => Math.round(n * 100) / 100;
+// The costs of the buses with what they got from the store as one more kind: { buses, months, has_store,
+// unpriced }.
+//   lines  of get_transport_store()
+export function withStore(costs, lines) {
+  if (!lines.length) return costs;
+  const none = { fuel: 0, litres: 0, work: 0, papers: 0, other: 0, total: 0, in_books: 0, km: null, per_litre: null, per_km: null };
+  const add = (rows, keyOf, start) => {
+    const all = new Map(rows.map((row) => [row.id, { ...row, store: 0 }]));
+    lines.forEach((line) => {
+      const id = keyOf(line);
+      if (!all.has(id)) all.set(id, { ...none, ...start(line), id, store: 0 });
+      all.get(id).store += line.cost || 0;
+    });
+    return [...all.values()].map((row) => { const total = cents(Number(row.total) + row.store); return { ...row, store: cents(row.store), total, ...(row.km > 0 && { per_km: cents(total / row.km) }) }; });
+  };
+  return {
+    ...costs, has_store: true, unpriced: lines.filter((line) => line.cost === null).length,
+    buses: add(costs.buses, (line) => line.bus_id, ({ bus, plate }) => ({ bus, plate })), months: add(costs.months, (line) => line.day.slice(0, 7), () => ({})).sort((a, b) => (a.id < b.id ? -1 : 1)),
+  };
+}

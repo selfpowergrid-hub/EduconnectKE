@@ -5,7 +5,7 @@ import { get } from '../../lib/saving';
 import { supabase } from '../../lib/supabase';
 import { classOf, HALVES, lateInWords, timeOf, WAYS } from '../../lib/transport';
 import { useLoad } from '../../lib/useLoad';
-import { kmInWords, perLitre } from '../../lib/vehicles';
+import { kmInWords, perLitre, withStore } from '../../lib/vehicles';
 import { PageLink } from '../../shell/Menus';
 import { Badge, Field, Notice, Waiting } from '../../ui';
 import Report from '../reports/Report';
@@ -174,30 +174,41 @@ export function Absences({ school, period }) {
 
 /* ---- What it costs ---- */
 
-const MONEY = ['fuel', 'work', 'papers', 'other', 'total'];
-const COSTS = { fuel: 'Fuel', work: 'Service and repairs', papers: 'Insurance and inspection', other: 'Other' };
-const sums = (rows, more = []) => ({ id: 'sum', ...Object.fromEntries([...MONEY, ...more].map((key) => [key, add(rows, key)])) });
-const amounts = Object.entries(COSTS).map(([key, label]) => ({ key, label, align: 'right', isWide: true, render: (row) => dash(row[key]) }));
+// With what the buses got from the store, in a school that has Stores. Only its lines say so: it is not written
+// down in Transport a second time.
+const askCosts = (school, access, period) => async () => {
+  const [costs, lines] = await Promise.all([ask(school, 'costs', period)(), access.uses('stores') ? get(supabase.rpc('get_transport_store', { p_school_id: school.id, p_from: period.from, p_to: period.to })) : []]);
+  return withStore(costs, lines);
+};
 
-export function BusCosts({ school, period }) {
-  const { data, waiting } = useFigures(school.id, ask(school, 'costs', period));
+const COSTS = { fuel: 'Fuel', work: 'Service and repairs', papers: 'Insurance and inspection', other: 'Other' };
+const sums = (rows, keys) => ({ id: 'sum', ...Object.fromEntries(keys.map((key) => [key, add(rows, key)])) });
+const amountsOf = (kinds) => Object.entries(kinds).map(([key, label]) => ({ key, label, align: 'right', isWide: true, render: (row) => dash(row[key]) }));
+// The kinds of costs that there are: from the store only when something came from there.
+const kindsOf = ({ has_store: hasStore }) => (hasStore ? { ...COSTS, store: 'From the store' } : COSTS);
+const keysOf = (kinds) => [...Object.keys(kinds), 'total'];
+const unknown = ({ unpriced }) => (unpriced ? ` ${count(unpriced, 'thing')} from the store ${unpriced === 1 ? 'has' : 'have'} no known price, and ${unpriced === 1 ? 'is' : 'are'} not in it.` : '');
+
+export function BusCosts({ school, period, access }) {
+  const { data, waiting } = useFigures(school.id, askCosts(school, access, period));
   if (waiting) return waiting;
+  const kinds = kindsOf(data);
   const rows = data.buses;
-  const total = { ...sums(rows, ['litres', 'km', 'in_books']), bus: 'All buses' };
-  const line = (row) => [row.bus, Number(row.litres), ...MONEY.map((key) => Number(row[key])), row.km ?? '', row.per_litre ?? '', row.per_km ?? ''];
+  const total = { ...sums(rows, [...keysOf(kinds), 'litres', 'km', 'in_books']), bus: 'All buses' };
+  const line = (row) => [row.bus, Number(row.litres), ...keysOf(kinds).map((key) => Number(row[key])), row.km ?? '', row.per_litre ?? '', row.per_km ?? ''];
   return (
     <Report
       school={school}
       report={{
-        title: `What each bus costs, ${during(period)}`, about: 'In KES, as written down under Fuel and service. Pay of the crew is not in it.', rows: total.total > 0 ? rows : [], total,
+        title: `What each bus costs, ${during(period)}`, about: `In KES, as written down under Fuel and service${data.has_store ? ', and what came from the store' : ''}. Pay of the crew is not in it.${unknown(data)}`, rows: total.total > 0 ? rows : [], total,
         columns: [
           { key: 'bus', label: 'Bus', render: (row) => <>{row.bus}{row.plate && <span className="ui-small">{row.plate}</span>}</> },
-          ...amounts,
+          ...amountsOf(kinds),
           { key: 'total', label: 'Together', align: 'right', render: (row) => <strong>{money(row.total)}</strong> },
           { key: 'km', label: 'Driven', align: 'right', render: (row) => (row.km ? <><span className="ui-nowrap">{kmInWords(row.km)}</span>{row.per_km && <span className="ui-small">{kes(row.per_km)} a km</span>}</> : '–') },
           { key: 'use', label: 'On a litre', align: 'right', isWide: true, render: (row) => (row.id === 'sum' ? '' : perLitre(row.per_litre) || '–') },
         ],
-        paper: `What each school bus costs, ${during(period)} (KES)`, file: 'Cost of each bus', headings: ['Bus', 'Litres', ...Object.values(COSTS), 'Together', 'Kilometres', 'Km a litre', 'KES a kilometre'], line, foot: [[...line(total).slice(0, 8), '', '']],
+        paper: `What each school bus costs, ${during(period)} (KES)`, file: 'Cost of each bus', headings: ['Bus', 'Litres', ...Object.values(kinds), 'Together', 'Kilometres', 'Km a litre', 'KES a kilometre'], line, foot: [[...line(total).slice(0, -2), '', '']],
         none: none('No costs in that time', 'Write down the fuel and the work on each bus under Fuel and service.'),
       }}
     />
@@ -205,19 +216,20 @@ export function BusCosts({ school, period }) {
 }
 
 const monthName = (id) => new Date(`${id}-01T00:00`).toLocaleDateString('en-GB', { month: 'long', year: 'numeric' });
-export function MonthCosts({ school, period }) {
-  const { data, waiting } = useFigures(school.id, ask(school, 'costs', period));
+export function MonthCosts({ school, period, access }) {
+  const { data, waiting } = useFigures(school.id, askCosts(school, access, period));
   if (waiting) return waiting;
+  const kinds = kindsOf(data);
   const rows = data.months;
-  const total = sums(rows);
-  const line = (row) => [row.id === 'sum' ? 'Together' : monthName(row.id), ...MONEY.map((key) => Number(row[key]))];
+  const total = sums(rows, keysOf(kinds));
+  const line = (row) => [row.id === 'sum' ? 'Together' : monthName(row.id), ...keysOf(kinds).map((key) => Number(row[key]))];
   return (
     <Report
       school={school}
       report={{
-        title: `Costs month by month, ${during(period)}`, about: 'All buses, in KES.', rows, total,
-        columns: [{ key: 'month', label: 'Month', render: (row) => (row.id === 'sum' ? 'Together' : monthName(row.id)) }, ...amounts, { key: 'total', label: 'Together', align: 'right', render: (row) => <strong>{money(row.total)}</strong> }],
-        paper: `Costs of the school buses, ${during(period)} (KES)`, file: 'Bus costs by month', headings: ['Month', ...Object.values(COSTS), 'Together'], line, foot: [line(total)], none: none('No costs in that time'),
+        title: `Costs month by month, ${during(period)}`, about: `All buses, in KES.${unknown(data)}`, rows, total,
+        columns: [{ key: 'month', label: 'Month', render: (row) => (row.id === 'sum' ? 'Together' : monthName(row.id)) }, ...amountsOf(kinds), { key: 'total', label: 'Together', align: 'right', render: (row) => <strong>{money(row.total)}</strong> }],
+        paper: `Costs of the school buses, ${during(period)} (KES)`, file: 'Bus costs by month', headings: ['Month', ...Object.values(kinds), 'Together'], line, foot: [line(total)], none: none('No costs in that time'),
       }}
     />
   );

@@ -9,7 +9,8 @@ import { Button, Field, Notice } from '../../ui';
 //   who       the one that was chosen: { student_id, name, level_id, stream }, or null
 //   onChoose  (learner, or null to choose another). Leave it out when it cannot be changed
 //   error     what is wrong
-export default function FindLearner({ who, schoolId, error, onChoose }) {
+//   by        the function that looks for them: each department may ask only its own
+export default function FindLearner({ who, schoolId, error, by = 'find_sports_learners', onChoose }) {
   const [find, setFind] = useState('');
   // Asked a moment after the last letter, not after each one.
   const [asked, setAsked] = useState('');
@@ -18,7 +19,7 @@ export default function FindLearner({ who, schoolId, error, onChoose }) {
     return () => clearTimeout(timer);
   }, [find]);
   const [found, setFound] = useState([]);
-  const search = useLoad(!who && asked.length >= 2 ? asked : null, () => get(supabase.rpc('find_sports_learners', { p_school_id: schoolId, p_text: asked })), setFound);
+  const search = useLoad(!who && asked.length >= 2 ? asked : null, () => get(supabase.rpc(by, { p_school_id: schoolId, p_text: asked })), setFound);
   const isSought = find.trim().length >= 2 && asked === find.trim() && search.status === 'ready';
 
   if (who) {

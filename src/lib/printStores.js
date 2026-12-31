@@ -1,8 +1,10 @@
-// What Stores prints: what is there, the ledger of each item, the sheet to count with, and what came in. No database
+// What Stores prints: what is there, the ledger of each item, the sheet to count with, what came in and
+// what went out. No database
 // here: the print check reads this file.
 
 import { acceptedOf, costOf, deliveredOf, orderedOf, priceOf, rejectedOf } from './deliveries';
 import { count, money } from './format';
+import { costsOf, givenOf, isBack, toInWords, toOf } from './issues';
 import { day as fullDay, openPaper, printed, printList, shortDay, signs } from './printLibrary';
 import { safe } from './printPeople';
 import { amountInWords, figure, inUnits, many, measureOf, packInWords, remarkOf, SOURCES, unitCost, worthOf } from './stores';
@@ -38,7 +40,7 @@ export function printLedger({ school, logo, ledgers, about, isEach }) {
       const [isIn, unit] = [row.quantity > 0 || row.kind === 'start', unitCost(row)];
       const cells = isIn
         ? [[shortDay(row.day), 'code'], [row.note_no || ''], [figure(row.quantity), 'num'], [unit === null ? '' : money(unit), 'num'], [row.cost === null ? '' : money(row.cost), 'num'], ['', 'code'], [''], ['', 'num']]
-        : [['', 'code'], ['', 'code'], ['', 'num'], ['', 'num'], ['', 'num'], [shortDay(row.day), 'code'], [''], [figure(-row.quantity), 'num']];
+        : [['', 'code'], ['', 'code'], ['', 'num'], ['', 'num'], ['', 'num'], [shortDay(row.day), 'code'], [row.issue_id ? toInWords(row) : ''], [figure(-row.quantity), 'num']];
       return `<tr>${[...cells, [figure(row.balance), 'num'], [remarkOf(row)]].map(([text, is]) => `<td${is ? ` class="${is}"` : ''}>${safe(text)}</td>`).join('')}</tr>`;
     };
     const said = [one.kind, one.place, one.pack && `1 ${packInWords(one)}`, `counted in ${many(one.unit)}`].filter(Boolean).join(', ');
@@ -78,12 +80,12 @@ export const stockSheet = (items) => ({
   rows: items.map((one) => [one.name, one.kind, one.place || '', one.is_counted ? one.quantity : null, one.unit, one.pack || '', one.pack_size, one.low_at, one.price, one.is_counted ? one.value : null, one.expires_on || '']),
 });
 export const ledgerSheet = (ledgers) => ({
-  name: 'Stores ledger', headings: ['Item', 'Kind', 'Kept in', 'Counted in', 'Date', 'Delivery note no.', 'Received', 'Unit cost', 'Total (KES)', 'Issued', 'Balance', 'Comments'],
+  name: 'Stores ledger', headings: ['Item', 'Kind', 'Kept in', 'Counted in', 'Date', 'Delivery note no.', 'Received', 'Unit cost', 'Total (KES)', 'To whom', 'Issued', 'Balance', 'Comments'],
   rows: ledgers.flatMap((one) => {
     const about = [one.name, one.kind, one.place || '', one.unit];
     return [
-      ...(one.opening ? [[...about, null, null, null, null, null, null, one.opening, 'Brought forward']] : []),
-      ...one.lines.map((row) => { const isIn = row.quantity > 0 || row.kind === 'start'; return [...about, row.day, row.note_no || '', isIn ? row.quantity : null, unitCost(row), row.cost, isIn ? null : -row.quantity, row.balance, remarkOf(row)]; }),
+      ...(one.opening ? [[...about, null, null, null, null, null, null, null, one.opening, 'Brought forward']] : []),
+      ...one.lines.map((row) => { const isIn = row.quantity > 0 || row.kind === 'start'; return [...about, row.day, row.note_no || '', isIn ? row.quantity : null, isIn ? unitCost(row) : null, isIn ? row.cost : null, row.issue_id ? toInWords(row) : '', isIn ? null : -row.quantity, row.balance, remarkOf(row)]; }),
     ];
   }),
 });
@@ -143,4 +145,71 @@ export const printArrivals = ({ school, logo, rows, during, about }) => printLis
 export const arrivalsSheet = (rows) => ({
   name: 'Goods received', headings: ['Date', 'Goods received note', 'Where from', 'Supplier or shop', 'Order', 'Delivery note no.', 'What', 'Kind', 'Counted in', 'Delivered', 'Rejected', 'Why', 'Accepted', 'Cost (KES)', 'Expires on', 'Inspected by'],
   rows: rows.map((row) => [row.delivery.day, row.delivery.grn_no, SOURCES[row.delivery.source], row.delivery.from || '', row.delivery.lpo_no || '', row.delivery.note_no || '', row.name, row.kind || '', row.unit || '', row.delivered, row.rejected || null, row.reason || '', row.delivered - row.rejected, row.cost, row.expires_on || '', row.delivery.inspected_by.join(', ')]),
+});
+
+/* ---- What went out ---- */
+
+// One issue voucher, for whoever takes the goods to sign.
+export function printIssue({ school, logo, issue: one }) {
+  const back = isBack(one);
+  const { cost, unpriced } = costsOf(one.lines);
+  const hasKit = one.lines.some((line) => line.kit);
+  const facts = [
+    [back ? 'Back to' : 'Given to', toOf(one)], ['Day', fullDay(one.day)], [back ? 'Why it goes back' : 'What for', one.what_for], ['It came with', back && [one.grn_no, one.lpo_no].filter(Boolean).join(', ')], ['Taken by', one.taken_by], ['Page in the signed book', one.book_no], ['Given out by', one.by],
+  ].filter(([, value]) => value).map(([name, value]) => `<tr><td>${name}</td><td>${safe(value)}</td></tr>`).join('');
+  const rows = one.lines.map((line, i) => `<tr><td class="num dim">${i + 1}</td><td>${safe(line.name)}<small>${safe(line.kind)}</small></td><td>${safe(givenOf(line))}${line.pack && line.quantity >= line.pack_size ? `<small>${safe(inUnits(line.quantity, line.unit))}</small>` : ''}</td>${hasKit ? `<td>${safe(line.kit)}</td>` : ''}${cost ? `<td class="num">${line.cost === null ? '' : money(line.cost)}</td>` : ''}</tr>`).join('');
+  const name = back ? 'Goods returned to supplier' : 'Issue voucher';
+  const signer = (who, person) => (person ? `${who}: ${person} (sign, date)` : `${who} (name, sign, date)`);
+  return openPaper({
+    school, logo, title: one.siv_no, foot: `${name}, ${one.siv_no}`,
+    corner: `${name}<br>${safe(one.siv_no)}${one.is_void ? '<br><span class="void">TAKEN BACK</span>' : ''}`,
+    body: `${one.is_void ? `<p class="about void">This voucher was taken back, so its goods are in the stock. Reason: ${safe(one.void_reason)}</p>` : ''}
+    <table class="facts">${facts}</table>
+    <table><thead><tr><th class="num"></th><th>What</th><th>How much</th>${hasKit ? '<th>In Sports</th>' : ''}${cost ? '<th class="num">Cost (KES)</th>' : ''}</tr></thead>
+      <tbody>${rows}${cost ? `<tr class="all"><td colspan="${hasKit ? 4 : 3}">Together</td><td class="num">${money(cost)}</td></tr>` : ''}</tbody></table>
+    ${cost && unpriced ? `<p class="about">${count(unpriced, 'line')} without a known price ${unpriced === 1 ? 'is' : 'are'} not in the cost.</p>` : ''}
+    ${signs([signer('Given out by', one.by), signer('Taken by', one.taken_by)])}
+    <p class="about" style="margin-top:14px">${printed()}.</p>`,
+  });
+}
+
+// What went out over a time: one line for each thing.
+//   rows  the lines of the vouchers, each with { issue } that it is of
+export const printGiven = ({ school, logo, title, rows, about }) => printList({
+  school, logo, corner: 'Stores', title, isWide: true, isCounted: true, isLong: rows.length > 30, about,
+  columns: [
+    { label: 'Date', is: 'code', value: (row) => shortDay(row.issue.day) },
+    { label: 'Voucher', is: 'code', value: (row) => row.issue.siv_no },
+    { label: 'To whom', value: (row) => toOf(row.issue), under: (row) => (isBack(row.issue) ? row.issue.grn_no : '') },
+    { label: 'Taken by', value: (row) => row.issue.taken_by || '', isSpare: true },
+    { label: 'What', value: (row) => row.name, under: (row) => row.kind },
+    { label: 'How much', value: givenOf },
+    { label: 'What for', value: (row) => row.issue.what_for || '', isSpare: true },
+    { label: 'Page', value: (row) => row.issue.book_no || '', isSpare: true },
+    { label: 'Cost (KES)', is: 'num', value: (row) => row.cost },
+  ],
+  rows, all: { sum: 'Together', cost: costsOf(rows).cost },
+  sign: ['Storekeeper (name, sign, date)', 'Checked by (name, sign, date)'],
+});
+export const givenSheet = (rows, name) => ({
+  name, headings: ['Date', 'Voucher', 'To whom', 'Taken by', 'What', 'Kind', 'Counted in', 'How much', 'What for', 'Page in the book', 'Cost (KES)', 'Given out by'],
+  rows: rows.map((row) => [row.issue.day, row.issue.siv_no, toInWords(row.issue), row.issue.taken_by || '', row.name, row.kind, row.unit, row.quantity, row.issue.what_for || '', row.issue.book_no || '', row.cost, row.issue.by || '']),
+});
+
+// The same put together: by who got it, or by item.
+//   groups  of gathered()
+export const printGathered = ({ school, logo, title, groups, isByItem, about }) => printList({
+  school, logo, corner: 'Stores', title, isCounted: true, isLong: groups.length > 30, about,
+  columns: [
+    { label: isByItem ? 'Item' : 'Who got it', value: (one) => one.name, under: (one) => (isByItem ? one.row.kind : '') },
+    ...(isByItem ? [{ label: 'How much', value: (one) => amountInWords(one.row, one.quantity), under: (one) => (one.row.pack && one.quantity >= one.row.pack_size ? inUnits(one.quantity, one.row.unit) : '') }] : []),
+    { label: 'Vouchers', is: 'share', value: (one) => one.vouchers },
+    { label: 'Cost (KES)', is: 'num', value: (one) => (one.unpriced && !one.cost ? null : one.cost) },
+  ],
+  rows: groups, all: { sum: 'Together', cost: groups.reduce((sum, one) => sum + one.cost, 0) },
+  sign: ['Storekeeper (name, sign, date)', 'Checked by (name, sign, date)'],
+});
+export const gatheredSheet = (groups, isByItem, name) => ({
+  name, headings: isByItem ? ['Item', 'Kind', 'Counted in', 'How much', 'Vouchers', 'Cost (KES)'] : ['Who got it', 'Vouchers', 'Cost (KES)'],
+  rows: groups.map((one) => (isByItem ? [one.name, one.row.kind, one.row.unit, one.quantity, one.vouchers, one.cost || null] : [one.name, one.vouchers, one.cost || null])),
 });
