@@ -1,7 +1,7 @@
 // What the database does with money that goes out, for the made-up school: suppliers, petty
 // cash, payroll, the accounts of the school and pocket money. As in supabase/migrations
 // 20260706100000 (pocket money), 20260707000000 (banking), …100000 and …110000 (suppliers),
-// …120000 and …130000 (payroll), and 20261226120000 (one bill for one order, money that was
+// …120000 and …130000 (payroll), 20270120100000 (several bills for one order) and 20261226120000 (money that was
 // paid ahead, NSSF from February 2026, and adding an account).
 
 import { dayOf } from '../../src/lib/format.js';
@@ -40,11 +40,11 @@ export function createMoneyOut(tables, access, books) {
     const lines = tables.supplier_invoice_items.filter((one) => one.invoice_id === bill.id);
     post(bill.bill_date, 'ap_bill', bill.memo || bill.bill_no, [...lines.map((one) => [one.gl_account_id, one.amount, 0]), [account('2000'), 0, bill.total]]);
     bill.status = 'posted';
-    if (bill.purchase_order_id) tables.purchase_orders.find((one) => one.id === bill.purchase_order_id).status = 'billed';
+    if (bill.purchase_order_id && bill.closes_order !== false) tables.purchase_orders.find((one) => one.id === bill.purchase_order_id).status = 'billed';
     spendCredit(bill.supplier_id);
   };
   const activeSupplier = (id) => { const one = tables.suppliers.find((row) => row.id === id); return one?.is_active ? one : refuse('Unknown or inactive supplier for this school'); };
-  const readItems = (items, what) => { if (!items?.length) refuse(`${what} needs at least one line`); return items.map((one) => ({ description: trim(one.description) || refuse('A line needs a description'), quantity: Number(one.quantity ?? 1), unit_cost: Number(one.unit_cost ?? one.amount), amount: Number(one.amount), gl_account_id: one.gl_account_id || null })); };
+  const readItems = (items, what) => { if (!items?.length) refuse(`${what} needs at least one line`); return items.map((one) => ({ description: trim(one.description) || refuse('A line needs a description'), quantity: Number(one.quantity ?? 1), unit_cost: Number(one.unit_cost ?? one.amount), amount: Number(one.amount), gl_account_id: one.gl_account_id || null, order_item_id: one.order_item_id || null, store_item_id: one.store_item_id || null, store_size: one.store_size || null, store_word: one.store_word || null })); };
 
   /* ---- Payroll ---- */
 
@@ -82,12 +82,14 @@ export function createMoneyOut(tables, access, books) {
       const items = readItems(args.p_items, 'A bill');
       const order = args.p_purchase_order_id && tables.purchase_orders.find((one) => one.id === args.p_purchase_order_id);
       if (args.p_purchase_order_id && (order?.status !== 'open' || order.supplier_id !== args.p_supplier_id)) refuse('LPO not found, not open, or belongs to another supplier');
-      const other = order && tables.supplier_invoices.find((one) => one.purchase_order_id === order.id && one.status !== 'void');
-      if (other) refuse(`${order.lpo_no} has a bill already: ${other.bill_no}`);
+      const before = tables.supplier_invoices.filter((one) => order && one.purchase_order_id === order.id && one.status !== 'void');
+      const last = before.find((one) => one.closes_order !== false);
+      if (last) refuse(`${order.lpo_no} has its last bill already: ${last.bill_no}`);
+      if (order && add(before, 'total') + add(items) > order.total + 0.005 && !trim(args.p_over_reason)) refuse(`With this bill, ${order.lpo_no} comes to more than was ordered. Say why`);
       const day = args.p_bill_date || dayOf();
       const bill = put('supplier_invoices', {
         school_id: args.p_school_id, supplier_id: args.p_supplier_id, bill_no: number('BILL', 'supplier_invoices', 'bill_no', day), supplier_ref: trim(args.p_supplier_ref), bill_date: day,
-        due_date: args.p_due_date || day, status: 'draft', total: add(items), memo: trim(args.p_memo), purchase_order_id: args.p_purchase_order_id || null, void_reason: null,
+        due_date: args.p_due_date || day, status: 'draft', total: add(items), memo: trim(args.p_memo), purchase_order_id: args.p_purchase_order_id || null, void_reason: null, closes_order: args.p_closes_order ?? true, over_reason: trim(args.p_over_reason),
       });
       items.forEach((one) => put('supplier_invoice_items', { school_id: args.p_school_id, invoice_id: bill.id, ...one }));
       if (args.p_post) postBill(bill);
@@ -146,10 +148,19 @@ export function createMoneyOut(tables, access, books) {
       allow(person, 'raise purchase orders');
       activeSupplier(args.p_supplier_id);
       const items = readItems(args.p_items, 'An LPO');
-      const order = put('purchase_orders', { school_id: args.p_school_id, supplier_id: args.p_supplier_id, lpo_no: number('LPO', 'purchase_orders', 'lpo_no', args.p_order_date || dayOf()), order_date: args.p_order_date || dayOf(), status: 'open', memo: trim(args.p_memo), total: add(items), cancel_reason: null });
+      const order = put('purchase_orders', { school_id: args.p_school_id, supplier_id: args.p_supplier_id, lpo_no: number('LPO', 'purchase_orders', 'lpo_no', args.p_order_date || dayOf()), order_date: args.p_order_date || dayOf(), status: 'open', memo: trim(args.p_memo), total: add(items), egp_no: trim(args.p_egp_no), cancel_reason: null });
       items.forEach((one) => put('purchase_order_items', { school_id: args.p_school_id, po_id: order.id, ...one }));
       return { ok: true, po_id: order.id, lpo_no: order.lpo_no };
     },
+    close_purchase_order: (args, person) => {
+      allow(person, 'change purchase orders');
+      const bills = tables.supplier_invoices.filter((one) => one.purchase_order_id === args.p_po_id && one.status !== 'void').sort(by('bill_date'));
+      if (!bills.length) refuse('This order has no bill yet. Cancel it when nothing comes');
+      bills.forEach((one) => { one.closes_order = args.p_is_closed && one === bills.at(-1); });
+      tables.purchase_orders.find((one) => one.id === args.p_po_id).status = args.p_is_closed && bills.at(-1).status !== 'draft' ? 'billed' : 'open';
+      return { ok: true };
+    },
+    save_order_egp_no: (args, person) => { allow(person, 'change purchase orders'); tables.purchase_orders.find((one) => one.id === args.p_po_id).egp_no = trim(args.p_egp_no); return null; },
     cancel_purchase_order: (args, person) => {
       allow(person, 'cancel purchase orders');
       const order = tables.purchase_orders.find((one) => one.id === args.p_po_id);

@@ -1,13 +1,13 @@
-import { ChartColumn, ClipboardList, Package, Settings2, Warehouse } from 'lucide-react';
+import { ChartColumn, ClipboardList, Package, PackageCheck, Settings2, Warehouse } from 'lucide-react';
 import today from './home';
-import { items } from './search';
+import { deliveries, items } from './search';
 
 export default {
   key: 'stores',
   path: '/stores',
   label: 'Stores',
   icon: Warehouse,
-  about: 'What the school keeps, how much there is, and what is running low',
+  about: 'What the school keeps, what comes in, and what is running low',
   card: 'Food, stationery and all that is kept.',
   opens: 'stores.see',
   groups: [
@@ -15,7 +15,7 @@ export default {
       pages: [
         {
           id: 'stores', path: '/stores', label: 'Overview', title: 'Stores', overview: true,
-          about: 'How much there is, what is running low, and what expires soon.',
+          about: 'How much there is, what is running low, what expires soon, and what is on its way.',
           needs: 'stores.see',
           load: () => import('../../pages/stores/Stores'),
         },
@@ -37,6 +37,13 @@ export default {
           load: () => import('../../pages/stores/Item'),
         },
         {
+          id: 'stores-deliveries', path: '/stores/deliveries', label: 'Deliveries', icon: PackageCheck, main: true,
+          about: 'What is on its way, and what came in, with its goods received note.',
+          words: 'delivery deliveries receive received goods note grn lpo order supplier inspect reject rejected accept committee take in',
+          needs: 'stores.see', edits: 'stores.edit',
+          load: () => import('../../pages/stores/Deliveries'),
+        },
+        {
           id: 'stores-first-count', path: '/stores/first-count', label: 'First count', icon: ClipboardList, hidden: true, under: 'stores-stock',
           about: 'How much there is of each item on the first day.',
           needs: 'stores.edit', edits: 'stores.edit',
@@ -49,8 +56,8 @@ export default {
       pages: [
         {
           id: 'stores-reports', path: '/stores/reports', label: 'Stores reports', icon: ChartColumn, main: true,
-          about: 'What is in store on any day and what it is worth, and the stores ledger.',
-          words: 'report ledger audit auditor value worth print excel stock sheet consumable',
+          about: 'What is in store on any day and what it is worth, what came in, and the stores ledger.',
+          words: 'report ledger audit auditor value worth print excel stock sheet consumable goods received supplier',
           needs: 'stores.see',
           load: () => import('../../pages/stores/StoreReports'),
         },
@@ -61,8 +68,8 @@ export default {
       pages: [
         {
           id: 'stores-settings', path: '/stores/settings', label: 'Settings', icon: Settings2,
-          about: 'The names of your stores and shelves, and the kinds of things.',
-          words: 'store shelf place kind category rename',
+          about: 'The names of your stores and shelves, the kinds of things, and who inspects what comes in.',
+          words: 'store shelf place kind category rename committee inspection chairperson member bill rule',
           needs: 'stores.setup', edits: 'stores.setup',
           load: () => import('../../pages/stores/StoreSettings'),
         },
@@ -70,7 +77,7 @@ export default {
     },
   ],
   today,
-  search: [items],
+  search: [items, deliveries],
   setup: [
     { id: 'stores-items', page: 'stores-stock', table: 'store_items', title: 'Write down what is in the store', why: 'One by one, or bring in a list from Excel.' },
     { id: 'stores-count', page: 'stores-first-count', table: 'store_moves', title: 'Count how much there is', why: 'From then on the app knows the stock. Best on a day when little is left.' },

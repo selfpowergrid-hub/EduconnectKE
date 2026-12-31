@@ -40,6 +40,7 @@
 
 /* A bill, a voucher or a payslip in its window. */
 .fi-amount { font-size: 22px; font-variant-numeric: tabular-nums; }
+.fi-each { display: block; }
 .fi-under { display: block; margin-top: 4px; }
 .fi-facts { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(140px, 100%), 1fr)); gap: 12px 20px; margin: 0; }
 .fi-facts dt { font-size: var(--ui-tiny); color: var(--ui-muted); }
@@ -52,7 +53,7 @@
 .fi-lines li { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)) 44px; align-items: end; gap: 10px; padding: 14px 0; border-top: 1px solid var(--ui-line); }
 .fi-entry li { grid-template-columns: repeat(2, minmax(0, 1fr)) 44px; }
 .fi-lines li:has(.ui-field-error) { align-items: start; }
-.fi-line-what, .fi-line-head { grid-column: 1 / -1; }
+.fi-line-what, .fi-line-head, .fi-line-store { grid-column: 1 / -1; }
 .fi-lines li > .ui-icon-button { min-height: var(--ui-box); }
 .fi-lines-foot { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 12px; }
 @media (min-width: 700px) {
@@ -60,6 +61,10 @@
   .fi-line-what { grid-column: 1 / 4; }
   .fi-line-head { grid-column: 4 / 7; }
   .fi-lines li > .ui-field { grid-column: span 2; }
+  .fi-line-store { grid-column: 1 / 4; }
+  .has-store .fi-line-store + .fi-line-what { grid-column: 4 / 7; }
+  .has-store .fi-line-store ~ .fi-line-head { grid-column: 1 / 4; }
+  .has-store .fi-line-store ~ .ui-field { grid-column: span 1; }
   .fi-entry li > .ui-field { grid-column: span 3; }
 }
 

@@ -1,25 +1,29 @@
 import { useState } from 'react';
-import { ChartColumn, NotebookText } from 'lucide-react';
+import { ChartColumn, NotebookText, PackageCheck } from 'lucide-react';
+import '../../components/finance/finance.css';
 import '../../components/stores/stores.css';
 import Period from '../../components/books/Period';
 import SheetButtons from '../../components/common/SheetButtons';
 import LedgerTable from '../../components/stores/LedgerTable';
 import Report from '../../components/reports/Report';
-import { count, dayOf, longDate, money } from '../../lib/format';
-import { ledgerSheet, printLedger, printStock, stockSheet } from '../../lib/printStores';
+import { acceptedOf, costOf, priceOf, rejectedOf } from '../../lib/deliveries';
+import { count, dayOf, kes, longDate, money } from '../../lib/format';
+import { arrivalsSheet, ledgerSheet, printArrivals, printLedger, printStock, stockSheet } from '../../lib/printStores';
+import { day as fullDay } from '../../lib/printLibrary';
 import { get } from '../../lib/saving';
-import { amountInWords, inUnits, measureOf, usedWords, worthInWords, worthOf } from '../../lib/stores';
+import { amountInWords, inUnits, measureOf, SOURCES, usedWords, worthInWords, worthOf } from '../../lib/stores';
 import { supabase } from '../../lib/supabase';
+import { useDeliveries } from '../../lib/useDeliveries';
 import { useLoad } from '../../lib/useLoad';
 import { useStores } from '../../lib/useStores';
 import { useLogo } from '../../lib/useTransport';
 import { useWanted } from '../../lib/useWanted';
 import { PageLink } from '../../shell/Menus';
-import { Choice, EmptyState, Field, Section, Table, Waiting } from '../../ui';
+import { Badge, Choice, EmptyState, Field, Section, Table, Waiting } from '../../ui';
 
-const REPORTS = { stock: { name: 'What is in store', Part: InStore, isDay: true }, ledger: { name: 'Stores ledger', Part: Ledger } };
+const REPORTS = { stock: { name: 'What is in store', Part: InStore, isDay: true }, received: { name: 'Goods received', Part: Received }, ledger: { name: 'Stores ledger', Part: Ledger } };
 
-// Stores, Stores reports: what there is on any day, and the ledger of every item.
+// Stores, Stores reports: what there is on any day, what came in, and the ledger of every item.
 export default function StoreReports({ school, access }) {
   const today = dayOf();
   const year = Number(today.slice(0, 4));
@@ -88,7 +92,51 @@ function InStore({ school, access, period, only, onOnly }) {
   );
 }
 
-function Ledger({ school, period, only, onOnly }) {
+function Received({ school, access, period, only, onOnly }) {
+  const { deliveries, status, reload } = useDeliveries(school.id, period.from, period.to);
+  const { logo, isReady } = useLogo(school.id);
+  const [from, setFrom] = useState('');
+  if (status !== 'ready' || !isReady) return <Waiting label="Loading the report" rows={8} failed={status === 'failed'} onRetry={reload}>The report did not load.</Waiting>;
+  const nameOf = (one) => one.from || SOURCES[one.source];
+  const all = deliveries.filter((one) => !one.is_void).reverse(); // the oldest first, as in a book
+  const names = [...new Set(all.map(nameOf))].sort((a, b) => a.localeCompare(b));
+  const chosen = names.includes(from) ? from : '';
+  const kinds = [...new Set(all.flatMap((one) => one.lines.map((line) => line.kind)).filter(Boolean))].sort((a, b) => a.localeCompare(b));
+  const kind = kinds.includes(only.kind) ? only.kind : '';
+  const rows = all.filter((one) => !chosen || nameOf(one) === chosen).flatMap((delivery) => delivery.lines.filter((line) => !kind || line.kind === kind).map((line) => ({ ...line, delivery })));
+  const [cost, unpriced] = [costOf(rows), rows.filter((row) => row.cost === null && row.delivered > row.rejected).length];
+  const during = `${longDate(period.from)} to ${longDate(period.to)}.`;
+  const about = `${[chosen, kind].filter(Boolean).join(', ')}${chosen || kind ? '. ' : ''}${count(new Set(rows.map((row) => row.delivery.id)).size, 'delivery', 'deliveries')}, for ${kes(cost)}${unpriced ? `, without ${count(unpriced, 'line')} that ${unpriced === 1 ? 'has' : 'have'} no price` : ''}.`;
+  const { headings, rows: lines } = arrivalsSheet(rows);
+  return (
+    <>
+      {(names.length > 1 || kinds.length > 1) && (
+        <div className="ui-filters">
+          <Field as="select" label="From" value={chosen} onChange={(event) => setFrom(event.target.value)}><option value="">Everyone</option>{names.map((one) => <option key={one}>{one}</option>)}</Field>
+          {kinds.length > 1 && <Field as="select" label="Kind" value={kind} onChange={(event) => onOnly({ kind: event.target.value })}><option value="">Every kind</option>{kinds.map((one) => <option key={one}>{one}</option>)}</Field>}
+        </div>
+      )}
+      <Report
+        key={`${chosen} ${kind}`} school={school}
+        report={{
+          title: 'Goods received', about: `${during} ${about}`, rows, total: { id: 'all', isAll: true },
+          columns: [
+            { key: 'from', label: 'From', render: (row) => (row.isAll ? 'Together' : <><PageLink page={access.find('stores-deliveries')} open={{ delivery: row.delivery.id }} className="ui-link">{nameOf(row.delivery)}</PageLink><span className="ui-small">{longDate(row.delivery.day)}, {row.delivery.grn_no}</span></>) },
+            { key: 'what', label: 'What', render: (row) => !row.isAll && <>{row.name}<span className="ui-small ui-phone-only">{row.delivered > row.rejected ? acceptedOf(row) : 'rejected'}</span></> },
+            { key: 'accepted', label: 'Accepted', isWide: true, render: (row) => !row.isAll && <>{row.delivered > row.rejected ? acceptedOf(row) : 'None'}{row.rejected > 0 && <span className="fi-under"><Badge tone="warn">{rejectedOf(row)} rejected</Badge></span>}</> },
+            { key: 'price', label: 'Price of one', align: 'right', isWide: true, render: (row) => !row.isAll && (priceOf(row) === null ? '–' : <>{money(priceOf(row))}<span className="ui-small">{row.item_id && measureOf(row)}</span></>) },
+            { key: 'cost', label: 'Cost (KES)', align: 'right', render: (row) => (row.isAll ? money(cost) : row.cost === null ? '–' : money(row.cost)) },
+          ],
+          file: 'Goods received', headings, line: (row) => lines[rows.indexOf(row)], foot: [['Together', ...Array(12).fill(null), cost, null, null]],
+          onPrint: () => printArrivals({ school, logo, rows, during: `${fullDay(period.from)} to ${fullDay(period.to)}.`, about }),
+          none: { icon: PackageCheck, title: 'Nothing came in this time', text: 'Choose other days, or another supplier or kind.' },
+        }}
+      />
+    </>
+  );
+}
+
+function Ledger({ school, access, period, only, onOnly }) {
   const [ledgers, setLedgers] = useState([]);
   const [chosen, setChosen] = useState('');
   const [isEach, setIsEach] = useState(false);
@@ -107,9 +155,9 @@ function Ledger({ school, period, only, onOnly }) {
       </Which>
       <Section
         title={one ? `Ledger of ${one.name}` : 'Stores ledger'} description={shown.length > 0 ? `${during}${one ? `, counted in ${one.unit}` : `. ${count(shown.length, 'item')}${partOf(only) && `: ${partOf(only)}`}`}.` : undefined}
-        actions={<SheetButtons school={school} disabled={!shown.length} sheet={() => ({ ...ledgerSheet(shown), onPrint: () => printLedger({ school, logo, ledgers: shown, isEach, about: `${during}.` }) })} />}
+        actions={<SheetButtons school={school} disabled={!shown.length} sheet={() => ({ ...ledgerSheet(shown), onPrint: () => printLedger({ school, logo, ledgers: shown, isEach, about: `${fullDay(period.from)} to ${fullDay(period.to)}.` }) })} />}
       >
-        {!shown.length ? <EmptyState icon={NotebookText} title="There is nothing in the ledger">Nothing was in the store by then. Choose a later day, or another kind or place.</EmptyState> : one ? <LedgerTable ledger={one} /> : (
+        {!shown.length ? <EmptyState icon={NotebookText} title="There is nothing in the ledger">Nothing was in the store by then. Choose a later day, or another kind or place.</EmptyState> : one ? <LedgerTable ledger={one} deliveries={access.find('stores-deliveries')} /> : (
           <>
             <Table
               label="Stores ledger" rows={shown} most={50}

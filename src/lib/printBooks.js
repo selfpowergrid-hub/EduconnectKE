@@ -11,7 +11,7 @@ export function printVoucher({ school, payment, supplier, bank, bills, ahead = 0
   const w = window.open('', '_blank');
   if (!w) return false;
   const rows = bills.map(a =>
-    `<tr><td>${a.bill_no}</td><td>${a.bill_date || ''}</td><td class="num">${fmt(a.amount)}</td></tr>`).join('')
+    `<tr><td>${a.bill_no}${[a.order_no, ...(a.notes || [])].filter(Boolean).map((no) => `<div class="sub" style="margin:0">${safe(no)}</div>`).join('')}</td><td>${a.bill_date || ''}</td><td class="num">${fmt(a.amount)}</td></tr>`).join('')
     + (ahead > 0.005 ? `<tr><td colspan="2">Paid ahead, for the next bill</td><td class="num">${fmt(ahead)}</td></tr>` : '');
   w.document.write(`<!doctype html><html><head><title>${payment.voucher_no}</title><style>
     body { font-family: Arial, sans-serif; font-size: 12.5px; color: #111; margin: 32px; }
@@ -79,7 +79,8 @@ export function printOrder({ school, order: po, supplier, items }) {
     <table class="meta">
       <tr><td class="k">To (supplier)</td><td><strong>${safe(supplier?.name)}</strong></td></tr>
       <tr><td class="k">Phone</td><td>${safe(supplier?.phone || '—')}</td></tr>
-      <tr><td class="k">Order date</td><td>${po.order_date}</td></tr>
+      <tr><td class="k">Order date</td><td>${po.order_date}</td></tr>${po.egp_no ? `
+      <tr><td class="k">e-GP number</td><td>${safe(po.egp_no)}</td></tr>` : ''}
       <tr><td class="k">Memo</td><td>${safe(po.memo || '—')}</td></tr>
     </table>
     <table><thead><tr><th>Description</th><th style="text-align:right">Qty</th><th style="text-align:right">Unit cost</th><th style="text-align:right">Amount</th></tr></thead>

@@ -10,6 +10,7 @@ import LedgerTable from '../../components/stores/LedgerTable';
 import Signs from '../../components/stores/Signs';
 import StartWindow from '../../components/stores/StartWindow';
 import { dayOf, kes, longDate } from '../../lib/format';
+import { day as fullDay } from '../../lib/printLibrary';
 import { ledgerSheet, printLedger } from '../../lib/printStores';
 import { get, saveProblem } from '../../lib/saving';
 import { amountInWords, inUnits, many, measureOf, packInWords } from '../../lib/stores';
@@ -111,9 +112,9 @@ function Inside({ item, ledger, store, school, access, refresh, logo, isReady })
       )}
       <Section
         title="Ledger" description="Everything that came in and went out, and what was left."
-        actions={<SheetButtons school={school} disabled={!isReady || !ledger.lines.length} sheet={() => ({ ...ledgerSheet([ledger]), onPrint: () => printLedger({ school, logo, ledgers: [ledger], about: `Until ${longDate(dayOf())}.` }) })} />}
+        actions={<SheetButtons school={school} disabled={!isReady || !ledger.lines.length} sheet={() => ({ ...ledgerSheet([ledger]), onPrint: () => printLedger({ school, logo, ledgers: [ledger], about: `Until ${fullDay(dayOf())}.` }) })} />}
       >
-        {ledger.lines.length ? <LedgerTable ledger={ledger} /> : <EmptyState icon={PackageOpen} title="Nothing is written down yet">The ledger begins with the first count.</EmptyState>}
+        {ledger.lines.length ? <LedgerTable ledger={ledger} deliveries={access.find('stores-deliveries')} /> : <EmptyState icon={PackageOpen} title="Nothing is written down yet">The ledger begins with the first count.</EmptyState>}
       </Section>
       {window === 'item' && <ItemWindow item={item} {...{ store, school, access }} onClose={() => setWindow('')} onSaved={refresh} />}
       {window === 'start' && <StartWindow item={item} was={start} school={school} onClose={() => setWindow('')} onSaved={refresh} />}

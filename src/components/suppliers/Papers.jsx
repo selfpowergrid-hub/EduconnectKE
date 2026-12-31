@@ -1,14 +1,17 @@
 import { useState } from 'react';
+import { goodsInWords } from '../../lib/deliveries';
 import { count, dayOf, kes, longDate, money } from '../../lib/format';
 import { printOrder, printPettyVoucher, printVoucher } from '../../lib/printBooks';
 import { get, saveProblem } from '../../lib/saving';
+import { figure } from '../../lib/stores';
 import { supabase } from '../../lib/supabase';
-import { useLoad } from '../../lib/useLoad';
-import { BILL, ORDER } from '../../lib/useSuppliers';
+import { answer, useLoad } from '../../lib/useLoad';
+import { BILL, GOODS, ORDER } from '../../lib/useSuppliers';
 import { useVoid } from '../../lib/useVoid';
 import { isMore } from '../../modules/finance/amounts';
-import { Badge, Button, Notice, Table, useToast } from '../../ui';
+import { Badge, Button, Notice, Table, useAsk, useToast } from '../../ui';
 import Paper, { Facts } from '../common/Paper';
+import { BillGoodsWindow } from './BillGoods';
 
 // The windows with what was recorded for suppliers. In each of them it can be made void.
 // onOpen(what, values) opens another window.
@@ -58,8 +61,18 @@ export function BillView({ open, bill, book, mayEdit, onOpen, onClose }) {
   const say = useToast();
   const [cancel, problem, setProblem] = useCancel(book, onClose);
   const [busy, setBusy] = useState(false);
-  const [items, setItems] = useState([]);
-  const load = useLoad(bill.id, () => get(supabase.from('supplier_invoice_items').select('*').eq('invoice_id', bill.id).order('created_at')), setItems);
+  const [{ items, deliveries }, setFound] = useState({ items: [], deliveries: [] });
+  const [isChoosing, setIsChoosing] = useState(false);
+  const { goods } = book;
+  const load = useLoad(bill.id, async () => {
+    const [lines, came] = await Promise.all([
+      get(supabase.from('supplier_invoice_items').select('*').eq('invoice_id', bill.id).order('seq')),
+      goods.isOn ? answer(supabase.rpc('get_goods_of', { p_school_id: book.schoolId, p_bill_id: bill.id })) : null,
+    ]);
+    return { items: lines, deliveries: came?.deliveries || [] };
+  }, setFound);
+  const mayChoose = mayEdit && goods.isOn && bill.status !== 'void' && (deliveries.length > 0 || goods.waiting.some((one) => one.supplier_id === bill.supplier_id));
+  const mustWait = goods.isRule && goods.isMissing(bill.id);
   const paid = bill.supplier_payment_allocations.map((part) => ({ ...book.payments.find((one) => one.id === part.payment_id), gave: Number(part.amount) }));
   const state = BILL[bill.status];
   const order = bill.purchase_order_id && book.order(bill.purchase_order_id);
@@ -77,26 +90,30 @@ export function BillView({ open, bill, book, mayEdit, onOpen, onClose }) {
   };
   const isDraft = bill.status === 'draft';
   return (
+    <>
     <Paper
       open={open} className="ui-dialog-wide" title={bill.bill_no} load={load} loading="Loading the bill" problem={problem} onClose={onClose}
       actions={mayEdit && (
         <>
-          {isDraft && <Button variant="primary" busy={busy} disabled={load.status !== 'ready'} onClick={post}>Put it in the books</Button>}
+          {isDraft && <Button variant="primary" busy={busy} disabled={load.status !== 'ready' || mustWait} onClick={post}>Put it in the books</Button>}
           {isMore(bill.open) && <Button variant="primary" onClick={() => onOpen('pay', { billId: bill.id })}>Pay this bill</Button>}
+          {mayChoose && <Button disabled={load.status !== 'ready'} onClick={() => setIsChoosing(true)}>{deliveries.length ? 'Change the deliveries' : 'Say for which delivery'}</Button>}
           {['draft', 'posted'].includes(bill.status) && <Button variant="quiet" disabled={busy} onClick={() => cancel({ title: `Void ${bill.bill_no}?`, action: 'Void the bill', body: isDraft ? 'It is not in the books yet. It stays in the list, marked void.' : `The school will not owe these ${kes(bill.total)} any more, and they no longer count as spending. The bill stays in the list, marked void.`, done: `${bill.bill_no} is void.`, send: (reason) => supabase.rpc('void_supplier_bill', { p_school_id: book.schoolId, p_bill_id: bill.id, p_reason: reason }) })}>Void the bill</Button>}
         </>
       )}
     >
-      <p><strong className="fi-amount">KES {money(bill.total)}</strong> <Badge tone={state.tone}>{state.name}</Badge>{bill.status === 'part_paid' && <span className="ui-small">{kes(bill.open)} is still open</span>}</p>
+      <p><strong className="fi-amount">KES {money(bill.total)}</strong> <Badge tone={state.tone}>{state.name}</Badge>{bill.status === 'part_paid' && <span className="ui-small">{kes(bill.open)} is still open</span>} {bill.status !== 'void' && goods.ofBill(bill.id)?.goods && <Badge tone={GOODS[goods.ofBill(bill.id).goods].tone}>{GOODS[goods.ofBill(bill.id).goods].name}</Badge>}</p>
+      {mustWait && isDraft && <Notice tone="warn">The store has not accepted all of these goods yet. In this school, a bill waits as a draft until then.</Notice>}
       <Facts facts={[
         ['From', book.supplier(bill.supplier_id)?.name], ['Their number', bill.supplier_ref], ['Day of the bill', longDate(bill.bill_date)], ['To be paid by', longDate(bill.due_date || bill.bill_date)],
-        ['What for', bill.memo], ['Order', order?.lpo_no], ['Void because', bill.status === 'void' && (bill.void_reason || 'No reason given')],
+        ['What for', bill.memo], ['Order', order && <button type="button" className="ui-link" onClick={() => onOpen('order', { id: order.id })}>{order.lpo_no}</button>], ['Is more than the order because', bill.over_reason], ['Void because', bill.status === 'void' && (bill.void_reason || 'No reason given')],
       ]} />
       <Table label="Lines of the bill" rows={items} columns={[
         { key: 'what', label: 'What', render: (row) => <>{row.description}<span className="ui-small">{book.head(row.gl_account_id)?.name}</span><span className="ui-small ui-phone-only">{manyOf(row)}</span></> },
         { key: 'price', label: 'How many', isWide: true, align: 'right', render: manyOf },
         { key: 'amount', label: 'Amount', align: 'right', render: (row) => money(row.amount) },
       ]} />
+      <Deliveries rows={deliveries} />
       {paid.length > 0 && (
         <Table label="Payments of this bill" rows={paid} columns={[
           { key: 'no', label: 'Paid with', render: (one) => <><button type="button" className="ui-link" onClick={() => onOpen('payment', { id: one.id })}>{one.voucher_no}</button><span className="ui-small">{longDate(one.paid_at)}</span></> },
@@ -105,6 +122,8 @@ export function BillView({ open, bill, book, mayEdit, onOpen, onClose }) {
       )}
       {['part_paid', 'paid'].includes(bill.status) && mayEdit && <p className="ui-small">To correct this bill, void the payment first.</p>}
     </Paper>
+    {isChoosing && <BillGoodsWindow bill={bill} book={book} own={deliveries} onClose={() => setIsChoosing(false)} onSaved={() => Promise.all([book.refresh(), load.reload()])} />}
+    </>
   );
 }
 
@@ -112,7 +131,7 @@ export function PaymentView({ open, payment, book, school, mayEdit, onOpen, onCl
   const [cancel, problem] = useCancel(book, onClose);
   const supplier = book.supplier(payment.supplier_id)?.name;
   const bank = book.bank(payment.bank_account_id)?.name;
-  const bills = payment.supplier_payment_allocations.map((part) => ({ ...book.bill(part.invoice_id), amount: Number(part.amount) })).sort((a, b) => (a.bill_date < b.bill_date ? -1 : 1));
+  const bills = payment.supplier_payment_allocations.map((part) => ({ ...book.bill(part.invoice_id), amount: Number(part.amount), order_no: book.order(book.bill(part.invoice_id)?.purchase_order_id)?.lpo_no, notes: book.goods.ofBill(part.invoice_id)?.notes || [] })).sort((a, b) => (a.bill_date < b.bill_date ? -1 : 1));
   const isVoid = payment.status === 'voided';
   return (
     <Paper
@@ -123,7 +142,7 @@ export function PaymentView({ open, payment, book, school, mayEdit, onOpen, onCl
       <Facts facts={[['Paid to', supplier], ['Paid on', longDate(payment.paid_at)], ['Paid from', bank], ['Reference', payment.reference], ['Note', payment.memo], ['Void because', isVoid && payment.void_reason]]} />
       {bills.length > 0 && (
         <Table label="Bills that it paid" rows={bills} columns={[
-          { key: 'bill', label: 'Bill', render: (bill) => <><button type="button" className="ui-link" onClick={() => onOpen('bill', { id: bill.id })}>{bill.bill_no}</button><span className="ui-small">{longDate(bill.bill_date)}</span></> },
+          { key: 'bill', label: 'Bill', render: (bill) => <><button type="button" className="ui-link" onClick={() => onOpen('bill', { id: bill.id })}>{bill.bill_no}</button><span className="ui-small">{[longDate(bill.bill_date), bill.order_no, ...bill.notes].filter(Boolean).join(', ')}</span></> },
           { key: 'amount', label: 'Amount', align: 'right', render: (bill) => money(bill.amount) },
         ]} />
       )}
@@ -132,33 +151,76 @@ export function PaymentView({ open, payment, book, school, mayEdit, onOpen, onCl
   );
 }
 
+// What came for an order or a bill.
+const Deliveries = ({ rows, isBill }) => rows.length > 0 && (
+  <Table label="Deliveries" rows={rows} columns={[
+    { key: 'no', label: 'Goods received', render: (one) => <>{one.grn_no}<span className="ui-small">{goodsInWords(one)}</span>{one.lines.some((line) => line.rejected > 0) && <span className="ui-small">Rejected: {one.lines.filter((line) => line.rejected > 0).map((line) => `${line.name}, ${line.reason}`).join('. ')}</span>}</> },
+    ...(isBill ? [{ key: 'bill', label: 'Bill', align: 'right', render: isBill }] : []),
+  ]} />
+);
+
 export function OrderView({ open, order, book, school, mayEdit, onOpen, onClose }) {
-  const [cancel, problem] = useCancel(book, onClose);
-  const [items, setItems] = useState([]);
-  const load = useLoad(order.id, () => get(supabase.from('purchase_order_items').select('*').eq('po_id', order.id).order('created_at')), setItems);
+  const say = useToast();
+  const ask = useAsk();
+  const [cancel, problem, setProblem] = useCancel(book, onClose);
+  const [{ items, done, deliveries }, setFound] = useState({ items: [], done: {}, deliveries: [] });
+  const load = useLoad(order.id, async () => {
+    const [lines, came] = await Promise.all([
+      get(supabase.from('purchase_order_items').select('*').eq('po_id', order.id).order('seq')),
+      answer(supabase.rpc('get_goods_of', { p_school_id: book.schoolId, p_order_id: order.id })),
+    ]);
+    return { items: lines, done: Object.fromEntries((came?.lines || []).map((line) => [line.order_item_id, line])), deliveries: came?.deliveries || [] };
+  }, setFound);
   const supplier = book.supplier(order.supplier_id);
-  const bill = book.billOf(order.id);
+  const bills = book.billsOf(order.id);
+  const last = bills.find((bill) => bill.closes_order !== false);
+  const isOpen = order.status === 'open';
+  const hasGoods = book.goods.isOn && order.status !== 'cancelled' && (deliveries.length > 0 || isOpen);
+  const isParts = bills.length > 1 || (bills.length > 0 && !last);
+  const change = async (question, query, words) => {
+    if (question && !await ask(question)) return;
+    setProblem('');
+    try {
+      await get(query);
+      say(words);
+    } catch (error) {
+      setProblem(saveProblem(error));
+    }
+    await Promise.all([book.refresh(), load.reload()]);
+  };
+  const close = (isClosed) => supabase.rpc('close_purchase_order', { p_school_id: book.schoolId, p_po_id: order.id, p_is_closed: isClosed });
+  const setNumber = async () => {
+    const number = await ask({ title: `The number of ${order.lpo_no} in e-GP`, action: 'Save', body: 'When the order was made in the government’s own buying system too, type its number there. It is printed on the order.', input: { label: 'e-GP number', maxLength: 60 } });
+    if (number) await change(null, supabase.rpc('save_order_egp_no', { p_school_id: book.schoolId, p_po_id: order.id, p_egp_no: number }), 'The number is saved.');
+  };
   const state = ORDER[order.status];
   return (
     <Paper
       open={open} className="ui-dialog-wide" title={order.lpo_no} load={load} loading="Loading the order" problem={problem} onClose={onClose} onPrint={() => printOrder({ school, order, supplier, items })}
-      actions={mayEdit && order.status === 'open' && !bill && (
+      actions={mayEdit && order.status !== 'cancelled' && (
         <>
-          {supplier?.is_active && <Button disabled={load.status !== 'ready'} onClick={() => onOpen('newBill', { order, items })}>The bill came</Button>}
-          <Button variant="quiet" onClick={() => cancel({ title: `Cancel ${order.lpo_no}?`, action: 'Cancel the order', body: 'It stays in the list, marked cancelled. Tell the supplier too.', done: `${order.lpo_no} is cancelled.`, send: (reason) => supabase.rpc('cancel_purchase_order', { p_school_id: book.schoolId, p_po_id: order.id, p_reason: reason }) })}>Cancel the order</Button>
+          {isOpen && !last && supplier?.is_active && <Button disabled={load.status !== 'ready'} onClick={() => onOpen('newBill', { order, items, done })}>{bills.length ? 'Another bill came' : 'The bill came'}</Button>}
+          {isOpen && !last && bills.length > 0 && <Button disabled={load.status !== 'ready'} onClick={() => change({ title: `Close ${order.lpo_no}?`, action: 'Close the order', body: 'Do this when nothing more will come, and no other bill. You can open it again.' }, close(true), `${order.lpo_no} is closed.`)}>Nothing more will come</Button>}
+          {last && <Button variant="quiet" disabled={load.status !== 'ready'} onClick={() => change({ title: `Open ${order.lpo_no} again?`, action: 'Open it again', body: `${last.bill_no} is then not the last bill of this order, and another one can be recorded.` }, close(false), `${order.lpo_no} is open again.`)}>Another bill will come</Button>}
+          <Button variant="quiet" disabled={load.status !== 'ready'} onClick={setNumber}>{order.egp_no ? 'Change the e-GP number' : 'e-GP number'}</Button>
+          {isOpen && !bills.length && !deliveries.length && <Button variant="quiet" onClick={() => cancel({ title: `Cancel ${order.lpo_no}?`, action: 'Cancel the order', body: 'It stays in the list, marked cancelled. Tell the supplier too.', done: `${order.lpo_no} is cancelled.`, send: (reason) => supabase.rpc('cancel_purchase_order', { p_school_id: book.schoolId, p_po_id: order.id, p_reason: reason }) })}>Cancel the order</Button>}
         </>
       )}
     >
       <p><strong className="fi-amount">KES {money(order.total)}</strong> <Badge tone={state.tone}>{state.name}</Badge></p>
       <Facts facts={[
         ['From', supplier?.name], ['Ordered on', longDate(order.order_date)], ['What for', order.memo], ['Cancelled because', order.status === 'cancelled' && order.cancel_reason],
-        ['Bill', bill && <button type="button" className="ui-link" onClick={() => onOpen('bill', { id: bill.id })}>{bill.bill_no}{bill.status === 'draft' && ', still a draft'}</button>],
+        ['e-GP number', order.egp_no],
+        [bills.length > 1 ? 'Bills' : 'Bill', bills.length > 0 && bills.map((bill) => <span key={bill.id} className="fi-each"><button type="button" className="ui-link" onClick={() => onOpen('bill', { id: bill.id })}>{bill.bill_no}</button>{bill.status === 'draft' && ', still a draft'}</span>)],
       ]} />
       <Table label="Lines of the order" rows={items} columns={[
         { key: 'what', label: 'What', render: (row) => <>{row.description}{row.gl_account_id && <span className="ui-small">{book.head(row.gl_account_id)?.name}</span>}<span className="ui-small ui-phone-only">{manyOf(row)}</span></> },
         { key: 'price', label: 'How many', isWide: true, align: 'right', render: manyOf },
+        ...(hasGoods ? [{ key: 'came', label: 'Accepted', align: 'right', render: (row) => <>{figure(done[row.id]?.accepted || 0)} of {figure(row.quantity)}{done[row.id]?.rejected > 0 && <span className="ui-small">{figure(done[row.id].rejected)} rejected</span>}</> }] : []),
+        ...(isParts ? [{ key: 'billed', label: 'Billed', isWide: true, align: 'right', render: (row) => figure(done[row.id]?.billed || 0) }] : []),
         { key: 'amount', label: 'Amount', align: 'right', render: (row) => money(row.amount) },
       ]} />
+      {book.goods.isOn && <Deliveries rows={deliveries} isBill={(one) => { const bill = one.bill_id && book.bill(one.bill_id); return bill ? <button type="button" className="ui-link" onClick={() => onOpen('bill', { id: bill.id })}>{bill.bill_no}</button> : 'none yet'; }} />}
     </Paper>
   );
 }

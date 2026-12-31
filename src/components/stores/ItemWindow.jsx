@@ -13,7 +13,9 @@ import StartBoxes, { StartSum } from './StartBoxes';
 // typed here too.
 //   item   the one to change, or null
 //   store  { items, kinds, places }
-export default function ItemWindow({ item, store, school, access, onClose, onSaved }) {
+//   isBare it is added while something of it comes in: how much there is, is not asked here
+// onSaved gets the item as it is now.
+export default function ItemWindow({ item, store, school, access, isBare, onClose, onSaved }) {
   const say = useToast();
   const ask = useAsk();
   const [id] = useState(() => item?.id || crypto.randomUUID()); // saving twice then makes one
@@ -36,7 +38,7 @@ export default function ItemWindow({ item, store, school, access, onClose, onSav
       found,
       send: () => get(supabase.rpc('save_store_items', { p_school_id: school.id, p_rows: [itemRow(id, form, isTyped && { day, ...startOf(typedItem, form) })] })),
       done: async () => {
-        await onSaved();
+        await onSaved({ ...item, ...itemRow(id, form), is_active: true, is_counted: isCounted });
         say(item ? 'Saved.' : `${form.name.trim()} is added.`);
         onClose();
       },
@@ -61,7 +63,7 @@ export default function ItemWindow({ item, store, school, access, onClose, onSav
       {lowInPacks && <p className="ui-note">You are told to order when {inUnits(low, typedItem.unit)} are left. That is {inUnits(lowInPacks.packs, typedItem.pack)}{lowInPacks.loose > 0 && ` and ${inUnits(lowInPacks.loose, typedItem.unit)}`}.</p>}
       {isUnitFixed && <p className="ui-note">It was counted in {many(item.unit)}, so only someone with full control can change that word.</p>}
       <Choice type="checkbox" label="It expires" note="There is a day on it, as on flour or chemicals. The app then warns 30 days before." checked={form.expires} onChange={(event) => set({ expires: event.target.checked, ...(!event.target.checked && { expires_on: '' }) })} />
-      {!isCounted && (
+      {!isCounted && !isBare && (
         <fieldset className="st-start">
           <legend>What there is now</legend>
           <p className="ui-note">Count it, and type how much there is. You can also leave this empty and count later.</p>

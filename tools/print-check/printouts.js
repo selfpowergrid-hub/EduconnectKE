@@ -727,6 +727,24 @@ export const SCENES = {
       await ui.click('Try again', ui.page());
       await ui.pick('Kind', 'Every kind');
       await ui.print('stores-ledger', () => ui.click('Print', ui.page()));
+      await ui.pick('Report', 'Goods received');
+      await ui.print('stores-report-received', () => ui.click('Print', ui.page()));
+    },
+    async (ui) => {
+      await ui.open('Stores', 'Deliveries');
+      for (const [no, name] of [['GRN-2026-000001', 'received-note'], ['GRN-2026-000002', 'received-note-gift']]) {
+        ui.failing('get_store_deliveries');
+        await openRow(ui, no);
+        await ui.refuseButton(`stores-${name}`, 'Print');
+        ui.failing();
+        await ui.click('Try again', dialog());
+        await ui.print(`stores-${name}`, () => ui.click('Print', dialog()));
+        await ui.click('Close', dialog());
+      }
+      await ui.pick('Show', 'Taken back');
+      await openRow(ui, 'GRN-2026-000003');
+      await ui.print('stores-received-note-taken-back', () => ui.click('Print', dialog()));
+      await ui.click('Close', dialog());
     },
   ],
 

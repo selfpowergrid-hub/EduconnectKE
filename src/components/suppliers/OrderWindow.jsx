@@ -11,7 +11,7 @@ import Lines from './Lines';
 // The window to make an order (LPO). Nothing goes into the books until the bill comes.
 export default function OrderWindow({ open, book, onClose, onSaved }) {
   const say = useToast();
-  const [form, setForm] = useState({ supplier: '', date: dayOf(), memo: '' });
+  const [form, setForm] = useState({ supplier: '', date: dayOf(), memo: '', egp: '' });
   const [lines, setLines] = useState(() => [newLine()]);
   const [isChanged, setIsChanged] = useState(false);
   const [wrong, setWrong] = useState({});
@@ -27,7 +27,7 @@ export default function OrderWindow({ open, book, onClose, onSaved }) {
     const found = {};
     if (!form.supplier) found.supplier = 'Choose the supplier.';
     if (!form.date) found.date = 'Choose the day of the order.';
-    const { items, wrong: inLines } = readLines(lines, { needsHead: false });
+    const { items, wrong: inLines } = readLines(lines, { needsHead: false, items: book.goods.items });
     setWrong(found);
     setWrongLines(inLines);
     if (Object.keys(found).length || Object.keys(inLines).length) return;
@@ -36,7 +36,7 @@ export default function OrderWindow({ open, book, onClose, onSaved }) {
     try {
       const { answer, found: order } = await sendOnce({
         isOpen,
-        send: () => get(supabase.rpc('create_purchase_order', { p_school_id: book.schoolId, p_supplier_id: form.supplier, p_order_date: form.date, p_memo: memo || null, p_items: items })),
+        send: () => get(supabase.rpc('create_purchase_order', { p_school_id: book.schoolId, p_supplier_id: form.supplier, p_order_date: form.date, p_memo: memo || null, p_items: items, ...(form.egp.trim() && { p_egp_no: form.egp.trim() }) })),
         find: async () => (await book.fresh('purchase_orders')).find((one) => !known.has(one.id) && one.supplier_id === form.supplier && one.order_date === form.date && (one.memo || '') === memo && Number(one.total) === total),
       });
       await book.refresh();
@@ -58,9 +58,10 @@ export default function OrderWindow({ open, book, onClose, onSaved }) {
           {book.suppliers.filter((one) => one.is_active).map((one) => <option key={one.id} value={one.id}>{one.name}</option>)}
         </Field>
         <Field label="Day of the order" type="date" {...box('date')} />
-        <div className="ui-form-wide"><Field label="What it is for" placeholder="Such as food for August" {...box('memo')} /></div>
+        <Field label="What it is for" placeholder="Such as food for August" {...box('memo')} />
+        <Field label="e-GP number, if it has one" placeholder="From the government’s buying system" maxLength={60} {...box('egp')} />
       </div>
-      <Lines lines={lines} wrong={wrongLines} heads={book.heads} isOptional onChange={(next) => { setLines(next); setIsChanged(true); setWrongLines({}); }} />
+      <Lines lines={lines} wrong={wrongLines} heads={book.heads} items={book.goods.items} isOptional onChange={(next) => { setLines(next); setIsChanged(true); setWrongLines({}); }} />
     </Dialog>
   );
 }

@@ -46,7 +46,7 @@ export default function Suppliers({ school, access }) {
       {isThere && <Tabs label="Suppliers and bills" tabs={TABS} value={tab} onChange={setTab}><List key={tab} {...{ book, school, mayEdit }} onOpen={show} /></Tabs>}
       {View && row && <View key={turn} {...common} {...{ [what === 'petty' ? 'voucher' : what]: row }} />}
       {what === 'edit' && <SupplierWindow key={turn} {...common} supplier={row} onSaved={(one) => show('supplier', { id: one })} />}
-      {what === 'newBill' && <BillWindow key={turn} {...common} order={window.order} items={window.items} supplierId={window.supplierId} onSaved={(one) => show(list, { id: one })} />}
+      {what === 'newBill' && <BillWindow key={turn} {...common} order={window.order} items={window.items} done={window.done} supplierId={window.supplierId} onSaved={(one) => show(list, { id: one })} />}
       {what === 'pay' && <PayWindow key={turn} {...common} supplierId={window.supplierId} bill={book.bill(window.billId)} onSaved={(one) => show(list, { id: one })} />}
       {what === 'newOrder' && <OrderWindow key={turn} {...common} onSaved={(one) => show(list, { id: one })} />}
       {what === 'newPetty' && <PettyWindow key={turn} {...common} onSaved={(one) => show(list, { id: one })} />}

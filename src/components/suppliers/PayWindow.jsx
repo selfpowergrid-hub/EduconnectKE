@@ -3,9 +3,10 @@ import { amountOf, isAmount, sendOnce } from '../../lib/feeWork';
 import { dayOf, kes, longDate, money } from '../../lib/format';
 import { get, saveProblem } from '../../lib/saving';
 import { supabase } from '../../lib/supabase';
+import { GOODS } from '../../lib/useSuppliers';
 import { useUnsaved } from '../../lib/useUnsaved';
 import { isMore, sum } from '../../modules/finance/amounts';
-import { Button, Choice, Dialog, Field, Notice, Table, useToast } from '../../ui';
+import { Badge, Button, Choice, Dialog, Field, Notice, Table, useToast } from '../../ui';
 
 const cents = (amount) => Math.round(amount * 100) / 100;
 function oldestFirst(amount, bills) {
@@ -38,6 +39,7 @@ export default function PayWindow({ open, book, supplierId, bill, onClose, onSav
   // What each open bill gets: as typed, or the oldest first, as the database does it.
   const bills = book.bills.filter((one) => one.supplier_id === form.supplier && isMore(one.open)).reverse();
   const rows = isByHand ? bills.map((one) => ({ ...one, gets: amountOf(parts[one.id]) || 0 })) : oldestFirst(amount, bills);
+  const early = rows.filter((row) => row.gets > 0 && book.goods.isMissing(row.id));
   const left = cents(amount - sum(rows, (row) => row.gets));
   const isTooMuch = (row) => isMore(row.gets, row.open) || Number.isNaN(amountOf(parts[row.id])) || row.gets < 0;
 
@@ -98,10 +100,11 @@ export default function PayWindow({ open, book, supplierId, bill, onClose, onSav
             <Choice type="radio" name="how" label="I say what each bill gets" checked={isByHand} onChange={() => { setIsByHand(true); setParts(Object.fromEntries(rows.filter((row) => row.gets > 0).map((row) => [row.id, String(row.gets)]))); setWrong({}); }} />
           </div>
           <Table label="Bills that are open" rows={rows} columns={[
-            { key: 'bill', label: 'Bill', render: (row) => <>{row.bill_no}<span className="ui-small">{longDate(row.bill_date)}{row.memo && `, ${row.memo}`}</span></> },
+            { key: 'bill', label: 'Bill', render: (row) => <>{row.bill_no}<span className="ui-small">{longDate(row.bill_date)}{row.memo && `, ${row.memo}`}</span>{book.goods.isMissing(row.id) && <span className="fi-under"><Badge tone={GOODS.not.tone}>{GOODS[book.goods.ofBill(row.id).goods].name}</Badge></span>}</> },
             { key: 'open', label: 'Open', align: 'right', render: (row) => money(row.open) },
             { key: 'gets', label: 'Gets', align: 'right', render: (row) => (isByHand ? <input className="ui-input fi-part" inputMode="decimal" aria-label={`For ${row.bill_no}`} aria-invalid={isTooMuch(row) || undefined} value={parts[row.id] || ''} onChange={(event) => { setParts({ ...parts, [row.id]: event.target.value }); setIsChanged(true); setWrong({}); }} /> : money(row.gets)) },
           ]} />
+          {early.length > 0 && <Notice tone="warn">The store has not accepted all the goods of {early.map((row) => row.bill_no).join(', ')} yet. Pay only when the school agreed to pay before.</Notice>}
           {wrong.parts && <Notice tone="bad">{wrong.parts}</Notice>}
           {amount > 0 && left > 0.005 && <p><strong>{kes(left)}</strong> is not for one of these bills. It is kept, and used for the next one.</p>}
         </>

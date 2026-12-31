@@ -1,6 +1,6 @@
 # Plan: Stores (Phase 7, fourth module)
 
-**Status:** approved on 31 December 2026. Step 1 is built on branch `feature/stores` and is not live. The plan replaces the one set aside on 27 December.
+**Status:** approved on 31 December 2026. Steps 1 and 2 are built on branch `feature/stores` and are not live. The plan replaces the one set aside on 27 December.
 **For:** the owner, who decides, and whoever builds it.
 **Belongs to:** [app-redesign-plan.md](app-redesign-plan.md). Its rules for every phase, and "How a module plugs in", hold here too.
 **Made from:** how suppliers, orders, bills, Sports kit and Transport work in the app today, and what the Ministry asks of a school (below). **Not yet from a school's own store records.** A ledger or a form in use now can change the layout of the papers (question 1).
@@ -55,7 +55,7 @@ From an older [procurement manual for schools](https://educationnewshub.co.ke/pr
 
 **Not certain:**
 
-- **The government's own buying system (e-GP).** The Treasury said in [October 2026](https://www.businessdailyafrica.com/bd/corporate/education/treasury-targets-graft-in-schools-with-public-tenders-portal-5650648) that public schools will be added to it. From when, whether small purchases are left out, and whether orders have to be made there could not be found. If they do, the order is made there and only its number is typed here: an order gets a box for it. What happens inside the school's store stays the same.
+- **The government's own buying system (e-GP).** Looked up again on 31 December 2026: schools have a temporary exemption, because their staff are not trained yet ([Education News](https://educationnews.co.ke/government-grants-public-schools-temporary-exemption-from-online-procurement-platform-amid-training-delays/), [Nation](https://nation.africa/kenya/news/education/reprieve-for-schools-as-treasury-delays-online-tenders-system-rollout-5405450)). The Treasury still plans to add them ([Business Daily](https://www.businessdailyafrica.com/bd/corporate/education/treasury-targets-graft-in-schools-with-public-tenders-portal-5650648)). No date was found. An order therefore has a box for its e-GP number, which may stay empty. What happens inside the school's store stays the same.
 - The text of the Act and of its Regulations of 2020 could not be opened. Someone who audits schools should look at the papers before a school relies on them.
 
 ## The reports
@@ -197,7 +197,7 @@ Each step is one commit, after the owner has seen it.
 | Step | What | Can be used for |
 |---|---|---|
 | 1. Stock (done) | The module, Storekeeper, items, Excel, first count, ledger | Knowing what is there |
-| 2. Deliveries | Take in against an order or without one, goods received note, several bills for one order, Finance shows what arrived | Checking before paying |
+| 2. Deliveries (done) | Take in against an order or without one, goods received note, several bills for one order, Finance shows what arrived | Checking before paying |
 | 3. Giving out | Vouchers, taking back, to Sports and to a bus, reports of what was used, Home | Running the store every day |
 | 4. Running low | Term dates in Settings, days left, requests, orders made from them | Not running out |
 | 5. Counting | Stock count, write-off, disposal, handover sheet | The auditor, and a new head |
@@ -218,7 +218,7 @@ Each step is one commit, after the owner has seen it.
 
 - **Items:** added one by one, or many from Excel. The app gives a list to fill in, and it reads a school's own list too. A quantity can be typed as people write it: "12 bags 30 kg". What the app does not understand is shown beside its row and not saved.
 - **First count:** one page with every item that is not counted yet, and a sheet to print and count with. The price and the day on which it expires are typed there too.
-- **Each item** has a page with what there is, what it is worth and its ledger, in the columns that auditors ask for. Those of deliveries and of giving out stay empty until steps 2 and 3.
+- **Each item** has a page with what there is, what it is worth and its ledger, in the columns that auditors ask for. That of giving out stays empty until step 3.
 - **Overview and Home** say what is running low, what expires within 30 days and what is not counted yet.
 - **Reports:** what is in store on any day, and the stores ledger, on screen, on paper and in Excel.
 - **Settings:** the names of the stores and shelves, and of the kinds.
@@ -232,7 +232,25 @@ Each step is one commit, after the owner has seen it.
 
 **Checked:** 284 checks of the database rules: every role, another school, two people at once, the same sent twice, and nothing written in the accounts. 105 checks by clicking through every page, also on a phone, and 73 of reading quantities, days and lists. A store with 2,000 items and 60,000 lines opens in 0.2 seconds, and its whole ledger in 2. Five new printouts; the 148 others are the same. The page with all modules fits on seventeen sizes of screen.
 
-**To go live:** run `supabase/migrations/20270119100000_stores_stock.sql` on the live database, after a rehearsal on a copy, then release the app. After that an administrator switches Stores on under Settings, Modules.
+## Step 2: what is done
+
+- **On its way:** the open orders of Finance, with what is still to come of each line, on the Overview and under Deliveries.
+- **Take in a delivery:** against an order, or without one: from a supplier, bought with petty cash, from the school farm, or given. How much came, how much was rejected and why, the delivery note, and who inspected it. The first time, the storekeeper says what a line of an order is in the store; after that the app knows. A new item can be added on the way.
+- **Goods received note:** numbered, on screen and on paper, with room to sign. A delivery is never changed. It is taken back with a reason, and typed again with everything filled in.
+- **Finance:** an order shows what was accepted and rejected. A bill starts with what was accepted, and says where it charges for more. One order can have several bills; more than was ordered needs a reason. Paying before the goods are here gives a warning. The payment voucher names the order and the received note.
+- **Settings:** the inspection committee, and a rule that a bill waits as a draft until its goods are accepted. The rule is off at the start.
+- **Report:** goods received, by time, supplier and kind, on screen, on paper and in Excel.
+
+**Not as in the plan:**
+
+- Nobody types an expense account for an item. The app takes the one that the item was booked on last, or else one of its kind, and it can be changed on every bill.
+- Requests to order come in step 4, with running low.
+- Deliveries expected stand on the Overview of Stores, not among the things that need someone today.
+- A school without Stores sees nothing new in Finance, except several bills for one order and the e-GP number.
+
+**Checked:** 123 checks of the database rules for deliveries, and the 284 of step 1 and 43 of money that goes out again. 101 checks by clicking through it as storekeeper, bursar, administrator, auditor and teacher, also on a phone. With 3,000 deliveries that no bill charges for, the list opens in about 1 to 2 seconds. Four new printouts and four of Stores that changed on purpose; the 149 others are the same.
+
+**To go live:** run `supabase/migrations/20270119100000_stores_stock.sql` and then `supabase/migrations/20270120100000_stores_deliveries.sql` on the live database, after a rehearsal on a copy, then release the app. The app needs both before it is released: Finance reads the new columns. After that an administrator switches Stores on under Settings, Modules.
 
 ## Questions
 

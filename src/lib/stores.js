@@ -9,11 +9,12 @@ export const KINDS = ['Food', 'Stationery', 'Cleaning', 'Laboratory', 'Boarding'
 export const UNITS = ['kg', 'litre', 'piece', 'packet', 'pair', 'roll', 'ream', 'bottle', 'tin', 'metre', 'set', 'dozen'];
 export const PACKS = ['bag', 'box', 'carton', 'bale', 'crate', 'packet', 'tin', 'jerrycan', 'drum', 'bundle', 'ream', 'dozen'];
 export const PLACES = ['Food store', 'General store'];
+export const SOURCES = { supplier: 'From a supplier', bought: 'Bought with petty cash', farm: 'From the school farm', given: 'A gift' }; // where a delivery comes from
 export const SOON = 30; // days before something expires, as in get_store_figures()
 
 /* ---- Quantities ---- */
 
-const round = (n, places = 3) => Math.round((n + Number.EPSILON) * 10 ** places) / 10 ** places;
+export const round = (n, places = 3) => Math.round((n + Number.EPSILON) * 10 ** places) / 10 ** places;
 
 // 1110 -> '1,110', 0.5 -> '0.5'
 export const figure = (n) => Number(n).toLocaleString('en-KE', { maximumFractionDigits: 3 });
@@ -130,8 +131,8 @@ export function startOf(item, form, was) {
 
 /* ---- The ledger ---- */
 
-export const MOVES = { start: 'Counted at the start' };
-// What is written beside a line.
-export const remarkOf = (line) => [MOVES[line.kind], line.expires_on && `expires ${longDate(line.expires_on)}`].filter(Boolean).join(', ');
+export const MOVES = { start: 'Counted at the start', delivery: 'Came in' };
+// What is written beside a line. A delivery: its number, and who brought it.
+export const remarkOf = (line) => [line.paper ? [line.paper, line.from || SOURCES[line.source]].join(', ') : MOVES[line.kind], line.expires_on && `expires ${longDate(line.expires_on)}`].filter(Boolean).join(', ');
 export const unitCost = (line) => (line.cost === null || !line.quantity ? null : round(line.cost / Math.abs(line.quantity), 2));
 

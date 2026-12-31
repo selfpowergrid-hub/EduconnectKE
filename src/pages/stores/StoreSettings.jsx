@@ -4,27 +4,33 @@ import '../../components/stores/stores.css';
 import { count } from '../../lib/format';
 import { get, saveProblem } from '../../lib/saving';
 import { supabase } from '../../lib/supabase';
+import { together } from '../../lib/useLoad';
+import { useStoreOrders } from '../../lib/useDeliveries';
 import { useStores } from '../../lib/useStores';
+import { useUnsaved } from '../../lib/useUnsaved';
 import { useWindow } from '../../lib/useWindow';
-import { Button, Dialog, Field, IconButton, Notice, Section, Table, useAsk, useToast, Waiting } from '../../ui';
+import { Button, Choice, Dialog, Field, IconButton, Notice, Section, Table, useAsk, useToast, Waiting } from '../../ui';
 
 const LISTS = {
   place: { key: 'places', title: 'Stores and shelves', about: 'Where things are kept. Lists, counts and the ledger can be made for one of them.', add: 'Add a store', label: 'Name of the store or shelf', such: 'Such as Food store', most: 60, none: 'None yet. A school with one store needs none.' },
   kind: { key: 'kinds', title: 'Kinds', about: 'What sort of thing an item is. The usual kinds, such as Food, are there to choose from anyway.', add: 'Add a kind', label: 'Name of the kind', such: 'Such as Uniform', most: 40, none: 'None is used yet.' },
 };
 
-// Stores, Settings: the names of the stores and of the kinds.
-export default function StoreSettings({ school }) {
+// Stores, Settings: the names of the stores and of the kinds, who inspects, and whether a bill waits for
+// its goods.
+export default function StoreSettings({ school, access }) {
   const store = useStores(school.id);
   const [open, setOpen] = useState(null); // { what, one }: one is null for a new name
-  const { status, reload } = store;
+  const coming = useStoreOrders(school.id);
+  const { status, reload } = together(store, coming);
   if (status !== 'ready' && !store.items.length && !store.kinds.length) return <div className="ui ui-page" data-department="stores"><Waiting label="Loading the settings" rows={5} failed={status === 'failed'} onRetry={reload}>The settings did not load.</Waiting></div>;
   return (
     <div className="ui ui-page" data-department="stores">
       <div className="st-names">
-        {Object.keys(LISTS).map((what) => <Names key={what} what={what} rows={store[LISTS[what].key]} school={school} onOpen={(one) => setOpen({ what, one })} onSaved={reload} />)}
+        {Object.keys(LISTS).map((what) => <Names key={what} what={what} rows={store[LISTS[what].key]} school={school} onOpen={(one) => setOpen({ what, one })} onSaved={store.reload} />)}
       </div>
-      {open && <NameWindow key={open.one?.id || open.what} {...open} school={school} onClose={() => setOpen(null)} onSaved={reload} />}
+      {coming.status === 'ready' ? <Checking key={JSON.stringify(coming.settings)} settings={coming.settings} school={school} hasFinance={access.uses('finance')} onSaved={coming.reload} /> : <Waiting label="Loading the committee" rows={3} failed={coming.status === 'failed'} onRetry={coming.reload}>The committee did not load.</Waiting>}
+      {open && <NameWindow key={open.one?.id || open.what} {...open} school={school} onClose={() => setOpen(null)} onSaved={store.reload} />}
     </div>
   );
 }
@@ -57,6 +63,41 @@ function Names({ what, rows, school, onOpen, onSaved }) {
           ]}
         />
       )}
+    </Section>
+  );
+}
+
+// The committee that inspects what comes in, and the rule for bills.
+function Checking({ settings, school, hasFinance, onSaved }) {
+  const say = useToast();
+  const [form, setForm] = useState({ chair: settings.chair || '', members: settings.members.join(', '), isRule: settings.needs_goods });
+  const [isChanged, setIsChanged] = useState(false);
+  const [busy, setBusy] = useState(false);
+  const [problem, setProblem] = useState('');
+  useUnsaved(isChanged);
+  const set = (values) => { setForm((was) => ({ ...was, ...values })); setIsChanged(true); setProblem(''); };
+  const save = async () => {
+    setBusy(true);
+    try {
+      await get(supabase.rpc('save_store_settings', { p_school_id: school.id, p_chair: form.chair, p_members: form.members.split(/[,;\n]/), p_needs_goods: form.isRule }));
+      say('Saved.');
+      setIsChanged(false);
+      await onSaved();
+    } catch (error) {
+      setProblem(saveProblem(error));
+    }
+    setBusy(false);
+  };
+  return (
+    <Section title="Checking what comes in" description="Who inspects a delivery before it is taken in. Their names are then ready to tick, and stand on the goods received note.">
+      <div className="st-committee">
+        {problem && <Notice tone="bad">{problem}</Notice>}
+        <Field label="Chairperson of the committee" placeholder="Such as the deputy head" maxLength={80} value={form.chair} disabled={busy} autoComplete="off" onChange={(event) => set({ chair: event.target.value })} />
+        <Field label="Members, with a comma between them" maxLength={800} value={form.members} disabled={busy} autoComplete="off" onChange={(event) => set({ members: event.target.value })} />
+        <p className="ui-note">The Ministry’s manual asks for a chairperson and at least two members. Someone who buys or pays should not be one of them.</p>
+        {hasFinance && <Choice type="checkbox" label="A bill waits until its goods are accepted" note="Finance can then keep it as a draft, but cannot put it in the books or pay it. When this is off, Finance only sees a warning." checked={form.isRule} disabled={busy} onChange={(event) => set({ isRule: event.target.checked })} />}
+        <div className="ui-actions"><Button variant="primary" busy={busy} disabled={!isChanged} onClick={save}>Save</Button></div>
+      </div>
     </Section>
   );
 }

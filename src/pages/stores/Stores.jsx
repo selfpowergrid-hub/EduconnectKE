@@ -1,21 +1,25 @@
 import { CalendarClock, ClipboardList, Coins, Package, PackageMinus, PackageOpen, PackageX } from 'lucide-react';
 import '../../components/stores/stores.css';
 import { Bars } from '../../components/Bars';
+import OnItsWay from '../../components/stores/OnItsWay';
 import Signs from '../../components/stores/Signs';
 import { count, dayOf, kes, shortKes } from '../../lib/format';
 import { amountInWords, isExpiring, isGone, isLow, isUncounted, worthOf } from '../../lib/stores';
+import { useStoreOrders } from '../../lib/useDeliveries';
 import { useStores } from '../../lib/useStores';
 import { PageLink } from '../../shell/Menus';
 import { EmptyState, Section, StatTile, Table, Waiting } from '../../ui';
 
-// Stores, Overview: how much there is, and what is running low.
+// Stores, Overview: how much there is, what is running low, and what is on its way.
 export default function Stores({ school, access }) {
   const { items, status, reload } = useStores(school.id);
+  const { orders } = useStoreOrders(school.id); // when they do not load, Deliveries says so
   const mayEdit = access.can('stores.edit');
   const page = (id) => access.find(id);
   const today = dayOf();
   if (status !== 'ready' && !items.length) return <div className="ui ui-page" data-department="stores"><Waiting label="Loading the store" rows={6} failed={status === 'failed'} onRetry={reload}>The store did not load.</Waiting></div>;
 
+  const coming = orders.length > 0 && <OnItsWay orders={orders} most={5} button={mayEdit && ((one) => <PageLink page={page('stores-deliveries')} open={{ order: one.id }} className="ui-button ui-button-secondary ui-button-small" aria-label={`Take in ${one.lpo_no}`}>Take it in</PageLink>)} />;
   const used = items.filter((one) => one.is_active);
   if (!used.length) {
     return (
@@ -26,6 +30,7 @@ export default function Stores({ school, access }) {
         >
           Write down what the school keeps, such as maize, exercise books and soap, and count how much there is. Best on a day when little is in the store.
         </EmptyState>
+        {coming}
       </div>
     );
   }
@@ -47,6 +52,7 @@ export default function Stores({ school, access }) {
         <StatTile as={PageLink} page={page('stores-stock')} open={{ show: 'expiring' }} icon={CalendarClock} label="Expires soon" value={expiring.length} note="within 30 days" />
       </div>
       {short.length > 0 && <Section title="Running low" description="There is no more left than the level at which to order."><Table label="Running low" rows={short} columns={columns} most={8} /></Section>}
+      {coming}
       {expiring.length > 0 && <Section title="Expires soon" description="Use these first."><Table label="Expires soon" rows={[...expiring].sort((a, b) => a.expires_on.localeCompare(b.expires_on))} columns={columns.filter((one) => one.key !== 'low')} most={8} /></Section>}
       {uncounted.length > 0 && mayEdit && (
         <EmptyState icon={uncounted.length === used.length ? ClipboardList : PackageX} title={`${count(uncounted.length, 'item is', 'items are')} not counted yet`} action={<PageLink page={page('stores-first-count')} className="ui-button ui-button-primary">Count them</PageLink>}>

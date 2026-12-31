@@ -1,6 +1,6 @@
 import { FileText, Plus } from 'lucide-react';
 import { count, dayOf, kes, longDate, money } from '../../lib/format';
-import { BILL } from '../../lib/useSuppliers';
+import { BILL, GOODS } from '../../lib/useSuppliers';
 import { isMore, sum } from '../../modules/finance/amounts';
 import { Badge, Button } from '../../ui';
 import Listing from '../common/Listing';
@@ -37,6 +37,7 @@ export default function Bills({ book, mayEdit, onOpen }) {
           <>
             {bill.status === 'void' ? <s>{money(bill.total)}</s> : <strong>{money(bill.total)}</strong>} {bill.status === 'part_paid' && <span className="ui-small">{money(bill.open)} is open</span>}
             <span className="fi-under">{isLate(bill) ? <Badge tone="bad">Overdue</Badge> : <Badge tone={BILL[bill.status].tone}>{BILL[bill.status].name}</Badge>}</span>
+            {book.goods.isMissing(bill.id) && bill.status !== 'void' && <span className="ui-small">{GOODS[book.goods.ofBill(bill.id).goods].name}</span>}
           </>
         ) },
       ]}

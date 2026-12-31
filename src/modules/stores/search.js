@@ -1,3 +1,4 @@
+import { longDate } from '../../lib/format';
 import { amountInWords } from '../../lib/stores';
 import { supabase } from '../../lib/supabase';
 
@@ -13,6 +14,22 @@ export const items = {
     return data.map((one) => ({
       key: `item ${one.id}`, label: one.name, hint: [one.kind, !one.is_active ? 'no longer used' : one.quantity === null ? 'not counted yet' : amountInWords(one, one.quantity)].join(', '),
       page: 'stores-item', open: { item: one.id },
+    }));
+  },
+};
+
+// Deliveries, by their number, the delivery note, the order or who brought them.
+export const deliveries = {
+  needs: 'stores.see',
+  finds: 'delivery',
+  type: 'the number of its note',
+  async find(text, { schoolId }) {
+    if (text.trim().length < 3) return [];
+    const { data, error } = await supabase.rpc('find_store_deliveries', { p_school_id: schoolId, p_text: text });
+    if (error) throw error;
+    return data.map((one) => ({
+      key: `delivery ${one.id}`, label: one.grn_no, hint: [one.from || 'from the school farm', longDate(one.day), one.is_void && 'taken back'].filter(Boolean).join(', '),
+      page: 'stores-deliveries', open: { delivery: one.id },
     }));
   },
 };
