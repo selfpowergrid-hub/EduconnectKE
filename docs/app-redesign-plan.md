@@ -69,7 +69,7 @@ Still to come:
 | Finance | Overview, Fee balances, Invoices, Payments, Discounts and bursaries, Pocket money, Suppliers and bills, Payroll, Banking and cash, Fee reports, Final accounts, Audit log, Fee structure, Finance settings | |
 | Settings | Departments, Roles and access, School profile | Terms, Sign-in, Subscription |
 | Transport | Overview, Live map, Today's trips, Trips, Warnings, Ways to school, Bus lists, Parents, Bookings, Fuel and service, Papers, Transport reports, Fares, Buses, Routes and stops, Crew, Settings | The bus app on real buses ([plan](transport-module-plan.md)) |
-| Stores | | Everything (Phase 7) |
+| Stores | Overview, Stock, First count, Stores reports, Settings (built, not live) | Deliveries, giving out, running low, stock count, kitchen, assets ([plan](stores-module-plan.md)) |
 
 Each page, its address and who may open it is in `src/modules/<department>/index.js`. Student charges, Fee categories and Opening balances have addresses too. They are not in the menu; the tabs on the fee pages open them.
 
@@ -334,7 +334,7 @@ To take it back: first `supabase/undo/20270111100000_photos_private.sql`, then, 
 - **Every page in a menu has its own icon** (`icon` in `src/modules/*/index.js`). The same one shows in the menu, beside the title, in search, and on the tiles and reminders that open that page.
 - **White cards on a light ground.** Tables, tiles and lists of lines are cards by themselves. A list inside a window or a panel stays plain. The shades are the `--ui-` values at the top of `ui.css`.
 - **The colour of the module** comes from `data-department`, which the frame now sets on the whole page.
-- **The page with all modules fits on one screen** (`src/shell/landing.css`), from a small phone to a large monitor. Its sizes follow the height of the window. On a phone the modules are tiles, two beside each other. It is made for up to five modules between People and Settings. With a sixth it needs another look.
+- **The page with all modules fits on one screen** (`src/shell/landing.css`), from a small phone to a large monitor. Its sizes follow the height of the window. On a phone the modules are tiles, two beside each other. With six modules between People and Settings they stand three by three (`has-six`). With a seventh it needs another look.
 - **How large things are** stands in one place: `--ui-box`, `--ui-press`, `--ui-body` and the others at the top of `ui.css`. There are two sets: one for a finger, and a smaller one for a mouse on a screen at least 901 px wide. Use them for a new page, and not sizes of its own.
 - **Forms** put short boxes beside each other: up to four in a wide window, two on a phone.
 - Nothing that is printed has changed.

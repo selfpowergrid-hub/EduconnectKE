@@ -700,6 +700,36 @@ export const SCENES = {
     },
   ],
 
+  // The bursar's sign-in, as the storekeeper; Stores is switched on for this scene only.
+  stores: [
+    async (ui) => {
+      ui.failing('get_store_items');
+      await ui.open('Stores', 'Stock');
+      await ui.refuseButton('stores-stock', 'Print', 'did not load');
+      ui.failing();
+      await ui.click('Try again', ui.page());
+      await ui.print('stores-stock', () => ui.click('Print', ui.page()));
+      await openLink(ui, 'Maize');
+      await ui.print('stores-ledger-item', () => ui.click('Print', ui.page()));
+
+      await ui.open('Stores', 'Stock');
+      (await ui.until(() => [...ui.page().querySelectorAll('a')].find((one) => one.textContent === 'Count them'), 'Count them')).click();
+      await ui.settle();
+      await ui.print('stores-count-sheet', () => ui.click('Sheet to count with', ui.page()));
+
+      await ui.open('Stores', 'Stores reports');
+      await ui.pick('Kind', 'Food');
+      await ui.print('stores-report-stock-food', () => ui.click('Print', ui.page()));
+      ui.failing('get_store_ledger');
+      await ui.pick('Report', 'Stores ledger');
+      await ui.refuseButton('stores-ledger', 'Print', 'did not load');
+      ui.failing();
+      await ui.click('Try again', ui.page());
+      await ui.pick('Kind', 'Every kind');
+      await ui.print('stores-ledger', () => ui.click('Print', ui.page()));
+    },
+  ],
+
   // The bursar's sign-in, as the head of sports; Sports is switched on for this scene only.
   sports: [
     async (ui) => {

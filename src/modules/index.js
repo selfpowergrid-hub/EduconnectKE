@@ -65,9 +65,10 @@ import finance from './finance';
 import library from './library';
 import sports from './sports';
 import transport from './transport';
+import stores from './stores';
 import settings from './settings';
 
-export const DEPARTMENTS = [people, academics, finance, library, sports, transport, settings];
+export const DEPARTMENTS = [people, academics, finance, library, sports, transport, stores, settings];
 
 // The page with all modules. Someone with one module goes straight into it.
 const HOME = { id: 'home', path: '/', label: 'All modules' };

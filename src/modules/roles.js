@@ -16,6 +16,7 @@ export const ROLES = [
   { id: 'transport_manager', name: 'Transport manager' },
   { id: 'bus_assistant', name: 'Bus assistant' },
   { id: 'driver', name: 'Driver' },
+  { id: 'storekeeper', name: 'Storekeeper' },
   { id: 'auditor', name: 'Auditor' },
 ];
 
@@ -68,6 +69,12 @@ export const LEVELS = {
     { id: 'view', name: 'View', about: 'See how every day scholar comes and goes, the buses and who is on them, and print the lists.' },
     { id: 'work', name: 'Work in it', about: 'Also change how learners come and go, and give them a seat on a bus.' },
     { id: 'full', name: 'Full control', about: 'Also add buses, routes and stops, and choose the crews.' },
+  ],
+  stores: [
+    NONE,
+    { id: 'view', name: 'View', about: 'See everything in the store, its ledger and what it is worth, and print the reports.' },
+    { id: 'work', name: 'Work in it', about: 'Also add items, count what there is for the first time, and correct that on the same day.' },
+    { id: 'full', name: 'Full control', about: 'Also correct the first count later, remove items or stop using them, and name the stores and kinds.' },
   ],
   settings: [
     NONE,

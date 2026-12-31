@@ -1,0 +1,29 @@
+/* Parts of the Stores pages. */
+
+.st-item { display: flex; flex-direction: column; gap: 22px; }
+.st-back { display: inline-flex; align-self: flex-start; align-items: center; gap: 6px; font-weight: 600; color: var(--ui-link); text-decoration: none; }
+.st-back:hover { text-decoration: underline; }
+.st-head { display: flex; flex-wrap: wrap; align-items: flex-start; justify-content: space-between; gap: 12px 24px; }
+.st-head h1 { overflow-wrap: anywhere; }
+.st-signs { display: inline-flex; flex-wrap: wrap; gap: 6px; }
+
+/* What there is now, in the window of an item. */
+.st-start { display: flex; flex-direction: column; gap: 12px; min-width: 0; margin: 0; padding: 14px 16px 16px; border: 1px solid var(--ui-line); border-radius: 14px; background: var(--dept-tint); }
+.st-start legend { float: left; width: 100%; padding: 0; font-weight: 700; }
+.st-start legend + * { clear: both; }
+.st-sum { min-height: 1.4em; font-weight: 600; }
+
+/* The first count: one item to a line, its boxes beside it. */
+.st-count { margin: 0; padding: 0; border: 1px solid var(--ui-line); border-radius: 16px; background: var(--ui-surface); box-shadow: var(--ui-shadow); list-style: none; }
+.st-count > li { display: grid; grid-template-columns: minmax(170px, 1.1fr) minmax(0, 3fr); align-items: center; gap: 8px 20px; padding: 10px 16px; }
+.st-count > li + li { border-top: 1px solid var(--ui-line); }
+.st-count > li.is-typed { background: var(--ui-info-tint); }
+.st-count > li > div:first-child { min-width: 0; overflow-wrap: anywhere; }
+.st-boxes { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); align-items: end; gap: 10px; }
+.st-boxes .ui-input { padding-inline: 10px; }
+.st-names { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(320px, 100%), 1fr)); gap: 24px; align-items: start; }
+
+@media (max-width: 760px) {
+  .st-count > li { grid-template-columns: minmax(0, 1fr); padding: 12px; }
+  .st-boxes { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+}

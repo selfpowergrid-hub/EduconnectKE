@@ -1,6 +1,6 @@
 # Plan: Stores (Phase 7, fourth module)
 
-**Status:** a plan of 31 December 2026, waiting for the owner's yes. Nothing of it is built. It replaces the one set aside on 27 December.
+**Status:** approved on 31 December 2026. Step 1 is built on branch `feature/stores` and is not live. The plan replaces the one set aside on 27 December.
 **For:** the owner, who decides, and whoever builds it.
 **Belongs to:** [app-redesign-plan.md](app-redesign-plan.md). Its rules for every phase, and "How a module plugs in", hold here too.
 **Made from:** how suppliers, orders, bills, Sports kit and Transport work in the app today, and what the Ministry asks of a school (below). **Not yet from a school's own store records.** A ledger or a form in use now can change the layout of the papers (question 1).
@@ -196,7 +196,7 @@ Each step is one commit, after the owner has seen it.
 
 | Step | What | Can be used for |
 |---|---|---|
-| 1. Stock | The module, Storekeeper, items, Excel, first count, ledger | Knowing what is there |
+| 1. Stock (done) | The module, Storekeeper, items, Excel, first count, ledger | Knowing what is there |
 | 2. Deliveries | Take in against an order or without one, goods received note, several bills for one order, Finance shows what arrived | Checking before paying |
 | 3. Giving out | Vouchers, taking back, to Sports and to a bus, reports of what was used, Home | Running the store every day |
 | 4. Running low | Term dates in Settings, days left, requests, orders made from them | Not running out |
@@ -213,6 +213,26 @@ Each step is one commit, after the owner has seen it.
 - At a release: a copy of the data first, then a rehearsal, then the live database.
 
 **Not in this plan:** tenders and quotations, barcode labels for goods, separate stocks of the same item in two stores with transfers between them, fuel for vehicles (that is Transport), working without a connection, and staff asking for things from their own phones.
+
+## Step 1: what is done
+
+- **Items:** added one by one, or many from Excel. The app gives a list to fill in, and it reads a school's own list too. A quantity can be typed as people write it: "12 bags 30 kg". What the app does not understand is shown beside its row and not saved.
+- **First count:** one page with every item that is not counted yet, and a sheet to print and count with. The price and the day on which it expires are typed there too.
+- **Each item** has a page with what there is, what it is worth and its ledger, in the columns that auditors ask for. Those of deliveries and of giving out stay empty until steps 2 and 3.
+- **Overview and Home** say what is running low, what expires within 30 days and what is not counted yet.
+- **Reports:** what is in store on any day, and the stores ledger, on screen, on paper and in Excel.
+- **Settings:** the names of the stores and shelves, and of the kinds.
+- **Who:** a Storekeeper works in Stores and nowhere else. Bursar, accountant and auditor look. Everyone else sees nothing of it, unless an administrator says so.
+
+**Not as in the plan:**
+
+- The expense account of an item comes in step 2, where bills use it.
+- Whoever typed a first count can correct it on the same day. After that it needs full control. The audit log keeps what stood there before.
+- With Stores, the page with all modules has six between People and Settings, so it has a layout for six. With five or fewer it looks as before.
+
+**Checked:** 284 checks of the database rules: every role, another school, two people at once, the same sent twice, and nothing written in the accounts. 105 checks by clicking through every page, also on a phone, and 73 of reading quantities, days and lists. A store with 2,000 items and 60,000 lines opens in 0.2 seconds, and its whole ledger in 2. Five new printouts; the 148 others are the same. The page with all modules fits on seventeen sizes of screen.
+
+**To go live:** run `supabase/migrations/20270119100000_stores_stock.sql` on the live database, after a rehearsal on a copy, then release the app. After that an administrator switches Stores on under Settings, Modules.
 
 ## Questions
 

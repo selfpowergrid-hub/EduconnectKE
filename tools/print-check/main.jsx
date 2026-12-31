@@ -4,6 +4,7 @@
 //   ?as=librarian                                                  the bursar's sign-in, as a librarian. The Library is switched on
 //   ?as=sports                                                     the bursar's sign-in, as the head of sports. Sports is switched on
 //   ?as=transport                                                  the bursar's sign-in, as the transport manager. Transport is switched on
+//   ?as=stores                                                     the bursar's sign-in, as the storekeeper. Stores is switched on
 //   &job=accountant | secretary | bursar,teacher | ...             the same person, with another role or several. &job= and nothing: their sign-in was taken away
 //   &level=library.view                                            that module at that level for this person alone, whatever their roles say
 //   &off=finance  &on=library                                      that module is switched off or on. The Library is off otherwise
@@ -26,10 +27,12 @@ const params = new URLSearchParams(location.search);
 const isLibrarian = params.get('as') === 'librarian';
 const isSports = params.get('as') === 'sports';
 const isTransport = params.get('as') === 'transport';
-const as = isLibrarian || isSports || isTransport ? 'bursar' : params.get('as');
+const isStores = params.get('as') === 'stores';
+const as = isLibrarian || isSports || isTransport || isStores ? 'bursar' : params.get('as');
 if (isLibrarian) { params.set('job', params.get('job') || 'librarian'); params.append('on', 'library'); }
 if (isSports) { params.set('job', params.get('job') || 'sports_head'); params.append('on', 'sports'); }
 if (isTransport) { params.set('job', params.get('job') || 'transport_manager'); params.append('on', 'transport'); }
+if (isStores) { params.set('job', params.get('job') || 'storekeeper'); params.append('on', 'stores'); }
 const capture = params.has('capture');
 const early = params.has('early');
 const fail = params.getAll('fail');

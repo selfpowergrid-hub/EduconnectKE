@@ -14,6 +14,7 @@ const TILES = {
   library: ['#DE8A2C', '#824408', '#FBE2C0'],
   sports: ['#8E63D6', '#472588', '#DFD1F7'],
   transport: ['#DB4C74', '#7A1433', '#FBD3DF'],
+  stores: ['#1C9C8C', '#07443D', '#BFEAE3'],
   settings: ['#61758C', '#263647', '#D5DEE7'],
 };
 
@@ -125,6 +126,22 @@ const DRAWINGS = {
       <circle cx="31" cy="67" r="3.6" fill={url('gold')} />
       <circle cx="65" cy="67" r="3.6" fill={url('gold')} />
       <rect x="40" y="64.5" width="16" height="5" rx="2" fill="#5E1028" fillOpacity="0.45" />
+    </>
+  ),
+  // A full sack tied with gold, beside boxes on a shelf.
+  stores: (url) => (
+    <>
+      <rect x="47" y="20" width="31" height="25" rx="3" fill={url('tint')} />
+      <path d="M58 20h9v10l-4.5-3-4.5 3Z" fill="#07443D" fillOpacity="0.32" />
+      <rect x="45" y="47" width="37" height="29" rx="3" fill={url('paper')} />
+      <path d="M58.5 47h10v12l-5-3.4-5 3.4Z" fill={url('gold')} />
+      <path d="M69 70h8" stroke="#07443D" strokeOpacity="0.4" strokeWidth="2.5" strokeLinecap="round" />
+      <path d="M26 36c-9 7-14 17-14 27 0 9 6 14 19 14s19-5 19-14c0-10-5-20-14-27Z" fill={url('paper')} />
+      <path d="M36 36c9 7 14 17 14 27 0 9-6 14-19 14 9-10 10-28 5-41Z" fill="#07443D" fillOpacity="0.14" />
+      <path d="M23 24c5 2.5 11 2.5 16 0l-3.5 9h-9Z" fill={url('tint')} />
+      <rect x="23.5" y="32" width="15" height="5.5" rx="2.7" fill={url('gold')} />
+      <path d="M31 50v15M25 53.5c4 0 6 1.5 6 4.5M37 53.5c-4 0-6 1.5-6 4.5M25 60c4 0 6 1.5 6 4.5M37 60c-4 0-6 1.5-6 4.5" fill="none" stroke="#0E6B62" strokeWidth="2.2" strokeLinecap="round" />
+      <rect x="10" y="78" width="76" height="5" rx="2.5" fill="#04302B" />
     </>
   ),
   // A wheel that turns, and what it sets.

@@ -33,7 +33,7 @@ export default function Landing({ access, person, counts, setup }) {
         <EmptyState icon={School} title="No module is open to you yet">Ask the school’s administrator to choose what you work on.</EmptyState>
       ) : (
         <nav aria-label="Modules">
-          <ul className={between > 4 ? 'sh-cards has-many' : 'sh-cards'} style={{ '--beside': between > 5 ? 3 : between || 1, '--beside-less': between > 4 ? 3 : between || 1 }}>
+          <ul className={`sh-cards${between > 4 ? ' has-many' : ''}${between > 5 ? ' has-six' : ''}`} style={{ '--beside': between > 5 ? 3 : between || 1, '--beside-less': between > 4 ? 3 : between || 1 }}>
             {departments.map((d) => (
               <li key={d.key} className={`sh-card${WIDE.includes(d.key) ? ' sh-card-wide' : ''}`} data-department={d.key}>
                 <PageLink page={d.front} className="sh-card-open">

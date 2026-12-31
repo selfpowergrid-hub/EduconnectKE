@@ -1,0 +1,18 @@
+import { amountInWords } from '../../lib/stores';
+import { supabase } from '../../lib/supabase';
+
+// Items, by any part of their name, kind or place.
+export const items = {
+  needs: 'stores.see',
+  finds: 'item in the store',
+  type: 'its name',
+  async find(text, { schoolId }) {
+    if (text.trim().length < 2) return [];
+    const { data, error } = await supabase.rpc('find_in_stores', { p_school_id: schoolId, p_text: text });
+    if (error) throw error;
+    return data.map((one) => ({
+      key: `item ${one.id}`, label: one.name, hint: [one.kind, !one.is_active ? 'no longer used' : one.quantity === null ? 'not counted yet' : amountInWords(one, one.quantity)].join(', '),
+      page: 'stores-item', open: { item: one.id },
+    }));
+  },
+};
