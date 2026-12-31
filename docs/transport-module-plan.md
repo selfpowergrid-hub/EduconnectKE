@@ -320,7 +320,9 @@ A try on one real bus comes after step 3, before parents are told anything.
 4. `main` was pushed, and the websites built.
 5. Checked afterwards: the live structure is that of the copy, a stranger reads nothing, the clock runs every minute, and the sign-in page opens.
 
-**Still to do:** the file of the bus app, with its address in `public/bus-app/app.json`, and then the trial on one bus.
+**The bus app,** 31 December 2026: version 1.0.0 is a release on GitHub (`bus-v1.0.0`), and `public/bus-app/app.json` points to it.
+
+**Still to do:** the trial on one bus.
 
 A school sees Transport once its administrator switches it on under Settings, Departments.
 

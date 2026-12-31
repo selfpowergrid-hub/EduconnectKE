@@ -1,8 +1,8 @@
 {
   "version": "1.0.0",
   "build": 1,
-  "day": "",
-  "size": "",
-  "sha256": "",
-  "file": ""
+  "day": "2026-12-31",
+  "size": "37 MB",
+  "sha256": "b357e0da88e6c5ca4c29600d82d63affb9f3e144d7423cf650df61faaf1abeb9",
+  "file": "https://github.com/selfpowergrid-hub/EduconnectKE/releases/download/bus-v1.0.0/shuleride-1.0.0.apk"
 }
