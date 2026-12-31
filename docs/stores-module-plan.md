@@ -1,103 +1,126 @@
-# Plan: Stores (Phase 7, second module)
+# Plan: Stores (Phase 7, fourth module)
 
-**Status:** a plan, set aside on 27 December 2026: Sports is built first. Nothing of it is built.
+**Status:** a plan of 31 December 2026, waiting for the owner's yes. Nothing of it is built. It replaces the one set aside on 27 December.
 **For:** the owner, who decides, and whoever builds it.
 **Belongs to:** [app-redesign-plan.md](app-redesign-plan.md). Its rules for every phase, and "How a module plugs in", hold here too.
-**Made from:** how suppliers, orders and bills work in the app today, the Stores pages drawn in the preview, and the public procurement manual for schools. **Not yet from a school's own stores records.** A ledger or a form in use now can change the layout of the papers (question 1).
+**Made from:** how suppliers, orders, bills, Sports kit and Transport work in the app today, and what the Ministry asks of a school (below). **Not yet from a school's own store records.** A ledger or a form in use now can change the layout of the papers (question 1).
 
 ## In short
 
 - Stores knows **what the school holds, where it came from and who got it**. Stock is worked out from what came in and went out, so nobody types it.
 - It joins onto Finance. Order, delivery, bill and payment can be followed as one line. The accounts are still written by the bill, as now.
-- It says how many days each thing will last, so that the storekeeper asks to order before it runs out.
+- It says how long each thing will last, and whether that is to the end of the term.
 - The kitchen is part of it: what to give out for today's meals, and what food costs for each learner a day.
-- Built in seven steps. After step 3 the store can run every day.
+- The two ledgers that an auditor asks for, of things used up and of things that stay, are always ready to print.
+- Seven steps, and an eighth if it is wanted. After step 3 the store can run every day.
+
+## What changed since the first plan
+
+| Now | So |
+|---|---|
+| Sports keeps its own kit, and who has it | New kit comes in through Stores and is given to Sports, which then counts it. It is never counted in both |
+| Transport keeps fuel, service and repairs of each bus | Fuel stays there. A tyre or oil from the store is given to a bus, and shows among its costs |
+| The app knows the first and last day of each term, but only under Transport | The dates move to Settings, for every module. Transport keeps showing them |
+| The app is in real use | Stores stays off until a school switches it on. Every update is tried on a copy of the data first |
+| The Ministry's manual could be read | The papers follow it, below |
+
+**Found while planning:** an order in Finance can have only one bill. A supplier who brings maize every week on one order, and bills every time, cannot be entered properly today. Step 2 changes that (question 3).
 
 ## The path of a delivery
 
 | | What happens | Who | Where | Paper |
 |---|---|---|---|---|
 | 1 | Something is running low: ask to order | Storekeeper | Stores | Request to order |
-| 2 | Order it | Bursar | Finance | Local purchase order, as now |
+| 2 | Order it | Bursar. The head signs | Finance | Local purchase order, as now |
 | 3 | Check it and take it in | Storekeeper, with the inspection committee | Stores | Goods received note |
-| 4 | Enter the bill and pay | Bursar | Finance | Payment voucher, as now |
+| 4 | Enter the bill and pay | Bursar | Finance | Payment voucher, as now, naming the order and the goods received note |
 | 5 | Give it out | Storekeeper. Whoever takes it signs | Stores | Issue voucher |
 | 6 | Count what is left | Storekeeper. The head confirms | Stores | Count sheet and report |
 
 ## What a school is expected to keep
 
-From the [procurement manual for schools](https://educationnewshub.co.ke/procurement-tendering-manual-for-schools-and-colleges/), read from a copy on a news site.
+From the Ministry of Education's [Operation Manual for Utilisation of Learner Capitation Grant and Other School Funds](https://www.education.go.ke/sites/default/files/2026-02/Operation%20Manual%20for%20Utilisation%20of%20Learner%20Capitation%20Grant%20and%20Other%20School%20Funds_June%202020-1_0.pdf), June 2020. It is written for public primary schools, and explains the Public Procurement and Asset Disposal Act, 2015.
 
-| The manual asks for | In the app |
-|---|---|
-| A goods received note: goods checked against the order and the delivery note, for how many and how good | Step 2 |
-| An inspection and acceptance committee of a chairman and at least two others. No payment before its certificate | Step 2: their names and room to sign on the note. Finance says so when a bill is paid before the goods are accepted (question 3) |
-| One register for things that are used up, and one for things that stay | Steps 1 and 7 |
-| A stores ledger: date, delivery note number, received, unit cost, total, date issued, to whom, issued, balance, comments | Step 1, with these columns |
-| A numbered requisition and issue voucher | Step 3 |
-| The oldest given out first | Used to work out value and what expires soon |
-| Stock taking from time to time, and a look into what is missing | Step 5 |
-| A register of assets: tag number, place, condition | Step 7 |
-| Unusable things disposed of on a committee's advice | Step 5 records it |
+| The manual asks for | Page | In the app |
+|---|---|---|
+| An inspection and acceptance committee, a chairperson and at least two others, checks every delivery right away: how many, how good, as ordered. It accepts or rejects | 25 | Step 2: their names, what was rejected and why |
+| Goods checked against the delivery note and the order, and a goods received voucher | 27, 28 | Step 2: the goods received note |
+| A payment voucher with the supplier's invoice, the order and the received voucher attached | 28 | Step 2: Finance names all three, and says what is missing |
+| **Permanent and consumable store ledgers,** ready for the auditor at all times | 45 | Steps 1 and 7 |
+| A disposal committee for what is unusable or not needed. The storekeeper reports it, an expert sets a price, the head approves | 25, 26 | Step 5 records it |
+| An asset register: name, day bought or received, price, number. An inventory with quantity and condition, looked through every year | 39, 40 | Step 7 |
+| A stock take when a head hands over to another, and a list of all stores handed over | 46, 64 | Step 5: the handover sheet |
 
-**Not checked:** the manual was written under the law of 2005. The law in force is the Public Procurement and Asset Disposal Act, 2015, with its Regulations of 2020. Their text could not be opened, and neither could the Ministry's manual on school funds. Before a school relies on these papers, someone who audits schools should look at them.
+From an older [procurement manual for schools](https://educationnewshub.co.ke/procurement-tendering-manual-for-schools-and-colleges/), read from a copy on a news site and written under the law of 2005: the columns of the stores ledger (date, delivery note number, received, unit cost, total, date issued, to whom, issued, balance, comments), a numbered requisition and issue voucher, and giving out the oldest first.
+
+**Not certain:**
+
+- **The government's own buying system (e-GP).** The Treasury said in [October 2026](https://www.businessdailyafrica.com/bd/corporate/education/treasury-targets-graft-in-schools-with-public-tenders-portal-5650648) that public schools will be added to it. From when, whether small purchases are left out, and whether orders have to be made there could not be found. If they do, the order is made there and only its number is typed here: an order gets a box for it. What happens inside the school's store stays the same.
+- The text of the Act and of its Regulations of 2020 could not be opened. Someone who audits schools should look at the papers before a school relies on them.
 
 ## The reports
 
 All on screen, on paper and in Excel.
 
-1. **What is in store:** how much of each thing, its value, how many days it lasts, what is low and what expires soon.
-2. **Stores ledger** of one item, in the columns above.
+1. **What is in store:** how much of each thing, its value, how long it lasts, what is low and what expires soon.
+2. **Stores ledger** of one item or of all, in the columns above.
 3. **Deliveries,** by supplier and date, beside the order and the bill.
-4. **Given out,** by place, person, class, learner or item, for any days.
+4. **Given out,** by place, person, class, learner, bus or item, for any days.
 5. **To order:** everything that is low, with how much is used and what it last cost.
 6. **Stock count:** the differences, and who confirmed them.
 7. **Written off and disposed of.**
 8. **Food:** what was used against the ration, and the cost for each learner a day.
 9. **Asset register,** by room and by kind.
+10. **Handover sheet:** everything in the store and on the register on one day, with room for both to sign.
 
 ## How it works
 
 ### Items
 
-- An item has a name, a kind (food, stationery, cleaning, laboratory, boarding, sport, tools, or one that the school adds), the unit it is given out in (kg, litres, pieces), how it comes (1 bag = 90 kg), the level at which to order, the expense account for its bills, and whether it expires.
+- An item has a name, a kind (food, stationery, cleaning, laboratory, boarding, sport, tools, spares, or one that the school adds), the unit it is given out in (kg, litres, pieces), how it comes (1 bag = 90 kg), the level at which to order, where it is kept, the expense account for its bills, and whether it expires.
+- **Where it is kept** is a store or a shelf, such as "Food store". Lists, counts and the ledger can be made for one store. It is still one stock (see "Not in this plan").
 - What is in the store on the first day is counted once and typed, or brought in from Excel.
 - Quantities can have decimals. A price that is not known is a dash, never 0.
 
 ### Taking in a delivery
 
 - From a supplier with an order or without one, bought with petty cash, from the school's farm, or given by parents or others.
-- Choose the order and its lines fill in. Type what came. Less is fine: the order shows what is still to come. More is pointed out. What is refused is written down with the reason.
-- The delivery note number, the day and, where it matters, the expiry date.
+- Choose the order and its lines fill in. Type what came. Less is fine: the order shows what is still to come. More is pointed out. What is rejected is written down with the reason, and does not go into the stock.
+- The delivery note number, the day, who inspected it and, where it matters, the expiry date.
 - It does not touch the accounts. The bill does that, as now. The order and the bill show what has arrived.
+- **Several bills for one order:** each bill is filled in from what was accepted and not billed yet. Together they cannot come to more than the order without the bursar saying why.
 
 ### Giving out
 
-- To a place (kitchen, boarding, laboratory, office), a member of staff, a class or a learner.
+- To a place (kitchen, boarding, laboratory, office), a member of staff, a class, a learner, a bus or Sports.
 - Several items on one voucher, never more than is there. An earlier day can be chosen, so that yesterday's can be written in.
+- The voucher is printed and signed. A school that keeps its signed book types the number of the page instead.
 - A mistake is not rubbed out. It is taken back with a reason, and both stay on record.
 - Goods can also go back to the supplier, with the reason.
 
 ### Running low
 
-- **Days left** is what is there, divided by what was used a day in the last weeks of use. For a new item the app shows only the level at which to order.
+- **Days left** is what is there, divided by what was used a day in the last weeks of use. Holidays do not count, so the figure is right in the first week of a term too. The page says which things will not last to the end of the term.
+- For a new item the app shows only the level at which to order. It does not guess.
 - **Ask to order:** the storekeeper ticks what is low. The bursar finds the request in Finance, chooses the supplier and makes it an order, with the items and the last prices filled in.
 - A school that does not use Finance here prints the request and orders as it does now.
 
 ### Counting and writing off
 
-- As in the Library: type how many there are, look at the differences, finish. Nothing changes until someone with full control finishes.
+- As in the Library: type how many there are, look at the differences, finish. Nothing changes until someone with full control finishes. One store or one kind can be counted alone.
+- Whoever counts does not see what the app expects until the numbers are in.
 - Spoilt, expired and lost things are written off with a reason and who decided.
 
 ### The kitchen
 
-- The school types its menu and ration once: for each meal, what goes into it and how much for one learner.
-- Each morning the app works out what to give out for the number who eat: the boarders, less those marked absent, or a number typed. The storekeeper changes what is different and gives it out with one press.
+- The school types its menu and ration once: for each meal, what goes into it, how much for one learner, and **who eats it**: boarders, everyone, or staff too. Day scholars often have lunch.
+- Each morning the app works out what to give out for the number who eat, less those marked absent. When the registers are not taken yet, it says so and uses all of them. Any number can be typed over.
+- The storekeeper changes what is different and gives it out with one press.
 
 ### Things that stay
 
-- Furniture, computers, equipment and the like. Each has its own number, place, condition and value, as a Library book has.
-- Once a year they are checked room by room. Textbooks stay in the Library.
+- Furniture, computers, equipment and the like. Each has its own number, place, condition, price and day it was bought, as a Library book has. Many of one kind, such as desks, can be one line with a quantity.
+- Once a year they are checked room by room. Textbooks stay in the Library, and buses in Transport.
 
 ### What the stock is worth
 
@@ -105,26 +128,27 @@ What is left is valued at what was paid for it, taking the oldest as used first.
 
 ## Pages
 
-One item in the department bar, teal, as in the preview. Every page works on a phone.
+Stores gets its own card and picture on the page with all modules, in teal. Every page works on a phone.
 
 | Menu | Page | What it is for |
 |---|---|---|
 | | Overview | What is running low, what is on order, what waits for someone |
-| Every day | Stock | Every item: how much, how many days, its ledger. Add, change, or bring in from Excel |
+| Every day | Stock | Every item: how much, how long, its ledger. Add, change, or bring in from Excel |
 | | Deliveries | Take one in, and every goods received note |
 | | Give out | Vouchers, and what was given today |
 | | Kitchen | Today's food |
 | Buying | Orders | Ask to order, what is on order and what has arrived |
-| Checking | Stock count | Count the store |
+| Checking | Stock count | Count the store, write off, hand over |
 | | Asset register | Things that stay |
 | Reports | Stores reports | The list above |
-| Set up | Stores settings | Kinds, units, places that take things, menu and ration |
+| Set up | Stores settings | Kinds, units, stores, places that take things, committee, menu and ration |
 
 It also adds to pages that exist:
 
 - **Finance, Suppliers and bills:** a line of an order or a bill can be an item of the store, which puts it in the right account. Requests to order wait here.
-- **Home:** things running low, deliveries expected, a count that waits to be finished.
-- **A learner's page:** what the store gave them, such as a uniform.
+- **Home:** things running low, food that expires soon, deliveries expected, a count that waits to be finished.
+- **A learner's page:** what the store gave them.
+- **Sports, Kit** and **Transport, reports:** what came from the store.
 - **Search, help, the setup guide and the audit log.**
 
 ## Who may do what
@@ -146,21 +170,25 @@ It also adds to pages that exist:
 | Missing | What the plan does |
 |---|---|
 | What an item is. Lines of orders and bills are plain text | A list of items. A line may pick one. Old lines stay as they are |
-| Which places take things | A short list in the settings |
+| Which places take things, and who inspects | Two short lists in the settings |
 | What the school holds today | Counted once at the start |
-| The menu and the ration | Typed once, in step 6 |
+| The menu, the ration and who eats | Typed once, in step 6 |
 
-Who boards and who is absent, the app knows already.
+Who boards and who is absent the app knows already, and the days of the terms once they are typed.
+
+**How a school begins:** in a holiday or on the first day of a term, when little is in the store. Count everything, bring it in from Excel, and keep the old ledger beside the app for one month. When both agree at the end of it, the old one can stop.
 
 ## Under the hood
 
 For the builder.
 
-- One migration for each step. Department `stores`, off until switched on, and offered to new schools in `PARTS` in `SchoolForm.jsx`. Abilities `stores.see`, `stores.edit`, `stores.setup`, with rows for `access_levels` and `role_levels`.
-- Tables, all with `school_id` and access rules: `store_items`, `store_places`, `store_moves` (every change of stock), `store_deliveries`, `store_issues`, `store_requests` and `store_counts`, each with its lines, `store_meals` with their lines, and `store_assets`. Lines of orders and bills get an item, which may be empty.
+- One migration for each step. Department `stores`, off until switched on, and offered to new schools in `PARTS` in `SchoolForm.jsx`. Its colour is in `ui.css`; `ModuleArt.jsx` needs a drawing. Abilities `stores.see`, `stores.edit`, `stores.setup`, with rows for `access_levels` and `role_levels`.
+- Tables, all with `school_id` and access rules: `store_items`, `store_places`, `store_moves` (every change of stock), `store_deliveries`, `store_issues`, `store_requests` and `store_counts`, each with its lines, `store_meals` with their lines, and `store_assets`. `purchase_order_items` and `supplier_invoice_items` get an item, which may be empty.
+- **Several bills for one order:** the trigger `supplier_invoices_one_per_order` and the status `billed` change, and `billOf` in `useSuppliers.js` becomes a list. Orders with one bill have to look and print as they do now.
+- **Term dates:** `school_terms` is written by `save_transport_settings` today. It gets a function and a page in Settings of its own. Everyone at the school can already read it.
+- **To Sports:** a line for a kind of kit makes a `sport_kit_moves` row of kind `bought`, in the same transaction. **To a bus:** the cost is read from the issue, never copied into `transport_work`, so a bill linked there is not counted twice.
 - The database keeps the rules. Changes go only through functions that check the ability. Stock is the sum of the moves and never below zero on any day. Giving out locks the item, so two people cannot give the last bag twice. Every request carries an id from the browser, so nothing is done twice. What has history is not deleted.
 - The work is on a branch of its own. Nothing is pushed without a yes, because `main` puts the app live on all four addresses.
-- The live database is not quite what the migrations make. Every migration is rehearsed on a copy of its structure first.
 
 ## Steps
 
@@ -168,31 +196,34 @@ Each step is one commit, after the owner has seen it.
 
 | Step | What | Can be used for |
 |---|---|---|
-| 1. Stock | Department, Storekeeper, items, Excel, first count, ledger | Knowing what is there |
-| 2. Deliveries | Take in against an order or without one, goods received note, Finance shows what arrived | Checking before paying |
-| 3. Giving out | Vouchers, taking back, reports of what was used, Home | Running the store every day |
-| 4. Running low | Days left, requests, orders made from them | Not running out |
-| 5. Counting | Stock count, write-off, disposal | The auditor |
-| 6. Kitchen | Menu, ration, today's food, cost for each learner | The food bill |
+| 1. Stock | The module, Storekeeper, items, Excel, first count, ledger | Knowing what is there |
+| 2. Deliveries | Take in against an order or without one, goods received note, several bills for one order, Finance shows what arrived | Checking before paying |
+| 3. Giving out | Vouchers, taking back, to Sports and to a bus, reports of what was used, Home | Running the store every day |
+| 4. Running low | Term dates in Settings, days left, requests, orders made from them | Not running out |
+| 5. Counting | Stock count, write-off, disposal, handover sheet | The auditor, and a new head |
+| 6. Kitchen | Menu, ration, who eats, today's food, cost for each learner | The food bill |
 | 7. Assets | Register of things that stay, yearly check | The school's property |
+| 8. Families, if wanted | A uniform or another item charged to a learner's fees. Maize, beans or firewood brought instead of fees | Question 8 |
 
-**How each step is checked,** as for the Library:
+**How each step is checked,** as for Transport:
 
-- On a throwaway database: every role, two people at once, the same sent twice, and that the accounts of Finance do not change.
+- On a throwaway database: every role, two people at once, the same sent twice, and that the accounts of Finance do not change except where the step says so.
 - Every page by clicking through it, also on a phone.
-- The print check. The printouts that are there now stay the same.
+- The print check. The 148 printouts that are there now stay the same.
 - At a release: a copy of the data first, then a rehearsal, then the live database.
 
-**Not in this plan:** tenders and quotations, barcode labels for goods, more than one store with transfers between them, selling to families and charging it to fees, fuel for vehicles (that is Transport), and staff asking for things from their own phones.
+**Not in this plan:** tenders and quotations, barcode labels for goods, separate stocks of the same item in two stores with transfers between them, fuel for vehicles (that is Transport), working without a connection, and staff asking for things from their own phones.
 
 ## Questions
 
-**Answered for now with what the plan recommends.**
+**Until they are answered, the plan does what stands in italics.**
 
 1. Is there a stores ledger, a voucher or a goods received note in use now? *If so, put a copy in the project folder, best an empty one. The papers then follow its layout.*
-2. What does the store hold? *All the kinds above. Each school names its own.*
-3. May a bill be paid before the goods are accepted? *Yes, but Finance says so.*
-4. Must someone approve a request before goods are given out? *Not in the app. Whoever takes them signs the voucher.*
+2. What does the store hold, and is it one store or several? *All the kinds above. Each school names its own stores.*
+3. May one order have several bills? *Yes, one for each delivery.*
+4. May a bill be paid before the goods are accepted? *Yes, but Finance says so. The Ministry's manual expects the received note first, so a school can make it a rule in the settings.*
 5. Who finishes a stock count? *The head, not the storekeeper.*
 6. Should what is left in the store go into the final accounts? *No. A report gives the figure to the accountant.*
-7. Are the kitchen (step 6) and the asset register (step 7) wanted? *Both, at the end, so that they can be moved or dropped.*
+7. Must someone approve before goods are given out? *Not in the app. Whoever takes them signs the voucher.*
+8. Is step 8 wanted: uniforms charged to fees, and food brought instead of fees? *Decide after step 3. Food instead of fees is money without cash, so the bursar must agree on how it is booked.*
+9. Are the kitchen (step 6) and the asset register (step 7) wanted? *Both, at the end, so that they can be moved or dropped.*

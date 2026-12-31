@@ -105,7 +105,7 @@ For who may do what in it:
 | 4. Home and learner page (done) | Real figures for each role. Class means worked out in the database. One page per learner | Run two migrations: see "Releasing phases 1 to 5" |
 | 5. Roles and departments (done) | A person can hold several roles. Departments switch on or off per school. The database enforces both | Run two migrations and deploy a server function: see "Releasing phases 1 to 5" |
 | 6. Restyle (done) | Academics, then People and Finance. Split `Settings.jsx` (done) and `Fees.jsx` | |
-| 7. New modules (begun) | Library ([plan](library-module-plan.md), done), Sports ([plan](sports-module-plan.md), done), Transport ([plan](transport-module-plan.md), live; the bus app is not given out yet), then Stores (linked to suppliers and orders) | One migration per module |
+| 7. New modules (begun) | Library ([plan](library-module-plan.md), done), Sports ([plan](sports-module-plan.md), done), Transport ([plan](transport-module-plan.md), live), then Stores ([plan](stores-module-plan.md), linked to suppliers and orders) | One migration per module |
 
 ### Phase 1: what changed
 
