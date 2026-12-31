@@ -1,3 +1,6 @@
+// What every new school begins with: the classes of Kenya, the subjects of KICD and KNEC, the grades
+// and the kinds of work of the staff. A school changes its own copy.
+
 export const CLASSES = [
   { id: "pp1", name: "PP1", age: "4-5 yrs", color: "#1B6B3A", bg: "#E8F5EE", type: "Primary" },
   { id: "pp2", name: "PP2", age: "5-6 yrs", color: "#1B6B3A", bg: "#E8F5EE", type: "Primary" },
@@ -29,64 +32,6 @@ export const getClassesByType = (type) => {
   // school's own classes.
   const matched = CLASSES.filter(c => c.type === type);
   return matched.length ? matched : CLASSES;
-};
-
-export const SUBJECTS_BY_LEVEL = {
-  ecde: [
-    "Language Activities",
-    "Mathematical Activities",
-    "Environmental Activities",
-    "Creative Activities",
-    "Religious Education",
-  ],
-  lower_primary: [
-    "English",
-    "Kiswahili",
-    "Mathematics",
-    "Environmental Studies",
-    "CRE",
-    "Creative Arts",
-    "Physical Education",
-  ],
-  upper_primary: [
-    "English",
-    "Kiswahili",
-    "Mathematics",
-    "Science & Technology",
-    "Social Studies",
-    "CRE/IRE",
-    "Agriculture",
-    "Creative Arts",
-    "Physical Education",
-  ],
-  jss: [
-    "English",
-    "Kiswahili",
-    "Mathematics",
-    "Integrated Science",
-    "Health Education",
-    "Pre-Technical Studies",
-    "Social Studies",
-    "Business Studies",
-    "Agriculture",
-    "Life Skills",
-    "Creative Arts",
-    "Physical Education",
-  ],
-  senior: [
-    "English",
-    "Kiswahili",
-    "Mathematics",
-    "Biology",
-    "Chemistry",
-    "Physics",
-    "History",
-    "Geography",
-    "CRE",
-    "Business Studies",
-    "Agriculture",
-    "Computer Science",
-  ],
 };
 
 // ---------------------------------------------------------------------------
@@ -264,32 +209,6 @@ export const defaultSubjectsFor = (gradeNameOrCode) => {
   };
   return DEFAULT_SUBJECTS_BY_GRADE[nameToCode[raw]] || [];
 };
-
-export const COMPETENCY_GRADES = [
-  { code: "EE1", label: "Exceeding Expectations (Distinction)", min: 90, color: "#1B6B3A", bg: "#E8F5EE" },
-  { code: "EE2", label: "Exceeding Expectations (Credit)", min: 80, color: "#1B6B3A", bg: "#E8F5EE" },
-  { code: "ME1", label: "Meeting Expectations (Very Good)", min: 70, color: "#1A5F9C", bg: "#EBF3FB" },
-  { code: "ME2", label: "Meeting Expectations (Good)", min: 60, color: "#1A5F9C", bg: "#EBF3FB" },
-  { code: "AE1", label: "Approaching Expectations (Satisfactory)", min: 50, color: "#D35400", bg: "#FEF0E6" },
-  { code: "AE2", label: "Approaching Expectations (Fair)", min: 40, color: "#D35400", bg: "#FEF0E6" },
-  { code: "BE1", label: "Below Expectations (Weak)", min: 20, color: "#C0392B", bg: "#FDEDEC" },
-  { code: "BE2", label: "Below Expectations (Very Weak)", min: 0, color: "#C0392B", bg: "#FDEDEC" },
-];
-
-export const ACADEMIC_GRADES = [
-  { code: "A", label: "Excellent", min: 80, color: "#1B6B3A", bg: "#E8F5EE" },
-  { code: "A-", label: "Very Good", min: 75, color: "#1B6B3A", bg: "#E8F5EE" },
-  { code: "B+", label: "Good", min: 70, color: "#1A5F9C", bg: "#EBF3FB" },
-  { code: "B", label: "Good", min: 65, color: "#1A5F9C", bg: "#EBF3FB" },
-  { code: "B-", label: "Average", min: 60, color: "#1A5F9C", bg: "#EBF3FB" },
-  { code: "C+", label: "Average", min: 55, color: "#D35400", bg: "#FEF0E6" },
-  { code: "C", label: "Average", min: 50, color: "#D35400", bg: "#FEF0E6" },
-  { code: "C-", label: "Below Average", min: 45, color: "#D35400", bg: "#FEF0E6" },
-  { code: "D+", label: "Below Average", min: 40, color: "#C0392B", bg: "#FDEDEC" },
-  { code: "D", label: "Poor", min: 35, color: "#C0392B", bg: "#FDEDEC" },
-  { code: "D-", label: "Poor", min: 30, color: "#C0392B", bg: "#FDEDEC" },
-  { code: "E", label: "Very Poor", min: 0, color: "#C0392B", bg: "#FDEDEC" },
-];
 
 export const STAFF_ROLES = [
   "School Principal",

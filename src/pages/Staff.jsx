@@ -1,6 +1,6 @@
 import { useMemo, useState } from 'react';
 import { BriefcaseBusiness, Pencil, Plus, Printer, SearchX } from 'lucide-react';
-import { STAFF_ROLES } from '../data/mockData';
+import { STAFF_ROLES } from '../data/schoolDefaults';
 import { count } from '../lib/format';
 import { printStaff } from '../lib/printPeople';
 import { get, saveProblem } from '../lib/saving';

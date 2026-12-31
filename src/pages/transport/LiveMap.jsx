@@ -72,7 +72,7 @@ export default function LiveMap({ school, access }) {
         {hasMap ? (
           <BusMap
             label={`Map of ${count(onMap.length, 'bus', 'buses')}`} school={data.school} routes={routes} buses={onMap} onPick={pick}
-            focus={chosen ? { bus: chosen.id, route: chosen.route_id } : null}
+            focus={chosen ? { bus: chosen.id, route: chosen.route_id } : null} glide={EVERY}
           >
             {!onMap.length && <p className="tr-map-say">No bus is on the road. A bus shows here once its crew starts a trip.</p>}
             {chosen && !chosen.place && <p className="tr-map-say">Nobody knows where {chosen.name} is.</p>}

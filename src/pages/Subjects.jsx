@@ -1,7 +1,7 @@
 import { useState } from 'react';
 import { BookOpen, Pencil, Plus, Trash2 } from 'lucide-react';
 import ClassSelect from '../components/common/ClassSelect';
-import { defaultSubjectsFor } from '../data/mockData';
+import { defaultSubjectsFor } from '../data/schoolDefaults';
 import { count } from '../lib/format';
 import { get, saveProblem } from '../lib/saving';
 import { firstClassFor, GRADE_CODE_TO_NAME, levelOfClass } from '../lib/schoolLevels';

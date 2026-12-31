@@ -1,10 +1,12 @@
 import { useState } from 'react';
-import { LocateFixed } from 'lucide-react';
+import { MapPin } from 'lucide-react';
 import '../../components/transport/transport.css';
+import BusMap from '../../components/transport/BusMap';
+import PlaceWindow from '../../components/transport/PlaceWindow';
 import { TERMS } from '../../lib/format';
 import { get, saveProblem } from '../../lib/saving';
 import { supabase } from '../../lib/supabase';
-import { mapOf, placeFrom, placeInWords, whereIAm } from '../../lib/transport';
+import { placeFrom, placeInWords } from '../../lib/transport';
 import { useLoad } from '../../lib/useLoad';
 import { useUnsaved } from '../../lib/useUnsaved';
 import { Button, Field, Notice, Section, useToast, Waiting } from '../../ui';
@@ -37,18 +39,13 @@ function Boxes({ school, saved, onSaved }) {
   useUnsaved(isChanged);
   const set = (values) => { setForm((was) => ({ ...was, ...values })); setIsChanged(true); setWrong({}); };
   const box = (key) => ({ value: form[key], error: wrong[key], onChange: (event) => set({ [key]: event.target.value }) });
-  const place = form.place.trim() ? placeFrom(form.place) : null;
+  const place = placeFrom(form.place);
+  const [isPlacing, setIsPlacing] = useState(false);
 
-  const find = async () => {
-    setBusy('place');
-    setWrong({});
-    try { set({ place: placeInWords(await whereIAm()) }); } catch (error) { setWrong({ place: error.message }); }
-    setBusy('');
-  };
   const save = async (event) => {
     event.preventDefault();
     const terms = years.flatMap((year) => TERMS.map((_, i) => ({ year, term: i + 1, starts_on: form[keyOf(year, i + 1, 'from')], ends_on: form[keyOf(year, i + 1, 'to')] })));
-    const found = { ...(form.place.trim() && !place && { place: 'Copy the two numbers from the map again, or leave it empty.' }) };
+    const found = {};
     for (const one of terms) {
       if (!one.starts_on !== !one.ends_on) found[keyOf(one.year, one.term, one.starts_on ? 'to' : 'from')] = 'Type both days.';
       else if (one.starts_on && one.ends_on <= one.starts_on) found[keyOf(one.year, one.term, 'to')] = 'The last day comes later than the first.';
@@ -65,34 +62,37 @@ function Boxes({ school, saved, onSaved }) {
     setBusy('');
   };
   return (
-    <form className="tr-settings" onSubmit={save} noValidate>
-      {wrong.save && <Notice tone="bad">{wrong.save}</Notice>}
-      <Section title="The school" description="The bus app needs the place to know when a bus is at school, and that a learner got off there. Copy the two numbers from Google Maps, or press the button when you are at school.">
-        <div className="ui-form">
-          <Field label="Place on the map" placeholder="-0.28330, 36.06670" autoComplete="off" {...box('place')} />
-          <Field label="Buses should be at school by" type="time" {...box('arrive_at')} />
-          <Field label="Buses leave school at" type="time" {...box('leave_at')} />
-        </div>
-        <div className="ui-actions">
-          {'geolocation' in navigator && <Button icon={LocateFixed} busy={busy === 'place'} disabled={!!busy} onClick={find}>I am at school now</Button>}
-          {place && <a className="ui-link" href={mapOf(place)} target="_blank" rel="noreferrer">Look at it on the map</a>}
-        </div>
-      </Section>
-      <Section title="Dates of the terms" description="From the calendar of the Ministry. Outside a term no bus is expected. Leave a term empty when you do not know its days yet.">
-        <div className="tr-years">{years.map((year) => (
-          <fieldset key={year} className="tr-year">
-            <legend>{year}</legend>
-            {TERMS.map((term, i) => (
-              <div key={term} className="tr-term">
-                <b>{term}</b>
-                <Field label="First day" type="date" aria-label={`First day of ${term} ${year}`} min={`${year}-01-01`} max={`${year}-12-31`} {...box(keyOf(year, i + 1, 'from'))} />
-                <Field label="Last day" type="date" aria-label={`Last day of ${term} ${year}`} min={`${year}-01-01`} max={`${year}-12-31`} {...box(keyOf(year, i + 1, 'to'))} />
-              </div>
-            ))}
-          </fieldset>
-        ))}</div>
-      </Section>
-      <div className="ui-actions"><Button type="submit" variant="primary" busy={busy === 'save'} disabled={!!busy || !isChanged}>Save</Button></div>
-    </form>
+    <>
+      <form className="tr-settings" onSubmit={save} noValidate>
+        {wrong.save && <Notice tone="bad">{wrong.save}</Notice>}
+        <Section title="The school" description="The bus app needs the place to know when a bus is at school, and that a learner got off there.">
+          {place && <BusMap label="Map with the school" school={{ latitude: Number(place.latitude), longitude: Number(place.longitude) }} routes={[]} buses={[]} />}
+          <div className="ui-actions">
+            <Button icon={MapPin} disabled={!!busy} onClick={() => setIsPlacing(true)}>{place ? 'Change the place' : 'Put the school on the map'}</Button>
+            {!place && <span className="ui-small">It is not on the map yet.</span>}
+          </div>
+          <div className="ui-form">
+            <Field label="Buses should be at school by" type="time" {...box('arrive_at')} />
+            <Field label="Buses leave school at" type="time" {...box('leave_at')} />
+          </div>
+        </Section>
+        <Section title="Dates of the terms" description="From the calendar of the Ministry. Outside a term no bus is expected. Leave a term empty when you do not know its days yet.">
+          <div className="tr-years">{years.map((year) => (
+            <fieldset key={year} className="tr-year">
+              <legend>{year}</legend>
+              {TERMS.map((term, i) => (
+                <div key={term} className="tr-term">
+                  <b>{term}</b>
+                  <Field label="First day" type="date" aria-label={`First day of ${term} ${year}`} min={`${year}-01-01`} max={`${year}-12-31`} {...box(keyOf(year, i + 1, 'from'))} />
+                  <Field label="Last day" type="date" aria-label={`Last day of ${term} ${year}`} min={`${year}-01-01`} max={`${year}-12-31`} {...box(keyOf(year, i + 1, 'to'))} />
+                </div>
+              ))}
+            </fieldset>
+          ))}</div>
+        </Section>
+        <div className="ui-actions"><Button type="submit" variant="primary" busy={busy === 'save'} disabled={!!busy || !isChanged}>Save</Button></div>
+      </form>
+      {isPlacing && <PlaceWindow what="the school" place={place} onClose={() => setIsPlacing(false)} onPick={(next) => { set({ place: next ? placeInWords(next) : '' }); setIsPlacing(false); }} />}
+    </>
   );
 }

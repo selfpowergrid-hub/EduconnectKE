@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from 'react';
 import { CalendarCheck, ChartColumn, ClipboardList, School } from 'lucide-react';
-import { getClassesByType } from '../data/mockData';
+import { getClassesByType } from '../data/schoolDefaults';
 import { supabase } from '../lib/supabase';
 import { answer, answerFor, useLoad } from '../lib/useLoad';
 import { useWanted } from '../lib/useWanted';

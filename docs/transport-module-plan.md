@@ -326,6 +326,17 @@ A try on one real bus comes after step 3, before parents are told anything.
 
 A school sees Transport once its administrator switches it on under Settings, Departments.
 
+## After the release: roads on the map
+
+Asked for on 31 December 2026, so that parents and the office see the bus move on the road.
+
+- **Roads** from OpenFreeMap (free, no key or card, no promise that it is always there), drawn by MapLibre under the same stops and buses. Loaded only when a map is opened. Without it, the drawing without roads shows.
+- **The bus glides** to each new place over ten seconds, so it is shown that much later. **Follow the bus** keeps it in the middle.
+- The line from stop to stop is dashed: it is their order, not a road. Trips played back show where the phone really was.
+- The parents' page looks again every ten seconds instead of twenty, while a bus is under way. That doubles the calls of the server function then.
+- **Places are chosen on the map:** the school under Settings, and each stop in the window of its route. The map moves under a pin. A place can be looked up by name with the search of OpenStreetMap (Nominatim), which is free for moderate use, one question a second for all schools together, only when someone presses Search. [Its rules](https://operations.osmfoundation.org/policies/nominatim/). With many schools it needs a paid search or one of our own: only `src/lib/findPlace.js` changes then.
+- **Not checked yet:** a real bus, and a slow phone.
+
 ## What the owner has to arrange
 
 | What | Needed from | Cost |

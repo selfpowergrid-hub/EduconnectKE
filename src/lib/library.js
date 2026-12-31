@@ -3,7 +3,7 @@
 // 20261227100000_library_loans.sql for who has them. For books that are missing, see followUp.js,
 // and for counting them stockCount.js.
 
-import { defaultSubjectsFor } from '../data/mockData';
+import { defaultSubjectsFor } from '../data/schoolDefaults';
 import { className, count, inWords, subjectName } from './format';
 import { gradeCodesForSchool } from './schoolLevels';
 

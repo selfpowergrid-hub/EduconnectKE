@@ -1,4 +1,5 @@
-// A simple map, drawn without roads: where each thing comes on the paper. Also a trip played back:
+// A map of the buses: where each thing comes on the paper, laid out as road maps are (Web Mercator),
+// so that it lies exactly on the roads underneath. Also a bus gliding on, and a trip played back:
 // where the bus was at one moment, and who was on it. No database and no page here.
 
 const DEGREE = 111_320; // metres in a degree of latitude
@@ -22,12 +23,28 @@ export function fit(places, { width, height }) {
     scale: Math.min((width - 2 * pad) / Math.max((east - west) * narrow(latitude) * DEGREE, 900), (height - 2 * pad) / Math.max((north - south) * DEGREE, 900)),
   };
 }
+// How far north on a road map, in degrees of longitude: it stretches the further from the equator.
+const north = (latitude) => (Math.log(Math.tan(Math.PI / 4 + (latitude * Math.PI) / 360)) * 180) / Math.PI;
+const fromNorth = (y) => (Math.atan(Math.exp((y * Math.PI) / 180)) * 360) / Math.PI - 90;
+// view.scale is pixels for each metre at the middle of the paper.
 export const toPaper = (place, view, { width, height }) => ({
   x: width / 2 + (place.longitude - view.longitude) * narrow(view.latitude) * DEGREE * view.scale,
-  y: height / 2 - (place.latitude - view.latitude) * DEGREE * view.scale,
+  y: height / 2 - (north(place.latitude) - north(view.latitude)) * narrow(view.latitude) * DEGREE * view.scale,
 });
 // The view after the paper was pushed aside by some pixels.
-export const pushed = (view, dx, dy) => ({ ...view, latitude: view.latitude + dy / view.scale / DEGREE, longitude: view.longitude - dx / view.scale / DEGREE / narrow(view.latitude) });
+export const pushed = (view, dx, dy) => ({
+  ...view,
+  latitude: fromNorth(north(view.latitude) + dy / view.scale / DEGREE / narrow(view.latitude)),
+  longitude: view.longitude - dx / view.scale / DEGREE / narrow(view.latitude),
+});
+// The same view for the road map, which counts in zoom levels of a world 512 pixels wide.
+export const zoomOf = (view) => Math.log2((view.scale * DEGREE * 360 * narrow(view.latitude)) / 512);
+
+// Where a gliding bus is, part (0 to 1) of the way. So far that it cannot have driven there: at once.
+export function between(from, to, part) {
+  if (!from || part >= 1 || metresBetween(from, to) > 2000) return { latitude: to.latitude, longitude: to.longitude };
+  return { latitude: from.latitude + (to.latitude - from.latitude) * part, longitude: from.longitude + (to.longitude - from.longitude) * part };
+}
 
 // A round number of metres that is about 90 pixels long: { metres, pixels }.
 export function ruler(scale) {

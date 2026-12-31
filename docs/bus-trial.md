@@ -9,7 +9,7 @@ For the school: the transport manager, and the assistant and driver of the bus t
 In the office:
 
 - [ ] Transport, Settings: the place of the school on the map, the times of school, and the days of the terms.
-- [ ] Transport, Routes and stops: the stops of this bus, with their times. Stand at each stop with a phone and press the round button, so that the app knows the place.
+- [ ] Transport, Routes and stops: the stops of this bus, with their times. Press "Put on the map" at each stop and move the map until the pin is where the bus stops.
 - [ ] Transport, Ways to school: every child on this bus, with their stop.
 - [ ] Transport, Crew: the assistant and the driver are on this bus, and each has a sign-in with the role "Bus assistant" or "Driver".
 - [ ] Transport, Parents: decide whether the families of this bus take part. If they do, give them their bus codes, and tell them that it is a trial.

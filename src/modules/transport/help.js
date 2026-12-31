@@ -9,9 +9,9 @@ export const pages = {
     tips: ['The page looks again by itself every half a minute.', 'Choose another day to look back, or to see who will not come.', 'Red means a call for help, or a learner who was still marked on a bus after the trip ended. It stays until someone writes what was done.'],
   },
   'transport-live': {
-    what: 'Every bus on a simple map: the school, the stops, and where each bus is. It draws the places where they really are, without roads.',
+    what: 'Every bus on a road map: the school, the stops, and where each bus is. A dashed line shows the order of the stops, not the road between them.',
     steps: ['Look at the list beside the map: blue is as it should be, orange wants a look, and red wants someone now.', 'Press a bus, on the map or in the list, to see its stops, who is on it, and the phone number of its crew.', 'Press “In Google Maps” to see the street where it is.'],
-    tips: ['The map looks again by itself every ten seconds.', 'Press + and − to go closer, and pull the map with the mouse.', 'A bus shows only while it is on a trip, and until the end of that day where its last trip ended.', 'If a phone broke in the middle of a trip, open the bus and press “End this trip”. Make sure first that nobody is left on it.'],
+    tips: ['The map looks again by itself every ten seconds, and a bus then drives on to where it was last heard from. What you see is some seconds behind.', 'Press a bus and then the round target to follow it.', 'If the roads do not show, the connection to the map service failed. The buses and stops are still right.', 'Press + and − to go closer, and pull the map with the mouse.', 'A bus shows only while it is on a trip, and until the end of that day where its last trip ended.', 'If a phone broke in the middle of a trip, open the bus and press “End this trip”. Make sure first that nobody is left on it.'],
   },
   'transport-trips': {
     what: 'Every trip of every bus: when, who rode, and how late it was.',
@@ -28,7 +28,7 @@ export const pages = {
   },
   'transport-settings': {
     what: 'Where the school is, when the buses should be there and when they leave, and the days of each term.',
-    steps: ['Stand at the school gate with your phone and press “I am at school now”, or copy the two numbers from Google Maps.', 'Type the times and the days of the terms, and press Save.'],
+    steps: ['Press “Put the school on the map”. Look for your town or road, move the map until the pin is at the gate, and press “Put it here”.', 'Type the times and the days of the terms, and press Save.'],
     tips: ['Without the place, the app cannot see that a bus has reached school: the assistant says it.'],
   },
   'transport-ways': {
@@ -91,7 +91,7 @@ export const pages = {
   'transport-routes': {
     what: 'A route is the road that a bus drives, with its stops.',
     steps: ['Press “Add a route” and give it a name.', 'Type the stops in the order of the morning, with the times.', 'Press Save, then choose the route for a bus under Buses.'],
-    tips: ['With the place of a stop, the bus app knows when the bus is there. Stand at the stop with your phone and press the round button, or copy the two numbers from Google Maps.', 'A stop that learners use cannot be taken off.'],
+    tips: ['With the place of a stop, the bus app knows when the bus is there. Press “Put on the map” beside the stop and move the map under the pin. When you stand there with your phone, press “Where I am now”.', 'A stop that learners use cannot be taken off.'],
   },
   'transport-crew': {
     what: 'The people of the staff who drive the buses, and those who look after the learners on them.',

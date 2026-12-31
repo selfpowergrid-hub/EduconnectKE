@@ -26,7 +26,7 @@
 .tr-bus strong { font-size: 18px; }
 
 /* The stops of a route, one to a line. */
-.tr-line { display: grid; grid-template-columns: 26px minmax(130px, 1.4fr) 128px 128px minmax(120px, 1fr) auto; align-items: end; gap: 8px; margin: 0; padding: 0; border: 0; }
+.tr-line { display: grid; grid-template-columns: 26px minmax(130px, 1fr) 128px 128px 170px auto; align-items: end; gap: 8px; margin: 0; padding: 0; border: 0; }
 .tr-line + .tr-line { margin-top: 8px; }
 .tr-line > b { align-self: center; padding-top: 18px; text-align: right; color: var(--ui-muted); }
 .tr-line + .tr-line > b { padding-top: 0; }
@@ -83,12 +83,42 @@
   /* After the legend and the number: the name, two times, the place and the buttons. */
   .tr-line > :nth-child(3), .tr-line > :nth-child(6), .tr-line > :nth-child(7) { grid-column: 2 / -1; }
   .tr-line > :nth-child(4) { grid-column: 2; }
+  .tr-find { grid-template-columns: auto minmax(0, 1fr); }
+  .tr-find > .ui-field { grid-column: 1 / -1; }
 }
 
 /* The live map, and a trip played back: the map, with what is said about it beside it. */
 .tr-live { display: grid; grid-template-columns: minmax(0, 1fr) minmax(290px, 350px); gap: 16px; --tr-high: clamp(380px, calc(100dvh - var(--tr-above, 272px)), 800px); }
 .tr-map { position: relative; height: var(--tr-high); border: 1px solid var(--ui-line); border-radius: 16px; background: #F1F5EF; overflow: hidden; isolation: isolate; user-select: none; }
-.tr-map > svg { display: block; cursor: grab; }
+.tr-map > svg { position: relative; display: block; cursor: grab; }
+/* The roads lie under the drawing, which gets every touch. */
+.tr-map-roads { position: absolute; inset: 0; pointer-events: none; }
+.tr-map-roads > div { width: 100%; height: 100%; }
+/* A line from stop to stop is their order, not a road. */
+.tr-map.has-roads .tr-map-line { stroke-width: 3; stroke-dasharray: 7 6; opacity: 0.85; }
+.tr-map.has-roads .tr-map-name { stroke: #fff; }
+.tr-map.has-roads .tr-map-ruler { bottom: 40px; }
+.ui .tr-map-by { position: absolute; bottom: 0; left: 0; max-width: calc(100% - 62px); margin: 0; padding: 2px 8px; border-radius: 0 8px 0 0; background: rgba(255, 255, 255, 0.88); color: var(--ui-text); font-size: 11px; line-height: 1.5; }
+.tr-map-by a { color: inherit; }
+.tr-settings .tr-map { --tr-high: 260px; margin-bottom: 14px; }
+/* A stop that has its place. */
+.ui [data-placed='true'] { color: var(--ui-good); }
+/* The window to choose a place on the map. */
+.tr-find { display: grid; grid-template-columns: minmax(0, 1fr) auto auto; align-items: end; gap: 8px; }
+.tr-place .tr-place-map { height: clamp(280px, calc(100dvh - 400px), 560px); }
+.tr-place-roads { pointer-events: auto; }
+.tr-pin { position: absolute; top: 50%; left: 50%; z-index: 2; translate: -50% -91.7%; color: #fff; pointer-events: none; filter: drop-shadow(0 2px 3px rgba(12, 35, 64, 0.45)); }
+.tr-pin svg { display: block; fill: var(--dept, #A3174A); stroke: #fff; stroke-width: 1.5; }
+.tr-sign { display: flex; align-items: center; gap: 5px; font-family: Figtree, 'Segoe UI', system-ui, sans-serif; font-size: 13px; font-weight: 600; color: var(--ui-ink); text-shadow: 0 0 3px #fff, 0 0 3px #fff, 0 0 3px #fff; white-space: nowrap; pointer-events: none; }
+.tr-sign::before { content: ''; width: 12px; height: 12px; border: 3px solid var(--dept, #A3174A); border-radius: 50%; background: #fff; }
+.tr-sign.is-school::before { border-color: #fff; background: var(--ui-deep); box-shadow: 0 0 0 2px var(--ui-deep); }
+.tr-found { margin: 0; padding: 0; border: 1px solid var(--ui-line); border-radius: 12px; list-style: none; max-height: 210px; overflow-y: auto; }
+.tr-found li + li { border-top: 1px solid var(--ui-line); }
+.tr-found button { display: flex; align-items: flex-start; gap: 8px; width: 100%; padding: 9px 12px; border: 0; background: none; color: var(--ui-ink); font: inherit; text-align: left; cursor: pointer; }
+.tr-found button:hover { background: var(--ui-hover); }
+.tr-found button:focus-visible { outline: 3px solid var(--ui-focus); outline-offset: -3px; }
+.tr-found small { display: block; color: var(--ui-text); }
+.tr-map-zoom button[aria-pressed='true'] { background: var(--dept); color: #fff; }
 .tr-map > svg:active { cursor: grabbing; }
 .tr-map > svg.is-moved { touch-action: none; }
 .tr-map-grid { stroke: #E2E9DE; stroke-width: 1; }
@@ -107,8 +137,7 @@
 .tr-map-name.is-next { font-weight: 700; fill: var(--ui-ink); }
 .tr-map-stem { stroke: var(--tone); stroke-width: 2.5; }
 .tr-map-school { position: absolute; top: -17px; left: -17px; z-index: 1; display: grid; place-items: center; width: 34px; height: 34px; border: 3px solid var(--ui-surface); border-radius: 50%; background: var(--ui-deep); color: #fff; box-shadow: var(--ui-shadow); pointer-events: none; }
-.tr-map-bus { position: absolute; top: 0; left: 0; width: 0; height: 0; transition: transform 0.9s linear; }
-.tr-player .tr-map-bus, .tr-map-bus.is-still { transition: none; }
+.tr-map-bus { position: absolute; top: 0; left: 0; width: 0; height: 0; }
 .tr-map-bus > i { position: absolute; top: -7px; left: -7px; width: 14px; height: 14px; border: 3px solid var(--ui-surface); border-radius: 50%; background: var(--tone); box-shadow: 0 1px 4px rgba(12, 35, 64, 0.4); }
 /* Where it is going. */
 .tr-map-bus > i.is-going::before { content: ''; position: absolute; bottom: 11px; left: -1px; border: 5px solid transparent; border-top: 0; border-bottom: 8px solid var(--tone); }
@@ -219,4 +248,4 @@
   .tr-controls output { flex: 1; }
   .tr-price { width: 92px; }
 }
-@media (prefers-reduced-motion: reduce) { .tr-map-bus { transition: none; } }
+

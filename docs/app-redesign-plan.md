@@ -111,7 +111,7 @@ For who may do what in it:
 
 - **Exams dashboard** (`src/pages/Dashboard.jsx`): random class means, sample activity and six buttons that did nothing are gone. It now shows real counts, links that open pages, and each class's exams for a term. It flags a class whose exam weights do not add up to 100%.
 - **Users & Roles:** removed from the menu, Settings, help and plan lists. It never saved anything. Real access is set in Teacher Allocations.
-- **Made-up learners, staff, fees and payments:** removed from `src/data/mockData.js`. That file now holds only real lists (classes, subjects, default grades) and could be renamed.
+- **Made-up learners, staff, fees and payments:** removed from `src/data/mockData.js`, which is `src/data/schoolDefaults.js` since 31 December 2026. That file now holds only real lists (classes, subjects, default grades) and could be renamed.
 - **New:** `src/ui` (shared parts), `tools/ui-gallery` (shows them), `tools/print-check` (sample school and print check), `docs/print-baseline` (68 saved printouts).
 - **Now unused, left in place:** `StatCard.jsx` and `ProgressBar.jsx` in `src/components/common` (removed in Phase 6). `src/App.css` and `src/pages/PlanSelection.jsx` were already unused.
 

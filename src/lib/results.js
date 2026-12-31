@@ -4,7 +4,7 @@
 // get_class_means() (migration 20261225100000) follows it step by step, so that a class
 // mean on the overview is the class mean on the Analysis page. Change one, change both.
 
-import { defaultGradesFor } from '../data/mockData';
+import { defaultGradesFor } from '../data/schoolDefaults';
 import { applyAggregationPolicy } from './aggregation';
 import { GRADE_CODE_TO_NAME, levelOfClass } from './schoolLevels';
 

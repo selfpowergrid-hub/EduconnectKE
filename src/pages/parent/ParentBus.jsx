@@ -10,7 +10,7 @@ import { wordsOf } from '../../signin/requests';
 import { Badge, Button, Field, IconButton, Notice, Section, Table, useAsk, useToast } from '../../ui';
 import ParentAway from './ParentAway';
 
-const OFTEN = 20_000; // while a bus is under way
+const OFTEN = 10_000; // while a bus is under way: as often as its phone says where it is
 const SELDOM = 60_000;
 const callTo = (phone) => `tel:${phone.split(/[,;/]/)[0].replace(/[^\d+]/g, '')}`;
 
@@ -111,7 +111,7 @@ function Page({ bus, ask, name, school }) {
       {live && (
         <div className="pp-map">
           <BusMap
-            label={`Map with ${bus.bus}, ${stop?.stop ? `${stop.stop} and ` : ''}the school`} school={bus.school} hasLines={false}
+            label={`Map with ${bus.bus}, ${stop?.stop ? `${stop.stop} and ` : ''}the school`} school={bus.school} hasLines={false} glide={OFTEN}
             routes={isPlaced(stop) && !isGoingToSchool ? [{ id: 'own', stops: [{ ...stop, id: 'own', name: stop.stop }] }] : []} focus={{ bus: 'bus', route: 'own' }}
             buses={[{ id: 'bus', name: bus.today.find((one) => one.half === half).bus, latitude: live.latitude, longitude: live.longitude, heading: live.heading, tone: now.tone, words: now.title, isOn: true }]}
           />
