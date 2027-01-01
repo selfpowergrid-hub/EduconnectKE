@@ -1,6 +1,6 @@
 # Plan: Stores (Phase 7, fourth module)
 
-**Status:** approved on 31 December 2026. Steps 1 to 7 are live since 1 January 2027, with their seven database updates. Step 8 is built and tested on a branch since 1 January 2027, and is not live yet. The plan replaces the one set aside on 27 December.
+**Status:** approved on 31 December 2026. All 8 steps are live since 1 January 2027, with their eight database updates. The plan replaces the one set aside on 27 December.
 **For:** the owner, who decides, and whoever builds it.
 **Belongs to:** [app-redesign-plan.md](app-redesign-plan.md). Its rules for every phase, and "How a module plugs in", hold here too.
 **Made from:** how suppliers, orders, bills, Sports kit and Transport work in the app today, and what the Ministry asks of a school (below). **Not yet from a school's own store records.** A ledger or a form in use now can change the layout of the papers (question 1).
@@ -206,7 +206,7 @@ Each step is one commit, after the owner has seen it.
 | 5. Counting (done) | Stock count, write-off, disposal, handover sheet | The auditor, and a new head |
 | 6. Kitchen (done) | Menu, ration, who eats, today's food, cost for each learner | The food bill |
 | 7. Assets (done) | Register of things that stay, yearly check | The school's property |
-| 8. Families (built, not live) | A uniform or another item charged to a learner's fees. Maize, beans or firewood brought instead of fees | Uniforms on the invoice, and food that counts as fees |
+| 8. Families (done) | A uniform or another item charged to a learner's fees. Maize, beans or firewood brought instead of fees | Uniforms on the invoice, and food that counts as fees |
 
 **How each step is checked,** as for Transport:
 
@@ -373,7 +373,7 @@ Each step is one commit, after the owner has seen it.
 
 **Also:** the page of a learner shows both. The start page of Finance says what waits. Payments, statements and receipts say "Goods". Two fee reports now have a column "Received" where they had "Cash Collected", because goods are in it too. The list for Excel has a column "A family pays".
 
-**To go live:** run `supabase/migrations/20270126100000_stores_families.sql` on the live database, then release the app.
+**To go live:** after the updates of steps 1 to 7, also run `supabase/migrations/20270126100000_stores_families.sql`, before the app is released. If one of them is run again later, run this one again after it.
 
 **Checked:** 145 checks of the database, with every role, two people at once, the same sent twice and the accounts even. 101 by clicking through the new pages, also on phones. The older tests of Stores, and the printouts: 190 the same, 2 with the new heading, 5 new.
 

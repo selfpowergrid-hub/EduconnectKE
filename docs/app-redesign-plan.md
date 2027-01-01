@@ -69,7 +69,7 @@ Still to come:
 | Finance | Overview, Fee balances, Invoices, Payments, Discounts and bursaries, Pocket money, Suppliers and bills, Payroll, Banking and cash, Fee reports, Final accounts, Audit log, Fee structure, Finance settings | |
 | Settings | Departments, Roles and access, School profile, Term dates (built, not live) | Sign-in, Subscription |
 | Transport | Overview, Live map, Today's trips, Trips, Warnings, Ways to school, Bus lists, Parents, Bookings, Fuel and service, Papers, Transport reports, Fares, Buses, Routes and stops, Crew, Settings | The bus app on real buses ([plan](transport-module-plan.md)) |
-| Stores | Overview, Stock, First count, Deliveries, Give out, Orders, Stock count, Write off, Stores reports, Kitchen, Menu and ration, Asset register, Yearly check, Settings (live) | Families, built and not live ([plan](stores-module-plan.md)) |
+| Stores | Overview, Stock, First count, Deliveries, Give out, Orders, Stock count, Write off, Stores reports, Kitchen, Menu and ration, Asset register, Yearly check, Settings; Goods and fees in Finance (live) | – ([plan](stores-module-plan.md)) |
 
 Each page, its address and who may open it is in `src/modules/<department>/index.js`. Student charges, Fee categories and Opening balances have addresses too. They are not in the menu; the tabs on the fee pages open them.
 
