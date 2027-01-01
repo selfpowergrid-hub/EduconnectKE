@@ -1,6 +1,6 @@
 # Plan: Stores (Phase 7, fourth module)
 
-**Status:** approved on 31 December 2026. Steps 1 to 6 are live since 1 January 2027, with their six database updates. Step 7 is built and tested on a branch, and not live. Step 8 is not built. The plan replaces the one set aside on 27 December.
+**Status:** approved on 31 December 2026. Steps 1 to 7 are live since 1 January 2027, with their seven database updates. Step 8 is optional and not built. The plan replaces the one set aside on 27 December.
 **For:** the owner, who decides, and whoever builds it.
 **Belongs to:** [app-redesign-plan.md](app-redesign-plan.md). Its rules for every phase, and "How a module plugs in", hold here too.
 **Made from:** how suppliers, orders, bills, Sports kit and Transport work in the app today, and what the Ministry asks of a school (below). **Not yet from a school's own store records.** A ledger or a form in use now can change the layout of the papers (question 1).
