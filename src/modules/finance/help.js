@@ -69,7 +69,7 @@ export const pages = {
   suppliers: {
     what: 'What the school buys and owes. A bill counts as spending from its own day, not from the day it is paid.',
     steps: ['Add the supplier.', 'Record the bill when it comes. With an order, open the order and press “The bill came”.', 'Record the payment when it is made, and print its voucher.'],
-    tips: ['Something small that is paid at once goes under Petty cash.', 'Money that you pay ahead is used for the next bill.', 'Nothing is deleted. Open it and make it void.'],
+    tips: ['Something small that is paid at once goes under Petty cash.', 'When the store asks for something, it stands at the top of Orders. Press “Make an order”, and the items and the last prices are filled in.', 'Money that you pay ahead is used for the next bill.', 'Nothing is deleted. Open it and make it void.'],
   },
   payroll: {
     what: 'Salaries, with PAYE, NSSF, SHIF and Housing Levy worked out for you.',

@@ -7,6 +7,7 @@ import { count, money } from './format';
 import { costsOf, givenOf, isBack, toInWords, toOf } from './issues';
 import { day as fullDay, openPaper, printed, printList, shortDay, signs } from './printLibrary';
 import { safe } from './printPeople';
+import { aboutCosts, aboutMissing, askedOf, cameOf, lastPrice, lastsInWords, leftThen, missingFor, rateInWords, REQUEST } from './requests';
 import { amountInWords, figure, inUnits, many, measureOf, packInWords, remarkOf, SOURCES, unitCost, worthOf } from './stores';
 
 const byKind = (items) => [...new Set(items.map((one) => one.kind))].sort((a, b) => a.localeCompare(b)).map((kind) => [kind, items.filter((one) => one.kind === kind)]);
@@ -22,6 +23,7 @@ export function printStock({ school, logo, items, day, about }) {
     columns: [
       { label: 'Item', value: (one) => one.name, under: placed },
       { label: 'In store', value: (one) => (one.is_counted ? amountInWords(one, one.quantity) : 'Not counted yet'), under: (one) => (one.is_counted && one.pack && one.quantity >= one.pack_size ? inUnits(one.quantity, one.unit) : '') },
+      { label: 'Lasts until', value: (one) => (one.quantity > 0 ? lastsInWords(one) : ''), under: rateInWords, isSpare: true },
       { label: 'Order at', value: (one) => (one.low_at === null ? '' : amountInWords(one, one.low_at)), isSpare: true },
       { label: 'Expires', is: 'code', value: (one) => shortDay(one.expires_on), isSpare: true },
       { label: 'Price of one', is: 'share', value: (one) => (one.price === null ? '' : money(one.price)), under: (one) => (one.price === null ? '' : measureOf(one)), isSpare: true },
@@ -76,8 +78,8 @@ export const printCountSheet = ({ school, logo, items, about }) => printList({
 });
 
 export const stockSheet = (items) => ({
-  name: 'What is in store', headings: ['Item', 'Kind', 'Kept in', 'In store', 'Counted in', 'Comes in', 'How much in one', 'Order more at', 'Price of one', 'Value (KES)', 'Expires on'],
-  rows: items.map((one) => [one.name, one.kind, one.place || '', one.is_counted ? one.quantity : null, one.unit, one.pack || '', one.pack_size, one.low_at, one.price, one.is_counted ? one.value : null, one.expires_on || '']),
+  name: 'What is in store', headings: ['Item', 'Kind', 'Kept in', 'In store', 'Counted in', 'Comes in', 'How much in one', 'Order more at', 'Used a day', 'Lasts until', 'Price of one', 'Value (KES)', 'Expires on'],
+  rows: items.map((one) => [one.name, one.kind, one.place || '', one.is_counted ? one.quantity : null, one.unit, one.pack || '', one.pack_size, one.low_at, one.a_day ?? null, one.quantity > 0 ? one.until || lastsInWords(one) : '', one.price, one.is_counted ? one.value : null, one.expires_on || '']),
 });
 export const ledgerSheet = (ledgers) => ({
   name: 'Stores ledger', headings: ['Item', 'Kind', 'Kept in', 'Counted in', 'Date', 'Delivery note no.', 'Received', 'Unit cost', 'Total (KES)', 'To whom', 'Issued', 'Balance', 'Comments'],
@@ -145,6 +147,57 @@ export const printArrivals = ({ school, logo, rows, during, about }) => printLis
 export const arrivalsSheet = (rows) => ({
   name: 'Goods received', headings: ['Date', 'Goods received note', 'Where from', 'Supplier or shop', 'Order', 'Delivery note no.', 'What', 'Kind', 'Counted in', 'Delivered', 'Rejected', 'Why', 'Accepted', 'Cost (KES)', 'Expires on', 'Inspected by'],
   rows: rows.map((row) => [row.delivery.day, row.delivery.grn_no, SOURCES[row.delivery.source], row.delivery.from || '', row.delivery.lpo_no || '', row.delivery.note_no || '', row.name, row.kind || '', row.unit || '', row.delivered, row.rejected || null, row.reason || '', row.delivered - row.rejected, row.cost, row.expires_on || '', row.delivery.inspected_by.join(', ')]),
+});
+
+/* ---- What is to be bought ---- */
+
+// A request to order, for whoever makes the order. A school that does not use Finance here orders from this paper.
+export function printRequest({ school, logo, request: one }) {
+  const { cost, unpriced } = aboutCosts(one.lines);
+  const isOpen = one.state === 'waiting';
+  const facts = [['Asked on', fullDay(one.day)], ['Asked by', one.by], ['Note', one.note], ['How it is', !isOpen && !one.is_void && REQUEST[one.state].name], ['The rest is not ordered', one.close_reason]]
+    .filter(([, value]) => value).map(([name, value]) => `<tr><td>${name}</td><td>${safe(value)}</td></tr>`).join('');
+  const cell = (text, is = '', under = '') => `<td${is && ` class="${is}"`}>${safe(text)}${under ? `<small>${safe(under)}</small>` : ''}</td>`;
+  const rows = one.lines.map((line, i) => `<tr>${[
+    cell(i + 1, 'num dim'), cell(line.name, '', line.kind), cell(leftThen(line), '', rateInWords(line) && `used: ${rateInWords(line)}`), cell(askedOf(line), '', line.pack && line.quantity >= line.pack_size ? inUnits(line.quantity, line.unit) : ''),
+    cell(lastPrice(line) === null ? '' : money(lastPrice(line)), 'num', lastPrice(line) === null ? '' : [measureOf(line), line.brought_by].filter(Boolean).join(', ')), cell(lastPrice(line) === null ? '' : money(line.price * line.quantity), 'num'),
+    !isOpen && !one.is_void && cell(line.orders.map((order) => order.lpo_no).join(', ') || cameOf(line).words, '', line.orders.length ? `${line.orders.map((order) => order.supplier).join(', ')}. ${cameOf(line).words}` : ''),
+  ].filter(Boolean).join('')}</tr>`).join('');
+  const heads = [['', 'num'], ['What'], ['Left then'], ['How much'], ['Last price', 'num'], ['About (KES)', 'num'], !isOpen && !one.is_void && ['What became of it']].filter(Boolean);
+  return openPaper({
+    school, logo, title: one.req_no, foot: `Request to order, ${one.req_no}`,
+    corner: `Request to order<br>${safe(one.req_no)}${one.is_void ? '<br><span class="void">TAKEN BACK</span>' : ''}`,
+    body: `${one.is_void ? `<p class="about void">This request was taken back. Reason: ${safe(one.void_reason)}</p>` : ''}
+    <table class="facts">${facts}</table>
+    <table><thead><tr>${heads.map(([name, is]) => `<th${is ? ` class="${is}"` : ''}>${name}</th>`).join('')}</tr></thead>
+      <tbody>${rows}${cost ? `<tr class="all"><td colspan="5">Together, about</td><td class="num">${money(cost)}</td>${heads.length > 6 ? '<td></td>' : ''}</tr>` : ''}</tbody></table>
+    ${cost ? `<p class="about">What it would cost at the last price${unpriced ? `. ${count(unpriced, 'item')} without a known price ${unpriced === 1 ? 'is' : 'are'} not in it` : ''}.</p>` : ''}
+    ${signs([one.by ? `Asked for by: ${one.by} (sign, date)` : 'Asked for by (name, sign, date)', 'Approved by (name, sign, date)'])}
+    <p class="about" style="margin-top:14px">${printed()}.</p>`,
+  });
+}
+
+// Everything that is low, with what is used of it, what is missing for a time and what that would cost.
+//   days  how many days it should be enough for
+export const printToOrder = ({ school, logo, items, days, about }) => printList({
+  school, logo, corner: 'Stores', title: 'To order', isWide: true, isCounted: true, isLong: items.length > 30, about,
+  columns: [
+    { label: 'Item', value: (one) => one.name, under: placed },
+    { label: 'In store', value: (one) => amountInWords(one, one.quantity) },
+    { label: 'Used', value: rateInWords },
+    { label: 'Lasts until', value: lastsInWords },
+    { label: 'On its way', value: (one) => (one.coming > 0 ? amountInWords(one, one.coming) : ''), isSpare: true },
+    { label: 'Asked for', value: (one) => (one.asked > 0 ? amountInWords(one, one.asked) : ''), isSpare: true },
+    { label: 'Missing', value: (one) => (missingFor(one, days) ? amountInWords(one, missingFor(one, days)) : '') },
+    { label: 'Last price', is: 'share', value: (one) => (one.price === null ? '' : money(one.price)), under: (one) => (one.price === null ? '' : [measureOf(one), one.brought_by].filter(Boolean).join(', ')) },
+    { label: 'About (KES)', is: 'num', value: (one) => ('all' in one ? one.all : aboutMissing(one, days)) },
+  ],
+  rows: items, all: { sum: 'Together', price: null, all: items.reduce((sum, one) => sum + (aboutMissing(one, days) || 0), 0) },
+  sign: ['Storekeeper (name, sign, date)', 'Approved by (name, sign, date)'],
+});
+export const toOrderSheet = (items, days) => ({
+  name: 'To order', headings: ['Item', 'Kind', 'Counted in', 'In store', 'Used a day', 'Lasts until', 'Order more at', 'On its way', 'Asked for', 'Missing', 'Last price', 'For one', 'Brought by', 'About (KES)'],
+  rows: items.map((one) => [one.name, one.kind, one.unit, one.quantity, one.a_day, one.until || lastsInWords(one), one.low_at, one.coming || null, one.asked || null, missingFor(one, days), one.price, measureOf(one), one.brought_by || '', aboutMissing(one, days)]),
 });
 
 /* ---- What went out ---- */

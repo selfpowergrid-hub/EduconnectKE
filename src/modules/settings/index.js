@@ -1,4 +1,4 @@
-import { KeyRound, LayoutGrid, ListChecks, School, SlidersHorizontal } from 'lucide-react';
+import { CalendarDays, KeyRound, LayoutGrid, ListChecks, School, SlidersHorizontal } from 'lucide-react';
 
 export default {
   key: 'settings',
@@ -49,11 +49,19 @@ export default {
           words: 'school information motto principal next term levels code',
           load: () => import('../../pages/SchoolProfile'),
         },
+        {
+          id: 'term-dates', path: '/settings/terms', label: 'Term dates', icon: CalendarDays,
+          about: 'The first and the last day of each term, for every module.',
+          words: 'term dates calendar holiday opening closing school days year',
+          needs: 'settings',
+          load: () => import('../../pages/TermDates'),
+        },
       ],
     },
   ],
   setup: [
     { id: 'school-info', page: 'school-info', table: 'school_information', title: 'Fill in the school profile', why: 'The name, logo and contacts are printed on report cards, receipts and statements.' },
+    { id: 'term-dates', page: 'term-dates', table: 'school_terms', title: 'Type the dates of the terms', why: 'Then the app knows the holidays: how long food lasts, and on which days buses are expected.', optional: true },
   ],
   help: () => import('./help'),
 };

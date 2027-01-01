@@ -26,7 +26,7 @@ export const costsOf = (lines) => ({ cost: round(lines.reduce((sum, line) => sum
 
 export const newGiven = (values) => ({ id: crypto.randomUUID(), item: '', packs: '', loose: '', kit: '', ...values });
 const text = (n) => (n ? String(n) : '');
-const boxesOf = (item, n) => { const { packs, loose } = inPacks(item, n); return { packs: text(packs), loose: text(loose) }; };
+export const boxesOf = (item, n) => { const { packs, loose } = inPacks(item, n); return { packs: text(packs), loose: text(loose) }; };
 
 export const givenNow = (line, item) => round((item?.pack ? quantityOf(line.packs) || 0 : 0) * (item?.pack_size || 1) + (quantityOf(line.loose) || 0));
 export const isEmptyGiven = (line) => !line.item && !line.packs.trim() && !line.loose.trim();

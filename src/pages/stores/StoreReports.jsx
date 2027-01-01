@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { ChartColumn, NotebookText, PackageCheck, PackageMinus } from 'lucide-react';
+import { ChartColumn, NotebookText, PackageCheck, PackageMinus, ShoppingCart } from 'lucide-react';
 import '../../components/finance/finance.css';
 import '../../components/stores/stores.css';
 import Period from '../../components/books/Period';
@@ -9,9 +9,10 @@ import Report from '../../components/reports/Report';
 import { acceptedOf, costOf, priceOf, rejectedOf } from '../../lib/deliveries';
 import { count, dayOf, kes, longDate, money } from '../../lib/format';
 import { costsOf, gathered, givenOf, isBack, toOf } from '../../lib/issues';
-import { arrivalsSheet, gatheredSheet, givenSheet, ledgerSheet, printArrivals, printGathered, printGiven, printLedger, printStock, stockSheet } from '../../lib/printStores';
+import { arrivalsSheet, gatheredSheet, givenSheet, ledgerSheet, printArrivals, printGathered, printGiven, printLedger, printStock, printToOrder, stockSheet, toOrderSheet } from '../../lib/printStores';
 import { day as fullDay } from '../../lib/printLibrary';
 import { get } from '../../lib/saving';
+import { aboutMissing, byNeed, isShort, isWanting, lastsInWords, missingFor, rateInWords, spanFor, spansOf, waitedInWords } from '../../lib/requests';
 import { amountInWords, inUnits, measureOf, SOURCES, usedWords, worthInWords, worthOf } from '../../lib/stores';
 import { supabase } from '../../lib/supabase';
 import { useDeliveries } from '../../lib/useDeliveries';
@@ -23,9 +24,9 @@ import { useWanted } from '../../lib/useWanted';
 import { PageLink } from '../../shell/Menus';
 import { Badge, Choice, EmptyState, Field, Section, Table, Waiting } from '../../ui';
 
-const REPORTS = { stock: { name: 'What is in store', Part: InStore, isDay: true }, received: { name: 'Goods received', Part: Received }, given: { name: 'Given out', Part: Given }, ledger: { name: 'Stores ledger', Part: Ledger } };
+const REPORTS = { stock: { name: 'What is in store', Part: InStore, isDay: true }, order: { name: 'To order', Part: ToOrder, isNow: true }, received: { name: 'Goods received', Part: Received }, given: { name: 'Given out', Part: Given }, ledger: { name: 'Stores ledger', Part: Ledger } };
 
-// Stores, Stores reports: what there is on any day, what came in, what went out, and the ledger of
+// Stores, Stores reports: what there is on any day, what to order, what came in, what went out, and the ledger of
 // every item.
 export default function StoreReports({ school, access }) {
   const today = dayOf();
@@ -35,15 +36,15 @@ export default function StoreReports({ school, access }) {
   const [only, setOnly] = useState({ kind: '', place: '' });
   const [wanted, opened] = useWanted('report');
   if (wanted) { opened(); if (REPORTS[wanted.report]) setReport(wanted.report); }
-  const { Part, isDay } = REPORTS[report];
-  const isRight = isDay ? !!period.to && period.to <= today : period.from && period.to && period.from <= period.to && period.to <= today;
+  const { Part, isDay, isNow } = REPORTS[report];
+  const isRight = isNow || (isDay ? !!period.to && period.to <= today : period.from && period.to && period.from <= period.to && period.to <= today);
   return (
     <div className="ui ui-page" data-department="stores">
       <div className="ui-filters">
         <Field as="select" label="Report" value={report} onChange={(event) => setReport(event.target.value)}>
           {Object.entries(REPORTS).map(([id, { name }]) => <option key={id} value={id}>{name}</option>)}
         </Field>
-        <Period years={[year, year - 1, year - 2]} period={period} isDay={isDay} onChange={setPeriod} />
+        {!isNow && <Period years={[year, year - 1, year - 2]} period={period} isDay={isDay} onChange={setPeriod} />}
       </div>
       {!isRight ? <p>{isDay ? 'Choose today, or an earlier day.' : 'Choose the first and the last day, until today at most.'}</p>
         : <Part key={`${report} ${isDay ? '' : period.from} ${period.to}`} {...{ school, access, period, only }} onOnly={(values) => setOnly((was) => ({ ...was, ...values }))} />}
@@ -82,13 +83,54 @@ function InStore({ school, access, period, only, onOnly }) {
           columns: [
             { key: 'name', label: 'Item', render: (one) => (one.isAll ? 'Together' : <><PageLink page={access.find('stores-item')} open={{ item: one.id }} className="ui-link">{one.name}</PageLink><span className="ui-small">{[one.kind, one.place].filter(Boolean).join(', ')}</span></>) },
             { key: 'quantity', label: 'In store', render: (one) => !one.isAll && <>{amountInWords(one, one.quantity)}{one.pack && one.quantity >= one.pack_size && <span className="ui-small">{inUnits(one.quantity, one.unit)}</span>}</> },
+            ...(rows.some(lastsInWords) && day === dayOf() ? [{ key: 'lasts', label: 'Lasts until', isWide: true, render: (one) => !one.isAll && <>{(one.quantity > 0 && lastsInWords(one)) || '–'}{rateInWords(one) && <span className="ui-small">{rateInWords(one)}</span>}</> }] : []),
             { key: 'price', label: 'Price of one', align: 'right', isWide: true, render: (one) => !one.isAll && (one.price === null ? '–' : <>{money(one.price)}<span className="ui-small">{measureOf(one)}</span></>) },
             { key: 'expires', label: 'Expires', isWide: true, render: (one) => !one.isAll && (one.expires_on ? longDate(one.expires_on) : '–') },
             { key: 'value', label: 'Worth (KES)', align: 'right', render: (one) => (one.value === null ? '–' : money(one.value)) },
           ],
-          file: 'What is in store', headings, line: (one) => lines[rows.indexOf(one)], foot: [['Together', ...Array(8).fill(null), worth.value, null]],
+          file: 'What is in store', headings, line: (one) => lines[rows.indexOf(one)], foot: [['Together', ...Array(10).fill(null), worth.value, null]],
           onPrint: () => printStock({ school, logo, items: rows, day, about: `${count(rows.length, 'item')}${partOf(only) && `: ${partOf(only)}`}.` }),
           none: { icon: ChartColumn, title: 'Nothing was counted by then', text: 'Choose a later day, or another kind or place.' },
+        }}
+      />
+    </>
+  );
+}
+
+// Everything that is low or will not last to the end of the term, as it is now.
+function ToOrder({ school, access, only, onOnly }) {
+  const { items, term, status, reload } = useStores(school.id);
+  const { logo, isReady } = useLogo(school.id);
+  const [chosen, setSpan] = useState('');
+  if (status !== 'ready' || !isReady) return <Waiting label="Loading the report" rows={8} failed={status === 'failed'} onRetry={reload}>The report did not load.</Waiting>;
+  const spans = spansOf(term);
+  const { id: span, words, days } = spans.find((one) => one.id === (chosen || spanFor(term)));
+  const all = items.filter((one) => isWanting(one) || isShort(one, term));
+  const rows = all.filter(isIn(only)).sort(byNeed);
+  const cost = Math.round(rows.reduce((sum, one) => sum + (aboutMissing(one, days) || 0), 0) * 100) / 100;
+  const unpriced = rows.filter((one) => missingFor(one, days) > 0 && one.price === null).length;
+  const about = `${count(rows.length, 'item')}${partOf(only) && `: ${partOf(only)}`}. What is missing: enough for ${words}${cost ? `, for about ${kes(cost)} at the last price` : ''}${unpriced ? `, without ${count(unpriced, 'item')} that ${unpriced === 1 ? 'has' : 'have'} no price` : ''}.`;
+  const { headings, rows: lines } = toOrderSheet(rows, days);
+  return (
+    <>
+      <Which items={all} {...{ only, onOnly }}>
+        <Field as="select" label="Enough for" value={span} onChange={(event) => setSpan(event.target.value)}>{spans.map((one) => <option key={one.id} value={one.id}>{one.name}</option>)}</Field>
+      </Which>
+      <Report
+        key={`${only.kind} ${only.place} ${span}`} school={school}
+        report={{
+          title: 'To order', about, rows, total: { id: 'all', isAll: true },
+          columns: [
+            { key: 'name', label: 'Item', render: (one) => (one.isAll ? 'Together' : <><PageLink page={access.find('stores-item')} open={{ item: one.id }} className="ui-link">{one.name}</PageLink><span className="ui-small">{amountInWords(one, one.quantity)} left</span></>) },
+            { key: 'lasts', label: 'Lasts until', isWide: true, render: (one) => !one.isAll && <>{lastsInWords(one) || '–'}{rateInWords(one) && <span className="ui-small">{rateInWords(one)}</span>}</> },
+            { key: 'wait', label: 'On its way', isWide: true, render: (one) => !one.isAll && (waitedInWords(one) || '–') },
+            { key: 'missing', label: 'Missing', render: (one) => !one.isAll && (missingFor(one, days) ? amountInWords(one, missingFor(one, days)) : missingFor(one, days) === 0 ? 'Enough' : '–') },
+            { key: 'price', label: 'Last price', align: 'right', isWide: true, render: (one) => !one.isAll && (one.price === null ? '–' : <>{money(one.price)}<span className="ui-small">{[measureOf(one), one.brought_by].filter(Boolean).join(', ')}</span></>) },
+            { key: 'cost', label: 'About (KES)', align: 'right', render: (one) => (one.isAll ? money(cost) : aboutMissing(one, days) ? money(aboutMissing(one, days)) : '–') },
+          ],
+          file: 'To order', headings, line: (one) => lines[rows.indexOf(one)], foot: [['Together', ...Array(headings.length - 2).fill(null), cost]],
+          onPrint: () => printToOrder({ school, logo, items: rows, days, about }),
+          none: { icon: ShoppingCart, title: 'Nothing is to be ordered', text: 'There is enough of everything, as far as the app knows.' },
         }}
       />
     </>

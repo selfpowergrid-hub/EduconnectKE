@@ -1,7 +1,7 @@
 import { useState } from 'react';
 import { sendOnce } from '../../lib/feeWork';
 import { dayOf } from '../../lib/format';
-import { newLine, readLines, totalOf } from '../../lib/purchases';
+import { linesAsked, newLine, readLines, totalOf } from '../../lib/purchases';
 import { get, saveProblem } from '../../lib/saving';
 import { supabase } from '../../lib/supabase';
 import { useUnsaved } from '../../lib/useUnsaved';
@@ -9,10 +9,11 @@ import { Button, Dialog, Field, Notice, useToast } from '../../ui';
 import Lines from './Lines';
 
 // The window to make an order (LPO). Nothing goes into the books until the bill comes.
-export default function OrderWindow({ open, book, onClose, onSaved }) {
+//   request  what the store asks for, when the order is made from that
+export default function OrderWindow({ open, book, request, onClose, onSaved }) {
   const say = useToast();
-  const [form, setForm] = useState({ supplier: '', date: dayOf(), memo: '', egp: '' });
-  const [lines, setLines] = useState(() => [newLine()]);
+  const [form, setForm] = useState({ supplier: '', date: dayOf(), memo: request?.note || '', egp: '' });
+  const [lines, setLines] = useState(() => (request ? linesAsked(request, book.goods.items) : [newLine()]));
   const [isChanged, setIsChanged] = useState(false);
   const [wrong, setWrong] = useState({});
   const [wrongLines, setWrongLines] = useState({});
@@ -50,8 +51,9 @@ export default function OrderWindow({ open, book, onClose, onSaved }) {
   };
 
   return (
-    <Dialog open={open} className="ui-dialog-wide" title="Make an order" onClose={close} onSubmit={save} footer={<><Button type="submit" variant="primary" busy={busy}>Save the order</Button><Button disabled={busy} onClick={close}>Cancel</Button></>}>
+    <Dialog open={open} className="ui-dialog-wide" title={request ? `Make an order for ${request.req_no}` : 'Make an order'} onClose={close} onSubmit={save} footer={<><Button type="submit" variant="primary" busy={busy}>Save the order</Button><Button disabled={busy} onClick={close}>Cancel</Button></>}>
       {wrong.save && <Notice tone="bad">{wrong.save}</Notice>}
+      {request && <Notice>This is what the store asks for, at the last price. Take out what another supplier brings. It then waits for an order of its own.</Notice>}
       <div className="ui-form">
         <Field as="select" label="Supplier" {...box('supplier')}>
           <option value="">Choose</option>

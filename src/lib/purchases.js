@@ -3,7 +3,7 @@ import { inUnits, many, packInWords } from './stores';
 
 // The lines of a bill and of an order: how many, at what price, and what it costs together.
 
-export const newLine = (values) => ({ id: crypto.randomUUID(), head: '', description: '', quantity: '1', price: '', amount: '', item: '', of: null, ...values });
+export const newLine = (values) => ({ id: crypto.randomUUID(), head: '', description: '', quantity: '1', price: '', amount: '', item: '', of: null, asked: null, ...values });
 export const isEmptyLine = (line) => !line.head && !line.description.trim() && !line.price.trim() && !line.amount.trim();
 
 // "1,200.5", with up to three decimals: 2.125 kg. Not a number, or none: NaN.
@@ -56,7 +56,7 @@ export function readLines(lines, { needsHead, items: things = [] }) {
     if (!(quantity > 0)) found.quantity = 'A number, such as 2';
     if (!(amount > 0)) found.amount = 'Type the amount';
     if (Object.keys(found).length) wrong[line.id] = found;
-    return { gl_account_id: line.head || null, description: line.description.trim(), quantity, unit_cost: price ?? cents(amount / quantity), amount, ...(store && { store_item_id: store.item.id, store_size: store.size, store_word: store.word }), ...(line.of && { order_item_id: line.of.id }) };
+    return { gl_account_id: line.head || null, description: line.description.trim(), quantity, unit_cost: price ?? cents(amount / quantity), amount, ...(store && { store_item_id: store.item.id, store_size: store.size, store_word: store.word }), ...(line.of && { order_item_id: line.of.id }), ...(line.asked && { request_line_id: line.asked }) };
   });
   return { items, wrong };
 }
@@ -82,6 +82,16 @@ export const linesFrom = (deliveries, items) => deliveries.flatMap((one) => one.
   const n = isPacks ? line.accepted / item.pack_size : line.accepted;
   const typed = newLine({ quantity: String(n), description: line.name, ...(line.cost > 0 && { price: String(cents(line.cost / n)), amount: String(line.cost) }) });
   return item ? chooseItem({ ...typed, description: '' }, `${item.id} ${isPacks ? 'pack' : 'unit'}`, items, (head) => !!head) : typed;
+});
+
+// The lines of an order for what a request of the store still waits for, at the price of the last time. In
+// full packs where it comes out even.
+export const linesAsked = (request, items) => request.lines.map((line) => {
+  const item = items.find((one) => one.id === line.item_id);
+  const isPacks = !!item?.pack && exact(line.quantity / item.pack_size) === line.quantity / item.pack_size;
+  const [n, price] = [isPacks ? line.quantity / item.pack_size : line.quantity, line.price === null ? 0 : cents(line.price * (isPacks ? item.pack_size : 1))];
+  const typed = newLine({ asked: line.id, quantity: String(n), description: item ? '' : line.name, ...(price > 0 && { price: String(price), amount: String(cents(price * n)) }) });
+  return item ? chooseItem(typed, `${item.id} ${isPacks ? 'pack' : 'unit'}`, items, (head) => !!head) : typed;
 });
 
 // Whether all of the order is billed with these lines.

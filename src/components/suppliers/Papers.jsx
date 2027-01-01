@@ -166,12 +166,13 @@ export function OrderView({ open, order, book, school, mayEdit, onOpen, onClose 
   const [{ items, done, deliveries }, setFound] = useState({ items: [], done: {}, deliveries: [] });
   const load = useLoad(order.id, async () => {
     const [lines, came] = await Promise.all([
-      get(supabase.from('purchase_order_items').select('*').eq('po_id', order.id).order('seq')),
+      get(supabase.from('purchase_order_items').select('*, store_request_lines(store_requests(id, req_no))').eq('po_id', order.id).order('seq')),
       answer(supabase.rpc('get_goods_of', { p_school_id: book.schoolId, p_order_id: order.id })),
     ]);
     return { items: lines, done: Object.fromEntries((came?.lines || []).map((line) => [line.order_item_id, line])), deliveries: came?.deliveries || [] };
   }, setFound);
   const supplier = book.supplier(order.supplier_id);
+  const asked = [...new Map(items.map((row) => row.store_request_lines?.store_requests).filter(Boolean).map((one) => [one.id, one])).values()];
   const bills = book.billsOf(order.id);
   const last = bills.find((bill) => bill.closes_order !== false);
   const isOpen = order.status === 'open';
@@ -210,7 +211,7 @@ export function OrderView({ open, order, book, school, mayEdit, onOpen, onClose 
       <p><strong className="fi-amount">KES {money(order.total)}</strong> <Badge tone={state.tone}>{state.name}</Badge></p>
       <Facts facts={[
         ['From', supplier?.name], ['Ordered on', longDate(order.order_date)], ['What for', order.memo], ['Cancelled because', order.status === 'cancelled' && order.cancel_reason],
-        ['e-GP number', order.egp_no],
+        ['e-GP number', order.egp_no], ['Asked for by the store', asked.length > 0 && asked.map((one) => <span key={one.id} className="fi-each"><button type="button" className="ui-link" onClick={() => onOpen('request', { id: one.id })}>{one.req_no}</button></span>)],
         [bills.length > 1 ? 'Bills' : 'Bill', bills.length > 0 && bills.map((bill) => <span key={bill.id} className="fi-each"><button type="button" className="ui-link" onClick={() => onOpen('bill', { id: bill.id })}>{bill.bill_no}</button>{bill.status === 'draft' && ', still a draft'}</span>)],
       ]} />
       <Table label="Lines of the order" rows={items} columns={[

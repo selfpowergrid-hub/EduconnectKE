@@ -774,6 +774,30 @@ export const SCENES = {
         await ui.print(`stores-report-given-${name}`, () => ui.click('Print', ui.page()));
       }
     },
+    async (ui) => {
+      await ui.open('Stores', 'Orders');
+      for (const [no, name] of [['REQ-2026-000001', 'request-ordered'], ['REQ-2026-000002', 'request']]) {
+        ui.failing('get_store_requests');
+        await openRow(ui, no);
+        await ui.refuseButton(`stores-${name}`, 'Print');
+        ui.failing();
+        await ui.click('Try again', dialog());
+        await ui.print(`stores-${name}`, () => ui.click('Print', dialog()));
+        await ui.click('Close', dialog());
+      }
+      await ui.pick('Show', 'Taken back');
+      await openRow(ui, 'REQ-2026-000003');
+      await ui.print('stores-request-taken-back', () => ui.click('Print', dialog()));
+      await ui.click('Close', dialog());
+
+      await ui.open('Stores', 'Stores reports');
+      ui.failing('get_store_items');
+      await ui.pick('Report', 'To order');
+      await ui.refuseButton('stores-report-to-order', 'Print', 'did not load');
+      ui.failing();
+      await ui.click('Try again', ui.page());
+      await ui.print('stores-report-to-order', () => ui.click('Print', ui.page()));
+    },
   ],
 
   // The bursar's sign-in, as the head of sports; Sports is switched on for this scene only.

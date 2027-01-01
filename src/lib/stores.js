@@ -52,7 +52,8 @@ export function quantityOf(text) {
 
 /* ---- An item ---- */
 
-export const isLow = (item) => item.is_active && item.is_counted && item.low_at !== null && item.quantity <= item.low_at;
+// Without a level at which to order, it is low when it lasts for less than a week.
+export const isLow = (item) => item.is_active && item.is_counted && (item.low_at === null ? (item.days ?? 7) < 7 : item.quantity <= item.low_at);
 export const isGone = (item) => item.is_active && item.is_counted && item.quantity === 0;
 export const isExpiring = (item, today) => item.is_active && item.quantity > 0 && !!item.expires_on && item.expires_on <= dayAfter(today, SOON);
 export const isUncounted = (item) => item.is_active && !item.is_counted;

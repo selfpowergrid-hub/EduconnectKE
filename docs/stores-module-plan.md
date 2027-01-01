@@ -1,6 +1,6 @@
 # Plan: Stores (Phase 7, fourth module)
 
-**Status:** approved on 31 December 2026. Steps 1, 2 and 3 are built on branch `feature/stores` and are not live. The plan replaces the one set aside on 27 December.
+**Status:** approved on 31 December 2026. Steps 1 to 4 are built on branch `feature/stores` and are not live. The plan replaces the one set aside on 27 December.
 **For:** the owner, who decides, and whoever builds it.
 **Belongs to:** [app-redesign-plan.md](app-redesign-plan.md). Its rules for every phase, and "How a module plugs in", hold here too.
 **Made from:** how suppliers, orders, bills, Sports kit and Transport work in the app today, and what the Ministry asks of a school (below). **Not yet from a school's own store records.** A ledger or a form in use now can change the layout of the papers (question 1).
@@ -199,7 +199,7 @@ Each step is one commit, after the owner has seen it.
 | 1. Stock (done) | The module, Storekeeper, items, Excel, first count, ledger | Knowing what is there |
 | 2. Deliveries (done) | Take in against an order or without one, goods received note, several bills for one order, Finance shows what arrived | Checking before paying |
 | 3. Giving out (done) | Vouchers, taking back, to Sports and to a bus, reports of what was used, Home | Running the store every day |
-| 4. Running low | Term dates in Settings, days left, requests, orders made from them | Not running out |
+| 4. Running low (done) | Term dates in Settings, days left, requests, orders made from them | Not running out |
 | 5. Counting | Stock count, write-off, disposal, handover sheet | The auditor, and a new head |
 | 6. Kitchen | Menu, ration, who eats, today's food, cost for each learner | The food bill |
 | 7. Assets | Register of things that stay, yearly check | The school's property |
@@ -271,6 +271,28 @@ Each step is one commit, after the owner has seen it.
 **Checked:** 135 checks of the database rules for giving out, among them 40 items with random deliveries, vouchers and returns against a slow reckoning by hand. The 123 of deliveries, 284 of stock and 43 of money that goes out again. 97 checks by clicking through it as storekeeper, head, secretary, administrator, auditor and teacher, also on a phone, and all those of the earlier steps and of Transport. With 4,000 vouchers and 20,000 lines, a month opens in about half a second and a year in a little over one. Seven new printouts, and four of Stores that changed on purpose, because goods now go out in the made-up school; the 153 others are the same.
 
 **To go live:** after the two updates of steps 1 and 2, also run `supabase/migrations/20270121100000_stores_issues.sql`, before the app is released. If one of the first two is run again later, run this one again after it.
+
+## Step 4: what is done
+
+- **How long it lasts:** what is there, divided by what was used on a school day in the last weeks. Holidays do not count, nor what went back to a supplier. The Overview, the stock and the page of an item say until which day it lasts, and what will be used up before the term ends.
+- **No guess:** a new item says nothing until two weeks of school have passed and it was given out on two days. Until then only its order level counts. An item without a level counts as low when it lasts for less than a week.
+- **Ask to order:** the storekeeper ticks what is low. The app fills in what is missing until the end of the term, for two or four weeks, or for a whole term, in full bags. What is on its way or was asked for already is taken off. The storekeeper can type another amount and add anything else.
+- **Request to order:** numbered (`REQ-2026-000001`), on screen and on paper, with room to sign. A school without Finance orders from the paper.
+- **In Finance:** whoever makes the orders finds the request on the Overview and under Orders, and makes an order from it with the items, amounts and last prices filled in. One request can become several orders, one for each supplier. What is left out waits for the next one. When an order is cancelled, its lines wait again.
+- **Nothing is ordered twice:** a line that has an order cannot get a second one, also when two people try at the same moment.
+- **An end to it:** a request can be taken back with a reason, or closed when nothing more is needed. The storekeeper sees what became of each line, until the goods are in the store.
+- **Term dates** are now typed in Settings, on a page of their own, for every module. Transport shows them.
+- **Report** "To order": everything low or too little for the time chosen, with the last price and what it would cost, on screen, on paper and in Excel.
+- Also: search, help and the audit log.
+
+**Not as in the plan:**
+
+- The head of Transport can no longer change the term dates, only see them. An administrator types them, because the store now reckons with them too.
+- The report "To order" shows what is low now. It has no choice of an earlier day.
+
+**Checked:** 114 checks of the database rules for requests and term dates, among them 40 items with random use against a slow reckoning by hand, every role, and two people at the same moment. The 135 of giving out, 123 of deliveries, 284 of stock and 43 of money that goes out again. 100 checks by clicking through it as storekeeper, bursar, administrator, auditor, head of Transport and teacher, also on a phone, and all those of the earlier steps and of Transport. Every page was opened in every role. With 500 items the database answers every page of the store in under half a second. Four new printouts, and two of the stock that changed on purpose, because they now say until when it lasts; the 162 others are the same.
+
+**To go live:** after the three updates of steps 1 to 3, also run `supabase/migrations/20270122100000_stores_requests.sql`, before the app is released. If one of the first three is run again later, run this one again after it.
 
 ## Questions
 

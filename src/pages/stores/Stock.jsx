@@ -8,7 +8,8 @@ import ItemWindow from '../../components/stores/ItemWindow';
 import Signs from '../../components/stores/Signs';
 import { count, dayOf, money } from '../../lib/format';
 import { printStock, stockSheet } from '../../lib/printStores';
-import { amountInWords, inUnits, isExpiring, isGone, isLow, isUncounted, usedWords, worthInWords, worthOf } from '../../lib/stores';
+import { isShort, isWanting, lastsInWords, termInWords, rateInWords } from '../../lib/requests';
+import { amountInWords, inUnits, isExpiring, isGone, isUncounted, usedWords, worthInWords, worthOf } from '../../lib/stores';
 import { useStores } from '../../lib/useStores';
 import { useLogo } from '../../lib/useTransport';
 import { useWanted } from '../../lib/useWanted';
@@ -18,7 +19,7 @@ import { Button, Field, IconButton, Notice, Waiting } from '../../ui';
 // Stores, Stock: every item with how much there is of it.
 export default function Stock({ school, access }) {
   const mayEdit = access.can('stores.edit');
-  const { items, kinds, places, status, reload } = useStores(school.id);
+  const { items, kinds, places, term, status, reload } = useStores(school.id);
   const { logo, isReady } = useLogo(school.id);
   const [wanted, opened] = useWanted('show', 'add');
   const [window, setWindow] = useState(null); // { item } to change or add one, or { isFile }
@@ -34,7 +35,8 @@ export default function Stock({ school, access }) {
     label: 'Show', start: wanted?.show || 'used',
     options: {
       used: { name: 'All that is used', test: (one) => one.is_active, none: 'No item is used now.' },
-      low: { name: 'Running low', test: (one) => isLow(one) || isGone(one), none: 'There is enough of everything.' },
+      low: { name: 'Running low', test: isWanting, none: 'Nothing is running low.' },
+      ...(term && { short: { name: `Not enough for ${termInWords(term)}`, test: (one) => isShort(one, term), none: 'As far as the app knows, everything lasts until the end of the term.' } }),
       gone: { name: 'Nothing left', test: isGone, none: 'There is something left of everything.' },
       expiring: { name: 'Expires soon', test: (one) => isExpiring(one, today), none: 'Nothing expires in the next 30 days.' },
       uncounted: { name: 'Not counted yet', test: isUncounted, none: 'Every item is counted.' },
@@ -66,6 +68,7 @@ export default function Stock({ school, access }) {
           { key: 'name', label: 'Item', render: (one) => <><PageLink page={itemPage} open={{ item: one.id }} className="ui-link">{one.name}</PageLink><span className="ui-small">{[one.kind, one.place].filter(Boolean).join(', ')}</span></> },
           { key: 'quantity', label: 'In store', render: (one) => (one.is_counted ? <>{amountInWords(one, one.quantity)}{one.pack && one.quantity >= one.pack_size && <span className="ui-small">{inUnits(one.quantity, one.unit)}</span>}<span className="ui-phone-only"><Signs item={one} /></span></> : <Signs item={one} />) },
           { key: 'signs', label: 'How it is', isWide: true, render: (one) => one.is_counted && <Signs item={one} /> },
+          { key: 'lasts', label: 'Lasts until', isWide: true, render: (one) => <>{(one.quantity > 0 && lastsInWords(one)) || '–'}{rateInWords(one) && <span className="ui-small">{rateInWords(one)}</span>}</> },
           { key: 'low', label: 'Order at', isWide: true, render: (one) => (one.low_at === null ? '–' : amountInWords(one, one.low_at)) },
           { key: 'value', label: 'Worth (KES)', align: 'right', isWide: true, render: (one) => (one.is_counted && one.value !== null ? money(one.value) : '–') },
           ...(mayEdit ? [{ key: 'edit', label: <span className="sr-only">Change</span>, align: 'right', render: (one) => one.is_active && <IconButton icon={Pencil} label={`Change ${one.name}`} onClick={() => setWindow({ item: one })} /> }] : []),

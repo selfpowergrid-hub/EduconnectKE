@@ -1,7 +1,7 @@
 import { supabase } from '../../lib/supabase';
 import { answer } from '../../lib/useLoad';
 import { NOT_YET } from '../../lib/useParts';
-import { count, dayAfter, kes, longDate, nameOf, percent, shortKes } from '../../lib/format';
+import { count, dayAfter, inWords, kes, longDate, nameOf, percent, shortKes } from '../../lib/format';
 
 /* ---- What came in, and what is still owed ---- */
 
@@ -152,6 +152,20 @@ const sports = {
   },
 };
 
+/* ---- What the store asks to be ordered ---- */
+
+const requests = {
+  id: 'store-requests',
+  needs: 'finance.edit',
+  with: 'stores',
+  async ask({ schoolId }) {
+    const figures = await answer(supabase.rpc('get_store_request_figures', { p_school_id: schoolId }));
+    if (!figures?.waiting) return { needs: [] };
+    const { waiting, items } = figures;
+    return { needs: [{ id: 'store-requests', title: `The store asks for ${count(items.length, 'item')}`, note: `${inWords(items)}, on ${count(waiting, 'request')}`, button: 'Open', page: 'suppliers', open: { show: 'lpos' } }] };
+  },
+};
+
 /* ---- Bus fares ---- */
 
 const busFares = {
@@ -171,4 +185,4 @@ const busFares = {
   },
 };
 
-export default [fees, payments, bills, payroll, lostBooks, sports, busFares];
+export default [fees, payments, bills, payroll, lostBooks, sports, requests, busFares];

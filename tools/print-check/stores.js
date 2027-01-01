@@ -1,6 +1,6 @@
 // The store of the made-up school, and what the database works out from it: as in
-// supabase/migrations/20270119100000_stores_stock.sql, 20270120100000_stores_deliveries.sql and
-// 20270121100000_stores_issues.sql. Only the functions that read are here.
+// supabase/migrations/20270119100000_stores_stock.sql, 20270120100000_stores_deliveries.sql,
+// 20270121100000_stores_issues.sql and 20270122100000_stores_requests.sql. Only the functions that read are here.
 // Changing something is tried on a real database.
 
 import { uuid } from './school.js';
@@ -47,7 +47,19 @@ const WENT = [
   { to: 'Kitchen', day: '2026-07-15', taken_by: 'Rose <Cook> Atieno', what_for: 'Tea', lines: [[5, 1, null]] },
 ];
 
-export function createStores(tables, access, { hasDeliveries = true, hasIssues = true } = {}) {
+// What is used of an item in a day, and until when it lasts: [item, a day, days, the last day]. The database works
+// it out from what went out.
+const USED = [[0, 42.5, 31, '2026-09-06'], [1, 20, 7, '2026-07-22'], [2, 1.75, 57, '2026-10-02'], [4, 0.45, 26, '2026-09-01'], [6, 30, 24, '2026-08-30'], [7, 0.25, 32, '2026-09-07'], [8, 0.08, 725, null]];
+
+// What was asked for: the day, and [item, how much, what was left, the line of the first order].
+const ASKED = [
+  { day: '2026-07-04', note: 'For August, before visiting day', lines: [[0, 900, 380, 0], [2, 80, 12, 1], [1, 270, 155, null]] },
+  { day: '2026-07-15', note: null, lines: [[3, 120, 0, null], [7, 20, 8, null], [11, 6, null, null]] },
+  { day: '2026-07-14', is_void: 'Typed twice', lines: [[3, 120, 0, null]] },
+  { day: '2026-07-01', note: 'For the <laboratory>', closed: 'Borrowed from the school next door', lines: [[10, 5, 2, null]] },
+];
+
+export function createStores(tables, access, { hasDeliveries = true, hasIssues = true, hasRequests = hasDeliveries } = {}) {
   const school_id = tables.school_registrations[0].id;
   const keeper = tables.staff.find((s) => s.auth_user_id)?.auth_user_id || null;
   const base = (list, i) => uuid(list, i + 1);
@@ -100,6 +112,21 @@ export function createStores(tables, access, { hasDeliveries = true, hasIssues =
     tables.store_moves.sort((a, b) => (a.day === b.day ? (a.quantity < 0) - (b.quantity < 0) : a.day < b.day ? -1 : 1));
   }
 
+  Object.assign(tables, { store_requests: [], store_request_lines: [] });
+  if (hasRequests) {
+    ASKED.forEach(({ day, note, is_void, closed, lines }, n) => {
+      const id = base('str', n);
+      const at = `${day}T07:${10 + n}:00Z`;
+      tables.store_requests.push({ id, school_id, req_no: `REQ-2026-${String(n + 1).padStart(6, '0')}`, day, note: note || null, voided_at: is_void ? at : null, void_reason: is_void || null, closed_at: closed ? `${day}T09:00:00Z` : null, close_reason: closed || null, closed_by: closed ? keeper : null, created_at: at, created_by: keeper });
+      lines.forEach(([item, quantity, left_then, line], i) => {
+        const { id: item_id, unit, pack, pack_size } = tables.store_items[item];
+        const row = { id: base('stw', tables.store_request_lines.length), school_id, request_id: id, place: i + 1, item_id, unit, pack, pack_size, quantity, left_then, a_day: USED.find((one) => one[0] === item)?.[1] ?? null };
+        tables.store_request_lines.push(row);
+        if (line !== null) tables.purchase_order_items.filter((one) => one.po_id === tables.purchase_orders[0].id)[line].request_line_id = row.id;
+      });
+    });
+  }
+
   const nameOf = (list, id) => tables[list].find((one) => one.id === id);
   const supplierOf = (one) => nameOf('suppliers', one.supplier_id)?.name || one.from_name;
   const toName = (one) => (one.to_kind === 'place' ? nameOf('store_takers', one.taker_id).name : one.to_kind === 'supplier' ? supplierOf(nameOf('store_deliveries', one.delivery_id)) : one.to_name);
@@ -135,13 +162,40 @@ export function createStores(tables, access, { hasDeliveries = true, hasIssues =
       value: !moves.length || there.some((m) => m.cost === null) ? (moves.length && !there.length ? 0 : null) : round(there.reduce((sum, m) => sum + m.cost, 0) - moves.filter((m) => m.issue_line_id).reduce((sum, m) => sum + (nameOf('store_issue_lines', m.issue_line_id).cost || 0), 0)), price: priced ? round((priced.cost / priced.quantity) * (i.pack_size || 1)) : null, last_day: moves.at(-1)?.day || null,
     };
   };
-  const listed = (day = TODAY) => [...tables.store_items].sort(byName).map((i) => asShown(i, day));
+  // As store_request_rows() in the database.
+  const lastOf = (item) => tables.store_moves.filter((m) => m.item_id === item && m.quantity > 0 && m.cost).at(-1);
+  const broughtBy = (item) => { const line = nameOf('store_delivery_lines', lastOf(item)?.delivery_line_id); return line ? supplierOf(nameOf('store_deliveries', line.delivery_id)) : null; };
+  const requestRows = (id, isWaiting) => tables.store_requests.filter((one) => (!id || one.id === id) && !(isWaiting && one.voided_at)).map((one) => {
+    const lines = tables.store_request_lines.filter((line) => line.request_id === one.id).map((line) => {
+      const [item, last] = [nameOf('store_items', line.item_id), lastOf(line.item_id)];
+      const on = tables.purchase_order_items.filter((row) => row.request_line_id === line.id && nameOf('purchase_orders', row.po_id).status !== 'cancelled').map((row) => ({ row, order: nameOf('purchase_orders', row.po_id), now: orderLinesOf(row.po_id).find((all) => all.order_item_id === row.id) }));
+      const sum = (n) => (on.length ? round(on.reduce((all, { row, now }) => all + n(row, now) * (row.store_size || 1), 0), 3) : null);
+      return {
+        id: line.id, item_id: item.id, name: item.name, kind: named('store_kinds', item.kind_id), unit: line.unit, pack: line.pack, pack_size: line.pack_size, quantity: line.quantity, left_then: line.left_then, a_day: line.a_day,
+        price: last ? last.cost / last.quantity : null, brought_by: broughtBy(item.id), state: one.voided_at ? null : on.length ? 'ordered' : one.closed_at ? 'closed' : 'waiting',
+        orders: on.map(({ order }) => ({ id: order.id, lpo_no: order.lpo_no, supplier: nameOf('suppliers', order.supplier_id).name })), ordered: sum((row) => row.quantity), accepted: sum((_, now) => now.accepted), to_come: sum((_, now) => now.to_come),
+      };
+    }).filter((line) => !isWaiting || line.state === 'waiting');
+    const has = (state) => lines.some((line) => line.state === state);
+    return {
+      id: one.id, req_no: one.req_no, day: one.day, note: one.note, by: whoIs(one.created_by), created_at: one.created_at, is_void: !!one.voided_at, void_reason: one.void_reason, closed_on: one.closed_at?.slice(0, 10) || null, close_reason: one.close_reason, closed_by: whoIs(one.closed_by), lines,
+      state: one.voided_at ? 'void' : has('waiting') ? (has('ordered') ? 'part' : 'waiting') : !has('ordered') ? 'closed' : lines.some((line) => line.to_come > 0) ? 'ordered' : 'done',
+    };
+  }).filter((one) => one.lines.length).sort((a, b) => (a.created_at < b.created_at) === !isWaiting ? 1 : -1);
+
+  const listed = (day = TODAY) => [...tables.store_items].sort(byName).map((i) => {
+    const item = asShown(i, day);
+    const [, a_day = null, days = null, until = null] = (day === TODAY && hasRequests && USED.find(([n]) => tables.store_items[n].id === i.id)) || [];
+    const coming = day !== TODAY ? 0 : orderLinesOf().filter(({ line, to_come }) => line.store_item_id === i.id && to_come > 0).reduce((all, one) => all + one.to_come * (one.line.store_size || 1), 0);
+    const asked = day !== TODAY ? 0 : requestRows(null, true).flatMap((one) => one.lines).filter((line) => line.item_id === i.id).reduce((all, line) => all + line.quantity, 0);
+    return { ...item, a_day, weeks: a_day === null ? null : 4, days, until, coming, asked, brought_by: broughtBy(i.id) };
+  });
 
   return {
     get_store_items: ({ p_day }, person) => {
       check(person, 'stores.see');
       const names = (list, key) => [...tables[list]].sort(byName).map(({ id, name }) => ({ id, name, items: tables.store_items.filter((i) => i[key] === id).length }));
-      return { items: listed(p_day || TODAY), kinds: names('store_kinds', 'kind_id'), places: names('store_places', 'place_id') };
+      return { items: listed(p_day || TODAY), kinds: names('store_kinds', 'kind_id'), places: names('store_places', 'place_id'), term: { year: 2026, term: 2, starts_on: '2026-04-27', ends_on: '2026-07-31', day_count: 17 }, has_terms: true };
     },
     get_store_ledger: ({ p_item_id, p_from, p_to }, person) => {
       check(person, 'stores.see');
@@ -166,7 +220,7 @@ export function createStores(tables, access, { hasDeliveries = true, hasIssues =
       check(person, 'stores.see');
       const items = listed().filter((i) => i.is_active);
       return {
-        items: items.length, uncounted: items.filter((i) => !i.is_counted).length, low: items.filter((i) => i.is_counted && i.low_at !== null && i.quantity <= i.low_at).sort((a, b) => (a.quantity > 0) - (b.quantity > 0)).map((i) => i.name),
+        items: items.length, uncounted: items.filter((i) => !i.is_counted).length, low: items.filter((i) => i.is_counted && (i.quantity === 0 || (i.low_at === null ? (i.days ?? 7) < 7 : i.quantity <= i.low_at)) && !i.coming && !i.asked).sort((a, b) => (a.quantity > 0) - (b.quantity > 0)).map((i) => i.name),
         expiring: items.filter((i) => i.quantity > 0 && i.expires_on && i.expires_on <= '2026-08-14').sort((a, b) => (a.expires_on < b.expires_on ? -1 : 1)).map(({ id, name, expires_on }) => ({ id, name, expires_on })),
         coming: tables.purchase_orders.filter((o) => orderLinesOf(o.id).some((line) => line.to_come > 0)).map((o) => nameOf('suppliers', o.supplier_id).name),
       };
@@ -226,11 +280,11 @@ export function createStores(tables, access, { hasDeliveries = true, hasIssues =
     },
     get_goods_for_bills: (_, person) => {
       check(person, 'finance.see');
-      if (!tables.school_registrations[0].departments?.includes('stores')) return { is_on: false, needs_goods: false, items: [], orders: [], bills: [], waiting: [] };
+      if (!tables.school_registrations[0].departments?.includes('stores')) return { is_on: false, needs_goods: false, items: [], orders: [], bills: [], waiting: [], requests: [] };
       return {
         is_on: true, needs_goods: tables.store_settings[0].needs_goods, items: listed().filter((i) => i.is_active).map(({ id, name, kind, unit, pack, pack_size }) => ({ id, name, kind, unit, pack, pack_size, head: null })),
         orders: tables.purchase_orders.map((o) => ({ id: o.id, lines: orderLinesOf(o.id) })).filter(({ lines }) => lines.some((line) => line.accepted > 0 || line.to_come > 0)).map(({ id, lines }) => ({ id, goods: lines.every((one) => one.accepted >= one.line.quantity) ? 'in' : lines.some((one) => one.accepted > 0) ? 'part' : 'not', is_waiting: lines.some((one) => one.to_come > 0) })),
-        bills: [], waiting: counted((one) => one.supplier_id && !one.bill_id).map(forBill),
+        bills: [], waiting: counted((one) => one.supplier_id && !one.bill_id).map(forBill), requests: requestRows(null, true),
       };
     },
     get_goods_of: ({ p_order_id, p_bill_id }, person) => {
@@ -239,6 +293,17 @@ export function createStores(tables, access, { hasDeliveries = true, hasIssues =
         lines: p_order_id ? orderLinesOf(p_order_id).map(({ order_item_id, accepted, rejected, billed, to_come }) => ({ order_item_id, accepted, rejected, billed, to_come })) : [],
         deliveries: counted((one) => (p_order_id && one.order_id === p_order_id) || (p_bill_id && one.bill_id === p_bill_id)).map(forBill),
       };
+    },
+    get_store_requests: ({ p_id }, person) => { if (!access.can(person, 'finance.see')) check(person, 'stores.see'); return requestRows(p_id); },
+    find_store_requests: ({ p_text }, person) => {
+      check(person, 'stores.see');
+      const words = p_text.toLowerCase().split(/\s+/).filter(Boolean);
+      return requestRows().map((one) => ({ id: one.id, req_no: one.req_no, day: one.day, items: one.lines.map((line) => line.name).join(', '), is_void: one.is_void })).filter((one) => words.every((word) => `${one.req_no} ${one.items}`.toLowerCase().includes(word))).slice(0, 6);
+    },
+    get_store_request_figures: (_, person) => {
+      check(person, 'finance.see');
+      const waiting = requestRows(null, true);
+      return { waiting: waiting.length, items: [...new Set(waiting.flatMap((one) => one.lines.map((line) => line.name)))].sort(), since: waiting[0]?.day || null };
     },
     find_in_stores: ({ p_text }, person) => {
       check(person, 'stores.see');

@@ -1,13 +1,13 @@
 export const pages = {
   stores: {
-    what: 'How much there is in the store, what is running low, what expires soon, what is on its way, and what went out today.',
-    tips: ['Press a figure to see which items it is about.', 'Press an item to see its ledger.'],
+    what: 'How much there is in the store and how long it lasts, what expires soon, what is on its way, and what went out today.',
+    tips: ['Press a figure to see which items it is about.', 'Press an item to see its ledger.', 'How long a thing lasts is reckoned from what was used in the last four weeks of school. Holidays do not count. For a new item the app says nothing until it has been given out for two weeks.'],
   },
   'stores-stock': {
     what: 'Everything that the school keeps, with how much there is. Nobody types the stock: it follows from what was counted, and from what came in and went out.',
     steps: ['Press “Add an item”, or “From Excel” for a whole list.', 'Say what it is counted in, such as kg, and how it comes, such as a bag of 90 kg.', 'Type how much there is now, or count everything later in one go.'],
     tips: [
-      'Give an item a level at which to order. It then shows as running low in time.', 'With full bags and what is loose, you need not reckon in your head: 12 bags and 30 kg.',
+      'Give an item a level at which to order. It then shows as running low in time. Without one, it is low when it lasts for less than a week.', 'With full bags and what is loose, you need not reckon in your head: 12 bags and 30 kg.',
       'In Excel, “12 bags 30 kg” is understood too.', 'A price that nobody knows stays empty. It is then not in the value, and the page says so.',
     ],
   },
@@ -34,14 +34,19 @@ export const pages = {
       'A mistake can be taken back on the same day by whoever typed it. After that it takes someone with full control.', 'For Sports, say what a thing is there. It is then added to the kit of Sports.', 'What goes back to a supplier begins at its delivery: open it under Deliveries and press “Some goes back”.',
     ],
   },
+  'stores-orders': {
+    what: 'What is running low and was asked for, and what is ordered and on its way.',
+    steps: ['Press “Ask to order”.', 'Choose for how long it should be enough, and tick what is to be bought. The app fills in how much is missing.', 'Change the amounts as you like, and press “Ask for them”.', 'Whoever makes the orders finds the request in Finance, under Suppliers and bills. Or print it.'],
+    tips: ['What is on its way or was asked for already is taken off what is missing.', 'A request can become several orders, one for each supplier. Open it to see what became of each item.', 'When something was bought another way, open the request and press “Nothing more is needed”.', 'The end of the term comes from the term dates in Settings.'],
+  },
   'stores-first-count': {
     what: 'Every item that is not counted yet. This is done once, on the day that the store moves into the app.',
     steps: ['Print the sheet, and count with someone beside you.', 'Type what you counted, and the price when you know it.', 'Press Save. You can save a part and go on later.'],
     tips: ['Type 0 when there is none. An empty box means: not counted yet.', 'Choose the day on which you counted, when that was not today.'],
   },
   'stores-reports': {
-    what: 'What was in store at the end of any day, what came in, what went out and what it cost, and the stores ledger of one item or of all.',
-    tips: ['Choose a kind or a store to see only a part.', 'Under “Given out”, choose “By who got it” to see what the kitchen or a class used.', 'The value is what was paid, with the oldest used first. It is a report, and is not booked in the accounts.', 'Press an item in the ledger to see every line of it.'],
+    what: 'What was in store at the end of any day, what is to be ordered, what came in, what went out and what it cost, and the stores ledger of one item or of all.',
+    tips: ['Choose a kind or a store to see only a part.', '“To order” has everything that is low or does not last until the end of the term, with what is missing and what it cost the last time.', 'Under “Given out”, choose “By who got it” to see what the kitchen or a class used.', 'The value is what was paid, with the oldest used first. It is a report, and is not booked in the accounts.', 'Press an item in the ledger to see every line of it.'],
   },
   'stores-settings': {
     what: 'The names of your stores and shelves and of the kinds of things, the places that take things, and who inspects what comes in.',
@@ -70,11 +75,18 @@ export const articles = [
     tips: ['A storekeeper adds items and counts them. Changing a count of an earlier day takes someone with full control, such as the head. So nobody signs off their own mistakes.', 'The bursar, the accountant and the auditor can look at everything in Stores.'],
   },
   {
+    id: 'stores-ask', page: 'stores-orders', title: 'Ask to order what is running low',
+    keywords: 'request requisition order low running out ask bursar buy lpo purchase reorder term',
+    what: 'So that things are bought in time, and nobody has to carry a list to the office.',
+    steps: ['In Stores, open Orders and press “Ask to order”.', 'Tick what is to be bought, and look at the amounts.', 'Press “Ask for them”.', 'In Finance, under Suppliers and bills, the bursar presses “Make an order”, chooses the supplier and saves it.', 'When it arrives, take it in under Deliveries.'],
+    tips: ['If the school does not use Finance here, print the request and order from it. When you have ordered, open it and press “Nothing more is needed”.', 'When an order is cancelled, what was on it waits again.'],
+  },
+  {
     id: 'stores-delivery', page: 'stores-deliveries', title: 'From an order to the payment',
     keywords: 'delivery order lpo bill invoice pay goods received note grn inspection committee supplier check three way',
     what: 'The order, the goods, the bill and the payment as one line, so that the school pays only for what came.',
     steps: [
-      'In Finance, make the order. Choose the item from the store list, and how it is bought, such as in bags.',
+      'In Finance, make the order, or make it from what the store asks for. Choose the item from the store list, and how it is bought, such as in bags.',
       'When it arrives, the storekeeper takes it in under Deliveries, with the inspection committee.',
       'When the bill comes, open the order in Finance and press “The bill came”. What was accepted stands there already.',
       'Look at what the window says when the bill and the goods differ. Then save, and pay the bill.',

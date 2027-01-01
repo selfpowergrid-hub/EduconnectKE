@@ -50,3 +50,19 @@ export const issues = {
     }));
   },
 };
+
+// Requests to order, by their number, their note or an item.
+export const requests = {
+  needs: 'stores.see',
+  finds: 'request to order',
+  type: 'its number, or an item',
+  async find(text, { schoolId }) {
+    if (text.trim().length < 3) return [];
+    const { data, error } = await supabase.rpc('find_store_requests', { p_school_id: schoolId, p_text: text });
+    if (error) throw error;
+    return data.map((one) => ({
+      key: `request ${one.id}`, label: one.req_no, hint: [one.items, longDate(one.day), one.is_void && 'taken back'].filter(Boolean).join(', '),
+      page: 'stores-orders', open: { request: one.id },
+    }));
+  },
+};

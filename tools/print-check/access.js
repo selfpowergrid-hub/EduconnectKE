@@ -37,7 +37,7 @@ const SPORTS = ['sports', 'sport_settings', 'sport_squads', 'sport_squad_coaches
   'sport_venues', 'sport_sessions', 'sport_attendance', 'sport_events', 'sport_fixtures', 'sport_entries', 'sport_records',
   'sport_goals', 'sport_reviews', 'sport_scholarships'];
 const TRANSPORT = ['transport_routes', 'transport_stops', 'transport_buses', 'transport_crew', 'transport_ways', 'transport_settings', 'transport_absences', 'transport_alerts', 'transport_trips', 'transport_trip_learners'];
-const STORES = ['store_kinds', 'store_places', 'store_items', 'store_moves', 'store_takers', 'store_issues', 'store_issue_lines'];
+const STORES = ['store_kinds', 'store_places', 'store_items', 'store_moves', 'store_takers', 'store_issues', 'store_issue_lines', 'store_requests', 'store_request_lines'];
 const LIBRARY = ['library_settings', 'library_titles', 'library_receipts', 'library_receipt_lines', 'library_copies', 'library_moves', 'library_loans', 'library_sharers', 'learner_subjects', 'library_years', 'library_year_lines', 'library_remarks', 'library_losses', 'library_counts', 'library_count_lines', 'library_count_copies'];
 const refuse = (message, code = '42501') => { throw Object.assign(new Error(message), { code }); };
 

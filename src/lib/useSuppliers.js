@@ -52,7 +52,7 @@ export function useSuppliers(schoolId) {
   const suppliers = data.suppliers.map((one) => ({
     ...one, owed: cents(sum(bills.filter((row) => row.supplier_id === one.id), (row) => row.open)), ahead: cents(sum(payments.filter((row) => row.supplier_id === one.id), (row) => row.ahead)),
   })).sort(byName);
-  const goods = data.goods || { is_on: false, needs_goods: false, items: [], orders: [], bills: [], waiting: [] };
+  const goods = data.goods || { is_on: false, needs_goods: false, items: [], orders: [], bills: [], waiting: [], requests: [] };
   const [item, orderGoods, billGoods] = [goods.items, goods.orders, goods.bills].map(find);
   const isBank = new Set(data.banks.map((one) => one.gl_account_id));
 
@@ -68,6 +68,7 @@ export function useSuppliers(schoolId) {
     billsOf: (orderId) => bills.filter((one) => one.purchase_order_id === orderId && one.status !== 'void').reverse(),
     // isOn: the school uses Stores. waiting: deliveries that no bill charges for yet
     goods: {
+      requests: goods.requests || [], // what the store asks for and is on no order yet
       isOn: goods.is_on, isRule: goods.needs_goods, items: goods.items, item, waiting: goods.waiting,
       ofOrder: (id) => orderGoods(id), ofBill: (id) => billGoods(id), isMissing: (id) => ['not', 'part'].includes(billGoods(id)?.goods),
     },

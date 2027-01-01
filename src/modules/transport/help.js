@@ -27,9 +27,9 @@ export const pages = {
     ],
   },
   'transport-settings': {
-    what: 'Where the school is, when the buses should be there and when they leave, and the days of each term.',
-    steps: ['Press “Put the school on the map”. Look for your town or road, move the map until the pin is at the gate, and press “Put it here”.', 'Type the times and the days of the terms, and press Save.'],
-    tips: ['Without the place, the app cannot see that a bus has reached school: the assistant says it.'],
+    what: 'Where the school is, when the buses should be there and when they leave.',
+    steps: ['Press “Put the school on the map”. Look for your town or road, move the map until the pin is at the gate, and press “Put it here”.', 'Type the times, and press Save.'],
+    tips: ['Without the place, the app cannot see that a bus has reached school: the assistant says it.', 'The dates of the terms are typed in Settings, under Term dates. Outside a term no bus is expected.'],
   },
   'transport-ways': {
     what: 'How each day scholar comes to school and goes home: by school bus, walking, by matatu and so on. Boarders are not here.',

@@ -3,9 +3,10 @@ import '../../components/stores/stores.css';
 import { Bars } from '../../components/Bars';
 import OnItsWay from '../../components/stores/OnItsWay';
 import Signs from '../../components/stores/Signs';
-import { count, dayOf, kes, shortKes } from '../../lib/format';
+import { count, dayOf, kes, longDate, shortKes } from '../../lib/format';
 import { costsOf, givenInWords, toInWords } from '../../lib/issues';
-import { amountInWords, isExpiring, isGone, isLow, isUncounted, worthOf } from '../../lib/stores';
+import { byNeed, isShort, isWaitedFor, isWanting, lastsInWords, termInWords, rateInWords, waitedInWords } from '../../lib/requests';
+import { amountInWords, isExpiring, isGone, isUncounted, worthOf } from '../../lib/stores';
 import { useStoreOrders } from '../../lib/useDeliveries';
 import { useIssues } from '../../lib/useIssues';
 import { useStores } from '../../lib/useStores';
@@ -14,7 +15,7 @@ import { EmptyState, Section, StatTile, Table, Waiting } from '../../ui';
 
 // Stores, Overview: how much there is, what is running low, what is on its way, and what went out today.
 export default function Stores({ school, access }) {
-  const { items, status, reload } = useStores(school.id);
+  const { items, term, status, reload } = useStores(school.id);
   const { orders } = useStoreOrders(school.id); // when they do not load, Deliveries says so
   const { issues } = useIssues(school.id, dayOf(), dayOf()); // and here Give out
   const mayEdit = access.can('stores.edit');
@@ -38,28 +39,31 @@ export default function Stores({ school, access }) {
     );
   }
   const [uncounted, expiring, worth] = [used.filter(isUncounted), used.filter((one) => isExpiring(one, today)), worthOf(used)];
-  const short = used.filter((one) => isLow(one) || isGone(one)).sort((a, b) => (a.quantity > 0) - (b.quantity > 0));
+  const low = used.filter(isWanting).sort(byNeed);
+  const short = used.filter((one) => !isWanting(one) && isShort(one, term)).sort(byNeed);
   const given = issues.filter((one) => !one.is_void);
   const { cost } = costsOf(given.flatMap((one) => one.lines));
   const kinds = [...new Set(used.map((one) => one.kind))].map((kind) => ({ kind, ...worthOf(used.filter((one) => one.kind === kind)) })).filter((one) => one.value > 0).sort((a, b) => b.value - a.value);
   const columns = [
     { key: 'name', label: 'Item', render: (one) => <><PageLink page={page('stores-item')} open={{ item: one.id }} className="ui-link">{one.name}</PageLink><span className="ui-small">{[one.kind, one.place].filter(Boolean).join(', ')}</span></> },
     { key: 'left', label: 'Left', render: (one) => amountInWords(one, one.quantity) },
-    { key: 'low', label: 'Order at', isWide: true, render: (one) => (one.low_at === null ? '–' : amountInWords(one, one.low_at)) },
-    { key: 'sign', label: 'How it is', render: (one) => <Signs item={one} /> },
+    { key: 'lasts', label: 'Lasts until', isWide: true, render: (one) => <>{lastsInWords(one) || '–'}{rateInWords(one) && <span className="ui-small">{rateInWords(one)}</span>}</> },
+    { key: 'sign', label: 'How it is', render: (one) => <><Signs item={one} />{isWaitedFor(one) && <span className="ui-small">{waitedInWords(one)}</span>}</> },
   ];
+  const ends = [columns[0], columns[1], { ...columns[2], isWide: false }, { key: 'wait', label: 'On its way', isWide: true, render: (one) => waitedInWords(one) || '–' }];
   return (
     <div className="ui ui-page" data-department="stores">
       <div className="ui-tiles">
         <StatTile as={PageLink} page={page('stores-stock')} icon={Package} label="Items" value={used.length} note={uncounted.length ? `${uncounted.length} not counted yet` : 'all are counted'} />
         <StatTile as={PageLink} page={page('stores-reports')} icon={Coins} label="Worth" value={shortKes(worth.value)} note={worth.unpriced ? `${count(worth.unpriced, 'item')} without a price` : 'at what was paid'} />
-        <StatTile as={PageLink} page={page('stores-stock')} open={{ show: 'low' }} icon={PackageMinus} label="Running low" value={short.length} note={short.length ? `${short.filter(isGone).length} with nothing left` : 'there is enough of all'} />
+        <StatTile as={PageLink} page={page('stores-stock')} open={{ show: 'low' }} icon={PackageMinus} label="Running low" value={low.length} note={low.length ? `${low.filter(isGone).length} with nothing left` : 'nothing is low'} />
         <StatTile as={PageLink} page={page('stores-stock')} open={{ show: 'expiring' }} icon={CalendarClock} label="Expires soon" value={expiring.length} note="within 30 days" />
       </div>
       {mayEdit && uncounted.length < used.length && (
         <div className="ui-actions">
           <PageLink page={page('stores-give')} open={{ add: 'one' }} className="ui-button ui-button-primary">Give out</PageLink>
           <PageLink page={page('stores-deliveries')} open={{ add: 'one' }} className="ui-button ui-button-secondary">Take in a delivery</PageLink>
+          {low.length + short.length > 0 && <PageLink page={page('stores-orders')} open={{ add: 'low' }} className="ui-button ui-button-secondary">Ask to order</PageLink>}
         </div>
       )}
       {given.length > 0 && (
@@ -74,9 +78,10 @@ export default function Stores({ school, access }) {
           />
         </Section>
       )}
-      {short.length > 0 && <Section title="Running low" description="There is no more left than the level at which to order."><Table label="Running low" rows={short} columns={columns} most={8} /></Section>}
+      {low.length > 0 && <Section title="Running low" description="At the level at which to order, or enough for less than a week."><Table label="Running low" rows={low} columns={columns} most={8} /></Section>}
+      {short.length > 0 && <Section title={`Not enough for ${termInWords(term)}`} description={`Used up before the term ends on ${longDate(term.ends_on)}, when as much is used as in the last weeks.`}><Table label="Not enough for the term" rows={short} columns={ends} most={5} /></Section>}
       {coming}
-      {expiring.length > 0 && <Section title="Expires soon" description="Use these first."><Table label="Expires soon" rows={[...expiring].sort((a, b) => a.expires_on.localeCompare(b.expires_on))} columns={columns.filter((one) => one.key !== 'low')} most={8} /></Section>}
+      {expiring.length > 0 && <Section title="Expires soon" description="Use these first."><Table label="Expires soon" rows={[...expiring].sort((a, b) => a.expires_on.localeCompare(b.expires_on))} columns={columns} most={8} /></Section>}
       {uncounted.length > 0 && mayEdit && (
         <EmptyState icon={uncounted.length === used.length ? ClipboardList : PackageX} title={`${count(uncounted.length, 'item is', 'items are')} not counted yet`} action={<PageLink page={page('stores-first-count')} className="ui-button ui-button-primary">Count them</PageLink>}>
           Until it is counted, the app cannot say how much there is, or when to order.

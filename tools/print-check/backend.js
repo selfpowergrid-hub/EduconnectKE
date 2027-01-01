@@ -40,6 +40,8 @@ const LINKS = {
   supplier_payment_allocations: { supplier_invoices: ['supplier_invoices', 'invoice_id', 'id'] },
   supplier_invoice_items: { gl_accounts: ['gl_accounts', 'gl_account_id', 'id'] },
   purchase_orders: { suppliers: ['suppliers', 'supplier_id', 'id'] },
+  purchase_order_items: { store_request_lines: ['store_request_lines', 'request_line_id', 'id'] },
+  store_request_lines: { store_requests: ['store_requests', 'request_id', 'id'] },
   expense_vouchers: { bank_accounts: ['bank_accounts', 'bank_account_id', 'id'], gl_accounts: ['gl_accounts', 'gl_account_id', 'id'] },
   statutory_payments: { bank_accounts: ['bank_accounts', 'bank_account_id', 'id'] },
   gl_journals: { gl_journal_lines: ['gl_journal_lines', 'id', 'journal_id', 'many'] },

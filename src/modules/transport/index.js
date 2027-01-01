@@ -146,7 +146,7 @@ export default {
         },
         {
           id: 'transport-settings', path: '/transport/settings', label: 'Settings', icon: Settings2,
-          about: 'Where the school is, when the buses arrive and leave, and the dates of the terms.',
+          about: 'Where the school is, and when the buses arrive and leave.',
           words: 'term dates holiday calendar opening closing arrive leave place map school',
           needs: 'transport.setup', edits: 'transport.setup',
           load: () => import('../../pages/transport/TransportSettings'),
@@ -162,7 +162,7 @@ export default {
     { id: 'transport-routes', page: 'transport-routes', table: 'transport_routes', title: 'Make the routes and their stops', why: 'With the times of the morning and the afternoon.', optional: true },
     { id: 'transport-buses', page: 'transport-buses', table: 'transport_buses', title: 'Add the school buses', why: 'With their seats and route. Then learners can be given a seat.', optional: true },
     { id: 'transport-crew', page: 'transport-crew', table: 'transport_crew', title: 'Put the crew on their buses', why: 'Drivers and assistants come from the staff list.', optional: true },
-    { id: 'transport-settings', page: 'transport-settings', table: 'transport_settings', title: 'Say where the school is, and when the terms are', why: 'The bus app then knows when a bus is at school.', optional: true },
+    { id: 'transport-settings', page: 'transport-settings', table: 'transport_settings', title: 'Say where the school is', why: 'The bus app then knows when a bus is at school.', optional: true },
   ],
   help: () => import('./help'),
 };

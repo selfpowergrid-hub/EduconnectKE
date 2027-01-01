@@ -17,6 +17,11 @@ export const pages = {
     steps: ['Fill in the name and motto, and add the logo.', 'Fill in the contacts, and the day the next term begins.', 'Choose the levels you teach.', 'Press Save at the foot of the page.'],
     tips: ['The levels decide which grades appear in the app. If a grade is missing somewhere, look here first.', 'Your school code is on this page, and a link for parents that has it already.'],
   },
+  'term-dates': {
+    what: 'The first and the last day of each term, for this year and the next. Every module uses them: Stores to say how long things last, and Transport to know on which days buses are expected.',
+    steps: ['Take the calendar of the Ministry, or that of your school.', 'Type the first and the last day of each term.', 'Press Save.'],
+    tips: ['Leave a term empty when you do not know its days yet.', 'Type the dates of the next year before this one is over. Stores then sees past the holidays.'],
+  },
 };
 
 export const articles = [

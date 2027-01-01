@@ -1,6 +1,6 @@
-import { ChartColumn, ClipboardList, Package, PackageCheck, PackageMinus, Settings2, Warehouse } from 'lucide-react';
+import { ChartColumn, ClipboardList, Package, PackageCheck, PackageMinus, Settings2, ShoppingCart, Warehouse } from 'lucide-react';
 import today from './home';
-import { deliveries, issues, items } from './search';
+import { deliveries, issues, items, requests } from './search';
 
 export default {
   key: 'stores',
@@ -15,7 +15,7 @@ export default {
       pages: [
         {
           id: 'stores', path: '/stores', label: 'Overview', title: 'Stores', overview: true,
-          about: 'How much there is, what is running low, what expires soon, and what is on its way.',
+          about: 'How much there is, how long it lasts, what expires soon, and what is on its way.',
           needs: 'stores.see',
           load: () => import('../../pages/stores/Stores'),
         },
@@ -26,8 +26,8 @@ export default {
       pages: [
         {
           id: 'stores-stock', path: '/stores/stock', label: 'Stock', icon: Package, main: true,
-          about: 'Every item: how much there is, when to order, and what it is worth.',
-          words: 'store items inventory goods food maize stationery cleaning balance quantity add item excel import running low expiry',
+          about: 'Every item: how much there is, how long it lasts, and what it is worth.',
+          words: 'store items inventory goods food maize stationery cleaning balance quantity add item excel import running low expiry how long lasts',
           needs: 'stores.see', edits: 'stores.edit',
           load: () => import('../../pages/stores/Stock'),
         },
@@ -59,11 +59,23 @@ export default {
       ],
     },
     {
+      label: 'Buying',
+      pages: [
+        {
+          id: 'stores-orders', path: '/stores/orders', label: 'Orders', icon: ShoppingCart, main: true,
+          about: 'Ask to order what is running low, and see what is ordered and on its way.',
+          words: 'request requisition ask buy order lpo reorder running low term supplier on its way',
+          needs: 'stores.see', edits: 'stores.edit',
+          load: () => import('../../pages/stores/Orders'),
+        },
+      ],
+    },
+    {
       label: 'Reports',
       pages: [
         {
           id: 'stores-reports', path: '/stores/reports', label: 'Stores reports', icon: ChartColumn, main: true,
-          about: 'What is in store on any day and what it is worth, what came in, what went out, and the stores ledger.',
+          about: 'What is in store on any day and what it is worth, what is to be ordered, what came in, what went out, and the stores ledger.',
           words: 'report ledger audit auditor value worth print excel stock sheet consumable goods received supplier given out used cost kitchen',
           needs: 'stores.see',
           load: () => import('../../pages/stores/StoreReports'),
@@ -85,7 +97,7 @@ export default {
   ],
   today,
   learner: { needs: 'stores.see', load: () => import('./learner') },
-  search: [items, deliveries, issues],
+  search: [items, deliveries, issues, requests],
   setup: [
     { id: 'stores-items', page: 'stores-stock', table: 'store_items', title: 'Write down what is in the store', why: 'One by one, or bring in a list from Excel.' },
     { id: 'stores-count', page: 'stores-first-count', table: 'store_moves', title: 'Count how much there is', why: 'From then on the app knows the stock. Best on a day when little is left.' },

@@ -1,0 +1,14 @@
+/* The dates of the terms, a year beside the other where there is room. */
+.td-form { display: flex; flex-direction: column; gap: var(--ui-gap, 24px); }
+.td-years { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 380px), 1fr)); gap: 18px 32px; }
+.td-year { min-width: 0; margin: 0; padding: 0; border: 0; }
+.td-year > legend { margin-bottom: 6px; padding: 0; font-weight: 700; }
+.td-term { display: grid; grid-template-columns: 70px repeat(2, minmax(0, 190px)); align-items: end; gap: 10px; margin-bottom: 8px; }
+.td-term:has(.ui-field-error) { align-items: start; }
+.td-term > b { padding-bottom: 9px; }
+.td-term:has(.ui-field-error) > b { padding-top: 32px; }
+
+@media (max-width: 640px) {
+  .td-term { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .td-term > b, .td-term:has(.ui-field-error) > b { grid-column: 1 / -1; padding: 6px 0 0; }
+}

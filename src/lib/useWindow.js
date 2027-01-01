@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useRef, useState } from 'react';
 import { sendOnce } from './feeWork';
 import { saveProblem } from './saving';
 import { useUnsaved } from './useUnsaved';
@@ -20,6 +20,7 @@ export function useWindow({ open, start, onClose }) {
   const [wrong, setWrong] = useState({});
   const [busy, setBusy] = useState(false);
   const [isOpen, setIsOpen] = useState(false);
+  const isSending = useRef(false); // known at once, also between the two clicks of a double click
   const mayLeave = useUnsaved(open && isChanged);
   const set = (values) => { setForm((was) => ({ ...was, ...values })); setIsChanged(true); setWrong({}); };
   return {
@@ -27,15 +28,18 @@ export function useWindow({ open, start, onClose }) {
     box: (key) => ({ value: form[key], error: wrong[key], autoComplete: 'off', onChange: (event) => set({ [key]: event.target.value }) }),
     close: async () => { if (!busy && await mayLeave()) onClose(); },
     save: async ({ found = {}, send, find, done }) => {
+      if (isSending.current) return;
       setWrong(found);
       if (Object.keys(found).length) return;
       setBusy(true);
+      isSending.current = true;
       try {
         await done(find ? await sendOnce({ isOpen, send, find }) : { answer: await send() });
       } catch (error) {
         setIsOpen(!!error.isOpen);
         setWrong({ save: error.isOpen ? error.message : saveProblem(error) });
         setBusy(false);
+        isSending.current = false;
       }
     },
   };

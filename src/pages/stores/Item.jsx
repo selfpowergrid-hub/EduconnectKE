@@ -1,6 +1,6 @@
 import { useState } from 'react';
 import { useNavigate } from 'react-router';
-import { ArrowLeft, CalendarClock, Coins, PackageMinus, PackageOpen, SearchX } from 'lucide-react';
+import { ArrowLeft, CalendarClock, Coins, Hourglass, PackageMinus, PackageOpen, SearchX } from 'lucide-react';
 import '../../components/finance/finance.css';
 import '../../components/stores/stores.css';
 import { Facts } from '../../components/common/Paper';
@@ -13,6 +13,7 @@ import { dayOf, kes, longDate } from '../../lib/format';
 import { day as fullDay } from '../../lib/printLibrary';
 import { ledgerSheet, printLedger } from '../../lib/printStores';
 import { get, saveProblem } from '../../lib/saving';
+import { isKnown, lastsInWords, rateInWords, waitedInWords } from '../../lib/requests';
 import { amountInWords, inUnits, many, measureOf, packInWords } from '../../lib/stores';
 import { supabase } from '../../lib/supabase';
 import { together, useLoad } from '../../lib/useLoad';
@@ -96,13 +97,15 @@ function Inside({ item, ledger, store, school, access, refresh, logo, isReady })
       <div className="ui-tiles">
         <StatTile icon={PackageOpen} label="In store" value={item.is_counted ? amountInWords(item, item.quantity) : '–'} note={item.is_counted ? (item.pack && item.quantity >= item.pack_size ? inUnits(item.quantity, item.unit) : 'now') : 'not counted yet'} />
         <StatTile icon={Coins} label="Worth" value={item.is_counted && item.value !== null ? kes(item.value) : '–'} note={item.price === null ? 'price not known' : `${kes(item.price)} for one ${measureOf(item)}`} />
+        {isKnown(item) && item.quantity > 0 && <StatTile icon={Hourglass} label="Lasts until" value={lastsInWords(item)} note={rateInWords(item)} />}
         <StatTile icon={PackageMinus} label="Order more at" value={item.low_at === null ? '–' : amountInWords(item, item.low_at)} note={item.low_at === null ? 'not said' : 'or less'} />
         {item.expires && <StatTile icon={CalendarClock} label="Expires" value={item.expires_on ? longDate(item.expires_on) : '–'} note={item.expires_on ? 'the earliest that is left' : 'day not known'} />}
       </div>
-      <Facts facts={[['Counted and given out in', many(item.unit)], ['Comes in', item.pack && packInWords(item)], ['Note', item.note]]} />
+      <Facts facts={[[item.coming > 0 ? 'To come' : 'Asked for', waitedInWords(item)], ['Counted and given out in', many(item.unit)], ['Comes in', item.pack && packInWords(item)], ['Note', item.note]]} />
       {mayEdit && (
         <div className="ui-actions">
           {item.is_active && item.quantity > 0 && <PageLink page={access.find('stores-give')} open={{ item: item.id }} className="ui-button ui-button-primary">Give out</PageLink>}
+          {item.is_active && item.is_counted && <PageLink page={access.find('stores-orders')} open={{ item: item.id }} className="ui-button ui-button-secondary">Ask to order</PageLink>}
           {item.is_active && !item.is_counted && <Button variant="primary" onClick={() => setWindow('start')}>Count it</Button>}
           {item.is_active && <Button onClick={() => setWindow('item')}>Change the item</Button>}
           {item.is_active && start?.may_change && <Button onClick={() => setWindow('start')}>Correct the first count</Button>}
