@@ -1,8 +1,8 @@
 # Working without internet
 
 A plan for a school that wants the whole app to run without internet, and to update the online
-database whenever there is a connection. Nothing in this plan is built yet. The last part says how to
-set up computers and phones: what can be done today, and what follows once the steps are built.
+database whenever there is a connection. Step 1 is ready, steps 2 to 6 are not built yet. The last part
+says how to set up computers and phones: what can be done today, and what follows once they are built.
 
 ## In short
 
@@ -200,7 +200,8 @@ Once, with internet, and it takes one visit.
 1. Connect it to the school's Wi-Fi.
 2. Open the address on the card next to the router, and sign in.
 3. Put the app on the screen as described above for a computer, an Android phone or an iPhone.
-4. Teachers: open your mark lists once while you are on the Wi-Fi. From then on they also open at home.
+4. Teachers: stay signed in, and leave the app open for a minute while you are on the Wi-Fi. From then on your
+   lists also open at home.
 
 ### Every week
 
