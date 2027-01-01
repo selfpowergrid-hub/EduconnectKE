@@ -77,3 +77,10 @@
 /* One amount with its button beside it. */
 .fi-fee { display: flex; flex-wrap: wrap; align-items: flex-end; gap: 12px; }
 .fi-fee > .ui-field { flex: 0 1 320px; }
+
+/* What a family brought in place of fees, each with what it is worth. */
+.fi-goods { display: grid; gap: 10px; margin: 0; padding: 0; list-style: none; }
+.fi-goods li { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 6px 14px; align-items: start; padding: 12px 14px; border-radius: 14px; background: var(--dept-tint); }
+.fi-goods p { margin: 0; font-weight: 600; overflow-wrap: anywhere; }
+.fi-goods p .ui-small { font-weight: 400; }
+@media (max-width: 560px) { .fi-goods li { grid-template-columns: minmax(0, 1fr); } }

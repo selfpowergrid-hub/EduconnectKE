@@ -2,8 +2,9 @@ import { useState } from 'react';
 import { Plus } from 'lucide-react';
 import '../sports/sports.css';
 import './stores.css';
-import { className, dayAfter, dayOf, longDate } from '../../lib/format';
-import { againOf, givenRow, isEmptyGiven, KINDS_OF_TAKER, newGiven, TAKERS, wrongInGiven } from '../../lib/issues';
+import { className, dayAfter, dayOf, kes, longDate } from '../../lib/format';
+import { amountOf } from '../../lib/feeWork';
+import { againOf, givenRow, isEmptyGiven, isPaysWrong, KINDS_OF_TAKER, newGiven, paysFor, TAKERS, wrongInGiven } from '../../lib/issues';
 import { get } from '../../lib/saving';
 import { byClass } from '../../lib/schoolLevels';
 import { namesOf } from '../../lib/stores';
@@ -32,7 +33,7 @@ function classesOf(rows) {
 //   people  of useTakers()
 //   itemId  what goes out, when that is known
 //   again   a voucher to type again, or to give the same again. isSame: the second of these, so for today
-export default function GiveOut({ store, people, school, itemId, again, isSame, onClose, onSaved }) {
+export default function GiveOut({ store, people, school, access, itemId, again, isSame, onClose, onSaved }) {
   const say = useToast();
   const { items } = store;
   const [id] = useState(() => crypto.randomUUID()); // saving twice then makes one
@@ -54,17 +55,19 @@ export default function GiveOut({ store, people, school, itemId, again, isSame, 
   const [wrongLines, setWrongLines] = useState({});
   const kind = form.to.startsWith(PLACE) || form.to === OTHER ? 'place' : form.to;
   const isSports = kind === 'sports';
+  const mayPay = kind === 'learner' && access.uses('finance');
   const itemOf = (line) => items.find((one) => one.id === line.item);
   const filled = form.lines.filter((line) => !isEmptyGiven(line));
   const missing = again ? again.lines.length - againOf(again, items).length : 0;
   const setLines = (lines) => { set({ lines }); setWrongLines({}); };
-  const change = (line, values) => setLines(form.lines.map((one) => (one.id === line.id ? { ...one, ...values, ...('item' in values && { packs: '', loose: '', kit: people.kit_of[values.item] || '' }) } : one)));
+  const change = (line, values) => setLines(form.lines.map((one) => (one.id === line.id ? { ...one, ...values, ...('item' in values && { packs: '', loose: '', kit: people.kit_of[values.item] || '', pays: '', isPaysTyped: false }) } : one)));
+  const payable = mayPay ? filled.reduce((sum, line) => sum + (amountOf(paysFor(line, itemOf(line))) || 0), 0) : 0;
   // Who took it the last time stands there, until someone types another name.
   const choose = (values, name = '') => set({ ...values, ...((!form.taken_by.trim() || form.taken_by === form.offered) && { taken_by: name, offered: name }) });
   const chooseTo = (to) => choose({ to, name: '', staff: '', klass: '', bus: '', learner: null }, people.takers.find((one) => `${PLACE}${one.name}` === to)?.last_by || '');
 
   const send = () => {
-    const inLines = Object.fromEntries((filled.length ? filled : form.lines.slice(0, 1)).map((line) => [line.id, wrongInGiven(line, itemOf(line), filled, isSports)]).filter(([, found]) => Object.keys(found).length));
+    const inLines = Object.fromEntries((filled.length ? filled : form.lines.slice(0, 1)).map((line) => [line.id, { ...wrongInGiven(line, itemOf(line), filled, isSports), ...(mayPay && isPaysWrong(paysFor(line, itemOf(line))) && { pays: 'Type an amount, or leave it empty.' }) }]).filter(([, found]) => Object.keys(found).length));
     setWrongLines(inLines);
     const [level, stream] = form.klass.split(' ');
     const found = {
@@ -83,7 +86,7 @@ export default function GiveOut({ store, people, school, itemId, again, isSame, 
           day: form.day, to_kind: kind, to: form.to === OTHER ? form.name : form.to.slice(PLACE.length), staff_id: form.staff || null, level_id: kind === 'class' ? level : null, stream_id: stream || null, student_id: form.learner?.student_id || null, bus_id: form.bus || null,
           taken_by: form.taken_by, what_for: form.what_for, book_no: form.book_no,
         },
-        p_lines: filled.map((line) => givenRow(line, itemOf(line), isSports)),
+        p_lines: filled.map((line) => givenRow(line, itemOf(line), isSports, mayPay)),
       })),
       find: () => oneIssue(school.id, id),
       done: async ({ answer, found: there }) => {
@@ -120,9 +123,10 @@ export default function GiveOut({ store, people, school, itemId, again, isSame, 
       {isSports && <p className="ui-note">{people.kits.length ? 'Say what a thing is in Sports, and it is added to the kit there.' : 'Sports has no kinds of kit yet. Add them there first when these should be counted as kit.'}</p>}
 
       <ol className="st-taken" aria-label="What goes out">
-        {form.lines.map((line, i) => <OutLine key={line.id} {...{ line, items, busy }} item={itemOf(line)} lines={form.lines} number={i + 1} kits={isSports ? people.kits : []} wrong={wrongLines[line.id] || {}} onChange={(values) => change(line, values)} onRemove={form.lines.length > 1 ? () => setLines(form.lines.filter((one) => one.id !== line.id)) : null} />)}
+        {form.lines.map((line, i) => <OutLine key={line.id} {...{ line, items, busy }} item={itemOf(line)} lines={form.lines} number={i + 1} kits={isSports ? people.kits : []} mayPay={mayPay} wrong={wrongLines[line.id] || {}} onChange={(values) => change(line, values)} onRemove={form.lines.length > 1 ? () => setLines(form.lines.filter((one) => one.id !== line.id)) : null} />)}
       </ol>
       <div className="ui-actions"><Button small icon={Plus} onClick={() => setLines([...form.lines, newGiven()])}>Add a line</Button></div>
+      {payable > 0 && <p aria-live="polite"><strong>{kes(payable)}</strong> goes to Finance, who puts it on the invoice of {form.learner?.name || 'the learner'}.</p>}
       {wrong.lines && <Notice tone="bad">{wrong.lines}</Notice>}
     </Dialog>
   );

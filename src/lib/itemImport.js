@@ -14,7 +14,8 @@ const COLUMNS = [
   { key: 'pack', heading: 'Comes in', name: 'Comes in', words: ['comesin', 'pack', 'package', 'packaging'], not: /size|holds|inone/ },
   { key: 'pack_size', heading: 'How much in one', name: 'How much in one', words: ['howmuchinone', 'packsize', 'inone', 'holds', 'unitsperpack', 'perpack', 'size'] },
   { key: 'quantity', heading: 'In store now', name: 'In store now', words: ['instorenow', 'instore', 'quantity', 'qty', 'balance', 'stock', 'howmuch', 'count', 'available'], not: /order|value|inone|unit/ },
-  { key: 'price', heading: 'Price of one', name: 'Price of one', words: ['priceofone', 'price', 'unitprice', 'unitcost', 'cost', 'rate'], not: /total|amount/ },
+  { key: 'price', heading: 'Price of one', name: 'Price of one', words: ['priceofone', 'price', 'unitprice', 'unitcost', 'cost', 'rate'], not: /total|amount|family|parent/ },
+  { key: 'family_price', heading: 'A family pays', name: 'A family pays', words: ['afamilypays', 'familypays', 'familyprice', 'parentpays', 'parentprice', 'sellingprice'] },
   { key: 'expires_on', heading: 'Expires on', name: 'Expires on', words: ['expireson', 'expiry', 'expirydate', 'expires', 'bestbefore', 'expdate'] },
   { key: 'low_at', heading: 'Order more at', name: 'Order more at', words: ['ordermoreat', 'orderat', 'reorderlevel', 'reorder', 'minimum', 'minimumstock', 'level'] },
   { key: 'note', heading: 'Note', name: 'Note', words: ['note', 'notes', 'remark', 'remarks', 'comment', 'comments'] },
@@ -92,6 +93,10 @@ export function checkItems(rows, { items, newId }) {
     const quantity = quantityFrom(row.quantity, item);
     let price = row.price ? amountOf(least(row.price)) : null;
     if (price !== null && !(price >= 0)) { warn.push(`The price “${row.price}” is left out`); price = null; }
+    if (row.family_price && row.family_price !== '-') {
+      const pays = amountOf(least(row.family_price));
+      if (pays > 0) form.family_price = String(pays); else warn.push(`What a family pays, “${row.family_price}”, is left out`);
+    }
     let start = null;
     let isKept = false;
     if (Number.isNaN(quantity) || quantity >= 1e9) { if (form.unit && !boxes.pack_size) wrong.push(`“${row.quantity}” is not understood. Write ${item.pack ? `12 ${many(item.pack)} 30 ${many(item.unit)}, or ` : ''}a number of ${many(item.unit)}`); }
@@ -109,16 +114,16 @@ export const importRow = (row, day) => itemRow(row.id, row.form, row.start && { 
 export function saveItemList({ schoolName, items, kinds, places }) {
   const used = items.filter((one) => one.is_active);
   const day = (text) => (text ? text.split('-').reverse().join('/') : '');
-  const rows = used.map((one) => [one.name, one.kind, one.place || '', one.unit, one.pack || '', one.pack_size ?? '', one.is_counted ? one.quantity : '', one.price ?? '', day(one.expires_on), one.low_at ?? '', one.note || '']);
+  const rows = used.map((one) => [one.name, one.kind, one.place || '', one.unit, one.pack || '', one.pack_size ?? '', one.is_counted ? one.quantity : '', one.price ?? '', one.family_price ?? '', day(one.expires_on), one.low_at ?? '', one.note || '']);
   return saveSheets({
-    name: `Items of the store ${schoolName}`, widths: [30, 16, 18, 12, 12, 16, 18, 14, 14, 16, 30],
+    name: `Items of the store ${schoolName}`, widths: [30, 16, 18, 12, 12, 16, 18, 14, 14, 14, 16, 30],
     sheets: [
       { name: 'Items', rows: [COLUMNS.map((one) => one.heading), ...rows] },
       { name: 'How to fill it in', rows: [
         ['Column', 'What to type', 'For example'],
         ['Item', 'What it is. Each has a line of its own', 'Maize'], ['Kind', [...new Set([...kinds.map((one) => one.name), ...KINDS])].join(', '), 'Food'], ['Kept in', places.map((one) => one.name).join(', ') || 'The store or the shelf', 'Food store'],
         ['Counted in', `What it is given out in: ${UNITS.join(', ')}`, 'kg'], ['Comes in', 'How it is bought. Empty when it comes in no pack', 'bag'], ['How much in one', 'How much is in one pack', '90'],
-        ['In store now', 'What you counted. Empty: not counted yet. 0: there is none', '12 bags 30 kg'], ['Price of one', 'Of one pack, or of one unit when it comes in no pack. Empty when it is not known', '4500'],
+        ['In store now', 'What you counted. Empty: not counted yet. 0: there is none', '12 bags 30 kg'], ['Price of one', 'Of one pack, or of one unit when it comes in no pack. Empty when it is not known', '4500'], ['A family pays', 'What a learner pays for one that they get, such as a sweater. Empty when it is free', '1200'],
         ['Expires on', 'Only for what has a day on it', '12/8/2027'], ['Order more at', 'With how much left it is time to order', '2 bags'], ['Note', 'Anything else', ''],
       ] },
     ],

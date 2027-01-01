@@ -183,6 +183,7 @@ export function createBackend(tables, users, { fail = [], slow = [], late = fals
   const paidOn = (bill) => tables.supplier_payment_allocations.filter(a => a.invoice_id === bill.id).reduce((a, r) => a + r.amount, 0);
   const isOwed = (b) => ['posted', 'part_paid'].includes(b.status);
 
+  const money = createMoney(tables, access);
   const functions = {
     get_fee_ledger_totals: () => {
       const sum = (rows) => rows.reduce((a, r) => a + Number(r.total ?? r.amount), 0);
@@ -247,12 +248,12 @@ export function createBackend(tables, users, { fail = [], slow = [], late = fals
     },
     ...createFigures(tables, access),
     ...access.functions,
-    ...createMoney(tables, access),
+    ...money,
     ...books.functions,
     ...createMoneyOut(tables, access, books),
     ...createLibrary(tables, access),
     ...createSports(tables, access),
-    ...createStores(tables, access),
+    ...createStores(tables, access, { money }),
     ...createTransport(tables, access),
     resolve_school_by_code: ({ p }) => tables.school_registrations.find(s => s.school_code === p.toUpperCase())?.id,
     // supabase/migrations/20261226140000_parent_tries.sql

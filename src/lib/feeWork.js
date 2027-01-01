@@ -7,7 +7,8 @@ import { supabase } from './supabase';
 
 const CENT = 0.005; // less than this is nothing
 export const TERM_KEYS = ['t1', 't2', 't3'];
-export const METHODS = { mpesa: 'M-PESA', cash: 'Cash', bank: 'Bank', cheque: 'Cheque' };
+export const METHODS = { mpesa: 'M-PESA', cash: 'Cash', bank: 'Bank', cheque: 'Cheque' }; // what someone can choose
+export const PAID_BY = { ...METHODS, goods: 'Goods' }; // and food in place of fees, which comes over the store
 
 // "12,500", "KES 12 500" -> 12500. Nothing typed: null. Not an amount: NaN.
 export function amountOf(text) {

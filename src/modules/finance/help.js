@@ -61,6 +61,14 @@ export const pages = {
       '“Pays already” means that their invoice has something for transport from your fee structure. Use one of the two, not both.',
     ],
   },
+  'fee-stores': {
+    what: 'What families pay for from the store, such as a uniform, and food that they bring instead of fees.',
+    steps: ['Under “To put on invoices”, look at the amounts, tick them, and press “Charge”.', 'Under “Brought instead of fees”, press “Decide” beside a family.', 'Type what it is worth, choose what it is booked as, and press “Count it as fees”. The family gets a receipt.'],
+    tips: [
+      'The storekeeper says what a family pays and writes down what came. Only Finance puts it on an invoice or counts it as fees.', 'Goods are no money. They lower what the learner owes, and stand in the accounts as food or another cost. Cash and bank stay as they are.',
+      'Agree with the board on the price of a bag at the start of the term, so that every family gets the same.', 'Does it not count, such as a gift? Say why. The storekeeper sees it. You can still count it later.', 'Was a wrong amount typed? Open the receipt and make the payment void. What came then waits here again.',
+    ],
+  },
   'pocket-money': {
     what: 'Money kept for learners. It never mixes with school fees.',
     steps: ['Find the learner, and press their name.', 'Press “Put money in” or “Give money out”.', 'Press Print if the parent asks for a statement.'],

@@ -178,7 +178,7 @@ export function createDriver({ tables, log, captured, early = false, fail = [] }
     }
   }
 
-  return { results, until: ready, settle, page, button, click, clickText, field, set, pick, open, print, refuse, refuseButton, change, leaveAndReturn, failing };
+  return { results, tables, until: ready, settle, page, button, click, clickText, field, set, pick, open, print, refuse, refuseButton, change, leaveAndReturn, failing };
 }
 
 const dialog = () => document.querySelector('dialog[open]');
@@ -906,6 +906,19 @@ export const SCENES = {
       await ui.pick('In the order of', 'Kinds');
       await ui.print('stores-report-register', () => ui.click('Print', ui.page()));
     },
+    // Last, because the school then has more in its store: a uniform that a family pays for, and maize in
+    // place of fees.
+    async (ui) => {
+      ui.tables.addFamilies();
+      await ui.open('Stores', 'Give out');
+      await openRow(ui, 'SIV-2026-000051');
+      await ui.print('stores-voucher-family-pays', () => ui.click('Print', dialog()));
+      await ui.click('Close', dialog());
+      await ui.open('Stores', 'Deliveries');
+      await openRow(ui, 'GRN-2026-000050');
+      await ui.print('stores-received-note-family', () => ui.click('Print', dialog()));
+      await ui.click('Close', dialog());
+    },
   ],
 
   // The bursar's sign-in, as the head of sports; Sports is switched on for this scene only.
@@ -1076,6 +1089,36 @@ export const SCENES = {
       ui.failing();
       await ui.click('Try again', ui.page());
       await ui.print('finance-lost-kit', () => ui.click('Print', ui.page()));
+    },
+    // Uniforms from the store that were charged, and maize that is counted as fees, with its receipt. Last,
+    // because more is paid then.
+    async (ui) => {
+      ui.tables.addFamilies();
+      ui.failing('get_store_charges', 'get_store_fee_goods');
+      await ui.open('Finance', 'Goods and fees');
+      await ui.refuseButton('finance-goods-charged', 'Print', 'did not load');
+      ui.failing('get_store_fee_goods');
+      await ui.click('Try again', ui.page());
+      await ui.print('finance-goods-charged', () => ui.click('Print', ui.page()));
+      await ui.click('Brought instead of fees', ui.page());
+      await ui.refuseButton('finance-goods-for-fees', 'Print', 'did not load');
+      ui.failing();
+      await ui.click('Try again', ui.page());
+      await openRow(ui, 'GRN-2026-000050');
+      await ui.set(await ui.until(() => ui.field('Worth of Maize (KES)'), 'the worth of the maize'), '9000');
+      await ui.set(ui.field('Worth of Beans (KES)'), '1200');
+      const account = ui.field('Booked in the accounts as');
+      if (!account.value) await ui.pick('Booked in the accounts as', account.options[1].textContent);
+      await ui.click('Count it as fees', dialog());
+      await ui.until(() => !ui.button('Count it as fees'), 'the goods that count now');
+      await ui.click('Close', dialog());
+      await ui.print('finance-goods-for-fees', () => ui.click('Print', ui.page()));
+      await openRow(ui, 'GRN-2026-000050');
+      dialog().querySelector('a[href*="payments"]').click();
+      await ui.until(() => dialog()?.textContent.includes('They brought'), 'the receipt');
+      await ui.settle();
+      await ui.print('finance-receipt-goods', () => ui.click('Print', dialog()));
+      await ui.click('Close', dialog());
     },
   ],
 

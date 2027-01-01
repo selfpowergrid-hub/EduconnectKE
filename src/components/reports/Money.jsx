@@ -1,6 +1,6 @@
 import { useState } from 'react';
 import { ReceiptText } from 'lucide-react';
-import { KINDS, METHODS } from '../../lib/feeWork';
+import { KINDS, PAID_BY } from '../../lib/feeWork';
 import { className, count, dayOf, kes, longDate, money, nameOf, percent } from '../../lib/format';
 import { GRADE_NAME_TO_CODE, LEVELS } from '../../lib/schoolLevels';
 import { classOf, EVERY } from '../../lib/useFeeList';
@@ -20,7 +20,7 @@ const amountsOf = (row) => [row.billed, row.cash, row.off, row.before, row.owed]
 const isVoid = (payment) => payment.status === 'voided';
 const active = (payments) => payments.filter((one) => !isVoid(one));
 const added = (payments) => sum(active(payments), (one) => Number(one.amount));
-const howOf = (payment) => METHODS[payment.method] || payment.method || 'Cash';
+const howOf = (payment) => PAID_BY[payment.method] || payment.method || 'Cash';
 // From the first to the last, each with what had come in until then.
 function addedUp(payments) {
   let paid = 0;
@@ -43,7 +43,7 @@ export function Summary({ school, book }) {
   ];
   const sheet = () => ({
     title: `Fee Collection Summary — ${year}`, name: `Fee Collection Summary ${year}`, write: money,
-    headings: ['Scope', 'Expected (KES)', 'Cash Collected', 'Concessions', `Paid before ${year}`, 'Outstanding'],
+    headings: ['Scope', 'Expected (KES)', 'Received', 'Concessions', `Paid before ${year}`, 'Outstanding'],
     rows: [
       ...terms.map((row) => [row.name, ...amountsOf(row)]), ...(isMore(waiting) ? [['Paid, on no invoice yet', null, waiting, null, null, null]] : []),
       [`Year ${year}`, whole.billed, whole.cash + waiting, whole.off, whole.before, whole.owed], ...classes.map((row) => [row.name, ...amountsOf(row)]),
@@ -151,7 +151,7 @@ export function Voteheads({ school, book, list }) {
       ...[['billed', 'Billed'], ['cash', 'Received'], ['off', 'Taken off']].map(([key, label]) => ({ key, label, align: 'right', isWide: key !== 'cash', render: (row) => (isMore(row[key]) ? money(row[key]) : '–') })),
       { key: 'owed', label: 'Still owed', align: 'right', render: (row) => <strong>{money(row.owed)}</strong> },
     ],
-    paper: `Votehead Collections — ${tag}`, file: `Votehead Collections ${tag.replace(' — ', ' ')}`, headings: ['Votehead', 'Expected (KES)', 'Cash Collected', 'Concessions', 'Outstanding'],
+    paper: `Votehead Collections — ${tag}`, file: `Votehead Collections ${tag.replace(' — ', ' ')}`, headings: ['Votehead', 'Expected (KES)', 'Received', 'Concessions', 'Outstanding'],
     line: (row) => [row.code ? `${row.code} — ${row.name}` : row.name, row.billed, row.cash, row.off, row.owed],
     foot: [
       ...(isMore(waiting) ? [['Paid, on no invoice yet', null, waiting, null, null]] : []), ...(isMore(before) ? [[`Paid before ${year}`, null, null, null, -before]] : []),

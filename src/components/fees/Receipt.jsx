@@ -1,6 +1,6 @@
 import { useState } from 'react';
 import { Printer } from 'lucide-react';
-import { METHODS } from '../../lib/feeWork';
+import { PAID_BY } from '../../lib/feeWork';
 import { kes, longDate, money, nameOf } from '../../lib/format';
 import { amountInWords, printReceipt } from '../../lib/printFees';
 import { get, saveProblem } from '../../lib/saving';
@@ -16,12 +16,18 @@ export default function Receipt({ open, onClose, payment, fresh, book, school, m
   const [receipt, setReceipt] = useState(fresh || null);
   const [blocked, setBlocked] = useState(false);
   const [problem, setProblem] = useState('');
-  const load = useLoad(fresh ? null : payment.id, () => answer(supabase.from('fee_payment_allocations').select('amount, fee_invoice_items(description), fee_invoices(invoice_no)').eq('payment_id', payment.id)), (rows) => {
+  const load = useLoad(fresh ? null : payment.id, async () => {
+    const [rows, goods] = await Promise.all([
+      answer(supabase.from('fee_payment_allocations').select('amount, fee_invoice_items(description), fee_invoices(invoice_no)').eq('payment_id', payment.id)),
+      payment.method === 'goods' ? answer(supabase.from('fee_payments').select('narration').eq('id', payment.id).maybeSingle()) : null, // what a family brought in place of money
+    ]);
+    return { rows, goods: goods?.narration || '' };
+  }, ({ rows, goods }) => {
     const allocations = (rows || []).map((row) => ({ description: row.fee_invoice_items?.description || '—', invoice_no: row.fee_invoices?.invoice_no || '', amount: row.amount }));
     setReceipt({
       receiptNo: book.receiptNo(payment) || '(no receipt — recorded before receipting)', student: book.learner(payment.student_id), amount: Number(payment.amount), allocations,
       credit: Number(payment.amount) - allocations.reduce((sum, row) => sum + Number(row.amount), 0),
-      method: payment.method, reference: payment.reference || '', payerName: payment.payer_name || '', paidAt: payment.paid_at, isVoid: payment.status === 'voided',
+      method: payment.method, reference: payment.reference || '', payerName: payment.payer_name || '', paidAt: payment.paid_at, isVoid: payment.status === 'voided', goods,
     });
   });
   const isReady = !!receipt && book.load.status === 'ready'; // the balance has to include this payment
@@ -66,8 +72,8 @@ export default function Receipt({ open, onClose, payment, fresh, book, school, m
             <span className="ui-small">{amountInWords(receipt.amount)}</span>
           </p>
           <p className="ui-breaks">
-            {learner ? <>From <strong>{nameOf(learner)}</strong>, {learner.adm_no}, on</> : 'Received on'} {longDate(receipt.paidAt)}, by {METHODS[receipt.method] || receipt.method || 'cash'}{receipt.reference && ` (${receipt.reference})`}.
-            {receipt.payerName && ` Paid by ${receipt.payerName}.`}
+            {learner ? <>From <strong>{nameOf(learner)}</strong>, {learner.adm_no}, on</> : 'Received on'} {longDate(receipt.paidAt)}, {receipt.method === 'goods' ? 'in goods' : `by ${PAID_BY[receipt.method] || receipt.method || 'cash'}`}{receipt.reference && ` (${receipt.reference})`}.
+            {receipt.payerName && ` Paid by ${receipt.payerName}.`}{receipt.goods && ` They brought: ${receipt.goods}.`}
           </p>
           {lines.length > 0 && (
             <Table label="What it paid for" rows={lines} columns={[

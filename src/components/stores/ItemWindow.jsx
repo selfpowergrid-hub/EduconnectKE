@@ -58,6 +58,7 @@ export default function ItemWindow({ item, store, school, access, isBare, onClos
         <NameField label="Comes in" none="No pack" isOptional other="Another word" maxLength={20} options={words('pack', PACKS)} {...name('pack')} />
         {form.pack.trim() && <Field label={`${many(typedItem.unit)[0].toUpperCase()}${many(typedItem.unit).slice(1)} in one ${form.pack.trim()}`} inputMode="decimal" placeholder="Such as 90" {...box('pack_size')} />}
         <Field label={`Order more at (${many(typedItem.unit)})`} inputMode="decimal" placeholder="With this much left" {...box('low_at')} />
+        {access.uses('finance') && <Field label={`A family pays for one ${typedItem.unit} (KES)`} inputMode="decimal" placeholder="Only for what they pay, as a uniform" {...box('family_price')} />}
         <Field label="Note" maxLength={300} {...box('note')} />
       </div>
       {lowInPacks && <p className="ui-note">You are told to order when {inUnits(low, typedItem.unit)} are left. That is {inUnits(lowInPacks.packs, typedItem.pack)}{lowInPacks.loose > 0 && ` and ${inUnits(lowInPacks.loose, typedItem.unit)}`}.</p>}

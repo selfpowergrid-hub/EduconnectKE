@@ -1,6 +1,6 @@
 import { useState } from 'react';
 import { ReceiptText, SearchX } from 'lucide-react';
-import { METHODS } from '../../lib/feeWork';
+import { PAID_BY } from '../../lib/feeWork';
 import { count, kes, longDate, money, nameOf } from '../../lib/format';
 import { classOf, isFoundIn, onPage, pageOf } from '../../lib/useFeeList';
 import { sum } from '../../modules/finance/amounts';
@@ -25,7 +25,7 @@ export default function Payments({ book, onReceipt }) {
         <div className="ui-filter-long"><Field label="Find" type="search" placeholder="Name, receipt or M-PESA code" value={show.find} onChange={(event) => change({ find: event.target.value })} /></div>
         <Field as="select" label="Paid by" value={show.method} onChange={(event) => change({ method: event.target.value })}>
           <option value="all">Any way</option>
-          {Object.entries(METHODS).map(([key, name]) => <option key={key} value={key}>{name}</option>)}
+          {Object.entries(PAID_BY).filter(([key]) => key !== 'goods' || book.payments.some((one) => one.method === key)).map(([key, name]) => <option key={key} value={key}>{name}</option>)}
         </Field>
         <YearSelect book={book} />
       </div>
@@ -35,7 +35,7 @@ export default function Payments({ book, onReceipt }) {
             <Table label="Payments" rows={onPage(page, rows)} columns={[
               { key: 'learner', label: 'Learner', render: (one) => { const learner = book.learner(one.student_id); return <>{nameOf(learner) || 'No longer on the register'}<span className="ui-small">{learner && `${learner.adm_no}, ${classOf(learner, book)}`}<span className="ui-phone-only">, {longDate(one.paid_at)}</span></span></>; } },
               { key: 'paid_at', label: 'Paid on', isWide: true, render: (one) => <>{longDate(one.paid_at)}<span className="ui-small ui-nowrap">{book.receiptNo(one)}</span></> },
-              { key: 'method', label: 'How', isWide: true, render: (one) => <>{METHODS[one.method] || one.method || 'Cash'}<span className="ui-small ui-breaks">{[one.reference, one.payer_name && `by ${one.payer_name}`].filter(Boolean).join(', ')}</span></> },
+              { key: 'method', label: 'How', isWide: true, render: (one) => <>{PAID_BY[one.method] || one.method || 'Cash'}<span className="ui-small ui-breaks">{[one.reference, one.payer_name && `by ${one.payer_name}`].filter(Boolean).join(', ')}</span></> },
               { key: 'amount', label: 'Amount', align: 'right', render: (one) => (one.status === 'voided' ? <><s>{money(one.amount)}</s> <Badge tone="bad">Void</Badge></> : <strong>{money(one.amount)}</strong>) },
               { key: 'do', label: <span className="sr-only">Receipt</span>, align: 'right', render: (one) => <Button small variant="quiet" icon={ReceiptText} aria-label={`Receipt ${book.receiptNo(one) || ''}`} onClick={() => onReceipt(one)}><span className="fe-word">Receipt</span></Button> },
             ]} />

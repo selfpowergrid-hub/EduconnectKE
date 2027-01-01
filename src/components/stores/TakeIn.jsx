@@ -1,5 +1,6 @@
 import { useState } from 'react';
 import { Plus, X } from 'lucide-react';
+import '../sports/sports.css';
 import './stores.css';
 import { againOf, allOf, besideOrder, changeTaken, COMMITTEE, committeeOf, inspectorsOf, isEmptyTaken, isKnown, newTaken, NOT_KEPT, orderedOf, sizeOf, sumOfTaken, takenOf, takenRow, toComeOf, wrongInTaken } from '../../lib/deliveries';
 import { count, dayAfter, dayOf, kes, longDate } from '../../lib/format';
@@ -8,6 +9,7 @@ import { amountInWords, inUnits, many, measureOf, packInWords, SOURCES } from '.
 import { supabase } from '../../lib/supabase';
 import { oneDelivery } from '../../lib/useDeliveries';
 import { useWindow } from '../../lib/useWindow';
+import FindLearner from '../sports/FindLearner';
 import { Button, Choice, Dialog, Field, IconButton, Notice, useToast } from '../../ui';
 import ItemWindow from './ItemWindow';
 import NameField from './NameField';
@@ -33,7 +35,7 @@ export default function TakeIn({ coming, store, school, access, orderId, again, 
       const order = orders.find((one) => one.id === (again?.order_id || orderId));
       const names = again?.inspected_by || [];
       return {
-        from: order?.id || again?.source || 'supplier', name: again && !again.order_id ? again.from || '' : '', day: again?.day || dayOf(), note_no: again?.note_no || '', note: again?.note || '',
+        from: order?.id || again?.source || 'supplier', name: again && !again.order_id ? again.from || '' : '', day: again?.day || dayOf(), note_no: again?.note_no || '', note: again?.note || '', learner: again?.source === 'fees' && again.student_id ? { student_id: again.student_id, name: again.from } : null,
         present: committee.filter((one) => names.includes(one)), others: names.filter((one) => !committee.includes(one)).join(', '),
         lines: again ? againOf(again, order, items) : order ? takenOf(order, items) : [newTaken()],
       };
@@ -43,6 +45,8 @@ export default function TakeIn({ coming, store, school, access, orderId, again, 
   const [adding, setAdding] = useState(null); // the line that waits for a new item
   const order = orders.find((one) => one.id === form.from);
   const source = order ? 'supplier' : form.from;
+  const isFees = source === 'fees'; // a family brought it, and Finance counts it as fees
+  const isNamed = !order && source !== 'farm' && !isFees; // someone else, by name
   const itemOf = (line) => items.find((one) => one.id === line.item);
   const filled = form.lines.filter((line) => !isEmptyTaken(line));
   const setLines = (lines) => { set({ lines }); setWrongLines({}); };
@@ -57,7 +61,8 @@ export default function TakeIn({ coming, store, school, access, orderId, again, 
     const inLines = Object.fromEntries((filled.length ? filled : form.lines.slice(0, 1)).map((line) => [line.id, wrongInTaken(line, itemOf(line))]).filter(([, found]) => Object.keys(found).length));
     setWrongLines(inLines);
     const found = {
-      ...(!order && source !== 'farm' && !form.name.trim() && { name: source === 'supplier' ? 'Choose the supplier.' : 'Say who it comes from.' }),
+      ...(isFees && !form.learner && { learner: 'Choose the learner whose family brought it.' }),
+      ...(isNamed && !form.name.trim() && { name: source === 'supplier' ? 'Choose the supplier.' : 'Say who it comes from.' }),
       ...(!(form.day && form.day <= dayOf()) && { day: 'Today, or an earlier day.' }),
       ...(Object.keys(inLines).length && { lines: filled.length ? 'Look at the lines again.' : 'Type how much came.' }),
     };
@@ -65,7 +70,7 @@ export default function TakeIn({ coming, store, school, access, orderId, again, 
       found,
       send: () => get(supabase.rpc('save_store_delivery', {
         p_school_id: school.id, p_id: id,
-        p_delivery: { day: form.day, source, supplier_id: supplierId, from_name: supplierId ? null : form.name, order_id: order?.id || null, note_no: form.note_no, inspected_by: inspectors, note: form.note },
+        p_delivery: { day: form.day, source, supplier_id: supplierId, from_name: supplierId || isFees ? null : form.name, student_id: isFees ? form.learner.student_id : null, order_id: order?.id || null, note_no: form.note_no, inspected_by: inspectors, note: form.note },
         p_lines: filled.map((line) => takenRow(line, itemOf(line))),
       })),
       find: () => oneDelivery(school.id, id),
@@ -85,20 +90,22 @@ export default function TakeIn({ coming, store, school, access, orderId, again, 
         {wrong.save && <Notice tone="bad">{wrong.save}</Notice>}
         {again && !order && again.order_id && <Notice tone="warn">Nothing is expected any more on {again.lpo_no}, so this is saved without it.</Notice>}
         <div className="ui-form">
-          <Field as="select" label="Where it comes from" value={form.from} onChange={(event) => { const next = orders.find((one) => one.id === event.target.value); set({ from: event.target.value, name: '', lines: next ? takenOf(next, items) : order ? [newTaken()] : form.lines }); setWrongLines({}); }}>
+          <Field as="select" label="Where it comes from" value={form.from} onChange={(event) => { const next = orders.find((one) => one.id === event.target.value); set({ from: event.target.value, name: '', learner: null, lines: next ? takenOf(next, items) : order ? [newTaken()] : form.lines }); setWrongLines({}); }}>
             {orders.length > 0 && <optgroup label="On an order">{orders.map((one) => <option key={one.id} value={one.id}>{one.supplier}, {one.lpo_no}</option>)}</optgroup>}
-            <optgroup label={orders.length ? 'Without an order' : 'From'}>{Object.entries(SOURCES).map(([key, name]) => <option key={key} value={key}>{name}</option>)}</optgroup>
+            <optgroup label={orders.length ? 'Without an order' : 'From'}>{Object.entries(SOURCES).filter(([key]) => key !== 'fees' || access.uses('finance')).map(([key, name]) => <option key={key} value={key}>{name}</option>)}</optgroup>
           </Field>
           {!order && source === 'supplier' && suppliers.length > 0 && <NameField label="Supplier" other="Another supplier" maxLength={120} options={suppliers.map((one) => one.name)} value={form.name} error={wrong.name} onChange={(name) => set({ name })} />}
-          {!order && source !== 'farm' && !(source === 'supplier' && suppliers.length) && <Field label={FROM[source]} maxLength={120} {...box('name')} />}
+          {isNamed && !(source === 'supplier' && suppliers.length) && <Field label={FROM[source]} maxLength={120} {...box('name')} />}
           <Field label="It came on" type="date" min={dayAfter(dayOf(), -365)} max={dayOf()} {...box('day')} />
           <Field label={source === 'bought' ? 'Number of the receipt' : 'Number of the delivery note'} maxLength={60} {...box('note_no')} />
         </div>
+        {isFees && <FindLearner who={form.learner} schoolId={school.id} error={wrong.learner} by="find_store_learners" onChoose={(learner) => set({ learner })} />}
+        {isFees && <p className="ui-note">Finance says what it is worth and makes the receipt. If a price was agreed, type it below.</p>}
         {isNew && suppliers.length > 0 && <p className="ui-note">Finance does not have this supplier yet. When a bill comes, they add the supplier first.</p>}
         {same && <Notice tone="warn">Delivery note {form.note_no.trim()} is there already: {same.grn_no} of {longDate(same.day)}. Go on only if this is another one.</Notice>}
 
         <ol className="st-taken" aria-label="What came">
-          {form.lines.map((line, i) => <Line key={line.id} {...{ line, items, busy }} item={itemOf(line)} number={i + 1} wrong={wrongLines[line.id] || {}} onChange={(values) => (values.item === NEW ? setAdding(line) : change(line, values))} onRemove={!line.order && form.lines.length > 1 ? () => setLines(form.lines.filter((one) => one.id !== line.id)) : null} />)}
+          {form.lines.map((line, i) => <Line key={line.id} {...{ line, items, busy, isFees }} item={itemOf(line)} number={i + 1} wrong={wrongLines[line.id] || {}} onChange={(values) => (values.item === NEW ? setAdding(line) : change(line, values))} onRemove={!line.order && form.lines.length > 1 ? () => setLines(form.lines.filter((one) => one.id !== line.id)) : null} />)}
         </ol>
         <div className="ui-actions"><Button small icon={Plus} onClick={() => setLines([...form.lines, newTaken()])}>{order ? 'Something that was not ordered' : 'Add a line'}</Button></div>
         {wrong.lines && <Notice tone="bad">{wrong.lines}</Notice>}
@@ -117,7 +124,7 @@ export default function TakeIn({ coming, store, school, access, orderId, again, 
 }
 
 // One thing that came.
-function Line({ line, item, items, number, wrong, busy, onChange, onRemove }) {
+function Line({ line, item, items, number, wrong, busy, isFees, onChange, onRemove }) {
   const { order } = line;
   const box = (key) => ({ value: line[key], error: wrong[key], disabled: busy, autoComplete: 'off', onChange: (event) => onChange({ [key]: event.target.value }) });
   const isKept = line.item !== NOT_KEPT;
@@ -148,7 +155,7 @@ function Line({ line, item, items, number, wrong, busy, onChange, onRemove }) {
         {item && order && !isKnown(line) && <Field label={`${many(item.unit)[0].toUpperCase()}${many(item.unit).slice(1)} in one of the order`} inputMode="decimal" {...box('size')} />}
         {item?.pack && <Field label={`Full ${many(item.pack)}`} inputMode="decimal" {...box('packs')} />}
         {line.item && <Field label={!item ? 'How many came' : item.pack ? `Loose ${many(item.unit)}` : `How many ${many(item.unit)}`} inputMode="decimal" {...box('loose')} />}
-        {item && <Field label={`Price of one ${measureOf(item)}`} inputMode="decimal" placeholder="If you know it" {...box('price')} />}
+        {item && <Field label={isFees ? `One ${measureOf(item)} is worth` : `Price of one ${measureOf(item)}`} inputMode="decimal" placeholder={isFees ? 'If it was agreed' : 'If you know it'} {...box('price')} />}
         {item?.expires && <Field label="Expires on" type="date" {...box('expires_on')} />}
         {item && !item.is_counted && <Field label={`${many(item.unit)[0].toUpperCase()}${many(item.unit).slice(1)} there before this`} inputMode="decimal" placeholder="0 when none" {...box('before')} />}
         {onRemove && <IconButton icon={X} label={`Remove ${name}`} disabled={busy} onClick={onRemove} />}

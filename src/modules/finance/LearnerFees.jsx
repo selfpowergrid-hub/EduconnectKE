@@ -1,5 +1,5 @@
 import YearTable from '../../components/fees/YearTable';
-import { METHODS } from '../../lib/feeWork';
+import { PAID_BY } from '../../lib/feeWork';
 import { count, longDate, money } from '../../lib/format';
 import { PageLink } from '../../shell/Menus';
 import { Section, Table } from '../../ui';
@@ -33,7 +33,7 @@ function Payments({ payments, year, page }) {
   if (!payments.length) return <p className="ui-lead">No payment in {year} yet.</p>;
   const columns = [
     { key: 'paid_at', label: 'Paid on', render: (p) => <>{longDate(p.paid_at)}<span className="ui-small"><PageLink page={page} open={{ receipt: p.id, year }} className="lr-line">{p.receipt || 'Open'}</PageLink></span></> },
-    { key: 'method', label: 'By', render: (p) => <>{METHODS[p.method] || p.method}{p.reference && <span className="ui-small">{p.reference}</span>}</> },
+    { key: 'method', label: 'By', render: (p) => <>{PAID_BY[p.method] || p.method}{p.reference && <span className="ui-small">{p.reference}</span>}</> },
     { key: 'amount', label: 'Amount', align: 'right', render: (p) => money(p.amount) },
   ];
   return (

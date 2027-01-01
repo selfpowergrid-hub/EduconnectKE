@@ -5,6 +5,7 @@
 // Changing something is tried on a real database.
 
 import { createAssets } from './assets.js';
+import { createFamilies } from './families.js';
 import { uuid } from './school.js';
 
 const refuse = (message, code = '42501') => { throw Object.assign(new Error(message), { code }); };
@@ -87,7 +88,7 @@ const MEALS = [
 // What was given out for the menu: the voucher (its place in WENT), the meal, for how many, and whether it was more of it.
 const SERVED = [[0, 1, 180, false], [0, 3, 40, false], [0, 3, 6, true]];
 
-export function createStores(tables, access, { hasDeliveries = true, hasIssues = true, hasRequests = hasDeliveries, hasCounts = hasIssues, hasMenu = hasCounts, hasAssets = hasMenu } = {}) {
+export function createStores(tables, access, { hasDeliveries = true, hasIssues = true, hasRequests = hasDeliveries, hasCounts = hasIssues, hasMenu = hasCounts, hasAssets = hasMenu, money } = {}) {
   const school_id = tables.school_registrations[0].id;
   const keeper = tables.staff.find((s) => s.auth_user_id)?.auth_user_id || null;
   const base = (list, i) => uuid(list, i + 1);
@@ -195,6 +196,7 @@ export function createStores(tables, access, { hasDeliveries = true, hasIssues =
   const linesOf = (one) => tables.store_delivery_lines.filter((line) => line.delivery_id === one.id);
   const counted = (test) => tables.store_deliveries.filter((one) => !one.voided_at && test(one));
   const whoIs = (id) => tables.staff.find((s) => s.auth_user_id === id)?.full_name || null;
+  const families = createFamilies(tables, access, { uuid, whoIs, money });
   // As store_order_lines() in the database.
   const orderLinesOf = (orderId) => tables.purchase_order_items.filter((line) => !orderId || line.po_id === orderId).map((line) => {
     const { status } = nameOf('purchase_orders', line.po_id);
@@ -283,6 +285,7 @@ export function createStores(tables, access, { hasDeliveries = true, hasIssues =
 
   return {
     ...register?.rpc,
+    ...families.rpc,
     get_store_items: ({ p_day }, person) => {
       check(person, 'stores.see');
       const names = (list, key) => [...tables[list]].sort(byName).map(({ id, name }) => ({ id, name, items: tables.store_items.filter((i) => i[key] === id).length }));
@@ -360,7 +363,7 @@ export function createStores(tables, access, { hasDeliveries = true, hasIssues =
       check(person, 'stores.see');
       return tables.store_deliveries.filter((one) => (!p_id || one.id === p_id) && (!p_from || one.day >= p_from) && (!p_to || one.day <= p_to)).sort((a, b) => (`${a.day}${a.created_at}` < `${b.day}${b.created_at}` ? 1 : -1)).map((one) => ({
         id: one.id, grn_no: one.grn_no, day: one.day, source: one.source, from: supplierOf(one), supplier_id: one.supplier_id, order_id: one.order_id, lpo_no: nameOf('purchase_orders', one.order_id)?.lpo_no || null, note_no: one.note_no, inspected_by: one.inspected_by, note: one.note, by: whoIs(one.created_by), created_at: one.created_at,
-        is_void: !!one.voided_at, void_reason: one.void_reason, is_billed: !!one.bill_id, may_void: !one.voided_at && access.can(person, 'stores.setup'),
+        is_void: !!one.voided_at, void_reason: one.void_reason, is_billed: !!one.bill_id, student_id: one.student_id || null, fees: families.feesOf(one), may_void: !one.voided_at && access.can(person, 'stores.setup'),
         lines: linesOf(one).map((line) => {
           const [item, on] = [nameOf('store_items', line.item_id), nameOf('purchase_order_items', line.order_item_id)];
           return { id: line.id, item_id: line.item_id, name: item?.name || line.description, kind: item ? named('store_kinds', item.kind_id) : null, unit: line.unit, pack: line.pack, pack_size: line.pack_size, delivered: line.delivered, rejected: line.rejected, sent_back: sentBack(line), reason: line.reason, cost: line.cost, expires_on: line.expires_on, order_item_id: line.order_item_id, ordered: on?.quantity ?? null, size: on?.store_size ?? null, word: on?.store_word ?? null };
@@ -374,8 +377,8 @@ export function createStores(tables, access, { hasDeliveries = true, hasIssues =
         return {
           id: one.id, siv_no: one.siv_no, day: one.day, to_kind: one.to_kind, to: toName(one), taker_id: one.taker_id, staff_id: one.staff_id, level_id: one.level_id, stream_id: one.stream_id, student_id: one.student_id, bus_id: one.bus_id, delivery_id: one.delivery_id, grn_no: delivery?.grn_no || null, lpo_no: nameOf('purchase_orders', delivery?.order_id)?.lpo_no || null,
           meals: servings.filter((each) => each.issue === one).map((each) => ({ day: each.day, time: each.time, name: each.name, people: each.people, expected: expectedFor(each), is_more: each.is_more })),
-          taken_by: one.taken_by, what_for: one.what_for, book_no: one.book_no, by: whoIs(one.created_by), created_at: one.created_at, is_void: !!one.voided_at, void_reason: one.void_reason, may_void: !one.voided_at && access.can(person, 'stores.setup'),
-          lines: tables.store_issue_lines.filter((line) => line.issue_id === one.id).map((line) => { const item = nameOf('store_items', line.item_id); return { id: line.id, item_id: item.id, name: item.name, kind: named('store_kinds', item.kind_id), unit: line.unit, pack: line.pack, pack_size: line.pack_size, quantity: line.quantity, cost: line.cost, kit_id: null, kit: null, delivery_line_id: line.delivery_line_id }; }),
+          taken_by: one.taken_by, what_for: one.what_for, book_no: one.book_no, by: whoIs(one.created_by), created_at: one.created_at, is_void: !!one.voided_at, void_reason: one.void_reason, may_void: !one.voided_at && access.can(person, 'stores.setup'), may_ask: !!one.student_id && !one.voided_at && access.can(person, 'stores.edit') && tables.school_registrations[0].departments.includes('finance'),
+          lines: tables.store_issue_lines.filter((line) => line.issue_id === one.id).map((line) => { const item = nameOf('store_items', line.item_id); return { id: line.id, item_id: item.id, name: item.name, kind: named('store_kinds', item.kind_id), unit: line.unit, pack: line.pack, pack_size: line.pack_size, quantity: line.quantity, cost: line.cost, kit_id: null, kit: null, delivery_line_id: line.delivery_line_id, charge: families.chargeOf(line) }; }),
         };
       });
     },

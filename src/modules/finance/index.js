@@ -1,4 +1,4 @@
-import { BadgePercent, BookX, Bus, ChartColumn, FileText, HandCoins, History, Landmark, NotebookTabs, PiggyBank, Receipt, Scale, Settings2, ShieldCheck, TableProperties, Tags, Truck, UserPen, Volleyball, Wallet } from 'lucide-react';
+import { BadgePercent, BookX, Bus, ChartColumn, FileText, HandCoins, History, Landmark, NotebookTabs, PiggyBank, Receipt, Scale, Settings2, ShieldCheck, Shirt, TableProperties, Tags, Truck, UserPen, Volleyball, Wallet } from 'lucide-react';
 import { findLearners } from '../../lib/findLearners';
 import today from './home';
 import receipts from './search';
@@ -105,6 +105,13 @@ export default {
           words: 'transport fare school bus stop route charge unpaid arrears day scholars',
           needs: 'finance.see', edits: 'finance.edit', with: 'transport',
           load: () => import('../../pages/BusFares'),
+        },
+        {
+          id: 'fee-stores', path: '/finance/goods', label: 'Goods and fees', icon: Shirt,
+          about: 'What families pay for from the store, such as a uniform, and food that they bring instead of fees.',
+          words: 'store uniform sweater charge maize beans firewood in kind goods instead of fees barter payment',
+          needs: 'finance.see', edits: 'finance.edit', with: 'stores',
+          load: () => import('../../pages/GoodsAndFees'),
         },
       ],
     },

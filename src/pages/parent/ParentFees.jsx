@@ -1,6 +1,6 @@
 import { useState } from 'react';
 import { FileText, Printer } from 'lucide-react';
-import { METHODS } from '../../lib/feeWork';
+import { PAID_BY } from '../../lib/feeWork';
 import { kes, longDate, money } from '../../lib/format';
 import { plainLabel, printReceipt, printStatement } from '../../lib/printParent';
 import { isMore } from '../../modules/finance/amounts';
@@ -41,7 +41,7 @@ export default function ParentFees({ fees, found, child, due, busy, onYear }) {
             label={`Payments for ${year}`}
             rows={payments}
             columns={[
-              { key: 'paid_at', label: 'Paid on', render: (p) => <>{longDate(p.paid_at)}<span className="ui-small">{[METHODS[p.method] || p.method, p.reference].filter(Boolean).join(', ')}</span></> },
+              { key: 'paid_at', label: 'Paid on', render: (p) => <>{longDate(p.paid_at)}<span className="ui-small">{[PAID_BY[p.method] || p.method, p.reference].filter(Boolean).join(', ')}</span></> },
               { key: 'receipt_no', label: 'Receipt number', isWide: true, render: (p) => p.receipt_no || '–' },
               { key: 'amount', label: 'Amount', align: 'right', render: (p) => money(p.amount) },
               { key: 'print', label: 'Print', align: 'right', render: (p) => <Button small icon={Printer} aria-label={`Receipt of ${longDate(p.paid_at)}`} onClick={() => print(printReceipt({ ...about, payment: p }))}>Receipt</Button> },

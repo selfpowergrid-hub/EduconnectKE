@@ -5,11 +5,11 @@ import { amountOf } from './feeWork';
 import { count, dayAfter, kes, longDate } from './format';
 
 // What to choose from before a school has named its own. Any other word can be typed.
-export const KINDS = ['Food', 'Stationery', 'Cleaning', 'Laboratory', 'Boarding', 'Sport', 'Tools', 'Spares'];
+export const KINDS = ['Food', 'Stationery', 'Cleaning', 'Laboratory', 'Boarding', 'Uniform', 'Sport', 'Tools', 'Spares'];
 export const UNITS = ['kg', 'litre', 'piece', 'packet', 'pair', 'roll', 'ream', 'bottle', 'tin', 'metre', 'set', 'dozen'];
 export const PACKS = ['bag', 'box', 'carton', 'bale', 'crate', 'packet', 'tin', 'jerrycan', 'drum', 'bundle', 'ream', 'dozen'];
 export const PLACES = ['Food store', 'General store'];
-export const SOURCES = { supplier: 'From a supplier', bought: 'Bought with petty cash', farm: 'From the school farm', given: 'A gift' }; // where a delivery comes from
+export const SOURCES = { supplier: 'From a supplier', bought: 'Bought with petty cash', farm: 'From the school farm', given: 'A gift', fees: 'From a family, instead of fees' }; // where a delivery comes from
 export const WHY = { spoilt: 'Spoilt', expired: 'Expired', broken: 'Broken or worn out', lost: 'Lost', stolen: 'Stolen', unneeded: 'Not needed any more' }; // why it is written off
 export const SOON = 30; // days before something expires, as in get_store_figures()
 
@@ -86,7 +86,7 @@ export const usedWords = (items, key) => [...new Set(items.map((one) => one[key]
 const typed = (n) => (n === null || n === undefined ? '' : String(n));
 export const itemForm = (item) => ({
   name: item?.name || '', kind: item?.kind || '', place: item?.place || '', unit: item?.unit || '', pack: item?.pack || '', pack_size: typed(item?.pack_size), low_at: typed(item?.low_at),
-  expires: !!item?.expires, note: item?.note || '',
+  expires: !!item?.expires, note: item?.note || '', family_price: typed(item?.family_price),
 });
 export function wrongInItem(form) {
   const [size, low] = [quantityOf(form.pack_size), quantityOf(form.low_at)];
@@ -96,12 +96,13 @@ export function wrongInItem(form) {
     ...(!form.unit.trim() && { unit: 'Choose what it is counted in.' }),
     ...(form.pack.trim() && !(size > 0) && { pack_size: 'Type a number, such as 90.' }),
     ...(low !== null && !(low >= 0) && { low_at: 'Type a number, or leave it empty.' }),
+    ...(amountOf(form.family_price) !== null && !(amountOf(form.family_price) > 0) && { family_price: 'Type an amount, or leave it empty.' }),
   };
 }
 // For save_store_items().
 export const itemRow = (id, form, start) => ({
   id, name: form.name, kind: form.kind, place: form.place, unit: form.unit, pack: form.pack.trim() || null, pack_size: form.pack.trim() ? quantityOf(form.pack_size) : null,
-  low_at: quantityOf(form.low_at), expires: form.expires, note: form.note, ...(start && { start }),
+  low_at: quantityOf(form.low_at), expires: form.expires, note: form.note, family_price: amountOf(form.family_price), ...(start && { start }),
 });
 
 // The boxes for what there is on the first day. was: a line of the ledger to put right.

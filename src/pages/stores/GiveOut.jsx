@@ -58,7 +58,7 @@ export default function GiveOut({ school, access }) {
         ]}
       />
       {open?.view && <IssueView key={open.view} id={open.view} {...{ school, access }} onClose={close} onChanged={refresh} onAgain={(again, isSame) => { if (load.status === 'ready') show({ again, isSame }); }} />}
-      {open && !open.view && <GiveOutWindow key={open.again?.id || open.item || 'new'} {...{ store, people, school }} itemId={open.item} again={open.again} isSame={open.isSame} onClose={close} onSaved={async (id) => { await refresh(); show({ view: id }); }} />}
+      {open && !open.view && <GiveOutWindow key={open.again?.id || open.item || 'new'} {...{ store, people, school, access }} itemId={open.item} again={open.again} isSame={open.isSame} onClose={close} onSaved={async (id) => { await refresh(); show({ view: id }); }} />}
     </div>
   );
 }

@@ -23,6 +23,7 @@ export const pages = {
     steps: ['Press “Take it in” beside the order, or “Take in a delivery” when there was no order.', 'Count or weigh what came, with the committee beside you, and type it.', 'Tick what is rejected, say how much and why, and send that back with the supplier.', 'Tick who inspected it, save, and print the note to sign.'],
     tips: [
       'Type what you counted, not what the delivery note says. When less came than was ordered, the rest stays on its way.', 'The first time, the app asks what a line of the order is in the store. It keeps that for the next delivery.',
+      'When a family brings maize, beans or firewood instead of fees, choose “From a family, instead of fees” and the learner. Finance then says what it is worth. Nobody has to send a paper.',
       'A mistake can be taken back on the same day by whoever typed it. After that it takes someone with full control. Then press “Enter it again”.', 'What is not kept in the store, such as desks for a class, can be on the note too.',
     ],
   },
@@ -30,6 +31,7 @@ export const pages = {
     what: 'Everything that left the store, and who got it. Each time gets an issue voucher with its own number.',
     steps: ['Press “Give out”, and choose who gets it: the kitchen or another place, a member of staff, a class, a learner, a bus or Sports.', 'Choose the items, and type how much. The app shows what is left after it.', 'Type who takes it, and save.', 'Print the voucher, and let whoever takes the goods sign it.'],
     tips: [
+      'For a learner, such as with a uniform, type what the family pays. Finance then puts it on the invoice. Forgotten? Open the voucher and press “What the family pays”.',
       'If you keep a signed book, type the page of the book in place of printing.', 'Yesterday’s can still be written in: choose the day.', 'For food, use Kitchen: it works out how much is needed.', 'For other things that go out often, open the last voucher and press “Give the same again”.',
       'A mistake can be taken back on the same day by whoever typed it. After that it takes someone with full control.', 'For Sports, say what a thing is there. It is then added to the kit of Sports.', 'What goes back to a supplier begins at its delivery: open it under Deliveries and press “Some goes back”.',
     ],
@@ -150,6 +152,30 @@ export const articles = [
     what: 'So that the stock is right, and everyone can see who got what.',
     steps: ['In Stores, open Give out and press “Give out”.', 'Choose who gets it, the items, and how much.', 'Type who takes it, and save.', 'Print the voucher and let them sign it, or type the page of your signed book.'],
     tips: ['Nobody has to approve it in the app. Whoever takes the goods signs for them.', 'The app never gives out more than there is, on any day.'],
+  },
+  {
+    id: 'stores-uniform', page: 'stores-give', title: 'Give a uniform that the family pays for',
+    keywords: 'uniform sweater shirt tie games kit sell charge fees invoice family pays parent learner price',
+    what: 'So that what a learner gets from the store stands on their invoice, and nobody takes money at the store.',
+    steps: [
+      'Once: open the uniform under Stock, press Change, and type what a family pays for one.',
+      'In Give out, choose the learner and the item. What the family pays stands there already. Change it or clear it when they pay something else.',
+      'Save, and let them sign the voucher.',
+      'In Finance, the bursar opens “Goods and fees”, ticks it and presses “Charge”. It is then on the invoice, and parents see it.',
+    ],
+    tips: ['Did they pay in cash at the office? The bursar presses the name and chooses “It is paid already”.', 'When it is brought back, take the voucher back. Finance is then asked to take the charge off again.'],
+  },
+  {
+    id: 'stores-in-place-of-fees', page: 'stores-deliveries', title: 'Take in food instead of fees',
+    keywords: 'maize beans firewood milk in kind goods instead place of fees family parent brings pay barter bag',
+    what: 'For a family that brings maize, beans or firewood in place of money, with a receipt for them.',
+    steps: [
+      'In Stores, open Deliveries and press “Take in a delivery”. Choose “From a family, instead of fees”, and the learner.',
+      'Weigh or count what came, save, and print the goods received note for the family to sign.',
+      'In Finance, the bursar opens “Goods and fees”, and then “Brought instead of fees”.',
+      'They type what it is worth and press “Count it as fees”. The family gets a receipt, and owes that much less.',
+    ],
+    tips: ['Whoever takes the goods in never decides what they are worth.', 'It is no money: cash and bank in the accounts stay as they are. The food is booked as food of the school.'],
   },
   {
     id: 'stores-food', page: 'stores-kitchen', title: 'Give out the food of a day',

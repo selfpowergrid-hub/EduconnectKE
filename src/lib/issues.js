@@ -1,7 +1,8 @@
 // What goes out: the boxes to give something out, and a voucher in words. No database here: the print
 // check reads this file. The rules are in supabase/migrations/20270121100000.
 
-import { className, longDate } from './format';
+import { amountOf } from './feeWork';
+import { className, kes, longDate } from './format';
 import { amountInWords, inPacks, many, quantityOf, round } from './stores';
 
 export const TAKERS = ['Kitchen', 'Boarding', 'Laboratory', 'Office', 'Cleaning', 'Workshop']; // before a school has named its own
@@ -24,13 +25,31 @@ export function givenInWords(lines, most = 2) {
 // What the lines cost: { cost, unpriced }. unpriced: how many have no known price, and are not in it.
 export const costsOf = (lines) => ({ cost: round(lines.reduce((sum, line) => sum + (line.cost || 0), 0), 2), unpriced: lines.filter((line) => line.cost === null).length });
 
+/* ---- What the family of a learner pays for ---- */
+
+// How it stands with it. The store asks, and Finance decides.
+export const CHARGES = {
+  to_charge: { name: 'Finance has to charge it', tone: 'info' },
+  charged: { name: 'On the invoice', tone: 'good' },
+  paid: { name: 'Paid', tone: 'good' },
+  sent_back: { name: 'Finance does not charge it', tone: 'warn' },
+};
+export const moreOfCharge = ({ state, reason, invoice_no: invoice, day }) => (state === 'charged' ? [invoice, longDate(day)].filter(Boolean).join(', ') : reason || '');
+export const payableIn = (lines) => round(lines.reduce((sum, line) => sum + (line.charge?.amount || 0), 0), 2);
+// What goods in place of fees count for.
+export const FEE_STATES = { waiting: { name: 'Waits for Finance', tone: 'info' }, counted: { name: 'Counted as fees', tone: 'good' }, declined: { name: 'Does not count as fees', tone: 'warn' } };
+export const feesInWords = (fees) => ({ waiting: 'Finance has to say what it is worth', counted: `${kes(fees.amount || 0)}, receipt ${fees.receipt_no}`, declined: `It does not count: ${fees.reason}` })[fees.state] || '';
+
 /* ---- Giving out ---- */
 
-export const newGiven = (values) => ({ id: crypto.randomUUID(), item: '', packs: '', loose: '', kit: '', ...values });
+// pays: what the family pays for it. Until someone types there, it follows from the price of the item.
+export const newGiven = (values) => ({ id: crypto.randomUUID(), item: '', packs: '', loose: '', kit: '', pays: '', isPaysTyped: false, ...values });
 const text = (n) => (n ? String(n) : '');
 export const boxesOf = (item, n) => { const { packs, loose } = inPacks(item, n); return { packs: text(packs), loose: text(loose) }; };
 
 export const givenNow = (line, item) => round((item?.pack ? quantityOf(line.packs) || 0 : 0) * (item?.pack_size || 1) + (quantityOf(line.loose) || 0));
+export const paysFor = (line, item) => (line.isPaysTyped ? line.pays : item?.family_price && givenNow(line, item) > 0 ? String(round(item.family_price * givenNow(line, item), 2)) : '');
+export const isPaysWrong = (text) => { const amount = amountOf(text); return amount !== null && !(amount >= 0 && amount <= 1000000); };
 export const isEmptyGiven = (line) => !line.item && !line.packs.trim() && !line.loose.trim();
 // What is left of the item after all lines that have it. Below zero: there is not that much.
 export const leftAfter = (item, lines) => round(item.quantity - lines.filter((one) => one.item === item.id).reduce((sum, one) => sum + givenNow(one, item), 0));
@@ -51,10 +70,10 @@ export function wrongInGiven(line, item, lines, isSports) {
 
 // The lines of another voucher, to type it again or to give the same again. What is not used any more is
 // left out.
-export const againOf = (issue, items) => issue.lines.flatMap((line) => { const item = items.find((one) => one.id === line.item_id && one.is_active && one.is_counted); return item ? [newGiven({ item: item.id, kit: line.kit_id || '', ...boxesOf(item, line.quantity) })] : []; });
+export const againOf = (issue, items) => issue.lines.flatMap((line) => { const item = items.find((one) => one.id === line.item_id && one.is_active && one.is_counted); return item ? [newGiven({ item: item.id, kit: line.kit_id || '', ...boxesOf(item, line.quantity), ...(line.charge && { pays: String(line.charge.amount), isPaysTyped: true }) })] : []; });
 
-// For save_store_issue().
-export const givenRow = (line, item, isSports) => ({ item_id: item.id, quantity: givenNow(line, item), kit_id: isSports && line.kit ? line.kit : null });
+// For save_store_issue(). mayPay: the family of a learner can pay for it.
+export const givenRow = (line, item, isSports, mayPay) => ({ item_id: item.id, quantity: givenNow(line, item), kit_id: isSports && line.kit ? line.kit : null, ...(mayPay && { pays: amountOf(paysFor(line, item)) || null }) });
 
 /* ---- Back to the supplier ---- */
 

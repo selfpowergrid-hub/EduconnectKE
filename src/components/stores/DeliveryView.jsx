@@ -2,7 +2,7 @@ import { useState } from 'react';
 import { useNavigate } from 'react-router';
 import { acceptedOf, costOf, deliveredOf, inspectedInWords, orderedOf, priceOf, rejectedOf } from '../../lib/deliveries';
 import { kes, longDate, money } from '../../lib/format';
-import { canGoBack } from '../../lib/issues';
+import { canGoBack, feesInWords } from '../../lib/issues';
 import { printReceived } from '../../lib/printStores';
 import { amountInWords, measureOf, SOURCES } from '../../lib/stores';
 import { supabase } from '../../lib/supabase';
@@ -48,12 +48,12 @@ export default function DeliveryView({ id, school, access, onClose, onChanged, o
   return (
     <Paper
       open className="ui-dialog-wide" title={one.grn_no} load={{ ...load, status: load.status === 'ready' && !isReady ? 'loading' : load.status }} loading="Loading the delivery" problem={problem} onClose={onClose} onPrint={() => printReceived({ school, logo, delivery })}
-      actions={access.can('stores.edit') && <>{one.is_void && <Button onClick={() => onAgain(delivery)}>Enter it again</Button>}{mayGoBack && <Button onClick={() => setIsSending(true)}>Some goes back</Button>}{one.may_void && !one.is_billed && <Button variant="quiet" onClick={takeBack}>Take it back</Button>}</>}
+      actions={access.can('stores.edit') && <>{one.is_void && <Button onClick={() => onAgain(delivery)}>Enter it again</Button>}{mayGoBack && <Button onClick={() => setIsSending(true)}>Some goes back</Button>}{one.may_void && !one.is_billed && one.fees?.state !== 'counted' && <Button variant="quiet" onClick={takeBack}>Take it back</Button>}</>}
     >
       {one.is_void && <Notice tone="warn">This was taken back, so it is not in the stock. Why: {one.void_reason}</Notice>}
       <Facts facts={[
-        ['From', one.from || SOURCES[one.source]], ['Came on', one.day && longDate(one.day)], ['Order', one.lpo_no || 'without an order'], [one.source === 'bought' ? 'Receipt' : 'Delivery note', one.note_no], ['Inspected by', inspectedInWords(one.inspected_by)],
-        ['Taken in by', one.by], ['Bill', one.is_billed ? 'is on a bill in Finance' : one.supplier_id && !one.is_void && 'none yet'], ['Note', one.note],
+        ['From', one.source === 'fees' ? `${one.from}, instead of fees` : one.from || SOURCES[one.source]], ['Came on', one.day && longDate(one.day)], ['Order', one.source !== 'fees' && (one.lpo_no || 'without an order')], [one.source === 'bought' ? 'Receipt' : 'Delivery note', one.note_no], ['Inspected by', inspectedInWords(one.inspected_by)],
+        ['Taken in by', one.by], ['Bill', one.is_billed ? 'is on a bill in Finance' : one.supplier_id && !one.is_void && 'none yet'], ['Fees', one.fees?.state && feesInWords(one.fees)], ['Note', one.note],
       ]} />
       <Table
         label="What came" rows={one.lines} total={cost > 0 ? { id: 'all', isAll: true } : undefined}
@@ -65,7 +65,9 @@ export default function DeliveryView({ id, school, access, onClose, onChanged, o
           { key: 'cost', label: 'Cost (KES)', align: 'right', render: (line) => (line.isAll ? <strong>{money(cost)}</strong> : line.cost === null ? '–' : money(line.cost)) },
         ]}
       />
-      {unpriced > 0 && <p className="ui-note">What has no price yet gets one when its bill is in the books.</p>}
+      {unpriced > 0 && one.source !== 'fees' && <p className="ui-note">What has no price yet gets one when its bill is in the books.</p>}
+      {one.fees?.state === 'counted' && one.may_void && <p className="ui-note">To take it back, Finance first makes the receipt void.</p>}
+      {one.fees?.state === 'declined' && one.may_void && <p className="ui-note">If the family takes it home again, take the delivery back.</p>}
       {one.is_billed && one.may_void && <p className="ui-note">To take it back, Finance first takes it off its bill. {cost > 0 && `The cost of ${kes(cost)} is what was billed, once the bill is in the books.`}</p>}
     </Paper>
   );

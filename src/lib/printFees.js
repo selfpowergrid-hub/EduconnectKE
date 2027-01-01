@@ -82,7 +82,8 @@ export function printReceipt({ school, receipt: rv, year, balance }) {
         <tr><td>Student:</td><td class="amt">${s ? safe(nameOf(s)) : '—'}</td></tr>
         <tr><td>Adm No:</td><td class="amt">${safe(s?.adm_no) || '—'}</td></tr>
         ${rv.payerName ? `<tr><td>Paid by:</td><td class="amt">${safe(rv.payerName)}</td></tr>` : ''}
-        <tr><td>Method:</td><td class="amt">${(rv.method || '—').toUpperCase()}${rv.reference ? ' · ' + safe(rv.reference) : ''}</td></tr>
+        <tr><td>Method:</td><td class="amt">${(rv.method || '—').toUpperCase()}${rv.reference ? ' · ' + safe(rv.reference) : ''}</td></tr>${rv.goods ? `
+        <tr><td>Goods:</td><td class="amt" style="white-space:normal">${safe(rv.goods)}</td></tr>` : ''}
       </table>
       <div class="line"></div>
       <table>

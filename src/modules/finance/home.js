@@ -166,6 +166,27 @@ const requests = {
   },
 };
 
+/* ---- What the store leaves to be charged, and food that came in place of fees ---- */
+
+const goods = {
+  id: 'store-goods',
+  needs: 'finance.edit',
+  with: 'stores',
+  async ask({ schoolId }) {
+    const figures = await answer(supabase.rpc('get_store_charge_figures', { p_school_id: schoolId }));
+    if (!figures) return { needs: [] };
+    const { to_charge: waiting, amount, back, goods: brought } = figures;
+    const open = (show) => ({ button: 'Open', page: 'fee-stores', open: { show } });
+    return {
+      needs: [
+        ...(waiting ? [{ id: 'store-charge', title: `${count(waiting, 'thing')} from the store to charge`, note: `${kes(amount)} in all. Stores asks for it`, ...open('charge') }] : []),
+        ...(back ? [{ id: 'store-charge-back', title: `${count(back, 'thing')} came back to the store after the charge`, note: 'Take the charge off, so that the family does not pay for it', ...open('charge') }] : []),
+        ...(brought ? [{ id: 'store-goods', title: `${count(brought, 'family', 'families')} brought goods instead of fees`, note: 'Say what it is worth, so that it counts', ...open('goods') }] : []),
+      ],
+    };
+  },
+};
+
 /* ---- Bus fares ---- */
 
 const busFares = {
@@ -185,4 +206,4 @@ const busFares = {
   },
 };
 
-export default [fees, payments, bills, payroll, lostBooks, sports, requests, busFares];
+export default [fees, payments, bills, payroll, lostBooks, sports, requests, goods, busFares];

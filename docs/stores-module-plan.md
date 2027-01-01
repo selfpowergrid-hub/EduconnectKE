@@ -1,6 +1,6 @@
 # Plan: Stores (Phase 7, fourth module)
 
-**Status:** approved on 31 December 2026. Steps 1 to 7 are live since 1 January 2027, with their seven database updates. Step 8 is optional and not built. The plan replaces the one set aside on 27 December.
+**Status:** approved on 31 December 2026. Steps 1 to 7 are live since 1 January 2027, with their seven database updates. Step 8 is built and tested on a branch since 1 January 2027, and is not live yet. The plan replaces the one set aside on 27 December.
 **For:** the owner, who decides, and whoever builds it.
 **Belongs to:** [app-redesign-plan.md](app-redesign-plan.md). Its rules for every phase, and "How a module plugs in", hold here too.
 **Made from:** how suppliers, orders, bills, Sports kit and Transport work in the app today, and what the Ministry asks of a school (below). **Not yet from a school's own store records.** A ledger or a form in use now can change the layout of the papers (question 1).
@@ -206,7 +206,7 @@ Each step is one commit, after the owner has seen it.
 | 5. Counting (done) | Stock count, write-off, disposal, handover sheet | The auditor, and a new head |
 | 6. Kitchen (done) | Menu, ration, who eats, today's food, cost for each learner | The food bill |
 | 7. Assets (done) | Register of things that stay, yearly check | The school's property |
-| 8. Families, if wanted | A uniform or another item charged to a learner's fees. Maize, beans or firewood brought instead of fees | Question 8 |
+| 8. Families (built, not live) | A uniform or another item charged to a learner's fees. Maize, beans or firewood brought instead of fees | Uniforms on the invoice, and food that counts as fees |
 
 **How each step is checked,** as for Transport:
 
@@ -362,6 +362,20 @@ Each step is one commit, after the owner has seen it.
 **Checked:** 209 checks of the database rules for the register, among them every role, the same sent twice, two people at the same moment, things that move during a check, random use against a reckoning by hand, and a whole school that is removed. The 113 of the kitchen, 176 of counting, 114 of requests, 135 of giving out, 123 of deliveries, 284 of stock and 43 of money that goes out again. 131 checks by clicking through it as storekeeper, head of the store, administrator, auditor and teacher, also on a phone and a tablet, and all those of the earlier steps, of Sports and of Transport. Every page was opened in every role. With 4,000 lines, the register opens in about a second and a whole check is saved in eight. Nine new printouts. The sample of written-off goods has one more paper, and the 182 other printouts are the same.
 
 **To go live:** after the six updates of steps 1 to 6, also run `supabase/migrations/20270125100000_stores_assets.sql`, before the app is released. If one of the first six is run again later, run this one again after it.
+
+## Step 8: what is done
+
+**A uniform that the family pays for.** An item can have a price for families. When it is given to a learner, what the family pays stands on the line, and the storekeeper can change or clear it. It can be added to a voucher later too. Nothing is charged by that: Finance has a new page, Goods and fees, where the bursar puts it on the invoice, sends it back with the reason, or notes that it is paid already. When the voucher is taken back after the charge, Finance is asked to take the charge off.
+
+**Food instead of fees.** A delivery can come from the family of a learner. The storekeeper writes down what came, with a goods received note for the family to sign, and never what it is worth. Under Goods and fees, Finance says what it is worth and counts it as fees, with a receipt that says what was brought. Or Finance says why it does not count, and the store sees that.
+
+**How it is booked.** Such a payment lowers what the learner owes, and is charged to an account that Finance chooses, at first Food & Boarding. Cash, M-PESA and bank do not change. What Finance counted is also what the goods are worth in the store. When the receipt is made void, all of it is undone and the delivery waits again. This rule was proposed here and not yet agreed by a bursar: see question 8.
+
+**Also:** the page of a learner shows both. The start page of Finance says what waits. Payments, statements and receipts say "Goods". Two fee reports now have a column "Received" where they had "Cash Collected", because goods are in it too. The list for Excel has a column "A family pays".
+
+**To go live:** run `supabase/migrations/20270126100000_stores_families.sql` on the live database, then release the app.
+
+**Checked:** 145 checks of the database, with every role, two people at once, the same sent twice and the accounts even. 101 by clicking through the new pages, also on phones. The older tests of Stores, and the printouts: 190 the same, 2 with the new heading, 5 new.
 
 ## Questions
 

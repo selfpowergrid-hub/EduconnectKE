@@ -1,6 +1,6 @@
 import { useState } from 'react';
 import { FileText, Plus, ReceiptText, SlidersHorizontal } from 'lucide-react';
-import { categoryOf, METHODS, termsInWords } from '../../lib/feeWork';
+import { categoryOf, PAID_BY, termsInWords } from '../../lib/feeWork';
 import { isBoarder } from '../../lib/feeBalance';
 import { kes, longDate, money, nameOf } from '../../lib/format';
 import { printStatement } from '../../lib/printFees';
@@ -70,7 +70,7 @@ export default function LearnerFees({ open, learner, book, school, page, link, m
       <Section level={3} title="Payments">
         {!payments.length ? <p className="ui-lead">No payment in {year} yet.</p> : (
           <Table label="Payments" rows={payments} most={6} columns={[
-            { key: 'paid_at', label: 'Paid on', render: (one) => <>{longDate(one.paid_at)}<span className="ui-small ui-breaks">{METHODS[one.method] || one.method}{one.reference && `, ${one.reference}`}</span></> },
+            { key: 'paid_at', label: 'Paid on', render: (one) => <>{longDate(one.paid_at)}<span className="ui-small ui-breaks">{PAID_BY[one.method] || one.method}{one.reference && `, ${one.reference}`}</span></> },
             { key: 'amount', label: 'Amount', align: 'right', render: (one) => <>{money(one.amount)}{one.status === 'voided' && <> <Badge tone="bad">Void</Badge></>}</> },
             { key: 'receipt', label: <span className="sr-only">Receipt</span>, align: 'right', render: (one) => <Button small variant="quiet" icon={ReceiptText} aria-label={`Receipt ${book.receiptNo(one) || ''}`} onClick={() => onReceipt(one)}>Receipt</Button> },
           ]} />

@@ -18,6 +18,7 @@ const waysOf = (of) => ({
 // that, a way to take the charge off.
 export default function ChargeLossWindow({ open, loss, school, mayEdit, of, onClose, onChanged }) {
   const WAYS = waysOf(of);
+  const idName = of.idName || 'loan_id';
   const name = loss.number || loss.title;
   const say = useToast();
   const [idFor, arrived] = useSendId();
@@ -27,7 +28,7 @@ export default function ChargeLossWindow({ open, loss, school, mayEdit, of, onCl
   const amount = amountOf(form.amount);
   const refreshed = async (error) => { if (error.hint === 'changed') await onChanged(); throw error; };
   const settle = () => {
-    const values = { p_how: how, p_lines: [{ loan_id: loss.id, ...(how === 'paid' && { amount }) }], p_day: dayOf(), p_note: form.note.trim() || null };
+    const values = { p_how: how, p_lines: [{ [idName]: loss.id, ...(how === 'paid' && { amount }) }], p_day: dayOf(), p_note: form.note.trim() || null };
     save({
       found: { ...(!form.note.trim() && { note: WAYS[how].empty }), ...(how === 'paid' && !(amount > 0) && { amount: 'Type the amount.' }) },
       send: () => get(supabase.rpc(of.settles, { p_school_id: school.id, p_id: idFor(values), ...values })).catch(refreshed),
@@ -35,7 +36,7 @@ export default function ChargeLossWindow({ open, loss, school, mayEdit, of, onCl
     });
   };
   const takeOff = () => save({
-    send: () => get(supabase.rpc(of.takesOff, { p_school_id: school.id, p_loan_id: loss.id })).catch(refreshed),
+    send: () => get(supabase.rpc(of.takesOff, { p_school_id: school.id, [`p_${idName}`]: loss.id })).catch(refreshed),
     done: async () => { await onChanged(); say(`${kes(loss.amount)} taken off. It waits under “To charge” again.`); onClose(); },
   });
   return (
@@ -55,7 +56,7 @@ export default function ChargeLossWindow({ open, loss, school, mayEdit, of, onCl
       </div>
       <Facts facts={[
         ['Amount', kes(loss.amount)], ['Price of a new one', loss.price && kes(loss.price)], ['Invoice', isCharged && loss.invoice_no], ['Got it on', longDate(loss.given_on)],
-        [loss.how === 'lost' ? 'Lost on' : 'Came back damaged on', longDate(loss.ended_on)], ['Asked for by', loss.asked_by], [isCharged && 'Charged on', isCharged && longDate(loss.day)], [isCharged && 'Charged by', isCharged && loss.by], ['Note', loss.note],
+        of.isGoods ? ['Issue voucher', loss.siv_no] : [loss.how === 'lost' ? 'Lost on' : 'Came back damaged on', longDate(loss.ended_on)], ['Asked for by', loss.asked_by], [isCharged && 'Charged on', isCharged && longDate(loss.day)], [isCharged && 'Charged by', isCharged && loss.by], ['Note', loss.note],
       ]} />
       {mayEdit && !isCharged && (
         <>

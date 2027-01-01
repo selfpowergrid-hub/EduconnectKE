@@ -6,7 +6,7 @@ import { count, money } from './format';
 import { countName, differenceInWords, differsInWords, howInWords, isCounted, isDifferent, missingCost, moreCost, sumsOf, valueInWords, whyInWords } from './counts';
 import { byTime, costOfDay, costOfOne, DAYS, daysInWords, eatersInWords, foodSums, mealName, offInWords, offPeople, rationInWords, servedInWords, TIMES } from './kitchen';
 import { handoverTable } from './printAssets';
-import { costsOf, givenOf, isBack, toInWords, toOf, wentTo } from './issues';
+import { costsOf, feesInWords, givenOf, isBack, payableIn, toInWords, toOf, wentTo } from './issues';
 import { day as fullDay, openPaper, printed, printList, shortDay, signs } from './printLibrary';
 import { safe } from './printPeople';
 import { aboutCosts, aboutMissing, askedOf, cameOf, lastPrice, lastsInWords, leftThen, missingFor, rateInWords, REQUEST } from './requests';
@@ -113,8 +113,8 @@ export function printReceived({ school, logo, delivery: one }) {
   ].filter(Boolean).join('')}</tr>`).join('');
   const heads = [['', 'num'], ['What'], isOrdered && ['Ordered'], ['Delivered'], ['Rejected'], ['Accepted'], isExpiring && ['Expires'], isPriced && ['Price of one', 'num'], isPriced && ['Cost (KES)', 'num']].filter(Boolean);
   const facts = [
-    [one.supplier_id || one.source === 'supplier' ? 'Supplier' : 'Where from', one.from && one.source !== 'supplier' ? `${one.from} (${SOURCES[one.source].toLowerCase()})` : one.from || SOURCES[one.source]], ['Received on', fullDay(one.day)], ['Order', one.lpo_no || 'Without an order'],
-    [one.source === 'bought' ? 'Receipt no.' : 'Delivery note no.', one.note_no], ['Taken in by', one.by], ['Note', one.note],
+    [one.supplier_id || one.source === 'supplier' ? 'Supplier' : 'Where from', one.from && one.source !== 'supplier' ? `${one.from} (${SOURCES[one.source].toLowerCase()})` : one.from || SOURCES[one.source]], ['Received on', fullDay(one.day)], ['Order', one.source !== 'fees' && (one.lpo_no || 'Without an order')],
+    [one.source === 'bought' ? 'Receipt no.' : 'Delivery note no.', one.note_no], ['Taken in by', one.by], ['Counts as fees', one.fees?.state && feesInWords(one.fees)], ['Note', one.note],
   ].filter(([, value]) => value).map(([name, value]) => `<tr><td>${name}</td><td>${safe(value)}</td></tr>`).join('');
   return openPaper({
     school, logo, title: one.grn_no, foot: `Goods received note, ${one.grn_no}`,
@@ -213,10 +213,11 @@ export function printIssue({ school, logo, issue: one }) {
   const back = isBack(one);
   const { cost, unpriced } = costsOf(one.lines);
   const hasKit = one.lines.some((line) => line.kit);
+  const payable = payableIn(one.lines); // what the family pays
   const facts = [
     [back ? 'Back to' : 'Given to', toOf(one)], ['Day', fullDay(one.day)], ...(one.meals?.length ? [['Eaten on', one.meals[0].day !== one.day && fullDay(one.meals[0].day)], ['What for', one.meals.map(servedInWords).join('. ')]] : [[back ? 'Why it goes back' : 'What for', one.what_for]]), ['It came with', back && [one.grn_no, one.lpo_no].filter(Boolean).join(', ')], ['Taken by', one.taken_by], ['Page in the signed book', one.book_no], ['Given out by', one.by],
   ].filter(([, value]) => value).map(([name, value]) => `<tr><td>${name}</td><td>${safe(value)}</td></tr>`).join('');
-  const rows = one.lines.map((line, i) => `<tr><td class="num dim">${i + 1}</td><td>${safe(line.name)}<small>${safe(line.kind)}</small></td><td>${safe(givenOf(line))}${line.pack && line.quantity >= line.pack_size ? `<small>${safe(inUnits(line.quantity, line.unit))}</small>` : ''}</td>${hasKit ? `<td>${safe(line.kit)}</td>` : ''}${cost ? `<td class="num">${line.cost === null ? '' : money(line.cost)}</td>` : ''}</tr>`).join('');
+  const rows = one.lines.map((line, i) => `<tr><td class="num dim">${i + 1}</td><td>${safe(line.name)}<small>${safe(line.kind)}</small></td><td>${safe(givenOf(line))}${line.pack && line.quantity >= line.pack_size ? `<small>${safe(inUnits(line.quantity, line.unit))}</small>` : ''}</td>${hasKit ? `<td>${safe(line.kit)}</td>` : ''}${payable ? `<td class="num">${line.charge ? money(line.charge.amount) : ''}</td>` : ''}${cost && !payable ? `<td class="num">${line.cost === null ? '' : money(line.cost)}</td>` : ''}</tr>`).join('');
   const name = back ? 'Goods returned to supplier' : 'Issue voucher';
   const signer = (who, person) => (person ? `${who}: ${person} (sign, date)` : `${who} (name, sign, date)`);
   return openPaper({
@@ -224,9 +225,9 @@ export function printIssue({ school, logo, issue: one }) {
     corner: `${name}<br>${safe(one.siv_no)}${one.is_void ? '<br><span class="void">TAKEN BACK</span>' : ''}`,
     body: `${one.is_void ? `<p class="about void">This voucher was taken back, so its goods are in the stock. Reason: ${safe(one.void_reason)}</p>` : ''}
     <table class="facts">${facts}</table>
-    <table><thead><tr><th class="num"></th><th>What</th><th>How much</th>${hasKit ? '<th>In Sports</th>' : ''}${cost ? '<th class="num">Cost (KES)</th>' : ''}</tr></thead>
-      <tbody>${rows}${cost ? `<tr class="all"><td colspan="${hasKit ? 4 : 3}">Together</td><td class="num">${money(cost)}</td></tr>` : ''}</tbody></table>
-    ${cost && unpriced ? `<p class="about">${count(unpriced, 'line')} without a known price ${unpriced === 1 ? 'is' : 'are'} not in the cost.</p>` : ''}
+    <table><thead><tr><th class="num"></th><th>What</th><th>How much</th>${hasKit ? '<th>In Sports</th>' : ''}${payable ? '<th class="num">The family pays (KES)</th>' : cost ? '<th class="num">Cost (KES)</th>' : ''}</tr></thead>
+      <tbody>${rows}${cost || payable ? `<tr class="all"><td colspan="${hasKit ? 4 : 3}">Together</td><td class="num">${money(payable || cost)}</td></tr>` : ''}</tbody></table>
+    ${payable ? '<p class="about">What the family pays is for the fees: Finance puts it on the invoice.</p>' : ''}${cost && unpriced && !payable ? `<p class="about">${count(unpriced, 'line')} without a known price ${unpriced === 1 ? 'is' : 'are'} not in the cost.</p>` : ''}
     ${signs([signer('Given out by', one.by), signer('Taken by', one.taken_by)])}
     <p class="about" style="margin-top:14px">${printed()}.</p>`,
   });

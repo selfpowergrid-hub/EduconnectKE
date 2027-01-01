@@ -5,7 +5,7 @@ import '../components/finance/finance.css';
 import { YearSelect } from '../components/fees/FeeFilters';
 import { closingsQuery, resultOf, withoutClosings } from '../lib/books';
 import { receiptOf } from '../lib/feeBalance';
-import { METHODS } from '../lib/feeWork';
+import { PAID_BY } from '../lib/feeWork';
 import { className, count, kes, longDate, money, nameOf, percent, shortKes } from '../lib/format';
 import { supabase } from '../lib/supabase';
 import { answer, answers, useLoad } from '../lib/useLoad';
@@ -14,7 +14,7 @@ import { sum } from '../modules/finance/amounts';
 import { PageLink } from '../shell/Menus';
 import { Badge, EmptyState, Notice, Section, StatTile, Table, Waiting } from '../ui';
 
-const ACCOUNTS = { AR: 'Owed by learners', FEE_INCOME: 'Fees billed', CASH: 'Money received', CONCESSION: 'Discounts and waivers', BURSARY: 'Bursaries' };
+const ACCOUNTS = { AR: 'Owed by learners', FEE_INCOME: 'Fees billed', CASH: 'Money received', GOODS: 'Goods received', CONCESSION: 'Discounts and waivers', BURSARY: 'Bursaries' };
 const LATEST = 8;
 
 // Finance, Overview: money in, money out and what is still owed. The database adds it up.
@@ -79,7 +79,7 @@ export default function FinanceDashboard({ school, access }) {
       <Section title="Latest payments">
         {!payments.length ? <EmptyState icon={Receipt} title={`No payments for ${year} yet`} /> : (
           <Table label="Latest payments" rows={payments} columns={[
-            { key: 'name', label: 'Learner', render: (one) => <><PageLink className="ui-link" page={page('fee-payments')} open={{ receipt: one.id, year: one.year }}>{nameOf(one.learner_cards) || 'No longer on the register'}</PageLink><span className="ui-small">{longDate(one.paid_at)}, {METHODS[one.method] || one.method || 'not said how'}</span></> },
+            { key: 'name', label: 'Learner', render: (one) => <><PageLink className="ui-link" page={page('fee-payments')} open={{ receipt: one.id, year: one.year }}>{nameOf(one.learner_cards) || 'No longer on the register'}</PageLink><span className="ui-small">{longDate(one.paid_at)}, {PAID_BY[one.method] || one.method || 'not said how'}</span></> },
             { key: 'receipt', label: 'Receipt', isWide: true, render: (one) => receiptOf(one)?.receipt_no },
             { key: 'amount', label: 'Amount', align: 'right', render: (one) => money(one.amount) },
           ]} />

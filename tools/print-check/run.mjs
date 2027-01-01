@@ -148,7 +148,7 @@ try {
     runTab(browser, port, `${base}parent&on=sports`, { next: 0 }),
     runTab(browser, port, `${base}teacher`, { next: 0 }),
     runTab(browser, port, `${base}librarian`, { next: 0 }),
-    runTab(browser, port, `${base}bursar&on=library&on=sports`, { next: 0 }),
+    runTab(browser, port, `${base}bursar&on=library&on=sports&on=stores`, { next: 0 }),
     runTab(browser, port, `${base}sports`, { next: 0 }),
     runTab(browser, port, `${base}transport`, { next: 0 }),
     runTab(browser, port, `${base}stores`, { next: 0 }),

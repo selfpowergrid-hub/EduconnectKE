@@ -1,5 +1,5 @@
 import { X } from 'lucide-react';
-import { givenNow, leftAfter, loosely } from '../../lib/issues';
+import { givenNow, leftAfter, loosely, paysFor } from '../../lib/issues';
 import { amountInWords, inUnits, many, packInWords } from '../../lib/stores';
 import { Field, IconButton } from '../../ui';
 
@@ -7,7 +7,8 @@ import { Field, IconButton } from '../../ui';
 //   line   { item, packs, loose, kit } of newGiven().   item: what was chosen
 //   lines  all of them, to say what is left after it
 //   kits   what it can be in Sports, if that is asked
-export default function OutLine({ line, item, items, lines, number, kits = [], wrong, busy, onChange, onRemove }) {
+//   mayPay the family can pay for it
+export default function OutLine({ line, item, items, lines, number, kits = [], mayPay, wrong, busy, onChange, onRemove }) {
   const box = (key) => ({ value: line[key], error: wrong[key], disabled: busy, autoComplete: 'off', onChange: (event) => onChange({ [key]: event.target.value }) });
   const name = item?.name || `Line ${number}`;
   const now = item ? givenNow(line, item) : 0;
@@ -25,6 +26,7 @@ export default function OutLine({ line, item, items, lines, number, kits = [], w
         {item?.pack && <Field label={`Full ${many(item.pack)}`} inputMode="decimal" {...box('packs')} />}
         {item && <Field label={loosely(item)} inputMode="decimal" {...box('loose')} />}
         {item && kits.length > 0 && <div className="st-taken-item"><Field as="select" label="In Sports it is" {...box('kit')}><option value="">Not counted there</option>{kits.map((one) => <option key={one.id} value={one.id}>{one.name}</option>)}</Field></div>}
+        {item && mayPay && <Field label="The family pays (KES)" inputMode="decimal" placeholder="Nothing" {...box('pays')} value={paysFor(line, item)} onChange={(event) => onChange({ pays: event.target.value, isPaysTyped: true })} />}
         {onRemove && <IconButton icon={X} label={`Remove ${name}`} disabled={busy} onClick={onRemove} />}
       </div>
       <p className="st-sum" aria-live="polite">

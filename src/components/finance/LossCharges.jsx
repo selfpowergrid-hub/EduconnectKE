@@ -23,10 +23,11 @@ const Thing = ({ loss }) => <>{loss.title}<span className="ui-small lb-number">{
 const nameOf = (loss) => loss.number || loss.title;
 
 // What a department asks Finance to charge for something that was lost, and charges for what was found
-// again. For library books (src/pages/LostBookCharges.jsx) and sports kit (src/pages/SportsCharges.jsx).
+// again. For library books (src/pages/LostBookCharges.jsx) and sports kit (src/pages/SportsCharges.jsx), and
+// for what the store gave to a learner who pays for it (src/pages/GoodsAndFees.jsx).
 //   of  how it is called, and the functions of the database: see those pages
 export default function LossCharges({ school, access, of }) {
-  const { many } = of;
+  const { many, idName = 'loan_id' } = of;
   const say = useToast();
   const ask = useAsk();
   const mayEdit = access.can('finance.edit');
@@ -77,21 +78,21 @@ export default function LossCharges({ school, access, of }) {
   };
 
   const charge = async () => {
-    const lines = chosen.map((one) => ({ loan_id: one.id, amount: amountOf(typed(one)) }));
+    const lines = chosen.map((one) => ({ [idName]: one.id, amount: amountOf(typed(one)) }));
     const sum = total(lines, (one) => one.amount);
     if (!await ask({ title: `Charge ${kes(sum)} for ${many(lines.length)}?`, action: 'Charge', body: `${of.each} becomes a line on the invoice of its learner for Term ${data.term} of ${data.year}. Parents see it in their portal and on the statement.` })) return;
     act('charge', () => get(supabase.rpc(of.charges, { p_school_id: school.id, p_id: idFor(lines), p_lines: lines })), (answer) => `${many(answer.done)} charged on ${count(answer.invoices, 'invoice')}.`);
   };
   const takeOff = async (one) => {
-    if (!await ask({ title: `Take ${kes(one.amount)} off?`, action: 'Take it off', body: `“${one.title}” of ${one.name} was found on ${longDate(one.found_on)}. The line goes from ${one.invoice_no || 'the invoice'}. What was paid for it goes to what they still owe, or waits for the next invoice.` })) return;
-    act(one.id, () => get(supabase.rpc(of.takesOff, { p_school_id: school.id, p_loan_id: one.id })), () => `${kes(one.amount)} taken off for ${one.name}.`);
+    if (!await ask({ title: `Take ${kes(one.amount)} off?`, action: 'Take it off', body: `“${one.title}” of ${one.name} ${of.wasBack || 'was found on'} ${longDate(one.found_on)}. The line goes from ${one.invoice_no || 'the invoice'}. What was paid for it goes to what they still owe, or waits for the next invoice.` })) return;
+    act(one.id, () => get(supabase.rpc(of.takesOff, { p_school_id: school.id, [`p_${idName}`]: one.id })), () => `${kes(one.amount)} taken off for ${one.name}.`);
   };
 
   const invoicePage = access.find('fee-invoices');
   return (
     <>
       {load.status === 'failed' && <Waiting failed onRetry={load.reload}>{data ? 'The list did not load again, so what you see may be old.' : `${of.title} did not load.`}</Waiting>}
-      {!data ? load.status !== 'failed' && <Waiting label="Loading what was lost" rows={8} /> : (
+      {!data ? load.status !== 'failed' && <Waiting label={of.isGoods ? 'Loading what was given out' : 'Loading what was lost'} rows={8} /> : (
         <>
           <Section
             title="To charge" description={waiting.length > 0 && `${many(waiting.length)}, ${kes(total(waiting, (one) => one.amount))} in all. ${of.department} asks for it. They go on the invoices of Term ${data.term}, ${data.year}.`}
@@ -122,12 +123,12 @@ export default function LossCharges({ school, access, of }) {
             )}
           </Section>
           {back.length > 0 && (
-            <Section title="Found again, and still charged" description={`${of.back} Take the charge off, so that the family does not pay for it.`}>
+            <Section title={of.backTitle || 'Found again, and still charged'} description={`${of.back} Take the charge off, so that the family does not pay for it.`}>
               <Table
-                label="Found again, and still charged" rows={back}
+                label={of.backTitle || 'Found again, and still charged'} rows={back}
                 columns={[
                   { key: 'name', label: 'Learner', render: (one) => <Who loss={one} /> },
-                  { key: 'title', label: of.thing, render: (one) => <><Thing loss={one} /><span className="ui-small">Found on {longDate(one.found_on)}</span></> },
+                  { key: 'title', label: of.thing, render: (one) => <><Thing loss={one} /><span className="ui-small">{of.cameBack || 'Found on'} {longDate(one.found_on)}</span></> },
                   { key: 'invoice', label: 'Invoice', isWide: true, render: (one) => one.invoice_no },
                   { key: 'amount', label: 'Amount', align: 'right', render: (one) => <>{money(one.amount)}{mayEdit && <span className="fi-under"><Button small busy={busy === one.id} disabled={!!busy} onClick={() => takeOff(one)}>Take it off<span className="sr-only"> for {one.name}</span></Button></span>}</> },
                 ]}

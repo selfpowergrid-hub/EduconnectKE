@@ -101,7 +101,7 @@ function Inside({ item, ledger, store, school, access, refresh, logo, isReady })
         <StatTile icon={PackageMinus} label="Order more at" value={item.low_at === null ? '–' : amountInWords(item, item.low_at)} note={item.low_at === null ? 'not said' : 'or less'} />
         {item.expires && <StatTile icon={CalendarClock} label="Expires" value={item.expires_on ? longDate(item.expires_on) : '–'} note={item.expires_on ? 'the earliest that is left' : 'day not known'} />}
       </div>
-      <Facts facts={[[item.coming > 0 ? 'To come' : 'Asked for', waitedInWords(item)], ['Counted and given out in', many(item.unit)], ['Comes in', item.pack && packInWords(item)], ['Last counted', item.counted_on && longDate(item.counted_on)], ['Note', item.note]]} />
+      <Facts facts={[[item.coming > 0 ? 'To come' : 'Asked for', waitedInWords(item)], ['Counted and given out in', many(item.unit)], ['Comes in', item.pack && packInWords(item)], ['Last counted', item.counted_on && longDate(item.counted_on)], [`A family pays for one ${item.unit}`, item.family_price && access.uses('finance') && kes(item.family_price)], ['Note', item.note]]} />
       {mayEdit && (
         <div className="ui-actions">
           {item.is_active && item.quantity > 0 && <PageLink page={access.find('stores-give')} open={{ item: item.id }} className="ui-button ui-button-primary">Give out</PageLink>}

@@ -4,13 +4,13 @@
 //
 // about: { school, child, fees, year }, as the server function parent-portal gives them.
 
-import { METHODS } from './feeWork';
+import { PAID_BY } from './feeWork';
 import { money } from './format';
 import { safe } from './printPeople';
 
 // A paper is read long afterwards, so the year is always there.
 const day = (at) => (at ? new Date(at).toLocaleDateString('en-GB', { day: 'numeric', month: 'long', year: 'numeric' }) : '—');
-const howPaid = (p) => [METHODS[p.method] || p.method, p.reference].filter(Boolean).join(' · ') || '—';
+const howPaid = (p) => [PAID_BY[p.method] || p.method, p.reference].filter(Boolean).join(' · ') || '—';
 const classOf = (child) => [child.grade, child.stream].filter(Boolean).join(' ');
 
 // "Write_Off — reason" is how the database puts it.

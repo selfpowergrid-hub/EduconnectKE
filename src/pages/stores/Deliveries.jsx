@@ -8,6 +8,7 @@ import OnItsWay from '../../components/stores/OnItsWay';
 import TakeIn from '../../components/stores/TakeIn';
 import { costOf, linesInWords } from '../../lib/deliveries';
 import { count, dayOf, kes, longDate, money } from '../../lib/format';
+import { FEE_STATES } from '../../lib/issues';
 import { SOURCES } from '../../lib/stores';
 import { useDeliveries, useStoreOrders } from '../../lib/useDeliveries';
 import { useStores } from '../../lib/useStores';
@@ -34,7 +35,7 @@ export default function Deliveries({ school, access }) {
   const from = (one) => one.from || SOURCES[one.source];
   const options = {
     all: { name: 'All that came', test: (one) => !one.is_void, none: 'Nothing came in this year yet.' },
-    ...Object.fromEntries(Object.entries(SOURCES).map(([key, name]) => [key, { name, test: (one) => !one.is_void && one.source === key, none: 'Nothing came that way in this year.' }])),
+    ...Object.fromEntries(Object.entries(SOURCES).filter(([key]) => key !== 'fees' || access.uses('finance') || past.deliveries.some((one) => one.source === key)).map(([key, name]) => [key, { name, test: (one) => !one.is_void && one.source === key, none: 'Nothing came that way in this year.' }])),
     rejected: { name: 'With something rejected', test: (one) => !one.is_void && one.lines.some((line) => line.rejected > 0), none: 'Nothing was rejected in this year.' },
     void: { name: 'Taken back', test: (one) => one.is_void, none: 'Nothing was taken back in this year.' },
   };
@@ -52,8 +53,8 @@ export default function Deliveries({ school, access }) {
         empty={{ icon: PackageCheck, title: `Nothing came in ${year}${year === String(thisYear) ? ' yet' : ''}`, text: 'When goods arrive, check them against the delivery note and take them in here. You get a goods received note to print and sign.' }}
         columns={[
           { key: 'no', label: 'From', render: (one) => <><button type="button" className="ui-link" onClick={() => show({ view: one.id })}>{from(one)}</button><span className="ui-small">{one.grn_no}<span className="ui-phone-only">, {longDate(one.day)}</span></span></> },
-          { key: 'what', label: 'What', render: (one) => <>{linesInWords(one.lines)}{(one.is_void || one.lines.some((line) => line.rejected > 0)) && <span className="fi-under">{one.is_void ? <Badge tone="bad">Taken back</Badge> : <Badge tone="warn">Some rejected</Badge>}</span>}</> },
-          { key: 'day', label: 'Came on', isWide: true, render: (one) => <>{longDate(one.day)}<span className="ui-small">{one.lpo_no || 'without an order'}</span></> },
+          { key: 'what', label: 'What', render: (one) => <>{linesInWords(one.lines)}{(one.is_void || one.lines.some((line) => line.rejected > 0)) && <span className="fi-under">{one.is_void ? <Badge tone="bad">Taken back</Badge> : <Badge tone="warn">Some rejected</Badge>}</span>}{one.fees?.state && !one.is_void && <span className="fi-under"><Badge tone={FEE_STATES[one.fees.state].tone}>{FEE_STATES[one.fees.state].name}</Badge></span>}</> },
+          { key: 'day', label: 'Came on', isWide: true, render: (one) => <>{longDate(one.day)}<span className="ui-small">{one.lpo_no || (one.source === 'fees' ? 'instead of fees' : 'without an order')}</span></> },
           { key: 'note', label: 'Delivery note', isWide: true, render: (one) => one.note_no || '–' },
           { key: 'cost', label: 'Cost (KES)', align: 'right', isWide: true, render: (one) => { const cost = costOf(one.lines); return one.is_void || !cost ? '–' : money(cost); } },
         ]}
