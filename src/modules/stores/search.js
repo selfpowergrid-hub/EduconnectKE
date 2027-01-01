@@ -1,3 +1,4 @@
+import { countName } from '../../lib/counts';
 import { longDate } from '../../lib/format';
 import { toInWords } from '../../lib/issues';
 import { amountInWords } from '../../lib/stores';
@@ -63,6 +64,22 @@ export const requests = {
     return data.map((one) => ({
       key: `request ${one.id}`, label: one.req_no, hint: [one.items, longDate(one.day), one.is_void && 'taken back'].filter(Boolean).join(', '),
       page: 'stores-orders', open: { request: one.id },
+    }));
+  },
+};
+
+// Stock counts and what was written off, by their number, an item or the note.
+export const checks = {
+  needs: 'stores.see',
+  finds: 'stock count, or what was written off',
+  type: 'its number, or an item',
+  async find(text, { schoolId }) {
+    if (text.trim().length < 3) return [];
+    const { data, error } = await supabase.rpc('find_store_checks', { p_school_id: schoolId, p_text: text });
+    if (error) throw error;
+    return data.map((one) => ({
+      key: `${one.what} ${one.id}`, label: one.no, hint: [one.what === 'count' ? countName(one) : `Written off: ${one.items}`, longDate(one.day), one.is_void && 'taken back'].filter(Boolean).join(', '),
+      ...(one.what === 'count' ? { page: 'stores-count', open: { count: one.id } } : { page: 'stores-write-offs', open: { off: one.id } }),
     }));
   },
 };

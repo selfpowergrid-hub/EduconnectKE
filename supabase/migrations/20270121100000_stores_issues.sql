@@ -89,7 +89,7 @@ CREATE INDEX IF NOT EXISTS store_issue_lines_kit ON public.store_issue_lines (ki
 
 ALTER TABLE public.store_moves ADD COLUMN IF NOT EXISTS issue_line_id UUID UNIQUE REFERENCES store_issue_lines(id) ON DELETE CASCADE;
 ALTER TABLE public.store_moves DROP CONSTRAINT IF EXISTS store_moves_kind;
-ALTER TABLE public.store_moves ADD CONSTRAINT store_moves_kind CHECK (kind IN ('start', 'delivery', 'issue') AND (kind = 'delivery') = (delivery_line_id IS NOT NULL) AND (kind = 'issue') = (issue_line_id IS NOT NULL) AND (kind = 'issue') = (quantity < 0));
+ALTER TABLE public.store_moves ADD CONSTRAINT store_moves_kind CHECK (kind IN ('start', 'delivery', 'issue') AND (kind = 'delivery') = (delivery_line_id IS NOT NULL) AND (kind = 'issue') = (issue_line_id IS NOT NULL) AND (kind = 'issue') = (quantity < 0)) NOT VALID;
 
 DO $$
 DECLARE

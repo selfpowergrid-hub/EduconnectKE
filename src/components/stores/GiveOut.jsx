@@ -1,17 +1,18 @@
 import { useState } from 'react';
-import { Plus, X } from 'lucide-react';
+import { Plus } from 'lucide-react';
 import '../sports/sports.css';
 import './stores.css';
 import { className, dayAfter, dayOf, longDate } from '../../lib/format';
-import { againOf, givenNow, givenRow, isEmptyGiven, KINDS_OF_TAKER, leftAfter, loosely, newGiven, TAKERS, wrongInGiven } from '../../lib/issues';
+import { againOf, givenRow, isEmptyGiven, KINDS_OF_TAKER, newGiven, TAKERS, wrongInGiven } from '../../lib/issues';
 import { get } from '../../lib/saving';
 import { byClass } from '../../lib/schoolLevels';
-import { amountInWords, inUnits, many, namesOf, packInWords } from '../../lib/stores';
+import { namesOf } from '../../lib/stores';
 import { supabase } from '../../lib/supabase';
 import { oneIssue } from '../../lib/useIssues';
 import { useWindow } from '../../lib/useWindow';
-import { Button, Dialog, Field, IconButton, Notice, useToast } from '../../ui';
+import { Button, Dialog, Field, Notice, useToast } from '../../ui';
 import FindLearner from '../sports/FindLearner';
+import OutLine from './OutLine';
 
 const PLACE = 'place ';
 const OTHER = 'another';
@@ -119,40 +120,10 @@ export default function GiveOut({ store, people, school, itemId, again, isSame, 
       {isSports && <p className="ui-note">{people.kits.length ? 'Say what a thing is in Sports, and it is added to the kit there.' : 'Sports has no kinds of kit yet. Add them there first when these should be counted as kit.'}</p>}
 
       <ol className="st-taken" aria-label="What goes out">
-        {form.lines.map((line, i) => <Line key={line.id} {...{ line, items, busy }} item={itemOf(line)} lines={form.lines} number={i + 1} kits={isSports ? people.kits : []} wrong={wrongLines[line.id] || {}} onChange={(values) => change(line, values)} onRemove={form.lines.length > 1 ? () => setLines(form.lines.filter((one) => one.id !== line.id)) : null} />)}
+        {form.lines.map((line, i) => <OutLine key={line.id} {...{ line, items, busy }} item={itemOf(line)} lines={form.lines} number={i + 1} kits={isSports ? people.kits : []} wrong={wrongLines[line.id] || {}} onChange={(values) => change(line, values)} onRemove={form.lines.length > 1 ? () => setLines(form.lines.filter((one) => one.id !== line.id)) : null} />)}
       </ol>
       <div className="ui-actions"><Button small icon={Plus} onClick={() => setLines([...form.lines, newGiven()])}>Add a line</Button></div>
       {wrong.lines && <Notice tone="bad">{wrong.lines}</Notice>}
     </Dialog>
-  );
-}
-
-// One thing that goes out.
-function Line({ line, item, items, lines, number, kits, wrong, busy, onChange, onRemove }) {
-  const box = (key) => ({ value: line[key], error: wrong[key], disabled: busy, autoComplete: 'off', onChange: (event) => onChange({ [key]: event.target.value }) });
-  const name = item?.name || `Line ${number}`;
-  const now = item ? givenNow(line, item) : 0;
-  const left = item ? leftAfter(item, lines) : 0;
-  const whyNot = (one) => (!one.is_counted ? 'not counted yet' : one.quantity === 0 ? 'nothing left' : '');
-  return (
-    <li aria-label={name} className={now > 0 ? 'is-typed' : undefined}>
-      <div className="st-taken-boxes">
-        <div className="st-taken-item">
-          <Field as="select" label="Item" {...box('item')}>
-            <option value="" disabled>Choose</option>
-            {items.filter((one) => one.is_active || one.id === line.item).map((one) => <option key={one.id} value={one.id} disabled={!!whyNot(one)}>{one.name}, {whyNot(one) || amountInWords(one, one.quantity)}</option>)}
-          </Field>
-        </div>
-        {item?.pack && <Field label={`Full ${many(item.pack)}`} inputMode="decimal" {...box('packs')} />}
-        {item && <Field label={loosely(item)} inputMode="decimal" {...box('loose')} />}
-        {item && kits.length > 0 && <div className="st-taken-item"><Field as="select" label="In Sports it is" {...box('kit')}><option value="">Not counted there</option>{kits.map((one) => <option key={one.id} value={one.id}>{one.name}</option>)}</Field></div>}
-        {onRemove && <IconButton icon={X} label={`Remove ${name}`} disabled={busy} onClick={onRemove} />}
-      </div>
-      <p className="st-sum" aria-live="polite">
-        {item && now > 0 && left >= 0 && <span>{amountInWords(item, now)}{item.pack && now >= item.pack_size && `: ${inUnits(now, item.unit)}`}</span>}
-        {item && now > 0 && (left < 0 ? <span className="ui-warn">There is only {amountInWords(item, item.quantity)}.</span> : <span className={item.low_at !== null && left <= item.low_at ? 'ui-warn' : 'ui-small'}>{left === 0 ? 'Nothing is left after this.' : `${amountInWords(item, left)} left after this${item.low_at !== null && left <= item.low_at ? ', so it is time to order' : ''}.`}</span>)}
-        {item && !now && <span className="ui-small">{[`${amountInWords(item, item.quantity)} in store`, packInWords(item)].filter(Boolean).join(', ')}</span>}
-      </p>
-    </li>
   );
 }

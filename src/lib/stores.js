@@ -10,6 +10,7 @@ export const UNITS = ['kg', 'litre', 'piece', 'packet', 'pair', 'roll', 'ream', 
 export const PACKS = ['bag', 'box', 'carton', 'bale', 'crate', 'packet', 'tin', 'jerrycan', 'drum', 'bundle', 'ream', 'dozen'];
 export const PLACES = ['Food store', 'General store'];
 export const SOURCES = { supplier: 'From a supplier', bought: 'Bought with petty cash', farm: 'From the school farm', given: 'A gift' }; // where a delivery comes from
+export const WHY = { spoilt: 'Spoilt', expired: 'Expired', broken: 'Broken or worn out', lost: 'Lost', stolen: 'Stolen', unneeded: 'Not needed any more' }; // why it is written off
 export const SOON = 30; // days before something expires, as in get_store_figures()
 
 /* ---- Quantities ---- */
@@ -132,8 +133,11 @@ export function startOf(item, form, was) {
 
 /* ---- The ledger ---- */
 
-export const MOVES = { start: 'Counted at the start', delivery: 'Came in', issue: 'Given out' };
+export const MOVES = { start: 'Counted at the start', delivery: 'Came in', issue: 'Given out', count: 'Counted again', write_off: 'Written off' };
+// The side of the ledger that a line is on. A count that agrees is on neither of them.
+export const isIn = (line) => line.quantity > 0 || line.kind === 'start';
+export const isOut = (line) => line.quantity < 0;
 // What is written beside a line. A delivery: its number, and who brought it. What went out: its voucher.
-export const remarkOf = (line) => (line.kind === 'issue' ? [line.paper, line.what_for, line.book_no && `page ${line.book_no}`] : [line.paper ? [line.paper, line.from || SOURCES[line.source]].join(', ') : MOVES[line.kind], line.expires_on && `expires ${longDate(line.expires_on)}`]).filter(Boolean).join(', ');
+export const remarkOf = (line) => (line.kind === 'issue' ? [line.paper, line.what_for, line.book_no && `page ${line.book_no}`] : line.kind === 'count' ? [line.paper, `${figure(line.counted)} counted`, line.what_for] : line.kind === 'write_off' ? [line.paper, WHY[line.why]?.toLowerCase(), line.what_for] : [line.paper ? [line.paper, line.from || SOURCES[line.source]].join(', ') : MOVES[line.kind], line.expires_on && `expires ${longDate(line.expires_on)}`]).filter(Boolean).join(', ');
 export const unitCost = (line) => (line.cost === null || !line.quantity ? null : round(line.cost / Math.abs(line.quantity), 2));
 

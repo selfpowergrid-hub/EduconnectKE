@@ -1,6 +1,6 @@
 # Plan: Stores (Phase 7, fourth module)
 
-**Status:** approved on 31 December 2026. Steps 1 to 4 are built on branch `feature/stores` and are not live. The plan replaces the one set aside on 27 December.
+**Status:** approved on 31 December 2026. Steps 1 to 5 are built on branch `feature/stores` and are not live. The plan replaces the one set aside on 27 December.
 **For:** the owner, who decides, and whoever builds it.
 **Belongs to:** [app-redesign-plan.md](app-redesign-plan.md). Its rules for every phase, and "How a module plugs in", hold here too.
 **Made from:** how suppliers, orders, bills, Sports kit and Transport work in the app today, and what the Ministry asks of a school (below). **Not yet from a school's own store records.** A ledger or a form in use now can change the layout of the papers (question 1).
@@ -138,7 +138,8 @@ Stores gets its own card and picture on the page with all modules, in teal. Ever
 | | Give out | Vouchers, and what was given today |
 | | Kitchen | Today's food |
 | Buying | Orders | Ask to order, what is on order and what has arrived |
-| Checking | Stock count | Count the store, write off, hand over |
+| Checking | Stock count | Count the store, and every count that was finished |
+| | Write off | What is spoilt, lost or not needed, and who decided |
 | | Asset register | Things that stay |
 | Reports | Stores reports | The list above |
 | Set up | Stores settings | Kinds, units, stores, places that take things, committee, menu and ration |
@@ -157,8 +158,8 @@ It also adds to pages that exist:
 |---|---|
 | No access | |
 | View | See items, deliveries, what was given out, and the reports |
-| Work in it | Also add items, take in deliveries, give out, count, and ask to order |
-| Full control | Also finish a count, write off, change what was there at the start, stop using an item, and settings |
+| Work in it | Also add items, take in deliveries, give out, count, ask to order, and write down what is to be written off |
+| Full control | Also finish a count, agree to a write-off, change what was there at the start, stop using an item, and settings |
 
 - **New role: Storekeeper,** who works in Stores and has no other department. Not full control, so that whoever keeps the store does not sign off their own shortages.
 - Bursar and accountant: View, and they turn requests into orders in Finance. Auditor: View. The administrator has everything. Everyone else: No access. A school can change all of this.
@@ -200,7 +201,7 @@ Each step is one commit, after the owner has seen it.
 | 2. Deliveries (done) | Take in against an order or without one, goods received note, several bills for one order, Finance shows what arrived | Checking before paying |
 | 3. Giving out (done) | Vouchers, taking back, to Sports and to a bus, reports of what was used, Home | Running the store every day |
 | 4. Running low (done) | Term dates in Settings, days left, requests, orders made from them | Not running out |
-| 5. Counting | Stock count, write-off, disposal, handover sheet | The auditor, and a new head |
+| 5. Counting (done) | Stock count, write-off, disposal, handover sheet | The auditor, and a new head |
 | 6. Kitchen | Menu, ration, who eats, today's food, cost for each learner | The food bill |
 | 7. Assets | Register of things that stay, yearly check | The school's property |
 | 8. Families, if wanted | A uniform or another item charged to a learner's fees. Maize, beans or firewood brought instead of fees | Question 8 |
@@ -293,6 +294,30 @@ Each step is one commit, after the owner has seen it.
 **Checked:** 114 checks of the database rules for requests and term dates, among them 40 items with random use against a slow reckoning by hand, every role, and two people at the same moment. The 135 of giving out, 123 of deliveries, 284 of stock and 43 of money that goes out again. 100 checks by clicking through it as storekeeper, bursar, administrator, auditor, head of Transport and teacher, also on a phone, and all those of the earlier steps and of Transport. Every page was opened in every role. With 500 items the database answers every page of the store in under half a second. Four new printouts, and two of the stock that changed on purpose, because they now say until when it lasts; the 162 others are the same.
 
 **To go live:** after the three updates of steps 1 to 3, also run `supabase/migrations/20270122100000_stores_requests.sql`, before the app is released. If one of the first three is run again later, run this one again after it.
+
+## Step 5: what is done
+
+- **Stock count:** of everything, of one kind or of one store, several at the same time if they share no item. There is a sheet to count with on paper. Whoever counts types full bags and what is loose, and does not see what the app expects until the numbers are handed in.
+- **The store stays open meanwhile.** What is given out or comes in after an item was counted does not make a difference. A voucher that was forgotten can still be written until the count is finished, and the difference is gone.
+- **The differences:** how much, what it is worth, and room for the reason. A number can be put right after it was handed in, and the first number stays on record. The reason may be left empty.
+- **Finishing:** only someone with full control. The stock then is what was counted, and the ledger says so. What lies before the count cannot be changed any more. A count can be taken back with a reason, as long as the same items were not counted again.
+- **Writing off:** spoilt, expired, broken, lost, stolen or not needed, with what happened, what becomes of it, and the disposal committee from the settings. The storekeeper writes it down. It leaves the stock when someone with full control agrees.
+- **Papers:** the count (`SCT-2026-000001`), the sheet to count with, and the disposal certificate (`WOF-2026-000001`), each with room to sign.
+- **Reports:** "Stock counts", "Written off" and "Handing over the store", on screen, on paper and in Excel. The handover sheet lists everything in the store with its value and the day it was last counted, then what is not finished: orders still to come, requests, open counts and write-offs that wait.
+- **Home** says which count or write-off waits for someone. The page of an item says when it was last counted.
+- Also: search, help and the audit log.
+
+**Not as in the plan:**
+
+- The storekeeper may write something off, but it only counts after the head agrees. The plan left all of it to the head, who would then have to type it.
+- A write-off agreed by the person who wrote it is allowed, because in a small school the head may do both. The paper shows both names.
+- The handover sheet shows the store as it is now, not on an earlier day.
+- A count or a write-off changes nothing in the accounts (question 6).
+- The count page hides what the app expects, but the storekeeper can still look it up under Stock. So a second person should count along, and the count has room for that name.
+
+**Checked:** 176 checks of the database rules for counting and writing off, among them random use against a slow reckoning by hand, every role, two people at the same moment, and a whole school that is removed. The 114 of requests, 135 of giving out, 123 of deliveries, 284 of stock and 43 of money that goes out again. 92 checks by clicking through it as storekeeper, head of the store, administrator, auditor and teacher, also on a phone, and all those of the earlier steps, of Sports and of Transport. Every page was opened in every role. With 500 items and 20,000 lines of things given out, the whole ledger takes about one second, and so does finishing a count. Nine new printouts, and three that changed because the sample school now has a finished count and a write-off. The 165 others are the same.
+
+**To go live:** after the four updates of steps 1 to 4, also run `supabase/migrations/20270123100000_stores_counts.sql`, before the app is released. If one of the first four is run again later, run this one again after it.
 
 ## Questions
 

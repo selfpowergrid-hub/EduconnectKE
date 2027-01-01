@@ -111,7 +111,7 @@ CREATE INDEX IF NOT EXISTS store_delivery_lines_order ON public.store_delivery_l
 
 ALTER TABLE public.store_moves ADD COLUMN IF NOT EXISTS delivery_line_id UUID UNIQUE REFERENCES store_delivery_lines(id) ON DELETE CASCADE;
 ALTER TABLE public.store_moves DROP CONSTRAINT IF EXISTS store_moves_kind;
-ALTER TABLE public.store_moves ADD CONSTRAINT store_moves_kind CHECK (kind IN ('start', 'delivery') AND (kind = 'delivery') = (delivery_line_id IS NOT NULL));
+ALTER TABLE public.store_moves ADD CONSTRAINT store_moves_kind CHECK (kind IN ('start', 'delivery') AND (kind = 'delivery') = (delivery_line_id IS NOT NULL)) NOT VALID;
 
 DO $$
 DECLARE

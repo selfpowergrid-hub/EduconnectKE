@@ -191,6 +191,11 @@ const openRow = async (ui, label) => {
 };
 
 // Open the page of what stands in a list.
+// The same for a link anywhere on the page.
+const openAny = async (ui, label) => {
+  (await ui.until(() => [...ui.page().querySelectorAll('a')].find((one) => one.textContent === label), label)).click();
+  await ui.settle();
+};
 const openLink = async (ui, label) => {
   (await ui.until(() => [...ui.page().querySelectorAll('table a')].find((one) => one.textContent === label), label)).click();
   await ui.settle();
@@ -797,6 +802,45 @@ export const SCENES = {
       ui.failing();
       await ui.click('Try again', ui.page());
       await ui.print('stores-report-to-order', () => ui.click('Print', ui.page()));
+    },
+    async (ui) => {
+      await ui.open('Stores', 'Stock count');
+      for (const [title, name] of [['Count of everything', 'count'], ['Count of Food', 'count-waiting']]) {
+        ui.failing('get_store_counts');
+        await openAny(ui, title);
+        await ui.until(() => ui.page().textContent.includes('This count did not load'), 'the count that did not load');
+        ui.failing();
+        await ui.click('Try again', ui.page());
+        await ui.print(`stores-${name}`, () => ui.click('Print', ui.page()));
+        await openAny(ui, 'All stock counts');
+      }
+      await openAny(ui, 'Count of Stationery');
+      await ui.print('stores-count-sheet-again', () => ui.click('Sheet to count with', ui.page()));
+
+      await ui.open('Stores', 'Write off');
+      for (const [no, name] of [['WOF-2026-000001', 'write-off'], ['WOF-2026-000002', 'write-off-waiting']]) {
+        ui.failing('get_store_write_offs');
+        await openRow(ui, no);
+        await ui.refuseButton(`stores-${name}`, 'Print');
+        ui.failing();
+        await ui.click('Try again', dialog());
+        await ui.print(`stores-${name}`, () => ui.click('Print', dialog()));
+        await ui.click('Close', dialog());
+      }
+      await ui.pick('Show', 'Taken back');
+      await openRow(ui, 'WOF-2026-000003');
+      await ui.print('stores-write-off-taken-back', () => ui.click('Print', dialog()));
+      await ui.click('Close', dialog());
+
+      await ui.open('Stores', 'Stores reports');
+      for (const [report, fn, name] of [['Stock counts', 'get_store_counts', 'counts'], ['Written off', 'get_store_write_offs', 'written-off'], ['Handing over the store', 'get_store_figures', 'handover']]) {
+        ui.failing(fn);
+        await ui.pick('Report', report);
+        await ui.refuseButton(`stores-report-${name}`, 'Print', 'did not load');
+        ui.failing();
+        await ui.click('Try again', ui.page());
+        await ui.print(`stores-report-${name}`, () => ui.click('Print', ui.page()));
+      }
     },
   ],
 

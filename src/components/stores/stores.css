@@ -51,6 +51,16 @@
 .st-asked-boxes > p { grid-column: 1 / -1; margin: 0; }
 .st-asked-boxes > p:empty { display: none; }
 
+/* Stock counts: those that go on, and how far one is. */
+.st-going { display: flex; flex-direction: column; gap: 12px; margin: 0; padding: 0; list-style: none; }
+.st-going > li { display: flex; flex-wrap: wrap; align-items: center; gap: 10px 22px; padding: 14px 16px; border: 1px solid var(--ui-line); border-radius: 14px; background: var(--ui-surface); }
+.st-going > li > span { flex: 1 1 230px; min-width: 0; overflow-wrap: anywhere; }
+.st-progress { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 18px; }
+.st-progress-line { flex: 1 1 220px; max-width: 520px; height: 12px; border-radius: 999px; background: var(--ui-soft); box-shadow: inset 0 0 0 1px var(--ui-line); overflow: hidden; }
+.st-progress-line i { display: block; height: 100%; border-radius: inherit; background: var(--ui-primary); }
+.st-progress .ui-small { display: inline; margin-left: 10px; }
+.st-matters { display: flex; flex-direction: column; gap: 6px; margin: 0; padding-left: 20px; }
+
 @media (max-width: 760px) {
   .st-asked li.is-typed { grid-template-columns: minmax(0, 1fr); padding-bottom: 6px; }
   .st-count > li { grid-template-columns: minmax(0, 1fr); padding: 12px; }

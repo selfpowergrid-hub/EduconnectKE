@@ -1,33 +1,36 @@
 import { useState } from 'react';
-import { ChartColumn, NotebookText, PackageCheck, PackageMinus, ShoppingCart } from 'lucide-react';
+import { ChartColumn, ClipboardCheck, KeyRound, NotebookText, PackageCheck, PackageMinus, PackageX, ShoppingCart } from 'lucide-react';
 import '../../components/finance/finance.css';
 import '../../components/stores/stores.css';
 import Period from '../../components/books/Period';
 import SheetButtons from '../../components/common/SheetButtons';
 import LedgerTable from '../../components/stores/LedgerTable';
 import Report from '../../components/reports/Report';
+import { differenceInWords, differsInWords, howInWords, isCounted, isDifferent, missingCost, moreCost, openMatters, sumsOf, toneOf, whyInWords } from '../../lib/counts';
 import { acceptedOf, costOf, priceOf, rejectedOf } from '../../lib/deliveries';
-import { count, dayOf, kes, longDate, money } from '../../lib/format';
+import { count, dayAfter, dayOf, kes, longDate, money } from '../../lib/format';
 import { costsOf, gathered, givenOf, isBack, toOf } from '../../lib/issues';
-import { arrivalsSheet, gatheredSheet, givenSheet, ledgerSheet, printArrivals, printGathered, printGiven, printLedger, printStock, printToOrder, stockSheet, toOrderSheet } from '../../lib/printStores';
+import { arrivalsSheet, countSheet, gatheredSheet, givenSheet, handoverSheet, ledgerSheet, printArrivals, printDifferences, printGathered, printGiven, printHandover, printLedger, printStock, printToOrder, printWrittenOff, stockSheet, toOrderSheet, writtenOffSheet } from '../../lib/printStores';
 import { day as fullDay } from '../../lib/printLibrary';
 import { get } from '../../lib/saving';
-import { aboutMissing, byNeed, isShort, isWanting, lastsInWords, missingFor, rateInWords, spanFor, spansOf, waitedInWords } from '../../lib/requests';
-import { amountInWords, inUnits, measureOf, SOURCES, usedWords, worthInWords, worthOf } from '../../lib/stores';
+import { aboutMissing, byNeed, isWaiting, isShort, isWanting, lastsInWords, missingFor, rateInWords, spanFor, spansOf, waitedInWords } from '../../lib/requests';
+import { amountInWords, inUnits, measureOf, packInWords, SOURCES, usedWords, worthInWords, worthOf } from '../../lib/stores';
 import { supabase } from '../../lib/supabase';
-import { useDeliveries } from '../../lib/useDeliveries';
+import { useCounts, useWriteOffs } from '../../lib/useCounts';
+import { useDeliveries, useStoreOrders } from '../../lib/useDeliveries';
 import { useIssues } from '../../lib/useIssues';
-import { useLoad } from '../../lib/useLoad';
+import { together, useLoad } from '../../lib/useLoad';
+import { useRequests } from '../../lib/useRequests';
 import { useStores } from '../../lib/useStores';
 import { useLogo } from '../../lib/useTransport';
 import { useWanted } from '../../lib/useWanted';
 import { PageLink } from '../../shell/Menus';
-import { Badge, Choice, EmptyState, Field, Section, Table, Waiting } from '../../ui';
+import { Badge, Choice, EmptyState, Field, Notice, Section, Table, Waiting } from '../../ui';
 
-const REPORTS = { stock: { name: 'What is in store', Part: InStore, isDay: true }, order: { name: 'To order', Part: ToOrder, isNow: true }, received: { name: 'Goods received', Part: Received }, given: { name: 'Given out', Part: Given }, ledger: { name: 'Stores ledger', Part: Ledger } };
+const REPORTS = { stock: { name: 'What is in store', Part: InStore, isDay: true }, order: { name: 'To order', Part: ToOrder, isNow: true }, received: { name: 'Goods received', Part: Received }, given: { name: 'Given out', Part: Given }, counts: { name: 'Stock counts', Part: Counts }, off: { name: 'Written off', Part: WrittenOff }, ledger: { name: 'Stores ledger', Part: Ledger }, handover: { name: 'Handing over the store', Part: Handover, isNow: true } };
 
-// Stores, Stores reports: what there is on any day, what to order, what came in, what went out, and the ledger of
-// every item.
+// Stores, Stores reports: what there is on any day, what to order, what came in, what went out, what counts
+// found, the ledger of every item, and the paper for handing over the store.
 export default function StoreReports({ school, access }) {
   const today = dayOf();
   const year = Number(today.slice(0, 4));
@@ -274,6 +277,142 @@ function Ledger({ school, access, period, only, onOnly }) {
             <Choice type="checkbox" label="Print each item on a page of its own" note="For a file with one sheet for each item." checked={isEach} onChange={(event) => setIsEach(event.target.checked)} />
           </>
         )}
+      </Section>
+    </>
+  );
+}
+
+const ofLines = (rows, key) => [...new Set(rows.map((row) => row[key]).filter(Boolean))];
+const fits = (only, rows) => { const kind = ofLines(rows, 'kind').includes(only.kind) ? only.kind : ''; const place = ofLines(rows, 'place').includes(only.place) ? only.place : ''; return { kind, place }; };
+
+// What the counts of a time found, and who confirmed it.
+function Counts({ school, access, period, only, onOnly }) {
+  const { counts, status, reload } = useCounts(school.id, period.from, period.to);
+  const { logo, isReady } = useLogo(school.id);
+  const [show, setShow] = useState('differ');
+  if (status !== 'ready' || !isReady) return <Waiting label="Loading the report" rows={8} failed={status === 'failed'} onRetry={reload}>The report did not load.</Waiting>;
+  const all = [...counts].reverse().flatMap((one) => one.lines.filter((line) => isCounted(line) && line.day >= period.from && line.day <= period.to).map((line) => ({ ...line, count: one })));
+  const chosen = fits(only, all);
+  const counted = all.filter(isIn(chosen));
+  const rows = show === 'all' ? counted : counted.filter(isDifferent);
+  const sums = sumsOf(counted);
+  const about = `${partOf(chosen) && `${partOf(chosen)}. `}${count(new Set(counted.map((row) => row.count.id)).size, 'count')}, ${count(counted.length, 'item')} counted. ${differenceInWords(sums)}.`;
+  const title = show === 'all' ? 'Everything that was counted' : 'What counts found';
+  const sheetOf = (some) => countSheet(some.map((row) => ({ ...row.count, lines: [row] })));
+  const { headings, rows: lines } = sheetOf(rows);
+  return (
+    <>
+      <Which items={all} only={chosen} onOnly={onOnly}>
+        <Field as="select" label="Show" value={show} onChange={(event) => setShow(event.target.value)}><option value="differ">What differs</option><option value="all">Everything that was counted</option></Field>
+      </Which>
+      <Report
+        key={`${chosen.kind} ${chosen.place} ${show}`} school={school}
+        report={{
+          title, about: `${longDate(period.from)} to ${longDate(period.to)}. ${about}`, rows, total: { id: 'all', isAll: true },
+          columns: [
+            { key: 'name', label: 'Item', render: (row) => (row.isAll ? 'Together' : <><PageLink page={access.find('stores-item')} open={{ item: row.item_id }} className="ui-link">{row.name}</PageLink><span className="ui-small"><PageLink page={access.find('stores-count')} open={{ count: row.count.id }} className="ui-link">{row.count.count_no}</PageLink>, {longDate(row.day)}</span></>) },
+            { key: 'expected', label: 'By the app', isWide: true, render: (row) => !row.isAll && amountInWords(row, row.expected) },
+            { key: 'counted', label: 'Counted', isWide: true, render: (row) => !row.isAll && amountInWords(row, row.counted) },
+            { key: 'differs', label: 'Difference', render: (row) => (row.isAll ? <span className="ui-phone-only">{differenceInWords(sums)}</span> : <><Badge tone={toneOf(row)}>{differsInWords(row)}</Badge>{row.reason && <span className="ui-small">{row.reason}</span>}</>) },
+            { key: 'short', label: 'Missing (KES)', align: 'right', isWide: true, render: (row) => (row.isAll ? money(sums.short) : row.differs < 0 && row.cost !== null ? money(missingCost(row)) : '–') },
+            { key: 'over', label: 'More (KES)', align: 'right', isWide: true, render: (row) => (row.isAll ? money(sums.over) : row.differs > 0 && row.cost !== null ? money(moreCost(row)) : '–') },
+          ],
+          file: 'Stock counts', headings, line: (row) => lines[rows.indexOf(row)], foot: [['Together', ...Array(8).fill(null), sums.short, sums.over, null, null, null]],
+          onPrint: () => printDifferences({ school, logo, title, rows, about: `${fullDay(period.from)} to ${fullDay(period.to)}. ${about}` }),
+          none: counted.length ? { icon: ClipboardCheck, title: 'Nothing differed', text: `${count(counted.length, 'item was', 'items were')} counted in this time, and everything agreed.` } : { icon: ClipboardCheck, title: 'No count was finished in this time', text: 'Choose other days.' },
+        }}
+      />
+    </>
+  );
+}
+
+function WrittenOff({ school, access, period, only, onOnly }) {
+  const { offs, status, reload } = useWriteOffs(school.id, period.from, period.to);
+  const { logo, isReady } = useLogo(school.id);
+  const [chosenWhy, setWhy] = useState('');
+  if (status !== 'ready' || !isReady) return <Waiting label="Loading the report" rows={8} failed={status === 'failed'} onRetry={reload}>The report did not load.</Waiting>;
+  const all = offs.filter((one) => one.state === 'done').reverse().flatMap((off) => off.lines.map((line) => ({ ...line, off })));
+  const whys = [...new Set(all.map((row) => row.off.why))];
+  const why = whys.includes(chosenWhy) ? chosenWhy : '';
+  const { kind } = fits(only, all);
+  const rows = all.filter((row) => (!why || row.off.why === why) && (!kind || row.kind === kind));
+  const { cost, unpriced } = costsOf(rows);
+  const waiting = offs.filter((one) => one.state === 'waiting').length;
+  const about = `${[kind, why && whyInWords({ why })].filter(Boolean).join(', ')}${kind || why ? '. ' : ''}${count(new Set(rows.map((row) => row.off.id)).size, 'paper')}, for ${kes(cost)}${unpriced ? `, without ${count(unpriced, 'line')} that ${unpriced === 1 ? 'has' : 'have'} no price` : ''}.`;
+  const { headings, rows: lines } = writtenOffSheet(rows);
+  return (
+    <>
+      <Which items={all} only={{ kind, place: '' }} onOnly={onOnly}>
+        {whys.length > 1 && <Field as="select" label="Why" value={why} onChange={(event) => setWhy(event.target.value)}><option value="">Every reason</option>{whys.map((one) => <option key={one} value={one}>{whyInWords({ why: one })}</option>)}</Field>}
+      </Which>
+      <Report
+        key={`${kind} ${why}`} school={school}
+        report={{
+          title: 'Written off', about: `${longDate(period.from)} to ${longDate(period.to)}. ${about}${waiting ? ` ${waiting === 1 ? 'One paper still waits' : `${waiting} papers still wait`} for a yes, and ${waiting === 1 ? 'is' : 'are'} not in it.` : ''}`, rows, total: { id: 'all', isAll: true },
+          columns: [
+            { key: 'name', label: 'What', render: (row) => (row.isAll ? 'Together' : <><PageLink page={access.find('stores-write-offs')} open={{ off: row.off.id }} className="ui-link">{row.name}</PageLink><span className="ui-small">{longDate(row.off.day)}, {row.off.off_no}</span></>) },
+            { key: 'quantity', label: 'How much', render: (row) => !row.isAll && <>{givenOf(row)}<span className="ui-small ui-phone-only">{whyInWords(row.off)}</span></> },
+            { key: 'why', label: 'Why', isWide: true, render: (row) => !row.isAll && <>{whyInWords(row.off)}<span className="ui-small">{row.off.note}</span></> },
+            { key: 'how', label: 'What happened to it', isWide: true, render: (row) => !row.isAll && howInWords(row.off) },
+            { key: 'by', label: 'Agreed by', isWide: true, render: (row) => !row.isAll && (row.off.approved_by || '–') },
+            { key: 'cost', label: 'Cost (KES)', align: 'right', render: (row) => (row.isAll ? money(cost) : row.cost === null ? '–' : money(row.cost)) },
+          ],
+          file: 'Written off', headings, line: (row) => lines[rows.indexOf(row)], foot: [['Together', ...Array(headings.length - 2).fill(null), cost]],
+          onPrint: () => printWrittenOff({ school, logo, rows, about: `${fullDay(period.from)} to ${fullDay(period.to)}. ${about}` }),
+          none: { icon: PackageX, title: 'Nothing was written off in this time', text: waiting ? `${count(waiting, 'paper')} still ${waiting === 1 ? 'waits' : 'wait'} for a yes.` : 'Choose other days.' },
+        }}
+      />
+    </>
+  );
+}
+
+const LATELY = 14; // days. What was counted before that is worth counting again before the keys change hands
+// The paper for the day on which someone else takes over the store.
+function Handover({ school, access, only, onOnly }) {
+  const store = useStores(school.id);
+  const coming = useStoreOrders(school.id);
+  const asked = useRequests(school.id);
+  const [figures, setFigures] = useState(null);
+  const checks = useLoad(school.id, () => get(supabase.rpc('get_store_figures', { p_school_id: school.id })), setFigures);
+  const { logo, isReady } = useLogo(school.id);
+  const [who, setWho] = useState({ from: '', to: '', witness: '' });
+  const { status, reload } = together(store, coming, asked, checks);
+  if (status !== 'ready' || !isReady) return <Waiting label="Loading the report" rows={8} failed={status === 'failed'} onRetry={reload}>The report did not load.</Waiting>;
+  const today = dayOf();
+  const all = store.items.filter((one) => one.is_counted && (one.is_active || one.quantity > 0));
+  const rows = all.filter(isIn(only)).sort((a, b) => (a.place || '').localeCompare(b.place || '') || a.name.localeCompare(b.name));
+  const old = rows.filter((one) => !one.counted_on || one.counted_on < dayAfter(today, -LATELY));
+  const matters = openMatters({ items: store.items, figures, orders: coming.orders, requests: asked.requests.filter(isWaiting) });
+  const worth = worthOf(rows);
+  const about = `${count(rows.length, 'item')}${partOf(only) && `: ${partOf(only)}`}. ${worthInWords(worth)}.`;
+  const { headings, rows: lines } = handoverSheet(rows);
+  const box = (key) => ({ value: who[key], autoComplete: 'off', maxLength: 80, onChange: (event) => setWho((was) => ({ ...was, [key]: event.target.value })) });
+  return (
+    <>
+      <Which items={all} {...{ only, onOnly }} />
+      <div className="ui-filters">
+        <Field label="Handed over by" placeholder="Name" {...box('from')} />
+        <Field label="Taken over by" placeholder="Name" {...box('to')} />
+        <Field label="Witness" placeholder="Name" {...box('witness')} />
+      </div>
+      {old.length > 0 && <Notice tone="warn" action={access.can('stores.edit') && <PageLink page={access.find('stores-counts')} className="ui-button ui-button-secondary ui-button-small">Count</PageLink>}>{count(old.length, 'item was', 'items were')} not counted in the last two weeks. Count the store together first, so that both of you sign for what is really there.</Notice>}
+      <Report
+        key={`${only.kind} ${only.place}`} school={school}
+        report={{
+          title: 'Handing over the store', about, rows, total: { id: 'all', isAll: true, value: worth.value },
+          columns: [
+            { key: 'name', label: 'Item', render: (one) => (one.isAll ? 'Together' : <><PageLink page={access.find('stores-item')} open={{ item: one.id }} className="ui-link">{one.name}</PageLink><span className="ui-small">{[one.place, packInWords(one)].filter(Boolean).join(', ')}</span></>) },
+            { key: 'quantity', label: 'By the app', render: (one) => !one.isAll && amountInWords(one, one.quantity) },
+            { key: 'counted', label: 'Last counted', isWide: true, render: (one) => !one.isAll && (one.counted_on ? longDate(one.counted_on) : '–') },
+            { key: 'value', label: 'Worth (KES)', align: 'right', render: (one) => (one.value === null ? '–' : money(one.value)) },
+          ],
+          file: 'Handing over the store', headings, line: (one) => lines[rows.indexOf(one)], foot: [['Together', ...Array(headings.length - 2).fill(null), worth.value], ...(matters.length ? [[], ['What is not finished'], ...matters.map((one) => [one])] : [])],
+          onPrint: () => printHandover({ school, logo, items: rows, day: today, about, ...who, matters }),
+          none: { icon: KeyRound, title: 'Nothing is in the store', text: 'There is nothing to hand over here.' },
+        }}
+      />
+      <Section title="What is not finished" description={matters.length ? 'This stands on the paper too, so that whoever comes next knows it.' : undefined}>
+        {matters.length ? <ul className="st-matters">{matters.map((one) => <li key={one}>{one}</li>)}</ul> : <p>No order, request, count or write-off is open.</p>}
       </Section>
     </>
   );

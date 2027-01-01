@@ -13,6 +13,8 @@ export const isBack = (one) => one.to_kind === 'supplier'; // it went back to th
 // 'Kitchen', 'Grade 7 East', 'Sports'. Also for a line of the ledger.
 export const toOf = (one) => (one.to_kind === 'class' ? className(one.level_id, one.to) : one.to_kind === 'sports' ? 'Sports' : one.to || (isBack(one) ? 'The supplier' : ''));
 export const toInWords = (one) => (isBack(one) ? `Back to ${one.to || 'the supplier'}` : toOf(one));
+// Where a line of the ledger went: to someone, or nowhere.
+export const wentTo = (line) => (line.issue_id ? toInWords(line) : line.quantity >= 0 ? '' : line.kind === 'write_off' ? 'Written off' : line.kind === 'count' ? 'Missing in the count' : '');
 export const givenOf = (line) => amountInWords(line, line.quantity);
 // 'Maize 1 bag, Beans 20 kg and 1 more'
 export function givenInWords(lines, most = 2) {

@@ -4,11 +4,12 @@
 
 import { acceptedOf, costOf, deliveredOf, orderedOf, priceOf, rejectedOf } from './deliveries';
 import { count, money } from './format';
-import { costsOf, givenOf, isBack, toInWords, toOf } from './issues';
+import { countName, differenceInWords, differsInWords, howInWords, isCounted, isDifferent, missingCost, moreCost, sumsOf, valueInWords, whyInWords } from './counts';
+import { costsOf, givenOf, isBack, toInWords, toOf, wentTo } from './issues';
 import { day as fullDay, openPaper, printed, printList, shortDay, signs } from './printLibrary';
 import { safe } from './printPeople';
 import { aboutCosts, aboutMissing, askedOf, cameOf, lastPrice, lastsInWords, leftThen, missingFor, rateInWords, REQUEST } from './requests';
-import { amountInWords, figure, inUnits, many, measureOf, packInWords, remarkOf, SOURCES, unitCost, worthOf } from './stores';
+import { amountInWords, figure, inUnits, isIn, isOut, many, measureOf, packInWords, remarkOf, SOURCES, unitCost, worthOf } from './stores';
 
 const byKind = (items) => [...new Set(items.map((one) => one.kind))].sort((a, b) => a.localeCompare(b)).map((kind) => [kind, items.filter((one) => one.kind === kind)]);
 const placed = (one) => [packInWords(one), one.place].filter(Boolean).join(', ');
@@ -39,10 +40,10 @@ export function printStock({ school, logo, items, day, about }) {
 export function printLedger({ school, logo, ledgers, about, isEach }) {
   const page = (one) => {
     const line = (row) => {
-      const [isIn, unit] = [row.quantity > 0 || row.kind === 'start', unitCost(row)];
-      const cells = isIn
+      const unit = unitCost(row);
+      const cells = isIn(row)
         ? [[shortDay(row.day), 'code'], [row.note_no || ''], [figure(row.quantity), 'num'], [unit === null ? '' : money(unit), 'num'], [row.cost === null ? '' : money(row.cost), 'num'], ['', 'code'], [''], ['', 'num']]
-        : [['', 'code'], ['', 'code'], ['', 'num'], ['', 'num'], ['', 'num'], [shortDay(row.day), 'code'], [row.issue_id ? toInWords(row) : ''], [figure(-row.quantity), 'num']];
+        : [['', 'code'], ['', 'code'], ['', 'num'], ['', 'num'], ['', 'num'], [shortDay(row.day), 'code'], [wentTo(row)], [isOut(row) ? figure(-row.quantity) : '', 'num']];
       return `<tr>${[...cells, [figure(row.balance), 'num'], [remarkOf(row)]].map(([text, is]) => `<td${is ? ` class="${is}"` : ''}>${safe(text)}</td>`).join('')}</tr>`;
     };
     const said = [one.kind, one.place, one.pack && `1 ${packInWords(one)}`, `counted in ${many(one.unit)}`].filter(Boolean).join(', ');
@@ -61,16 +62,15 @@ export function printLedger({ school, logo, ledgers, about, isEach }) {
 }
 
 // The sheet to take along: every item with room to write how much there is. What the app expects is
-// never on it.
-export const printCountSheet = ({ school, logo, items, about }) => printList({
+// never on it. isAgain: the price and the day on it are known by now.
+export const printCountSheet = ({ school, logo, items, about, isAgain }) => printList({
   school, logo, corner: 'Stores', title: 'Sheet to count with', about, isCounted: true,
   columns: [
     { label: 'Item', value: (one) => one.name, under: (one) => `${one.kind}, counted in ${many(one.unit)}` },
     { label: 'Comes in', value: packInWords },
     { label: 'Full packs', is: 'space', value: () => '' },
     { label: 'Loose, or all of it', is: 'space', value: () => '' },
-    { label: 'Price of one', is: 'space', value: () => '' },
-    { label: 'Expires on', is: 'space', value: (one) => (one.expires ? '' : '–') },
+    ...(isAgain ? [{ label: 'Remarks', is: 'space', value: () => '' }] : [{ label: 'Price of one', is: 'space', value: () => '' }, { label: 'Expires on', is: 'space', value: (one) => (one.expires ? '' : '–') }]),
   ],
   rows: [...new Set(items.map((one) => one.place || ''))].sort((a, b) => a.localeCompare(b))
     .flatMap((place) => [{ group: place || 'Place not said' }, ...items.filter((one) => (one.place || '') === place)]),
@@ -87,10 +87,19 @@ export const ledgerSheet = (ledgers) => ({
     const about = [one.name, one.kind, one.place || '', one.unit];
     return [
       ...(one.opening ? [[...about, null, null, null, null, null, null, null, one.opening, 'Brought forward']] : []),
-      ...one.lines.map((row) => { const isIn = row.quantity > 0 || row.kind === 'start'; return [...about, row.day, row.note_no || '', isIn ? row.quantity : null, isIn ? unitCost(row) : null, isIn ? row.cost : null, row.issue_id ? toInWords(row) : '', isIn ? null : -row.quantity, row.balance, remarkOf(row)]; }),
+      ...one.lines.map((row) => [...about, row.day, row.note_no || '', isIn(row) ? row.quantity : null, isIn(row) ? unitCost(row) : null, isIn(row) ? row.cost : null, wentTo(row), isOut(row) ? -row.quantity : null, row.balance, remarkOf(row)]),
     ];
   }),
 });
+
+// Room for a committee to sign: for three, also when fewer were named, and four beside each other at most.
+function committee(names) {
+  const people = names.length ? [...names, 'Member (name)', 'Member (name)'].slice(0, Math.max(3, names.length)) : ['Chairperson (name)', 'Member (name)', 'Member (name)'];
+  const lines = [];
+  for (let i = 0; i < people.length; i += 4) lines.push(people.slice(i, i + 4).map((name) => (name.endsWith(')') ? name.replace(/\)$/, ', sign, date)') : `${name} (sign, date)`)));
+  return lines.map(signs).join('');
+}
+const facts = (rows) => `<table class="facts">${rows.filter(([, value]) => value).map(([name, value]) => `<tr><td>${name}</td><td>${safe(value)}</td></tr>`).join('')}</table>`;
 
 // The goods received note of one delivery, for the committee to sign.
 export function printReceived({ school, logo, delivery: one }) {
@@ -106,10 +115,6 @@ export function printReceived({ school, logo, delivery: one }) {
     [one.supplier_id || one.source === 'supplier' ? 'Supplier' : 'Where from', one.from && one.source !== 'supplier' ? `${one.from} (${SOURCES[one.source].toLowerCase()})` : one.from || SOURCES[one.source]], ['Received on', fullDay(one.day)], ['Order', one.lpo_no || 'Without an order'],
     [one.source === 'bought' ? 'Receipt no.' : 'Delivery note no.', one.note_no], ['Taken in by', one.by], ['Note', one.note],
   ].filter(([, value]) => value).map(([name, value]) => `<tr><td>${name}</td><td>${safe(value)}</td></tr>`).join('');
-  // Room for three to sign, also when fewer were named.
-  const people = one.inspected_by.length ? [...one.inspected_by, 'Member (name)', 'Member (name)'].slice(0, Math.max(3, one.inspected_by.length)) : ['Chairperson (name)', 'Member (name)', 'Member (name)'];
-  const lines = []; // four names beside each other at most
-  for (let i = 0; i < people.length; i += 4) lines.push(people.slice(i, i + 4).map((name) => (name.endsWith(')') ? name.replace(/\)$/, ', sign, date)') : `${name} (sign, date)`)));
   return openPaper({
     school, logo, title: one.grn_no, foot: `Goods received note, ${one.grn_no}`,
     corner: `Goods received note<br>${safe(one.grn_no)}${one.is_void ? '<br><span class="void">TAKEN BACK</span>' : ''}`,
@@ -120,7 +125,7 @@ export function printReceived({ school, logo, delivery: one }) {
       <tbody>${rows}${cost ? `<tr class="all"><td colspan="${heads.length - 1}">Together</td><td class="num">${money(cost)}</td></tr>` : ''}</tbody></table>
     ${signs(['Delivered by (name, sign, date)', 'Storekeeper (name, sign, date)'])}
     <p class="about" style="margin-top:26px;break-after:avoid"><strong>Inspected and accepted</strong> as written above, by the inspection and acceptance committee:</p>
-    ${lines.map(signs).join('')}
+    ${committee(one.inspected_by)}
     <p class="about" style="margin-top:14px">${printed()}.</p>`,
   });
 }
@@ -265,4 +270,123 @@ export const printGathered = ({ school, logo, title, groups, isByItem, about }) 
 export const gatheredSheet = (groups, isByItem, name) => ({
   name, headings: isByItem ? ['Item', 'Kind', 'Counted in', 'How much', 'Vouchers', 'Cost (KES)'] : ['Who got it', 'Vouchers', 'Cost (KES)'],
   rows: groups.map((one) => (isByItem ? [one.name, one.row.kind, one.row.unit, one.quantity, one.vouchers, one.cost || null] : [one.name, one.vouchers, one.cost || null])),
+});
+
+/* ---- Counted again, written off, handed over ---- */
+
+const countColumns = [
+  { label: 'Item', value: (line) => line.name, under: (line) => [line.kind, line.place].filter(Boolean).join(', ') },
+  { label: 'By the app', value: (line) => (line.expected === null ? '' : amountInWords(line, line.expected)), isSpare: true },
+  { label: 'Counted', value: (line) => amountInWords(line, line.counted), under: (line) => (line.first_counted === null ? '' : `first ${amountInWords(line, line.first_counted)}`) },
+  { label: 'Difference', value: (line) => (line.differs === null ? '' : differsInWords(line)), isSpare: true },
+  { label: 'Why', value: (line) => line.reason || '', isSpare: true },
+  { label: 'Missing (KES)', is: 'num', value: (line) => ('short' in line ? line.short : isDifferent(line) ? missingCost(line) : null) },
+  { label: 'More (KES)', is: 'num', value: (line) => ('over' in line ? line.over : isDifferent(line) ? moreCost(line) : null) },
+];
+
+// One stock count: first what differs, then everything that was counted.
+export function printCount({ school, logo, one }) {
+  const rows = one.lines.filter(isCounted);
+  const [differing, agreeing] = [rows.filter(isDifferent), rows.filter((line) => !isDifferent(line))];
+  const sums = sumsOf(rows);
+  const left = one.items - one.counted;
+  const state = { counting: 'It is not finished.', waiting: 'It is not finished yet, so the stock is not changed.', done: one.finished_on && `Finished on ${fullDay(one.finished_on)}${one.finished_by ? ` by ${one.finished_by}` : ''}.`, void: `It was taken back, so it changed nothing. Reason: ${one.void_reason}.` }[one.state];
+  return printList({
+    school, logo, corner: `Stock count<br>${safe(one.count_no)}${one.state === 'void' ? '<br><span class="void">TAKEN BACK</span>' : ''}`, title: `${countName(one)}, ${fullDay(one.day)}`, isCounted: true, isLong: rows.length > 30,
+    about: [
+      one.note && `${one.note}.`, one.counted_by.length ? `Counted by ${one.counted_by.join(', ')}${one.counted_with ? `, with ${one.counted_with}` : ''}.` : '', `${count(rows.length, 'item')} counted${left ? `, ${left} not counted` : ''}.`,
+      rows.some((line) => line.differs !== null) && `${differenceInWords(sums)}.`, state,
+    ].filter(Boolean).join(' '),
+    columns: countColumns,
+    rows: differing.length && agreeing.length ? [{ group: 'What differs', note: count(differing.length, 'item') }, ...differing, { group: 'What agrees', note: count(agreeing.length, 'item') }, ...agreeing] : rows,
+    all: sums.short || sums.over ? { sum: 'Together', short: sums.short, over: sums.over } : undefined,
+    sign: ['Storekeeper (name, sign, date)', one.counted_with ? `Counted with: ${one.counted_with} (sign, date)` : 'Counted with (name, sign, date)', 'Head of the school (name, sign, date)'],
+  });
+}
+// Of one count, or of several. counts: of get_store_counts(), with their lines
+export const countSheet = (counts) => ({
+  name: 'Stock count', headings: ['Count', 'Counted on', 'Item', 'Kind', 'Kept in', 'Counted in', 'By the app', 'Counted', 'Difference', 'Missing (KES)', 'More (KES)', 'Why', 'First typed', 'Finished by'],
+  rows: counts.flatMap((one) => one.lines.filter(isCounted).map((line) => [one.count_no, line.day, line.name, line.kind, line.place || '', line.unit, line.expected, line.counted, line.differs, line.differs ? missingCost(line) : null, line.differs ? moreCost(line) : null, line.reason || '', line.first_counted, one.finished_by || ''])),
+});
+
+// What counts found over a time: the lines that differ.
+//   rows  the lines, each with the { count } that it is of
+export const printDifferences = ({ school, logo, title, rows, about }) => { const { short, over } = sumsOf(rows); return printList({
+  school, logo, corner: 'Stores', title, isWide: true, isCounted: true, isLong: rows.length > 30, about,
+  columns: [
+    { label: 'Date', is: 'code', value: (line) => shortDay(line.day) }, { label: 'Count', is: 'code', value: (line) => line.count.count_no }, ...countColumns.slice(0, 5),
+    { label: 'Confirmed by', value: (line) => line.count.finished_by || '', isSpare: true }, ...countColumns.slice(5),
+  ],
+  rows, all: { sum: 'Together', short, over }, sign: ['Storekeeper (name, sign, date)', 'Checked by (name, sign, date)'],
+}); };
+
+// One paper about what is written off, for the committee and the head to sign.
+export function printWriteOff({ school, logo, off: one }) {
+  const { cost, unpriced } = costsOf(one.lines);
+  const rows = one.lines.map((line, i) => `<tr><td class="num dim">${i + 1}</td><td>${safe(line.name)}<small>${safe(line.kind)}</small></td><td>${safe(givenOf(line))}${line.pack && line.quantity >= line.pack_size ? `<small>${safe(inUnits(line.quantity, line.unit))}</small>` : ''}</td>${cost ? `<td class="num">${line.cost === null ? '' : money(line.cost)}</td>` : ''}</tr>`).join('');
+  return openPaper({
+    school, logo, title: one.off_no, foot: `Written off, ${one.off_no}`,
+    corner: `Written off<br>${safe(one.off_no)}${one.is_void ? '<br><span class="void">TAKEN BACK</span>' : one.state === 'waiting' ? '<br>Not agreed yet' : ''}`,
+    body: `<style>.sign + .about + .sign, .sign + .sign { margin-top: 44px; }</style>
+    ${one.is_void ? `<p class="about void">This was taken back, so its goods are in the stock. Reason: ${safe(one.void_reason)}</p>` : ''}
+    ${facts([['Why', whyInWords(one)], ['What happens to it', howInWords(one)], ['Valued at', valueInWords(one)], ['Day', fullDay(one.day)], ['What happened', one.note], ['Written by', one.by], ['Agreed by', one.approved_on && [one.approved_by, fullDay(one.approved_on)].filter(Boolean).join(', ')]])}
+    <table><thead><tr><th class="num"></th><th>What</th><th>How much</th>${cost ? '<th class="num">Cost (KES)</th>' : ''}</tr></thead>
+      <tbody>${rows}${cost ? `<tr class="all"><td colspan="3">Together</td><td class="num">${money(cost)}</td></tr>` : ''}</tbody></table>
+    ${cost ? `<p class="about">${one.state === 'done' ? 'The cost is what was paid for it.' : 'The cost is at the last price.'}${unpriced ? ` ${count(unpriced, 'line')} without a known price ${unpriced === 1 ? 'is' : 'are'} not in it.` : ''}</p>` : ''}
+    ${signs([one.by ? `Storekeeper: ${one.by} (sign, date)` : 'Storekeeper (name, sign, date)', one.approved_by ? `Agreed by: ${one.approved_by} (sign, date)` : 'Head of the school (name, sign, date)'])}
+    <p class="about" style="margin-top:26px;break-after:avoid"><strong>Seen and decided</strong> as written above, by the disposal committee:</p>
+    ${committee(one.decided_by)}
+    <p class="about" style="margin-top:14px">${printed()}.</p>`,
+  });
+}
+
+// What was written off over a time: one line for each thing.
+//   rows  the lines, each with the { off } that it is of
+export const printWrittenOff = ({ school, logo, rows, about }) => printList({
+  school, logo, corner: 'Stores', title: 'Written off', isWide: true, isCounted: true, isLong: rows.length > 30, about,
+  columns: [
+    { label: 'Date', is: 'code', value: (row) => shortDay(row.off.day) },
+    { label: 'Paper', is: 'code', value: (row) => row.off.off_no },
+    { label: 'What', value: (row) => row.name, under: (row) => row.kind },
+    { label: 'How much', value: givenOf },
+    { label: 'Why', value: (row) => whyInWords(row.off), under: (row) => row.off.note || '' },
+    { label: 'What happened to it', value: (row) => howInWords(row.off) },
+    { label: 'Decided by', value: (row) => row.off.decided_by.join(', '), isSpare: true },
+    { label: 'Agreed by', value: (row) => row.off.approved_by || '', isSpare: true },
+    { label: 'Cost (KES)', is: 'num', value: (row) => row.cost },
+  ],
+  rows, all: { sum: 'Together', cost: costsOf(rows).cost },
+  sign: ['Storekeeper (name, sign, date)', 'Checked by (name, sign, date)'],
+});
+export const writtenOffSheet = (rows) => ({
+  name: 'Written off', headings: ['Date', 'Paper', 'What', 'Kind', 'Counted in', 'How much', 'Why', 'What happened', 'What happened to it', 'To whom', 'Valued at (KES)', 'Valued by', 'Sold for (KES)', 'Receipt', 'Decided by', 'Agreed by', 'Cost (KES)'],
+  rows: rows.map((row) => [row.off.day, row.off.off_no, row.name, row.kind, row.unit, row.quantity, whyInWords(row.off), row.off.note || '', howInWords({ ...row.off, to_whom: null, got: null, receipt_no: null }), row.off.to_whom || '', row.off.valued_at, row.off.valued_by || '', row.off.got, row.off.receipt_no || '', row.off.decided_by.join(', '), row.off.approved_by || '', row.cost]),
+});
+
+// Everything that is in the store on the day that someone else takes it over, with room to write what was found,
+// and what is not finished.
+//   from, to, witness  names, or '' for room to write them.   matters: of openMatters()
+export function printHandover({ school, logo, items, day, about, from, to, witness, matters }) {
+  const signer = (who, name) => (name ? `${who}: ${name} (sign, date)` : `${who} (name, sign, date)`);
+  const { value } = worthOf(items);
+  const open = matters.length ? `<h2 style="margin-top:20px;break-after:avoid">What is not finished</h2><ol style="margin:4px 0 0;padding-left:20px">${matters.map((one) => `<li style="margin:3px 0">${safe(one)}</li>`).join('')}</ol>` : '<p class="about" style="margin-top:14px">Nothing is unfinished: no order, request, count or write-off is open.</p>';
+  return printList({
+    school, logo, corner: 'Stores', title: `Handing over the store, ${fullDay(day)}`, isCounted: true, isLong: items.length > 30,
+    about, columns: [
+      { label: 'Item', value: (one) => one.name, under: packInWords },
+      { label: 'By the app', value: (one) => amountInWords(one, one.quantity), under: (one) => (one.pack && one.quantity >= one.pack_size ? inUnits(one.quantity, one.unit) : '') },
+      { label: 'Last counted', is: 'code', value: (one) => shortDay(one.counted_on) },
+      { label: 'Found', is: 'space', value: () => '' },
+      { label: 'Remarks', is: 'space', value: () => '' },
+      { label: 'Value (KES)', is: 'num', value: (one) => one.value },
+    ],
+    rows: [...new Set(items.map((one) => one.place || ''))].sort((a, b) => a.localeCompare(b))
+      .flatMap((place) => { const some = items.filter((one) => (one.place || '') === place); return [{ group: place || 'Place not said', note: count(some.length, 'item') }, ...some]; }),
+    all: { sum: 'Everything together', value }, after: `${open}<p class="about" style="margin-top:22px;break-after:avoid">We counted the store together. Where nothing is written under “Found”, there was what the app says.</p>`,
+    sign: [signer('Handed over by', from), signer('Taken over by', to), signer('Witness', witness)],
+  });
+}
+export const handoverSheet = (items) => ({
+  name: 'Handing over the store', headings: ['Item', 'Kind', 'Kept in', 'Counted in', 'By the app', 'Last counted', 'Found', 'Remarks', 'Value (KES)'],
+  rows: items.map((one) => [one.name, one.kind, one.place || '', one.unit, one.quantity, one.counted_on || '', null, '', one.value]),
 });

@@ -44,9 +44,27 @@ export const pages = {
     steps: ['Print the sheet, and count with someone beside you.', 'Type what you counted, and the price when you know it.', 'Press Save. You can save a part and go on later.'],
     tips: ['Type 0 when there is none. An empty box means: not counted yet.', 'Choose the day on which you counted, when that was not today.'],
   },
+  'stores-counts': {
+    what: 'Every stock count: those that go on, and those that are over with what they found.',
+    steps: ['Press “Start a count”, and choose everything, one kind or one store.', 'Print the sheet, and count with someone beside you.', 'Type what you counted, save, and press “The numbers are in”.', 'Someone with full control, such as the head, looks at what differs and finishes it.'],
+    tips: ['Count at the end of each term, and a store that matters more often, such as the food store each month.', 'The app shows what it expects only when the numbers are in. So whoever counts types what is there, and not what should be there.', 'An item can be in one count at a time.'],
+  },
+  'stores-count': {
+    what: 'One stock count, from the first number to what it found.',
+    tips: [
+      'Save what you counted before anything goes in or out. What is given out after that is not missed.', 'Type 0 when there is none. What stays empty is not counted, and keeps its stock.',
+      'When a voucher was forgotten, type it in under Give out before the count is finished. The difference is then gone by itself.', 'When the numbers are in, press the pencil to say why something differs or to put a number right. The paper shows what was typed first.',
+      'Nothing changes in the stock until the count is finished. After that, what came in and went out before it cannot be changed. Someone with full control can take the count back.', 'What is missing costs what was paid for it. What there is more comes in at the last price. It is a report, and is not booked in the accounts.',
+    ],
+  },
+  'stores-write-offs': {
+    what: 'What can no longer be used or is no longer there, why, and who decided it.',
+    steps: ['Press “Write something off”, and say why and what happens to it.', 'Choose the items, and type how much.', 'Type who decided it, save, and print the paper to sign.', 'Someone with full control, such as the head, opens it and presses “Agree to it”. Then it leaves the stock.'],
+    tips: ['For what is sold, type who valued it, what it was sold for, and the receipt. The money itself is received in Finance.', 'Things that went bad soon after they came go back to the supplier: open the delivery and press “Some goes back”.', 'When you do not know why something is gone, count the store: the count finds it.', 'A mistake can be taken back. Its goods are then in the stock again.'],
+  },
   'stores-reports': {
-    what: 'What was in store at the end of any day, what is to be ordered, what came in, what went out and what it cost, and the stores ledger of one item or of all.',
-    tips: ['Choose a kind or a store to see only a part.', '“To order” has everything that is low or does not last until the end of the term, with what is missing and what it cost the last time.', 'Under “Given out”, choose “By who got it” to see what the kitchen or a class used.', 'The value is what was paid, with the oldest used first. It is a report, and is not booked in the accounts.', 'Press an item in the ledger to see every line of it.'],
+    what: 'What was in store at the end of any day, what is to be ordered, what came in, what went out and what it cost, what counts found, what was written off, the stores ledger of one item or of all, and the paper to hand over the store.',
+    tips: ['Choose a kind or a store to see only a part.', '“To order” has everything that is low or does not last until the end of the term, with what is missing and what it cost the last time.', '“Handing over the store” is for the day on which a new head or storekeeper takes over. It has room for what you find together, and for both to sign.', 'Under “Given out”, choose “By who got it” to see what the kitchen or a class used.', 'The value is what was paid, with the oldest used first. It is a report, and is not booked in the accounts.', 'Press an item in the ledger to see every line of it.'],
   },
   'stores-settings': {
     what: 'The names of your stores and shelves and of the kinds of things, the places that take things, and who inspects what comes in.',
@@ -106,6 +124,33 @@ export const articles = [
     what: 'For what was accepted and turned out bad later.',
     steps: ['Under Deliveries, open the delivery that it came with.', 'Press “Some goes back”, and type how much and why.', 'Print the voucher, and let the driver of the supplier sign it.', 'When they bring new goods, take them in on the same order.'],
     tips: ['When the delivery is on a bill already, tell the bursar.'],
+  },
+  {
+    id: 'stores-stock-take', page: 'stores-counts', title: 'Count the store again',
+    keywords: 'stock take stocktaking count check audit missing difference surplus inventory physical end of term',
+    what: 'So that the app and the shelves agree, and everyone knows what is missing.',
+    steps: [
+      'In Stores, open Stock count and press “Start a count”. Choose everything, one kind or one store.',
+      'Print the sheet to count with. Count with someone who does not keep the store.',
+      'Type the numbers and save. Then press “The numbers are in”, and say who counted with you.',
+      'Look at what differs. Type in a voucher that was forgotten, and write why something is missing.',
+      'The head opens the count and presses “Finish the count”. Print it and sign it.',
+    ],
+    tips: ['You can count on several days. Save each day what you counted on that day.', 'The storekeeper cannot finish a count. So nobody signs off what is missing from their own store.'],
+  },
+  {
+    id: 'stores-dispose', page: 'stores-write-offs', title: 'Write off what is spoilt or not needed',
+    keywords: 'spoilt spoiled expired broken lost stolen damaged dispose disposal committee sell obsolete write off',
+    what: 'So that only what can be used counts as stock.',
+    steps: ['In Stores, open Write off and press “Write something off”.', 'Say why, and whether it is destroyed, sold or given away.', 'Type the names of the committee that decided it, and save.', 'Print the paper and let them sign it.', 'The head opens it and presses “Agree to it”.'],
+    tips: ['For something that is worth selling, let someone who knows it set the price first, and type who that was.'],
+  },
+  {
+    id: 'stores-handover', page: 'stores-reports', title: 'Hand the store over to someone else',
+    keywords: 'handover hand over takeover new head principal storekeeper leaving transfer keys inventory certificate',
+    what: 'For the day on which a new head or a new storekeeper takes over, so that nobody answers for what was gone before.',
+    steps: ['Count the whole store together, and finish the count.', 'In Stores reports, choose “Handing over the store”.', 'Type who hands over, who takes over and who is the witness.', 'Press Print. Both of you sign it, and each keeps one.'],
+    tips: ['The paper also lists what is not finished: orders to come, requests, counts and papers that wait for a yes.'],
   },
   {
     id: 'stores-ledger', page: 'stores-reports', title: 'Print the stores ledger for the auditor',

@@ -1,6 +1,6 @@
-import { ChartColumn, ClipboardList, Package, PackageCheck, PackageMinus, Settings2, ShoppingCart, Warehouse } from 'lucide-react';
+import { ChartColumn, ClipboardCheck, ClipboardList, Package, PackageCheck, PackageMinus, PackageX, Settings2, ShoppingCart, Warehouse } from 'lucide-react';
 import today from './home';
-import { deliveries, issues, items, requests } from './search';
+import { checks, deliveries, issues, items, requests } from './search';
 
 export default {
   key: 'stores',
@@ -71,12 +71,36 @@ export default {
       ],
     },
     {
+      label: 'Checking',
+      pages: [
+        {
+          id: 'stores-counts', path: '/stores/counts', label: 'Stock count', icon: ClipboardCheck, main: true,
+          about: 'Count what is there, see what is missing, and put the stock right.',
+          words: 'stocktaking stock taking take inventory audit check verify count sheet missing surplus difference physical handover hand over',
+          needs: 'stores.see', edits: 'stores.edit',
+          load: () => import('../../pages/stores/StockCounts'),
+        },
+        {
+          id: 'stores-count', path: '/stores/counts/:count', label: 'Stock count', icon: ClipboardCheck, hidden: true, under: 'stores-counts', ownTitle: true,
+          needs: 'stores.see', edits: 'stores.edit',
+          load: () => import('../../pages/stores/StockCount'),
+        },
+        {
+          id: 'stores-write-offs', path: '/stores/write-offs', label: 'Write off', icon: PackageX, main: true,
+          about: 'What is spoilt, expired, broken, lost or not needed any more, and who decided it.',
+          words: 'write off written spoilt spoiled expired broken lost stolen damaged dispose disposal committee sell obsolete loss',
+          needs: 'stores.see', edits: 'stores.edit',
+          load: () => import('../../pages/stores/WriteOffs'),
+        },
+      ],
+    },
+    {
       label: 'Reports',
       pages: [
         {
           id: 'stores-reports', path: '/stores/reports', label: 'Stores reports', icon: ChartColumn, main: true,
-          about: 'What is in store on any day and what it is worth, what is to be ordered, what came in, what went out, and the stores ledger.',
-          words: 'report ledger audit auditor value worth print excel stock sheet consumable goods received supplier given out used cost kitchen',
+          about: 'What is in store on any day and what it is worth, what is to be ordered, what came in, what went out, what counts found, the stores ledger, and the paper to hand over the store.',
+          words: 'report ledger audit auditor value worth print excel stock sheet consumable goods received supplier given out used cost kitchen count missing written off loss handover hand over new storekeeper head',
           needs: 'stores.see',
           load: () => import('../../pages/stores/StoreReports'),
         },
@@ -97,7 +121,7 @@ export default {
   ],
   today,
   learner: { needs: 'stores.see', load: () => import('./learner') },
-  search: [items, deliveries, issues, requests],
+  search: [items, deliveries, issues, requests, checks],
   setup: [
     { id: 'stores-items', page: 'stores-stock', table: 'store_items', title: 'Write down what is in the store', why: 'One by one, or bring in a list from Excel.' },
     { id: 'stores-count', page: 'stores-first-count', table: 'store_moves', title: 'Count how much there is', why: 'From then on the app knows the stock. Best on a day when little is left.' },

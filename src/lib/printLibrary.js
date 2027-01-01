@@ -72,15 +72,16 @@ export const signs = (names) => (names?.length ? `<div class="sign">${names.map(
 //   all            the last row: { sum, ... }
 //   isCounted      the rows have a number in front
 //   isLong         small, so that more rows are on a page
+//   after          html between the table and who signs
 //   sign           who signs below it
 //   tables         more than one table, in place of columns, rows and what follows them:
 //                  [{ title, about, columns, rows, all, isCounted, isLong }]
-export function printList({ school, logo, title, about, isWide, corner, sign, tables, ...one }) {
+export function printList({ school, logo, title, about, isWide, corner, sign, tables, after = '', ...one }) {
   const said = (some) => some.filter(Boolean).map(safe).join(' ');
   return openPaper({
     school, logo, title, isWide, corner,
     body: `<h2>${safe(title)}</h2><p class="about">${said([about, `${printed()}.`])}</p>
-    ${(tables || [one]).map((table) => `${table.title ? `<h2 style="margin-top:22px;break-after:avoid">${safe(table.title)}</h2>${table.about ? `<p class="about">${said([table.about])}</p>` : ''}` : ''}${tableOf(table)}`).join('')}${signs(sign)}`,
+    ${(tables || [one]).map((table) => `${table.title ? `<h2 style="margin-top:22px;break-after:avoid">${safe(table.title)}</h2>${table.about ? `<p class="about">${said([table.about])}</p>` : ''}` : ''}${tableOf(table)}`).join('')}${after}${signs(sign)}`,
   });
 }
 
