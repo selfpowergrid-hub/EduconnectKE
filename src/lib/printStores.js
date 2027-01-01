@@ -1,10 +1,10 @@
-// What Stores prints: what is there, the ledger of each item, the sheet to count with, what came in and
-// what went out. No database
-// here: the print check reads this file.
+// What Stores prints: what is there, the ledger of each item, the sheet to count with, what came in, what
+// went out, and the menu. No database here: the print check reads this file.
 
 import { acceptedOf, costOf, deliveredOf, orderedOf, priceOf, rejectedOf } from './deliveries';
 import { count, money } from './format';
 import { countName, differenceInWords, differsInWords, howInWords, isCounted, isDifferent, missingCost, moreCost, sumsOf, valueInWords, whyInWords } from './counts';
+import { byTime, costOfDay, costOfOne, DAYS, daysInWords, eatersInWords, foodSums, mealName, offInWords, offPeople, rationInWords, servedInWords, TIMES } from './kitchen';
 import { costsOf, givenOf, isBack, toInWords, toOf, wentTo } from './issues';
 import { day as fullDay, openPaper, printed, printList, shortDay, signs } from './printLibrary';
 import { safe } from './printPeople';
@@ -213,7 +213,7 @@ export function printIssue({ school, logo, issue: one }) {
   const { cost, unpriced } = costsOf(one.lines);
   const hasKit = one.lines.some((line) => line.kit);
   const facts = [
-    [back ? 'Back to' : 'Given to', toOf(one)], ['Day', fullDay(one.day)], [back ? 'Why it goes back' : 'What for', one.what_for], ['It came with', back && [one.grn_no, one.lpo_no].filter(Boolean).join(', ')], ['Taken by', one.taken_by], ['Page in the signed book', one.book_no], ['Given out by', one.by],
+    [back ? 'Back to' : 'Given to', toOf(one)], ['Day', fullDay(one.day)], ...(one.meals?.length ? [['Eaten on', one.meals[0].day !== one.day && fullDay(one.meals[0].day)], ['What for', one.meals.map(servedInWords).join('. ')]] : [[back ? 'Why it goes back' : 'What for', one.what_for]]), ['It came with', back && [one.grn_no, one.lpo_no].filter(Boolean).join(', ')], ['Taken by', one.taken_by], ['Page in the signed book', one.book_no], ['Given out by', one.by],
   ].filter(([, value]) => value).map(([name, value]) => `<tr><td>${name}</td><td>${safe(value)}</td></tr>`).join('');
   const rows = one.lines.map((line, i) => `<tr><td class="num dim">${i + 1}</td><td>${safe(line.name)}<small>${safe(line.kind)}</small></td><td>${safe(givenOf(line))}${line.pack && line.quantity >= line.pack_size ? `<small>${safe(inUnits(line.quantity, line.unit))}</small>` : ''}</td>${hasKit ? `<td>${safe(line.kit)}</td>` : ''}${cost ? `<td class="num">${line.cost === null ? '' : money(line.cost)}</td>` : ''}</tr>`).join('');
   const name = back ? 'Goods returned to supplier' : 'Issue voucher';
@@ -390,3 +390,63 @@ export const handoverSheet = (items) => ({
   name: 'Handing over the store', headings: ['Item', 'Kind', 'Kept in', 'Counted in', 'By the app', 'Last counted', 'Found', 'Remarks', 'Value (KES)'],
   rows: items.map((one) => [one.name, one.kind, one.place || '', one.unit, one.quantity, one.counted_on || '', null, '', one.value]),
 });
+
+/* ---- The menu and the food ---- */
+
+// The week on one page, and under it what one person gets. To hang up in the kitchen.
+export function printMenu({ school, logo, meals, items }) {
+  const times = Object.keys(TIMES).filter((time) => meals.some((meal) => meal.time === time && meal.days.length));
+  const on = (day, time) => meals.filter((meal) => meal.time === time && meal.days.includes(day));
+  const price = ({ cost, unpriced }) => (cost ? `${money(cost)}${unpriced.length ? ' *' : ''}` : '');
+  const unpriced = [...new Set(meals.flatMap((meal) => costOfOne(meal, items).unpriced))];
+  return openPaper({
+    school, logo, title: 'Menu and ration', isWide: true, corner: 'Kitchen', foot: 'Menu and ration',
+    body: `${times.length ? `<h2>Menu of the week</h2>
+    <table><thead><tr><th>Day</th>${times.map((time) => `<th>${TIMES[time]}</th>`).join('')}<th class="num">For one (KES)</th></tr></thead>
+      <tbody>${DAYS.map((name, i) => `<tr><td><strong>${name}</strong></td>${times.map((time) => `<td>${on(i + 1, time).map((meal) => `${safe(meal.name)}${meal.eaters === 'all' ? '' : `<small>${safe(eatersInWords(meal))}</small>`}`).join('<br>')}</td>`).join('')}<td class="num">${price(costOfDay(meals.filter((meal) => meal.days.includes(i + 1)), items))}</td></tr>`).join('')}</tbody></table>` : ''}
+    <h2 style="margin-top:22px;break-after:avoid">What one person gets</h2>
+    <table><thead><tr><th>Meal</th><th>When</th><th>Who eats it</th><th>For one person</th><th class="num">Cost (KES)</th></tr></thead>
+      <tbody>${[...meals].sort(byTime).map((meal) => `<tr><td>${safe(mealName(meal))}</td><td>${daysInWords(meal.days)}</td><td>${safe(eatersInWords(meal))}</td><td>${safe(rationInWords(meal.lines))}</td><td class="num">${price(costOfOne(meal, items))}</td></tr>`).join('')}</tbody></table>
+    <p class="about">The cost is at the last price.${unpriced.length ? ` * Without ${safe(unpriced.join(', '))}: the price is not known.` : ''} ${printed()}.</p>
+    ${signs(['Agreed by the head (name, sign, date)', 'Storekeeper (name, sign, date)', 'Cook in charge (name, sign, date)'])}`,
+  });
+}
+
+// The food of a time, in four ways: day by day, dish by dish, what was used beside the ration, and how many ate.
+// Each has its columns for paper, and the same for Excel.
+const FOOD = {
+  days: [
+    { label: 'Day', is: 'code', value: (row) => shortDay(row.day), sheet: (row) => row.day },
+    { label: 'What there was', value: (row) => row.rows.filter((one) => !one.is_more).map(mealName).join(', ') },
+    { label: 'Plates', is: 'num', value: (row) => row.people }, { label: 'Cost (KES)', is: 'num', value: (row) => row.cost },
+    { label: 'One plate (KES)', is: 'num', value: (row) => row.plate }, { label: 'Every meal for one (KES)', is: 'num', value: (row) => row.one },
+  ],
+  meals: [
+    { label: 'Meal', value: mealName }, { label: 'On how many days', is: 'num', value: (row) => row.times }, { label: 'Plates', is: 'num', value: (row) => row.people },
+    { label: 'Cost (KES)', is: 'num', value: (row) => row.cost }, { label: 'One plate (KES)', is: 'num', value: (row) => row.plate },
+  ],
+  ration: [
+    { label: 'Item', value: (row) => row.name, under: (row) => row.kind }, { label: 'Counted in', value: (row) => row.unit, isSheet: true },
+    { label: 'By the ration', value: (row) => (row.ration ? inUnits(row.ration, row.unit) : ''), sheet: (row) => row.ration }, { label: 'Given out', value: (row) => (row.given ? inUnits(row.given, row.unit) : 'None'), under: (row) => (row.pack && row.given >= row.pack_size ? amountInWords(row, row.given) : ''), sheet: (row) => row.given },
+    { label: 'Difference', value: offInWords }, { label: 'Cost (KES)', is: 'num', value: (row) => row.cost },
+  ],
+  people: [
+    { label: 'Day', is: 'code', value: (row) => shortDay(row.day), sheet: (row) => row.day }, { label: 'Meal', value: mealName, under: (row) => (row.is_more ? 'more of it' : '') }, { label: 'Voucher', is: 'code', value: (row) => row.siv_no },
+    { label: 'Given out for', is: 'num', value: (row) => row.people }, { label: 'By the app', is: 'num', value: (row) => (row.is_more ? null : row.expected) }, { label: 'More or less', is: 'num', value: offPeople },
+  ],
+};
+const ofFood = (view, rows, servings) => {
+  const { people, cost, plate, one } = foodSums(servings);
+  const first = servings.filter((row) => !row.is_more);
+  return { days: { people, cost, plate, one }, meals: { people, cost, plate }, ration: { cost: costsOf(rows).cost }, people: { people, expected: first.reduce((sum, row) => sum + row.expected, 0), off: first.reduce((sum, row) => sum + offPeople(row), 0) } }[view];
+};
+//   view  'days', 'meals', 'ration' or 'people'.   rows: of byDay(), byMeal(), the items, or the servings
+export const printFood = ({ school, logo, view, title, rows, servings, about }) => printList({
+  school, logo, corner: 'Kitchen', title, about, rows, isCounted: true, isLong: rows.length > 30, isWide: view === 'days', columns: FOOD[view].filter((one) => !one.isSheet), all: { sum: 'Together', rows: [], ...ofFood(view, rows, servings) },
+  sign: ['Storekeeper (name, sign, date)', 'Checked by (name, sign, date)'],
+});
+export const foodSheet = (view, title, rows, servings) => {
+  const sums = ofFood(view, rows, servings);
+  const columns = FOOD[view];
+  return { name: title, headings: columns.map((one) => one.label), rows: rows.map((row) => columns.map((one) => (one.sheet || one.value)(row))), foot: [['Together', ...columns.slice(1).map((one) => (one.is === 'num' ? one.value({ times: null, ...sums }) ?? null : null))]] };
+};

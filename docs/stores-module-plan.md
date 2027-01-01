@@ -1,6 +1,6 @@
 # Plan: Stores (Phase 7, fourth module)
 
-**Status:** approved on 31 December 2026. Steps 1 to 5 are live since 1 January 2027, with their five database updates. Steps 6 to 8 are not built. The plan replaces the one set aside on 27 December.
+**Status:** approved on 31 December 2026. Steps 1 to 5 are live since 1 January 2027, with their five database updates. Step 6 is built and tested, and not live yet. Steps 7 and 8 are not built. The plan replaces the one set aside on 27 December.
 **For:** the owner, who decides, and whoever builds it.
 **Belongs to:** [app-redesign-plan.md](app-redesign-plan.md). Its rules for every phase, and "How a module plugs in", hold here too.
 **Made from:** how suppliers, orders, bills, Sports kit and Transport work in the app today, and what the Ministry asks of a school (below). **Not yet from a school's own store records.** A ledger or a form in use now can change the layout of the papers (question 1).
@@ -136,13 +136,14 @@ Stores gets its own card and picture on the page with all modules, in teal. Ever
 | Every day | Stock | Every item: how much, how long, its ledger. Add, change, or bring in from Excel |
 | | Deliveries | Take one in, and every goods received note |
 | | Give out | Vouchers, and what was given today |
-| | Kitchen | Today's food |
+| | Kitchen | The food of a day: who eats, what that takes, and what goes out |
 | Buying | Orders | Ask to order, what is on order and what has arrived |
 | Checking | Stock count | Count the store, and every count that was finished |
 | | Write off | What is spoilt, lost or not needed, and who decided |
 | | Asset register | Things that stay |
 | Reports | Stores reports | The list above |
-| Set up | Stores settings | Kinds, units, stores, places that take things, committee, menu and ration |
+| Set up | Menu and ration | What is eaten on each day of the week, how much one person gets, and what it costs |
+| | Stores settings | Kinds, units, stores, places that take things, committee |
 
 It also adds to pages that exist:
 
@@ -158,8 +159,8 @@ It also adds to pages that exist:
 |---|---|
 | No access | |
 | View | See items, deliveries, what was given out, and the reports |
-| Work in it | Also add items, take in deliveries, give out, count, ask to order, and write down what is to be written off |
-| Full control | Also finish a count, agree to a write-off, change what was there at the start, stop using an item, and settings |
+| Work in it | Also add items, take in deliveries, give out, also the food of a day, count, ask to order, and write down what is to be written off |
+| Full control | Also finish a count, agree to a write-off, change what was there at the start, stop using an item, write the menu and the ration, and settings |
 
 - **New role: Storekeeper,** who works in Stores and has no other department. Not full control, so that whoever keeps the store does not sign off their own shortages.
 - Bursar and accountant: View, and they turn requests into orders in Finance. Auditor: View. The administrator has everything. Everyone else: No access. A school can change all of this.
@@ -202,7 +203,7 @@ Each step is one commit, after the owner has seen it.
 | 3. Giving out (done) | Vouchers, taking back, to Sports and to a bus, reports of what was used, Home | Running the store every day |
 | 4. Running low (done) | Term dates in Settings, days left, requests, orders made from them | Not running out |
 | 5. Counting (done) | Stock count, write-off, disposal, handover sheet | The auditor, and a new head |
-| 6. Kitchen | Menu, ration, who eats, today's food, cost for each learner | The food bill |
+| 6. Kitchen (done) | Menu, ration, who eats, today's food, cost for each learner | The food bill |
 | 7. Assets | Register of things that stay, yearly check | The school's property |
 | 8. Families, if wanted | A uniform or another item charged to a learner's fees. Maize, beans or firewood brought instead of fees | Question 8 |
 
@@ -318,6 +319,26 @@ Each step is one commit, after the owner has seen it.
 **Checked:** 176 checks of the database rules for counting and writing off, among them random use against a slow reckoning by hand, every role, two people at the same moment, and a whole school that is removed. The 114 of requests, 135 of giving out, 123 of deliveries, 284 of stock and 43 of money that goes out again. 92 checks by clicking through it as storekeeper, head of the store, administrator, auditor and teacher, also on a phone, and all those of the earlier steps, of Sports and of Transport. Every page was opened in every role. With 500 items and 20,000 lines of things given out, the whole ledger takes about one second, and so does finishing a count. Nine new printouts, and three that changed because the sample school now has a finished count and a write-off. The 165 others are the same.
 
 **To go live:** after the four updates of steps 1 to 4, also run `supabase/migrations/20270123100000_stores_counts.sql`, before the app is released. If one of the first four is run again later, run this one again after it.
+
+## Step 6: what is done
+
+- **Menu and ration:** each meal with its time, its days, who eats it (all learners, boarders, day scholars or only staff), how many of the staff eat too, and what one person gets. What is counted in kg is typed in grams, litres in millilitres, and a loaf for four people as 1/4. The page shows the week with what each day costs for one, and prints it to hang up. A meal can be copied for another day. One without a day waits until it is chosen, such as for a visiting day.
+- **Kitchen:** the meals of the day stand there ticked, with how many learners are here, less those marked absent, and the staff. The app says how many are in no register yet. Every number can be typed over. Below it stands what goes out, in full bags and what is loose, with what is left after it and about what a plate costs. When something is short, it fills in what there is and says so. Other things can be added.
+- **One press gives it out** on one issue voucher, which names the meals and for how many. Food can be given out up to seven days ahead, such as for breakfast, or written in for an earlier day. A meal is given out once. When it needs more, "Give more" says so. In a holiday nothing is ticked.
+- **The report "Food":** day by day, meal by meal, what was used against the ration, and for how many the food was given out beside how many the app counted. With the cost of a plate, and of a learner who eats every meal of a day. On screen, on paper and in Excel.
+- **Overview and Home** show the food of today that is not given out yet.
+- Also: help, search and the audit log.
+
+**Not as in the plan:**
+
+- The menu and the ration have a page of their own, in place of a part of Settings. Everyone who sees Stores can read it, and only someone with full control can change it, so that whoever gives out the food does not set the ration.
+- The cost of a learner for a day is the cost of one plate of every meal, added up. Boarders and day scholars eat different meals, so dividing the whole by all learners would say nothing.
+- What the kitchen gets on an ordinary voucher is in no meal. The report says how much that was, and does not mix it in.
+- A ration is a plain amount for each person. There is no other ration for younger learners: make a meal for each, with who eats it typed over.
+
+**Checked:** 113 checks of the database rules for the kitchen, among them every role, the same sent twice, two people at the same moment, the cost shared out to the cent for random vouchers, and a whole school that is removed. The 176 of counting, 114 of requests, 135 of giving out, 123 of deliveries, 284 of stock and 43 of money that goes out again. 108 checks by clicking through it as storekeeper, head of the store, administrator, auditor and teacher, also on a phone and a tablet, and all those of the earlier steps, of Sports and of Transport. Every page was opened in every role. 146 checks of the reckoning alone. Six new printouts. The voucher in the saved printouts is now another one, because the first voucher of the sample school became food for two meals. The 176 others are the same.
+
+**To go live:** after the five updates of steps 1 to 5, also run `supabase/migrations/20270124100000_stores_kitchen.sql`, before the app is released. If one of the first five is run again later, run this one again after it.
 
 ## Questions
 

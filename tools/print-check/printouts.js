@@ -753,7 +753,7 @@ export const SCENES = {
     },
     async (ui) => {
       await ui.open('Stores', 'Give out');
-      for (const [no, name] of [['SIV-2026-000001', 'voucher'], ['SIV-2026-000005', 'voucher-back']]) {
+      for (const [no, name] of [['SIV-2026-000001', 'voucher-food'], ['SIV-2026-000006', 'voucher'], ['SIV-2026-000005', 'voucher-back']]) {
         ui.failing('get_store_issues');
         await openRow(ui, no);
         await ui.refuseButton(`stores-${name}`, 'Print');
@@ -777,6 +777,26 @@ export const SCENES = {
       for (const [show, name] of [['By who got it', 'who'], ['By item', 'item'], ['Back to suppliers', 'back']]) {
         await ui.pick('Show', show);
         await ui.print(`stores-report-given-${name}`, () => ui.click('Print', ui.page()));
+      }
+    },
+    async (ui) => {
+      ui.failing('get_store_kitchen');
+      await ui.open('Stores', 'Menu and ration');
+      await ui.refuseButton('stores-menu', 'Print', 'did not load');
+      ui.failing();
+      await ui.click('Try again', ui.page());
+      await ui.print('stores-menu', () => ui.click('Print', ui.page()));
+
+      await ui.open('Stores', 'Stores reports');
+      ui.failing('get_store_food');
+      await ui.pick('Report', 'Food');
+      await ui.refuseButton('stores-report-food', 'Print', 'did not load');
+      ui.failing();
+      await ui.click('Try again', ui.page());
+      await ui.print('stores-report-food', () => ui.click('Print', ui.page()));
+      for (const [show, name] of [['Meal by meal', 'meals'], ['Against the ration', 'ration'], ['How many it was for', 'people']]) {
+        await ui.pick('Show', show);
+        await ui.print(`stores-report-food-${name}`, () => ui.click('Print', ui.page()));
       }
     },
     async (ui) => {

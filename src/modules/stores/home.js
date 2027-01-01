@@ -1,5 +1,6 @@
 import { countName, progressOf } from '../../lib/counts';
 import { count, dayOf, inWords, longDate } from '../../lib/format';
+import { mealName } from '../../lib/kitchen';
 import { supabase } from '../../lib/supabase';
 import { answer } from '../../lib/useLoad';
 
@@ -10,12 +11,13 @@ const store = {
   async ask({ schoolId, can }) {
     const figures = await answer(supabase.rpc('get_store_figures', { p_school_id: schoolId }));
     if (!figures) return { needs: [] };
-    const { low, expiring, uncounted, counts, write_offs: offs } = figures;
+    const { low, expiring, uncounted, counts, write_offs: offs, food = [] } = figures;
     const mayFinish = can('stores.setup');
     const [waiting, going] = [counts.filter((one) => one.is_handed_in), counts.filter((one) => !one.is_handed_in)];
     const need = (id, title, note, page, open) => ({ id, title, note, button: 'Open', page, open });
     return {
       needs: [
+        ...(food.length ? [need('stores-food', food.length === 1 ? `${mealName(food[0])} is not given out yet` : `Food for ${count(food.length, 'meal')} is not given out yet`, food.length === 1 ? 'The menu has it for today' : inWords(food.map(mealName), 5), 'stores-kitchen')] : []),
         ...(mayFinish ? waiting.map((one) => need(`stores-count-${one.id}`, `${countName(one)}: the numbers are in`, `${one.count_no}. Look at what differs, and finish it`, 'stores-count', { count: one.id })) : []),
         ...(mayFinish && offs.length ? [need('stores-off', `${offs.length === 1 ? `${offs[0].off_no} waits` : `${offs.length} papers wait`} to be written off`, offs.length === 1 ? 'It stays in the stock until you agree' : 'They stay in the stock until you agree', 'stores-write-offs', offs.length === 1 ? { off: offs[0].id } : undefined)] : []),
         ...going.map((one) => need(`stores-count-${one.id}`, `${countName(one)} is not finished`, `${progressOf(one)}, ${one.count_no}`, 'stores-count', { count: one.id })),

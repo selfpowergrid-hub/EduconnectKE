@@ -66,3 +66,49 @@
   .st-count > li { grid-template-columns: minmax(0, 1fr); padding: 12px; }
   .st-boxes { grid-template-columns: repeat(2, minmax(0, 1fr)); }
 }
+
+/* The menu: the seven days beside each other, as many as there is room for. */
+.st-week { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(132px, 100%), 1fr)); gap: 10px; margin: 0; padding: 0; list-style: none; }
+.st-week > li { display: flex; flex-direction: column; gap: 8px; min-width: 0; padding: 12px 14px; border: 1px solid var(--ui-line); border-radius: 14px; background: var(--ui-surface); }
+.st-week > li.is-today { border-color: var(--ui-primary); background: var(--ui-info-tint); }
+.st-week h3 { display: flex; align-items: baseline; justify-content: space-between; gap: 8px; margin: 0; font-size: var(--ui-body); font-weight: 700; }
+.st-week h3 .ui-small { display: inline; }
+.st-week dl { display: flex; flex-direction: column; gap: 6px; margin: 0; }
+.st-week dt { font-size: var(--ui-note); color: var(--ui-text); }
+.st-week dd { margin: 0; font-weight: 600; overflow-wrap: anywhere; }
+.st-week dd .ui-small { font-weight: 400; }
+.st-week-cost { margin: auto 0 0; padding-top: 8px; border-top: 1px solid var(--ui-line); font-size: var(--ui-note); font-weight: 600; }
+
+/* One meal of it: the days, and what goes into it. */
+.st-days { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(138px, 100%), 1fr)); gap: 8px; }
+.st-days .ui-choice { padding: 8px 12px; }
+.st-days-all { display: flex; flex-wrap: wrap; align-items: baseline; gap: 4px 16px; margin: 10px 0 0; }
+.st-days-all .ui-small { display: inline; }
+.st-asked > ol.st-parts { gap: 10px; }
+.st-asked .st-parts > li { grid-template-columns: minmax(0, 1.6fr) minmax(0, 1fr) 84px 40px; gap: 6px 12px; align-items: end; }
+.st-parts > li:has(.ui-field-error) { align-items: start; }
+.st-parts > li > p { margin: 0; padding-bottom: 12px; }
+
+/* The food of a day: who eats, and what goes out. */
+.st-meals { display: flex; flex-direction: column; gap: 8px; margin: 0; padding: 0; list-style: none; }
+.st-meals > li { display: grid; grid-template-columns: minmax(0, 1fr); align-items: center; gap: 8px 16px; }
+.st-meals > li.is-typed { grid-template-columns: minmax(0, 1fr) 210px; }
+.st-meals .ui-choice { padding: 10px 14px; }
+.st-meals .ui-choice > span, .st-meal { min-width: 0; overflow-wrap: anywhere; }
+.st-meal { margin: 0; padding: 10px 14px; border: 1px solid var(--ui-line); border-radius: 12px; background: var(--ui-surface); font-size: var(--ui-note); color: var(--ui-text); }
+.st-meal strong { display: block; font-size: var(--ui-body); font-weight: 600; color: var(--ui-ink); }
+.st-meal-people { display: flex; align-items: end; gap: 6px; }
+.st-meal-people > :first-child { flex: 1; min-width: 0; }
+.st-food .st-boxes { grid-template-columns: repeat(2, minmax(0, 1fr)) minmax(0, 1.6fr); }
+.st-food .st-boxes > p { grid-column: 3; align-self: center; margin: 0; }
+.st-food > li > p { margin: 0; }
+
+@media (max-width: 760px) {
+  .st-meals > li.is-typed { grid-template-columns: minmax(0, 1fr); padding-bottom: 6px; }
+  .st-asked .st-parts > li { grid-template-columns: minmax(0, 1fr) 40px; padding-bottom: 8px; border-bottom: 1px solid var(--ui-line); }
+  .st-asked .st-parts > li > :first-child { grid-column: 1 / -1; }
+  .st-asked .st-parts > li > p { grid-column: 1 / -1; grid-row: 3; padding: 0; }
+  .st-asked .st-parts > li > p:empty { display: none; }
+  .st-food .st-boxes { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .st-food .st-boxes > p { grid-column: 1 / -1; }
+}

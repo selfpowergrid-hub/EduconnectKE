@@ -1,4 +1,4 @@
-import { ChartColumn, ClipboardCheck, ClipboardList, Package, PackageCheck, PackageMinus, PackageX, Settings2, ShoppingCart, Warehouse } from 'lucide-react';
+import { CalendarDays, ChartColumn, ClipboardCheck, ClipboardList, CookingPot, Package, PackageCheck, PackageMinus, PackageX, Settings2, ShoppingCart, Warehouse } from 'lucide-react';
 import today from './home';
 import { checks, deliveries, issues, items, requests } from './search';
 
@@ -51,6 +51,13 @@ export default {
           load: () => import('../../pages/stores/GiveOut'),
         },
         {
+          id: 'stores-kitchen', path: '/stores/kitchen', label: 'Kitchen', icon: CookingPot, main: true,
+          about: 'The food of a day: who eats, how much that takes, and what goes out for it.',
+          words: 'kitchen food meal cook lunch supper breakfast ration feeding menu diet today boarders day scholars give out',
+          needs: 'stores.see', edits: 'stores.edit',
+          load: () => import('../../pages/stores/Kitchen'),
+        },
+        {
           id: 'stores-first-count', path: '/stores/first-count', label: 'First count', icon: ClipboardList, hidden: true, under: 'stores-stock',
           about: 'How much there is of each item on the first day.',
           needs: 'stores.edit', edits: 'stores.edit',
@@ -99,8 +106,8 @@ export default {
       pages: [
         {
           id: 'stores-reports', path: '/stores/reports', label: 'Stores reports', icon: ChartColumn, main: true,
-          about: 'What is in store on any day and what it is worth, what is to be ordered, what came in, what went out, what counts found, the stores ledger, and the paper to hand over the store.',
-          words: 'report ledger audit auditor value worth print excel stock sheet consumable goods received supplier given out used cost kitchen count missing written off loss handover hand over new storekeeper head',
+          about: 'What is in store on any day and what it is worth, what is to be ordered, what came in, what went out, what the food cost, what counts found, the stores ledger, and the paper to hand over the store.',
+          words: 'report ledger audit auditor value worth print excel stock sheet consumable goods received supplier given out used cost kitchen food plate meal feeding ration count missing written off loss handover hand over new storekeeper head',
           needs: 'stores.see',
           load: () => import('../../pages/stores/StoreReports'),
         },
@@ -109,6 +116,13 @@ export default {
     {
       label: 'Set up',
       pages: [
+        {
+          id: 'stores-menu', path: '/stores/menu', label: 'Menu and ration', icon: CalendarDays,
+          about: 'What is eaten on each day of the week, how much one learner gets, and what that costs.',
+          words: 'menu ration meal food week timetable diet portion per learner grams recipe breakfast lunch supper tea cost',
+          needs: 'stores.see', edits: 'stores.setup',
+          load: () => import('../../pages/stores/Menu'),
+        },
         {
           id: 'stores-settings', path: '/stores/settings', label: 'Settings', icon: Settings2,
           about: 'The names of your stores and shelves, the kinds of things, the places that take things, and who inspects what comes in.',

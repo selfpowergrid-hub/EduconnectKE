@@ -1,6 +1,7 @@
 import { useState } from 'react';
 import { longDate, money } from '../../lib/format';
 import { costsOf, givenOf, isBack, toOf } from '../../lib/issues';
+import { servedInWords } from '../../lib/kitchen';
 import { printIssue } from '../../lib/printStores';
 import { supabase } from '../../lib/supabase';
 import { oneIssue } from '../../lib/useIssues';
@@ -13,7 +14,7 @@ import Paper, { Facts } from '../common/Paper';
 
 // The window with one issue voucher.
 //   onChanged  after it was taken back
-//   onAgain    (issue, isSame) => types it again, or gives the same again
+//   onAgain    (issue, isSame) => types it again, or gives the same again. Food of the menu is given out under Kitchen
 export default function IssueView({ id, school, access, onClose, onChanged, onAgain }) {
   const say = useToast();
   const voidIt = useVoid();
@@ -24,6 +25,7 @@ export default function IssueView({ id, school, access, onClose, onChanged, onAg
   if (load.status === 'ready' && !issue) return <Paper open title="Voucher" onClose={onClose}><p>This voucher is not here. The address may not be complete.</p></Paper>;
   const one = issue || { siv_no: 'Voucher', lines: [] };
   const back = isBack(one);
+  const meals = one.meals || []; // it was given out under Kitchen, for these
   const { cost, unpriced } = costsOf(one.lines);
   const takeBack = async () => {
     setProblem('');
@@ -38,11 +40,11 @@ export default function IssueView({ id, school, access, onClose, onChanged, onAg
   return (
     <Paper
       open className="ui-dialog-wide" title={one.siv_no} load={{ ...load, status: load.status === 'ready' && !isReady ? 'loading' : load.status }} loading="Loading the voucher" problem={problem} onClose={onClose} onPrint={() => printIssue({ school, logo, issue })}
-      actions={access.can('stores.edit') && <>{!back && <Button onClick={() => onAgain(issue, !one.is_void)}>{one.is_void ? 'Enter it again' : 'Give the same again'}</Button>}{one.may_void && <Button variant="quiet" onClick={takeBack}>Take it back</Button>}</>}
+      actions={access.can('stores.edit') && <>{!back && !meals.length && onAgain && <Button onClick={() => onAgain(issue, !one.is_void)}>{one.is_void ? 'Enter it again' : 'Give the same again'}</Button>}{one.may_void && <Button variant="quiet" onClick={takeBack}>Take it back</Button>}</>}
     >
       {one.is_void && <Notice tone="warn">This was taken back, so its goods are in the stock. Why: {one.void_reason}</Notice>}
       <Facts facts={[
-        [back ? 'Back to' : 'Given to', toOf(one)], ['Day', one.day && longDate(one.day)], [back ? 'Why' : 'What for', one.what_for], ['Taken by', one.taken_by || 'nobody was named'],
+        [back ? 'Back to' : 'Given to', toOf(one)], ['Day', one.day && longDate(one.day)], ...(meals.length ? [['Eaten on', meals[0].day !== one.day && longDate(meals[0].day)], ['What for', meals.map((meal) => <span key={servedInWords(meal)} className="st-line">{servedInWords(meal)}</span>)]] : [[back ? 'Why' : 'What for', one.what_for]]), ['Taken by', one.taken_by || 'nobody was named'],
         ['It came with', back && <><PageLink page={access.find('stores-deliveries')} open={{ delivery: one.delivery_id }} className="ui-link">{one.grn_no}</PageLink>{one.lpo_no && `, ${one.lpo_no}`}</>], ['Page in the signed book', one.book_no], ['Given out by', one.by],
       ]} />
       <Table

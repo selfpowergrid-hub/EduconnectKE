@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { ChartColumn, ClipboardCheck, KeyRound, NotebookText, PackageCheck, PackageMinus, PackageX, ShoppingCart } from 'lucide-react';
+import { ChartColumn, ClipboardCheck, CookingPot, KeyRound, NotebookText, PackageCheck, PackageMinus, PackageX, ShoppingCart } from 'lucide-react';
 import '../../components/finance/finance.css';
 import '../../components/stores/stores.css';
 import Period from '../../components/books/Period';
@@ -10,8 +10,9 @@ import { differenceInWords, differsInWords, howInWords, isCounted, isDifferent, 
 import { acceptedOf, costOf, priceOf, rejectedOf } from '../../lib/deliveries';
 import { count, dayAfter, dayOf, kes, longDate, money } from '../../lib/format';
 import { costsOf, gathered, givenOf, isBack, toOf } from '../../lib/issues';
-import { arrivalsSheet, countSheet, gatheredSheet, givenSheet, handoverSheet, ledgerSheet, printArrivals, printDifferences, printGathered, printGiven, printHandover, printLedger, printStock, printToOrder, printWrittenOff, stockSheet, toOrderSheet, writtenOffSheet } from '../../lib/printStores';
+import { arrivalsSheet, countSheet, foodSheet, gatheredSheet, givenSheet, handoverSheet, ledgerSheet, printArrivals, printDifferences, printFood, printGathered, printGiven, printHandover, printLedger, printStock, printToOrder, printWrittenOff, stockSheet, toOrderSheet, writtenOffSheet } from '../../lib/printStores';
 import { day as fullDay } from '../../lib/printLibrary';
+import { byDay, byMeal, foodSums, mealName, offInWords, offPeople, offRation } from '../../lib/kitchen';
 import { get } from '../../lib/saving';
 import { aboutMissing, byNeed, isWaiting, isShort, isWanting, lastsInWords, missingFor, rateInWords, spanFor, spansOf, waitedInWords } from '../../lib/requests';
 import { amountInWords, inUnits, measureOf, packInWords, SOURCES, usedWords, worthInWords, worthOf } from '../../lib/stores';
@@ -19,6 +20,7 @@ import { supabase } from '../../lib/supabase';
 import { useCounts, useWriteOffs } from '../../lib/useCounts';
 import { useDeliveries, useStoreOrders } from '../../lib/useDeliveries';
 import { useIssues } from '../../lib/useIssues';
+import { useFood } from '../../lib/useKitchen';
 import { together, useLoad } from '../../lib/useLoad';
 import { useRequests } from '../../lib/useRequests';
 import { useStores } from '../../lib/useStores';
@@ -27,10 +29,10 @@ import { useWanted } from '../../lib/useWanted';
 import { PageLink } from '../../shell/Menus';
 import { Badge, Choice, EmptyState, Field, Notice, Section, Table, Waiting } from '../../ui';
 
-const REPORTS = { stock: { name: 'What is in store', Part: InStore, isDay: true }, order: { name: 'To order', Part: ToOrder, isNow: true }, received: { name: 'Goods received', Part: Received }, given: { name: 'Given out', Part: Given }, counts: { name: 'Stock counts', Part: Counts }, off: { name: 'Written off', Part: WrittenOff }, ledger: { name: 'Stores ledger', Part: Ledger }, handover: { name: 'Handing over the store', Part: Handover, isNow: true } };
+const REPORTS = { stock: { name: 'What is in store', Part: InStore, isDay: true }, order: { name: 'To order', Part: ToOrder, isNow: true }, received: { name: 'Goods received', Part: Received }, given: { name: 'Given out', Part: Given }, food: { name: 'Food', Part: Food }, counts: { name: 'Stock counts', Part: Counts }, off: { name: 'Written off', Part: WrittenOff }, ledger: { name: 'Stores ledger', Part: Ledger }, handover: { name: 'Handing over the store', Part: Handover, isNow: true } };
 
-// Stores, Stores reports: what there is on any day, what to order, what came in, what went out, what counts
-// found, the ledger of every item, and the paper for handing over the store.
+// Stores, Stores reports: what there is on any day, what to order, what came in, what went out, what the food
+// cost, what counts found, the ledger of every item, and the paper for handing over the store.
 export default function StoreReports({ school, access }) {
   const today = dayOf();
   const year = Number(today.slice(0, 4));
@@ -235,6 +237,78 @@ function Given({ school, access, period, only, onOnly }) {
           file: title, headings, line: (row) => lines[shown.indexOf(row)], foot: [['Together', ...headings.slice(1).map((heading) => (heading === 'Cost (KES)' ? cost : null))]],
           onPrint: () => (isGathered ? printGathered({ school, logo, title, groups, isByItem: by === 'item', about: onPaper }) : printGiven({ school, logo, title, rows, about: onPaper })),
           none: { icon: PackageMinus, title: 'Nothing went out in this time', text: 'Choose other days.' },
+        }}
+      />
+    </>
+  );
+}
+
+const FOODS = { days: 'Day by day', meals: 'Meal by meal', ration: 'Against the ration', people: 'How many it was for' };
+const FOOD_TITLES = { days: 'Food, day by day', meals: 'Food, meal by meal', ration: 'The ration and what was used', people: 'How many the food was for' };
+// What the food of a time was and what it cost, whether the ration was kept, and for how many it was given out.
+function Food({ school, access, period }) {
+  const { food, status, reload } = useFood(school.id, period.from, period.to);
+  const { logo, isReady } = useLogo(school.id);
+  const [view, setView] = useState('days');
+  const [time, setTime] = useState('');
+  if (status !== 'ready' || !isReady) return <Waiting label="Loading the report" rows={8} failed={status === 'failed'} onRetry={reload}>The report did not load.</Waiting>;
+  const names = [...new Map(food.servings.map((one) => [`${one.time} ${one.name}`, mealName(one)]))].sort(([, a], [, b]) => a.localeCompare(b));
+  const canChoose = view === 'people' && names.length > 1;
+  const chosen = canChoose && names.some(([id]) => id === time) ? time : '';
+  const servings = chosen ? food.servings.filter((one) => `${one.time} ${one.name}` === chosen) : food.servings;
+  const rows = { days: byDay, meals: byMeal, ration: () => food.items, people: (some) => some }[view](servings);
+  const sums = foodSums(servings);
+  const { vouchers, cost: besides } = food.besides;
+  const expected = servings.reduce((sum, row) => sum + (row.is_more ? 0 : row.expected), 0);
+  const off = servings.reduce((sum, row) => sum + (offPeople(row) || 0), 0);
+  const unpriced = food.items.filter((one) => one.unpriced).map((one) => one.name);
+  const title = FOOD_TITLES[view];
+  const about = [
+    chosen && `${names.find(([id]) => id === chosen)[1]}.`,
+    view === 'people' ? `Given out for ${money(sums.people)}. The app counted ${money(expected)}${servings.some((row) => row.is_more) ? ', without what was given out more' : ''}.` : `${count(sums.days, 'day')}, ${count(sums.people, 'plate')}, for ${kes(sums.cost)}${sums.one ? `. One learner who eats every meal costs ${kes(sums.one)} a day` : ''}.`,
+    unpriced.length > 0 && view !== 'people' && `Without ${unpriced.length > 3 ? count(unpriced.length, 'item') : unpriced.join(', ')}, as far as the price is not known.`,
+  ].filter(Boolean).join(' ');
+  const note = vouchers > 0 && view !== 'people' ? `The kitchen got more of such things on ${count(vouchers, 'other voucher')}${besides ? `, for ${kes(besides)}` : ''}. That belongs to no meal, so it is not in here.` : '';
+  const { headings, rows: lines, foot } = foodSheet(view, title, rows, servings);
+  const link = (row) => <PageLink page={access.find('stores-give')} open={{ issue: row.issue_id }} className="ui-link">{row.siv_no}</PageLink>;
+  const costOfIt = { key: 'cost', label: 'Cost (KES)', align: 'right', render: (row) => (row.isAll ? money(sums.cost) : row.cost ? money(row.cost) : '–') };
+  const figure = (key, label, all, isWide) => ({ key, label, align: 'right', isWide, render: (row) => { const n = row.isAll ? all : row[key]; return n === null || n === undefined ? '–' : money(n); } });
+  const columns = {
+    days: [
+      { key: 'day', label: 'Day', render: (row) => (row.isAll ? 'Together' : <>{longDate(row.day)}<span className="ui-small">{row.rows.filter((one) => !one.is_more).map(mealName).join(', ')}</span></>) },
+      figure('people', 'Plates', sums.people, true), costOfIt, figure('plate', 'One plate (KES)', sums.plate, true), figure('one', 'Every meal for one (KES)', sums.one),
+    ],
+    meals: [
+      { key: 'name', label: 'Meal', render: (row) => (row.isAll ? 'Together' : <>{mealName(row)}<span className="ui-small">on {count(row.times, 'day')}</span></>) },
+      figure('people', 'Plates', sums.people, true), costOfIt, figure('plate', 'One plate (KES)', sums.plate),
+    ],
+    ration: [
+      { key: 'name', label: 'Item', render: (row) => (row.isAll ? 'Together' : <><PageLink page={access.find('stores-item')} open={{ item: row.id }} className="ui-link">{row.name}</PageLink><span className="ui-small">{row.kind}</span></>) },
+      { key: 'ration', label: 'By the ration', isWide: true, render: (row) => !row.isAll && (row.ration ? inUnits(row.ration, row.unit) : '–') },
+      { key: 'given', label: 'Given out', render: (row) => !row.isAll && <>{row.given ? inUnits(row.given, row.unit) : 'None'}{row.pack && row.given >= row.pack_size && <span className="ui-small">{amountInWords(row, row.given)}</span>}</> },
+      { key: 'off', label: 'Difference', render: (row) => !row.isAll && (row.ration && offRation(row) ? <Badge tone={offRation(row) > 0 ? 'warn' : 'info'}>{offInWords(row)}</Badge> : offInWords(row)) },
+      { ...costOfIt, isWide: true },
+    ],
+    people: [
+      { key: 'name', label: 'Meal', render: (row) => (row.isAll ? 'Together' : <>{mealName(row)}{row.is_more && ', more of it'}<span className="ui-small">{longDate(row.day)}, {link(row)}</span></>) },
+      figure('people', 'Given out for', sums.people), { key: 'expected', label: 'By the app', align: 'right', render: (row) => (row.isAll ? money(expected) : row.is_more ? '–' : money(row.expected)) },
+      { key: 'off', label: 'More or less', align: 'right', isWide: true, render: (row) => { const n = row.isAll ? off : offPeople(row); return n === null ? '–' : n === 0 ? 'The same' : `${money(Math.abs(n))} ${n > 0 ? 'more' : 'less'}`; } },
+    ],
+  }[view];
+  return (
+    <>
+      <div className="ui-filters">
+        <Field as="select" label="Show" value={view} onChange={(event) => setView(event.target.value)}>{Object.entries(FOODS).map(([key, name]) => <option key={key} value={key}>{name}</option>)}</Field>
+        {canChoose && <Field as="select" label="Meal" value={chosen} onChange={(event) => setTime(event.target.value)}><option value="">Every meal</option>{names.map(([id, name]) => <option key={id} value={id}>{name}</option>)}</Field>}
+      </div>
+      {note && <Notice>{note}</Notice>}
+      <Report
+        key={`${view} ${chosen}`} school={school}
+        report={{
+          title, about: `${longDate(period.from)} to ${longDate(period.to)}. ${about}`, rows, total: { id: 'all', isAll: true }, columns,
+          file: title, headings, line: (row) => lines[rows.indexOf(row)], foot,
+          onPrint: () => printFood({ school, logo, view, title, rows, servings, about: [`${fullDay(period.from)} to ${fullDay(period.to)}.`, about, note].filter(Boolean).join(' ') }),
+          none: { icon: CookingPot, title: 'No food was given out by the menu in this time', text: 'Choose other days. What is given out under Kitchen stands here.' },
         }}
       />
     </>

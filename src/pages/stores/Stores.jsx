@@ -5,10 +5,12 @@ import OnItsWay from '../../components/stores/OnItsWay';
 import Signs from '../../components/stores/Signs';
 import { count, dayOf, kes, longDate, shortKes } from '../../lib/format';
 import { costsOf, givenInWords, toInWords } from '../../lib/issues';
+import { byTime, expectedOf, mealName, weekdayOf } from '../../lib/kitchen';
 import { byNeed, isShort, isWaitedFor, isWanting, lastsInWords, termInWords, rateInWords, waitedInWords } from '../../lib/requests';
 import { amountInWords, isExpiring, isGone, isUncounted, worthOf } from '../../lib/stores';
 import { useStoreOrders } from '../../lib/useDeliveries';
 import { useIssues } from '../../lib/useIssues';
+import { useKitchen } from '../../lib/useKitchen';
 import { useStores } from '../../lib/useStores';
 import { PageLink } from '../../shell/Menus';
 import { EmptyState, Section, StatTile, Table, Waiting } from '../../ui';
@@ -18,6 +20,7 @@ export default function Stores({ school, access }) {
   const { items, term, status, reload } = useStores(school.id);
   const { orders } = useStoreOrders(school.id); // when they do not load, Deliveries says so
   const { issues } = useIssues(school.id, dayOf(), dayOf()); // and here Give out
+  const { data: kitchen } = useKitchen(school.id, dayOf()); // and here Kitchen
   const mayEdit = access.can('stores.edit');
   const page = (id) => access.find(id);
   const today = dayOf();
@@ -41,6 +44,11 @@ export default function Stores({ school, access }) {
   const [uncounted, expiring, worth] = [used.filter(isUncounted), used.filter((one) => isExpiring(one, today)), worthOf(used)];
   const low = used.filter(isWanting).sort(byNeed);
   const short = used.filter((one) => !isWanting(one) && isShort(one, term)).sort(byNeed);
+  const served = kitchen?.given || [];
+  const toCook = [
+    ...served.filter((one) => !one.is_more).map((one) => ({ ...one, isGiven: true, people: served.filter((each) => each.time === one.time && each.name === one.name).reduce((sum, each) => sum + each.people, 0) })),
+    ...(kitchen && !kitchen.is_holiday ? kitchen.meals.filter((meal) => meal.days.includes(weekdayOf(today)) && !served.some((one) => one.meal_id === meal.id)).map((meal) => ({ ...meal, people: expectedOf(meal, kitchen.counts) })) : []),
+  ].sort(byTime);
   const given = issues.filter((one) => !one.is_void);
   const { cost } = costsOf(given.flatMap((one) => one.lines));
   const kinds = [...new Set(used.map((one) => one.kind))].map((kind) => ({ kind, ...worthOf(used.filter((one) => one.kind === kind)) })).filter((one) => one.value > 0).sort((a, b) => b.value - a.value);
@@ -65,6 +73,18 @@ export default function Stores({ school, access }) {
           <PageLink page={page('stores-deliveries')} open={{ add: 'one' }} className="ui-button ui-button-secondary">Take in a delivery</PageLink>
           {low.length + short.length > 0 && <PageLink page={page('stores-orders')} open={{ add: 'low' }} className="ui-button ui-button-secondary">Ask to order</PageLink>}
         </div>
+      )}
+      {toCook.length > 0 && (
+        <Section title="Food for today" description={toCook.some((one) => one.isGiven) ? 'The menu of today, and what went out for it.' : 'The menu of today. Nothing went out for it yet.'} actions={mayEdit && toCook.some((one) => !one.isGiven) && <PageLink page={page('stores-kitchen')} className="ui-button ui-button-secondary">Give it out</PageLink>}>
+          <Table
+            label="Food for today" rows={toCook}
+            columns={[
+              { key: 'meal', label: 'Meal', render: mealName },
+              { key: 'people', label: 'For', align: 'right', render: (one) => one.people || '–' },
+              { key: 'sign', label: 'How it is', render: (one) => (one.isGiven ? <PageLink page={page('stores-give')} open={{ issue: one.issue_id }} className="ui-link">{one.siv_no}</PageLink> : 'Not given out yet') },
+            ]}
+          />
+        </Section>
       )}
       {given.length > 0 && (
         <Section title="Given out today" description={`${count(given.length, 'voucher')}${cost ? `, for ${kes(cost)}` : ''}.`}>

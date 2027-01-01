@@ -26,6 +26,7 @@ const SAME = /^(dozen|gross|.{1,2})$|s$/i;
 export function many(word) {
   if (SAME.test(word) && !/ss$/i.test(word)) return word;
   if (/(ss|x|ch|sh|z)$/i.test(word)) return `${word}es`;
+  if (/loaf$/i.test(word)) return word.replace(/f$/i, 'ves');
   return /[^aeiou]y$/i.test(word) ? `${word.slice(0, -1)}ies` : `${word}s`;
 }
 export const inUnits = (n, word) => `${figure(n)} ${Number(n) === 1 ? word : many(word)}`;

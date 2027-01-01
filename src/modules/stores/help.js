@@ -30,8 +30,16 @@ export const pages = {
     what: 'Everything that left the store, and who got it. Each time gets an issue voucher with its own number.',
     steps: ['Press “Give out”, and choose who gets it: the kitchen or another place, a member of staff, a class, a learner, a bus or Sports.', 'Choose the items, and type how much. The app shows what is left after it.', 'Type who takes it, and save.', 'Print the voucher, and let whoever takes the goods sign it.'],
     tips: [
-      'If you keep a signed book, type the page of the book in place of printing.', 'Yesterday’s can still be written in: choose the day.', 'For what goes out every day, open the last voucher and press “Give the same again”.',
+      'If you keep a signed book, type the page of the book in place of printing.', 'Yesterday’s can still be written in: choose the day.', 'For food, use Kitchen: it works out how much is needed.', 'For other things that go out often, open the last voucher and press “Give the same again”.',
       'A mistake can be taken back on the same day by whoever typed it. After that it takes someone with full control.', 'For Sports, say what a thing is there. It is then added to the kit of Sports.', 'What goes back to a supplier begins at its delivery: open it under Deliveries and press “Some goes back”.',
+    ],
+  },
+  'stores-kitchen': {
+    what: 'The food of a day. The app knows the menu and how many learners are here, and works out how much the kitchen needs.',
+    steps: ['Choose the day. Food for breakfast can be given out the evening before: choose the next day.', 'Look at how many eat, and type another number when you know better.', 'Look at what goes out. Type over it when you weigh out more or less.', 'Press “Give it out”, print the voucher, and let the cook sign it.'],
+    tips: [
+      'Whoever is marked absent in the register of the class is not counted. Until the register is taken, everyone counts as here.', 'When a meal needs more later in the day, press “Give more” beside it.', 'When something is short, the app fills in what there is. Add what the cook uses in its place under “Something else too”.',
+      'A mistake is taken back from its voucher. The meal then waits again.', 'The menu and the ration are under “Menu and ration”. Someone with full control, such as the head, writes them.',
     ],
   },
   'stores-orders': {
@@ -63,8 +71,13 @@ export const pages = {
     tips: ['For what is sold, type who valued it, what it was sold for, and the receipt. The money itself is received in Finance.', 'Things that went bad soon after they came go back to the supplier: open the delivery and press “Some goes back”.', 'When you do not know why something is gone, count the store: the count finds it.', 'A mistake can be taken back. Its goods are then in the stock again.'],
   },
   'stores-reports': {
-    what: 'What was in store at the end of any day, what is to be ordered, what came in, what went out and what it cost, what counts found, what was written off, the stores ledger of one item or of all, and the paper to hand over the store.',
+    what: 'What was in store at the end of any day, what is to be ordered, what came in, what went out and what it cost, what the food cost, what counts found, what was written off, the stores ledger of one item or of all, and the paper to hand over the store.',
     tips: ['Choose a kind or a store to see only a part.', '“To order” has everything that is low or does not last until the end of the term, with what is missing and what it cost the last time.', '“Handing over the store” is for the day on which a new head or storekeeper takes over. It has room for what you find together, and for both to sign.', 'Under “Given out”, choose “By who got it” to see what the kitchen or a class used.', 'The value is what was paid, with the oldest used first. It is a report, and is not booked in the accounts.', 'Press an item in the ledger to see every line of it.'],
+  },
+  'stores-menu': {
+    what: 'What is eaten on each day of the week, who eats it, and how much one person gets. It is written once, and changed when the menu changes.',
+    steps: ['Press “Add a meal”, and say when it is eaten and what there is.', 'Say who eats it: all learners, boarders, day scholars or only staff, and how many of the staff eat too.', 'Tick the days.', 'Type what one person gets of each thing, such as 150 g of maize.'],
+    tips: ['For another day with almost the same food, press the button to copy a meal, and change what differs.', 'For a loaf that four people share, type 1/4.', 'A meal without a day waits in the list. It can be chosen in Kitchen when it is needed, such as for a visiting day.', 'Print the menu, let the head sign it, and hang it up in the kitchen.'],
   },
   'stores-settings': {
     what: 'The names of your stores and shelves and of the kinds of things, the places that take things, and who inspects what comes in.',
@@ -117,6 +130,19 @@ export const articles = [
     what: 'So that the stock is right, and everyone can see who got what.',
     steps: ['In Stores, open Give out and press “Give out”.', 'Choose who gets it, the items, and how much.', 'Type who takes it, and save.', 'Print the voucher and let them sign it, or type the page of your signed book.'],
     tips: ['Nobody has to approve it in the app. Whoever takes the goods signs for them.', 'The app never gives out more than there is, on any day.'],
+  },
+  {
+    id: 'stores-food', page: 'stores-kitchen', title: 'Give out the food of a day',
+    keywords: 'kitchen food meal ration menu lunch supper breakfast cook feeding cost per learner plate',
+    what: 'So that the kitchen gets what the ration says for those who are here, and the school knows what a plate costs.',
+    steps: [
+      'Once: in Stores, open “Menu and ration” and add the meals of the week, with what one learner gets.',
+      'Every day: open Kitchen. The meals of the day are ticked, with how many learners are here.',
+      'Put right what differs, and press “Give it out”.',
+      'Print the voucher, and let the cook sign it.',
+      'In Stores reports, choose “Food” to see what it cost, and where more was used than the ration.',
+    ],
+    tips: ['The report keeps how many learners the app counted beside the number that was typed. So the head and the auditor see both.'],
   },
   {
     id: 'stores-send-back', page: 'stores-deliveries', title: 'Send goods back to the supplier',

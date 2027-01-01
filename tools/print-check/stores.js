@@ -1,6 +1,7 @@
 // The store of the made-up school, and what the database works out from it: as in
 // supabase/migrations/20270119100000_stores_stock.sql, 20270120100000_stores_deliveries.sql,
-// 20270121100000_stores_issues.sql, 20270122100000_stores_requests.sql and 20270123100000_stores_counts.sql. Only the functions that read are here.
+// 20270121100000_stores_issues.sql, 20270122100000_stores_requests.sql, 20270123100000_stores_counts.sql and
+// 20270124100000_stores_kitchen.sql. Only the functions that read are here.
 // Changing something is tried on a real database.
 
 import { uuid } from './school.js';
@@ -74,7 +75,18 @@ const OFF = [
   { why: 'stolen', how: 'gone', state: 'void', void_reason: 'It was found again', by: [], lines: [[8, 2, null]] },
 ];
 
-export function createStores(tables, access, { hasDeliveries = true, hasIssues = true, hasRequests = hasDeliveries, hasCounts = hasIssues } = {}) {
+// The menu: when, what, on which days, who eats it, how many of the staff, and [item, for one].
+const MEALS = [
+  ['breakfast', 'Tea and <mandazi>', [1, 2, 3, 4, 5, 6, 7], 'boarders', 3, [[5, 0.002], [3, 0.083333]]],
+  ['lunch', 'Githeri', [1, 3, 5], 'all', 6, [[0, 0.15], [1, 0.075], [4, 0.004]]],
+  ['lunch', 'Rice and beans', [2, 4], 'all', 6, [[1, 0.1], [2, 0.01]]],
+  ['supper', 'Ugali and beans', [1, 2, 3, 4, 5, 6, 7], 'boarders', 2, [[0, 0.25], [1, 0.06], [2, 0.01], [4, 0.003]]],
+  ['tea', 'Tea for the board', [], 'none', 14, [[5, 0.003]]],
+];
+// What was given out for the menu: the voucher (its place in WENT), the meal, for how many, and whether it was more of it.
+const SERVED = [[0, 1, 180, false], [0, 3, 40, false], [0, 3, 6, true]];
+
+export function createStores(tables, access, { hasDeliveries = true, hasIssues = true, hasRequests = hasDeliveries, hasCounts = hasIssues, hasMenu = hasCounts } = {}) {
   const school_id = tables.school_registrations[0].id;
   const keeper = tables.staff.find((s) => s.auth_user_id)?.auth_user_id || null;
   const base = (list, i) => uuid(list, i + 1);
@@ -126,6 +138,9 @@ export function createStores(tables, access, { hasDeliveries = true, hasIssues =
     });
     tables.store_moves.sort((a, b) => (a.day === b.day ? (a.quantity < 0) - (b.quantity < 0) : a.day < b.day ? -1 : 1));
   }
+
+  const meals = hasMenu ? MEALS.map(([time, name, days, eaters, staff, lines], i) => ({ id: base('sme', i), time, name, days, eaters, staff, lines: lines.map(([item, per_head]) => ({ item_id: tables.store_items[item].id, name: tables.store_items[item].name, unit: tables.store_items[item].unit, per_head })) })) : [];
+  const servings = !hasMenu ? [] : SERVED.map(([went, meal, people, is_more], i) => ({ id: base('smv', i), issue: tables.store_issues[went], meal: meals[meal], day: tables.store_issues[went].day, time: meals[meal].time, name: meals[meal].name, people, is_more }));
 
   Object.assign(tables, { store_requests: [], store_request_lines: [] });
   if (hasRequests) {
@@ -247,6 +262,15 @@ export function createStores(tables, access, { hasDeliveries = true, hasIssues =
     };
   }).reverse();
 
+  // As store_eaters() and get_store_food(). Everyone who is not marked absent is here.
+  const eaters = (day) => {
+    const here = tables.students.filter((one) => (one.status || 'Active') === 'Active').map((one) => ({ boards: one.boarding_status === 'boarder', status: tables.attendance_records.find((a) => a.student_id === one.id && a.att_date === day)?.status }));
+    const of = (some) => ({ learners: some.length, absent: some.filter((one) => one.status === 'absent').length, unmarked: some.filter((one) => !one.status).length });
+    return { all: of(here), boarders: of(here.filter((one) => one.boards)), day: of(here.filter((one) => !one.boards)) };
+  };
+  const expectedFor = ({ meal, day }) => { const counts = eaters(day); return meal.staff + (meal.eaters === 'none' ? 0 : counts[meal.eaters].learners - counts[meal.eaters].absent); };
+  const rationOf = ({ meal, people }, item) => round((meal.lines.find((line) => line.item_id === item)?.per_head || 0) * people, 3);
+
   const listed = (day = TODAY) => [...tables.store_items].sort(byName).map((i) => {
     const item = asShown(i, day);
     const [, a_day = null, days = null, until = null] = (day === TODAY && hasRequests && USED.find(([n]) => tables.store_items[n].id === i.id)) || [];
@@ -291,6 +315,7 @@ export function createStores(tables, access, { hasDeliveries = true, hasIssues =
         coming: tables.purchase_orders.filter((o) => orderLinesOf(o.id).some((line) => line.to_come > 0)).map((o) => nameOf('suppliers', o.supplier_id).name),
         counts: countRows().filter((one) => ['counting', 'waiting'].includes(one.state)).map((one) => ({ id: one.id, count_no: one.count_no, kind: one.kind, place: one.place, is_handed_in: one.state === 'waiting', items: one.items, counted: one.counted })),
         write_offs: tables.store_write_offs.filter((one) => !one.approved_at && !one.voided_at).map(({ id, off_no }) => ({ id, off_no })),
+        food: meals.filter((meal) => meal.days.includes(3)).map(({ time, name }) => ({ time, name })), // TODAY is a Wednesday
       };
     },
     get_store_counts: ({ p_id, p_from, p_to }, person) => {
@@ -343,10 +368,32 @@ export function createStores(tables, access, { hasDeliveries = true, hasIssues =
         const delivery = nameOf('store_deliveries', one.delivery_id);
         return {
           id: one.id, siv_no: one.siv_no, day: one.day, to_kind: one.to_kind, to: toName(one), taker_id: one.taker_id, staff_id: one.staff_id, level_id: one.level_id, stream_id: one.stream_id, student_id: one.student_id, bus_id: one.bus_id, delivery_id: one.delivery_id, grn_no: delivery?.grn_no || null, lpo_no: nameOf('purchase_orders', delivery?.order_id)?.lpo_no || null,
+          meals: servings.filter((each) => each.issue === one).map((each) => ({ day: each.day, time: each.time, name: each.name, people: each.people, expected: expectedFor(each), is_more: each.is_more })),
           taken_by: one.taken_by, what_for: one.what_for, book_no: one.book_no, by: whoIs(one.created_by), created_at: one.created_at, is_void: !!one.voided_at, void_reason: one.void_reason, may_void: !one.voided_at && access.can(person, 'stores.setup'),
           lines: tables.store_issue_lines.filter((line) => line.issue_id === one.id).map((line) => { const item = nameOf('store_items', line.item_id); return { id: line.id, item_id: item.id, name: item.name, kind: named('store_kinds', item.kind_id), unit: line.unit, pack: line.pack, pack_size: line.pack_size, quantity: line.quantity, cost: line.cost, kit_id: null, kit: null, delivery_line_id: line.delivery_line_id }; }),
         };
       });
+    },
+    get_store_kitchen: ({ p_day }, person) => {
+      check(person, 'stores.see');
+      const day = p_day || TODAY;
+      return {
+        day, is_holiday: false, counts: eaters(day), keeps_registers: true, meals, to: 'Kitchen', last_by: servings.at(-1)?.issue.taken_by || null,
+        given: servings.filter((one) => one.day === day).map((one) => ({ id: one.id, meal_id: one.meal.id, time: one.time, name: one.name, people: one.people, is_more: one.is_more, issue_id: one.issue.id, siv_no: one.issue.siv_no })),
+      };
+    },
+    get_store_food: ({ p_from, p_to }, person) => {
+      check(person, 'stores.see');
+      const some = servings.filter((one) => one.day >= p_from && one.day <= p_to);
+      const lines = tables.store_issue_lines.filter((line) => some.some((one) => one.issue.id === line.issue_id));
+      const ration = (item, among = some) => round(among.reduce((all, one) => all + rationOf(one, item), 0), 3);
+      const others = tables.store_issues.filter((one) => one.day >= p_from && one.day <= p_to && !one.voided_at && toName(one) === 'Kitchen' && !servings.some((each) => each.issue === one));
+      const costs = tables.store_issue_lines.filter((line) => others.some((one) => one.id === line.issue_id));
+      return {
+        servings: some.map((one) => ({ id: one.id, day: one.day, time: one.time, name: one.name, people: one.people, expected: expectedFor(one), is_more: one.is_more, issue_id: one.issue.id, siv_no: one.issue.siv_no, unpriced: false, cost: round(lines.filter((line) => line.issue_id === one.issue.id).reduce((all, line) => all + (line.cost || 0) * (rationOf(one, line.item_id) / ration(line.item_id)), 0)) })),
+        items: tables.store_items.filter((item) => lines.some((line) => line.item_id === item.id) || ration(item.id)).sort(byName).map((item) => { const own = lines.filter((line) => line.item_id === item.id); return { id: item.id, name: item.name, kind: named('store_kinds', item.kind_id), unit: item.unit, pack: item.pack, pack_size: item.pack_size, ration: ration(item.id), given: own.reduce((all, line) => all + line.quantity, 0), cost: own.length ? own.reduce((all, line) => all + line.cost, 0) : null, unpriced: false }; }),
+        besides: { vouchers: others.length, cost: costs.reduce((all, line) => all + (line.cost || 0), 0), unpriced: costs.some((line) => line.cost === null) },
+      };
     },
     get_store_people: (_, person) => {
       check(person, 'stores.edit');
