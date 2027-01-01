@@ -6,6 +6,7 @@ import { get, saveProblem } from '../../lib/saving';
 import { supabase } from '../../lib/supabase';
 import { together } from '../../lib/useLoad';
 import { useStoreOrders } from '../../lib/useDeliveries';
+import { useAssets } from '../../lib/useAssets';
 import { useTakers } from '../../lib/useIssues';
 import { useStores } from '../../lib/useStores';
 import { useUnsaved } from '../../lib/useUnsaved';
@@ -15,19 +16,22 @@ import { Button, Choice, Dialog, Field, IconButton, Notice, Section, Table, useA
 const LISTS = {
   place: { key: 'places', title: 'Stores and shelves', about: 'Where things are kept. Lists, counts and the ledger can be made for one of them.', add: 'Add a store', label: 'Name of the store or shelf', such: 'Such as Food store', most: 60, none: 'None yet. A school with one store needs none.' },
   kind: { key: 'kinds', title: 'Kinds', about: 'What sort of thing an item is. The usual kinds, such as Food, are there to choose from anyway.', add: 'Add a kind', label: 'Name of the kind', such: 'Such as Uniform', most: 40, none: 'None is used yet.' },
+  room: { key: 'rooms', title: 'Rooms', about: 'Where the things of the asset register are. A new name shows on everything in the room.', add: 'Add a room', label: 'Name of the room', such: 'Such as Form 1 East', most: 60, none: 'None yet. A room that is typed on the register comes here by itself.' },
+  asset_kind: { key: 'assetKinds', title: 'Kinds on the asset register', about: 'What sort of thing it is. The usual kinds, such as Furniture, are there to choose from anyway.', add: 'Add a kind', label: 'Name of the kind', such: 'Such as Musical instruments', most: 40, none: 'None is used yet.' },
   taker: { key: 'takers', title: 'Places that take things', about: 'Who gets things from the store, such as the kitchen. The usual ones are there to choose from anyway, and one that is typed on a voucher comes here by itself.', add: 'Add a place', label: 'Name of the place', such: 'Such as School farm', most: 40, none: 'None is used yet.' },
 };
 
-// Stores, Settings: the names of the stores, of the kinds and of the places that take things, who inspects, and whether a bill waits for
+// Stores, Settings: the names of the stores, of the rooms, of the kinds and of the places that take things, who inspects, and whether a bill waits for
 // its goods.
 export default function StoreSettings({ school, access }) {
   const store = useStores(school.id);
   const [open, setOpen] = useState(null); // { what, one }: one is null for a new name
   const coming = useStoreOrders(school.id);
   const people = useTakers(school.id);
-  const lists = { ...store, takers: people.takers.map((one) => ({ ...one, vouchers: one.issues })) };
-  const refresh = () => Promise.all([store.reload(), people.reload()]);
-  const { status, reload } = together(store, coming, people);
+  const register = useAssets(school.id);
+  const lists = { ...store, rooms: ofAssets(register.rooms), assetKinds: ofAssets(register.kinds), takers: people.takers.map((one) => ({ ...one, vouchers: one.issues })) };
+  const refresh = () => Promise.all([store.reload(), people.reload(), register.reload()]);
+  const { status, reload } = together(store, coming, people, register);
   if (status !== 'ready' && !store.items.length && !store.kinds.length) return <div className="ui ui-page" data-department="stores"><Waiting label="Loading the settings" rows={5} failed={status === 'failed'} onRetry={reload}>The settings did not load.</Waiting></div>;
   return (
     <div className="ui ui-page" data-department="stores">
@@ -40,8 +44,10 @@ export default function StoreSettings({ school, access }) {
   );
 }
 
+// On the register they are lines, not items of the store.
+const ofAssets = (rows) => rows.map(({ items, ...one }) => ({ ...one, lines: items }));
 // What has the name: '12 items', '3 vouchers', or '' when nothing has.
-const inIt = (one) => (one.items ? count(one.items, 'item') : one.vouchers ? count(one.vouchers, 'voucher') : '');
+const inIt = (one) => (one.lines ? count(one.lines, 'line') : one.items ? count(one.items, 'item') : one.vouchers ? count(one.vouchers, 'voucher') : '');
 
 function Names({ what, rows, school, onOpen, onSaved }) {
   const { title, about, add, none } = LISTS[what];
@@ -127,7 +133,7 @@ function NameWindow({ what, one, school, onClose, onSaved }) {
     >
       {wrong.save && <Notice tone="bad">{wrong.save}</Notice>}
       <Field label={label} placeholder={such} maxLength={most} {...box('name')} />
-      {one && inIt(one) && <p className="ui-note">{inIt(one)}{one.items ? ' in it' : ' to it'} will have the new name.</p>}
+      {one && inIt(one) && <p className="ui-note">{inIt(one)}{one.vouchers ? ' to it' : ' in it'} will have the new name.</p>}
     </Dialog>
   );
 }

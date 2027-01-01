@@ -1,6 +1,6 @@
-import { CalendarDays, ChartColumn, ClipboardCheck, ClipboardList, CookingPot, Package, PackageCheck, PackageMinus, PackageX, Settings2, ShoppingCart, Warehouse } from 'lucide-react';
+import { Armchair, CalendarDays, ChartColumn, ClipboardCheck, ClipboardList, CookingPot, ListChecks, Package, PackageCheck, PackageMinus, PackageX, Settings2, ShoppingCart, Warehouse } from 'lucide-react';
 import today from './home';
-import { checks, deliveries, issues, items, requests } from './search';
+import { assets, checks, deliveries, issues, items, requests } from './search';
 
 export default {
   key: 'stores',
@@ -102,12 +102,36 @@ export default {
       ],
     },
     {
+      label: 'Things that stay',
+      pages: [
+        {
+          id: 'stores-assets', path: '/stores/assets', label: 'Asset register', icon: Armchair, main: true,
+          about: 'Furniture, computers, machines: what the school has, where it is, and how it is.',
+          words: 'asset assets register inventory furniture desk chair bed computer laptop projector equipment machine property number tag serial room condition broken missing move donation gift excel import fixed',
+          needs: 'stores.see', edits: 'stores.edit',
+          load: () => import('../../pages/stores/AssetRegister'),
+        },
+        {
+          id: 'stores-asset-checks', path: '/stores/asset-checks', label: 'Yearly check', icon: ListChecks, main: true,
+          about: 'Once a year, go from room to room and see whether everything is there and how it is.',
+          words: 'asset check verify verification annual yearly inventory audit room furniture missing broken condition list board of survey',
+          needs: 'stores.see', edits: 'stores.edit',
+          load: () => import('../../pages/stores/AssetChecks'),
+        },
+        {
+          id: 'stores-asset-check', path: '/stores/asset-checks/:check', label: 'Yearly check', icon: ListChecks, hidden: true, under: 'stores-asset-checks', ownTitle: true,
+          needs: 'stores.see', edits: 'stores.edit',
+          load: () => import('../../pages/stores/AssetCheck'),
+        },
+      ],
+    },
+    {
       label: 'Reports',
       pages: [
         {
           id: 'stores-reports', path: '/stores/reports', label: 'Stores reports', icon: ChartColumn, main: true,
-          about: 'What is in store on any day and what it is worth, what is to be ordered, what came in, what went out, what the food cost, what counts found, the stores ledger, and the paper to hand over the store.',
-          words: 'report ledger audit auditor value worth print excel stock sheet consumable goods received supplier given out used cost kitchen food plate meal feeding ration count missing written off loss handover hand over new storekeeper head',
+          about: 'What is in store on any day and what it is worth, what is to be ordered, what came in, what went out, what the food cost, what counts found, the stores ledger, the asset register, and the paper to hand over the store.',
+          words: 'report ledger audit auditor value worth print excel stock sheet consumable goods received supplier given out used cost kitchen food plate meal feeding ration count missing written off loss handover hand over new storekeeper head asset register inventory room furniture computers equipment',
           needs: 'stores.see',
           load: () => import('../../pages/stores/StoreReports'),
         },
@@ -125,8 +149,8 @@ export default {
         },
         {
           id: 'stores-settings', path: '/stores/settings', label: 'Settings', icon: Settings2,
-          about: 'The names of your stores and shelves, the kinds of things, the places that take things, and who inspects what comes in.',
-          words: 'store shelf place kind category rename committee inspection chairperson member bill rule',
+          about: 'The names of your stores, shelves and rooms, the kinds of things, the places that take things, and who inspects what comes in.',
+          words: 'store shelf place room kind category rename committee inspection chairperson member bill rule',
           needs: 'stores.setup', edits: 'stores.setup',
           load: () => import('../../pages/stores/StoreSettings'),
         },
@@ -135,7 +159,7 @@ export default {
   ],
   today,
   learner: { needs: 'stores.see', load: () => import('./learner') },
-  search: [items, deliveries, issues, requests, checks],
+  search: [items, deliveries, issues, requests, checks, assets],
   setup: [
     { id: 'stores-items', page: 'stores-stock', table: 'store_items', title: 'Write down what is in the store', why: 'One by one, or bring in a list from Excel.' },
     { id: 'stores-count', page: 'stores-first-count', table: 'store_moves', title: 'Count how much there is', why: 'From then on the app knows the stock. Best on a day when little is left.' },

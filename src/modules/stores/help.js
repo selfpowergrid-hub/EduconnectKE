@@ -68,11 +68,31 @@ export const pages = {
   'stores-write-offs': {
     what: 'What can no longer be used or is no longer there, why, and who decided it.',
     steps: ['Press “Write something off”, and say why and what happens to it.', 'Choose the items, and type how much.', 'Type who decided it, save, and print the paper to sign.', 'Someone with full control, such as the head, opens it and presses “Agree to it”. Then it leaves the stock.'],
-    tips: ['For what is sold, type who valued it, what it was sold for, and the receipt. The money itself is received in Finance.', 'Things that went bad soon after they came go back to the supplier: open the delivery and press “Some goes back”.', 'When you do not know why something is gone, count the store: the count finds it.', 'A mistake can be taken back. Its goods are then in the stock again.'],
+    tips: ['Things on the asset register, such as broken chairs, are written off here too: choose “On the asset register”.', 'For what is sold, type who valued it, what it was sold for, and the receipt. The money itself is received in Finance.', 'Things that went bad soon after they came go back to the supplier: open the delivery and press “Some goes back”.', 'When you do not know why something is gone, count the store: the count finds it.', 'A mistake can be taken back. Its goods are then in the stock again.'],
+  },
+  'stores-assets': {
+    what: 'Everything that stays at the school: where it is, how it is, when it came and what it cost. Each thing has a number of its own. Many of one kind, such as desks, can be one line with how many there are.',
+    steps: ['Press “Add”, and say what it is, its kind and its room.', 'For many at once, type how many, and say whether each has its own number or all are on one line.', 'Save, and paint or stick the number on it.', 'For a whole list, press “From Excel”.'],
+    tips: [
+      'Open a thing to move it to another room, to change it, or to write it off. What happened to it stands there too.', 'When some of many go to another room, they become a line of their own with a new number.', 'Choose a room and press Print: that is the inventory to hang up there.',
+      'How many there are, the price and the day can be changed on the same day by whoever typed them. After that it takes someone with full control. So nothing disappears without a paper.', 'Something from a delivery goes on the register from its goods received note: open it, and press “Put it on the asset register”.', 'Textbooks are in the Library and buses in Transport.',
+    ],
+  },
+  'stores-asset-checks': {
+    what: 'Every check of the asset register: those that go on, and those that are over with what they found. The Ministry asks for one every year.',
+    steps: ['Press “Start a check”, and choose the whole school or one room.', 'Print the sheet, and go from room to room with someone beside you.', 'Type what you found, save, and press “We have been everywhere”.', 'Someone with full control, such as the head, looks at what differs and finishes it.'],
+    tips: ['Check one room when its teacher leaves or someone else takes it over.', 'Several people can work in one check at once, each in another room.'],
+  },
+  'stores-asset-check': {
+    what: 'One check of the asset register, room by room.',
+    tips: [
+      'Press “All here, as on the list” when a room is complete, and change only what is not. Nothing is saved before you press Save.', 'When something stands in another room now, move it in the register. It then shows in that room here too.',
+      'What is not on the list at all is added to the register.', 'Nothing changes in the register until the check is finished. What is missing then stands there as missing, until it is found or written off as lost.', 'A finished check stays. What is wrong afterwards is put right in the register.',
+    ],
   },
   'stores-reports': {
-    what: 'What was in store at the end of any day, what is to be ordered, what came in, what went out and what it cost, what the food cost, what counts found, what was written off, the stores ledger of one item or of all, and the paper to hand over the store.',
-    tips: ['Choose a kind or a store to see only a part.', '“To order” has everything that is low or does not last until the end of the term, with what is missing and what it cost the last time.', '“Handing over the store” is for the day on which a new head or storekeeper takes over. It has room for what you find together, and for both to sign.', 'Under “Given out”, choose “By who got it” to see what the kitchen or a class used.', 'The value is what was paid, with the oldest used first. It is a report, and is not booked in the accounts.', 'Press an item in the ledger to see every line of it.'],
+    what: 'What was in store at the end of any day, what is to be ordered, what came in, what went out and what it cost, what the food cost, what counts found, what was written off, the stores ledger of one item or of all, the asset register, and the paper to hand over the store.',
+    tips: ['Choose a kind or a store to see only a part.', '“To order” has everything that is low or does not last until the end of the term, with what is missing and what it cost the last time.', '“Handing over the store” is for the day on which a new head or storekeeper takes over. It has room for what you find together, and for both to sign.', 'Under “Given out”, choose “By who got it” to see what the kitchen or a class used.', 'The value is what was paid, with the oldest used first. It is a report, and is not booked in the accounts.', 'Press an item in the ledger to see every line of it.', '“Asset register” is there by room and by kind. Choose one room for the inventory to hang up there.'],
   },
   'stores-menu': {
     what: 'What is eaten on each day of the week, who eats it, and how much one person gets. It is written once, and changed when the menu changes.',
@@ -80,7 +100,7 @@ export const pages = {
     tips: ['For another day with almost the same food, press the button to copy a meal, and change what differs.', 'For a loaf that four people share, type 1/4.', 'A meal without a day waits in the list. It can be chosen in Kitchen when it is needed, such as for a visiting day.', 'Print the menu, let the head sign it, and hang it up in the kitchen.'],
   },
   'stores-settings': {
-    what: 'The names of your stores and shelves and of the kinds of things, the places that take things, and who inspects what comes in.',
+    what: 'The names of your stores, shelves and rooms and of the kinds of things, the places that take things, and who inspects what comes in.',
     tips: ['With the rule for bills on, Finance cannot put a bill in the books before its goods are accepted.', 'A new name shows on every item at once.', 'A store or a kind can be removed when nothing is in it, and a place when it got nothing yet.'],
   },
 };
@@ -172,10 +192,37 @@ export const articles = [
     tips: ['For something that is worth selling, let someone who knows it set the price first, and type who that was.'],
   },
   {
+    id: 'stores-register', page: 'stores-assets', title: 'Make the asset register',
+    keywords: 'asset register inventory furniture desks computers equipment start begin excel import number tag property',
+    what: 'From an old book or an empty list to a register that the auditor can read.',
+    steps: [
+      'Begin with one room. In Stores, open Asset register and press “Add”.',
+      'Give computers and machines a number each. Put desks, chairs and beds on one line for each room, with how many there are.',
+      'Type when it came and what it cost, as far as you know it. Leave empty what nobody knows.',
+      'Write the number on the thing itself.',
+      'Choose the room, press Print, and let whoever answers for the room sign the list.',
+    ],
+    tips: ['If you have a list in Excel already, press “From Excel”. It shows what it makes of every row before anything is saved.'],
+  },
+  {
+    id: 'stores-yearly', page: 'stores-asset-checks', title: 'Check the asset register once a year',
+    keywords: 'yearly annual check verify inventory asset furniture room missing broken board of survey audit',
+    what: 'So that the register says what is really there, and everyone knows what is missing.',
+    steps: [
+      'In Stores, open Yearly check and press “Start a check”.',
+      'Print the sheet to take along, and go through each room with whoever answers for it.',
+      'Choose the room, press “All here, as on the list”, and change what is missing or broken. Save, and go to the next room.',
+      'Press “We have been everywhere”, and say who went with you.',
+      'The head opens it, looks at what differs, and presses “Finish the check”.',
+      'Look for what is missing. What does not turn up is written off as lost, with who decided it.',
+    ],
+    tips: ['Whoever keeps the store cannot finish a check. So nobody signs off what is missing from their own list.'],
+  },
+  {
     id: 'stores-handover', page: 'stores-reports', title: 'Hand the store over to someone else',
     keywords: 'handover hand over takeover new head principal storekeeper leaving transfer keys inventory certificate',
     what: 'For the day on which a new head or a new storekeeper takes over, so that nobody answers for what was gone before.',
-    steps: ['Count the whole store together, and finish the count.', 'In Stores reports, choose “Handing over the store”.', 'Type who hands over, who takes over and who is the witness.', 'Press Print. Both of you sign it, and each keeps one.'],
+    steps: ['Count the whole store together, and finish the count.', 'In Stores reports, choose “Handing over the store”.', 'Type who hands over, who takes over and who is the witness.', 'Keep the asset register on the paper when a new head comes. For a new storekeeper, take the tick away when they do not answer for it.', 'Press Print. Both of you sign it, and each keeps one.'],
     tips: ['The paper also lists what is not finished: orders to come, requests, counts and papers that wait for a yes.'],
   },
   {

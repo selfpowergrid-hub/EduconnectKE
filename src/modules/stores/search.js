@@ -1,3 +1,4 @@
+import { checkName, placeInWords } from '../../lib/assets';
 import { countName } from '../../lib/counts';
 import { longDate } from '../../lib/format';
 import { toInWords } from '../../lib/issues';
@@ -68,7 +69,7 @@ export const requests = {
   },
 };
 
-// Stock counts and what was written off, by their number, an item or the note.
+// Stock counts, checks of the asset register and what was written off, by their number, an item or the note.
 export const checks = {
   needs: 'stores.see',
   finds: 'stock count, or what was written off',
@@ -78,8 +79,24 @@ export const checks = {
     const { data, error } = await supabase.rpc('find_store_checks', { p_school_id: schoolId, p_text: text });
     if (error) throw error;
     return data.map((one) => ({
-      key: `${one.what} ${one.id}`, label: one.no, hint: [one.what === 'count' ? countName(one) : `Written off: ${one.items}`, longDate(one.day), one.is_void && 'taken back'].filter(Boolean).join(', '),
-      ...(one.what === 'count' ? { page: 'stores-count', open: { count: one.id } } : { page: 'stores-write-offs', open: { off: one.id } }),
+      key: `${one.what} ${one.id}`, label: one.no, hint: [one.what === 'count' ? countName(one) : one.what === 'asset_check' ? checkName({ room: one.place }) : `Written off: ${one.items}`, longDate(one.day), one.is_void && 'taken back'].filter(Boolean).join(', '),
+      ...(one.what === 'count' ? { page: 'stores-count', open: { count: one.id } } : one.what === 'asset_check' ? { page: 'stores-asset-check', open: { check: one.id } } : { page: 'stores-write-offs', open: { off: one.id } }),
+    }));
+  },
+};
+
+// Things on the asset register, by name, number, serial number, room or who answers for them.
+export const assets = {
+  needs: 'stores.see',
+  finds: 'thing on the asset register',
+  type: 'its name or number',
+  async find(text, { schoolId }) {
+    if (text.trim().length < 2) return [];
+    const { data, error } = await supabase.rpc('find_store_assets', { p_school_id: schoolId, p_text: text });
+    if (error) throw error;
+    return data.map((one) => ({
+      key: `asset ${one.id}`, label: one.name, hint: [one.asset_no, !one.quantity ? 'written off' : placeInWords(one), one.quantity > 1 && `${one.quantity} of them`].filter(Boolean).join(', '),
+      page: 'stores-assets', open: { asset: one.id },
     }));
   },
 };

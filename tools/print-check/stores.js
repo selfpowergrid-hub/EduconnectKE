@@ -1,9 +1,10 @@
 // The store of the made-up school, and what the database works out from it: as in
 // supabase/migrations/20270119100000_stores_stock.sql, 20270120100000_stores_deliveries.sql,
 // 20270121100000_stores_issues.sql, 20270122100000_stores_requests.sql, 20270123100000_stores_counts.sql and
-// 20270124100000_stores_kitchen.sql. Only the functions that read are here.
+// 20270124100000_stores_kitchen.sql, with the asset register of assets.js. Only the functions that read are here.
 // Changing something is tried on a real database.
 
+import { createAssets } from './assets.js';
 import { uuid } from './school.js';
 
 const refuse = (message, code = '42501') => { throw Object.assign(new Error(message), { code }); };
@@ -86,7 +87,7 @@ const MEALS = [
 // What was given out for the menu: the voucher (its place in WENT), the meal, for how many, and whether it was more of it.
 const SERVED = [[0, 1, 180, false], [0, 3, 40, false], [0, 3, 6, true]];
 
-export function createStores(tables, access, { hasDeliveries = true, hasIssues = true, hasRequests = hasDeliveries, hasCounts = hasIssues, hasMenu = hasCounts } = {}) {
+export function createStores(tables, access, { hasDeliveries = true, hasIssues = true, hasRequests = hasDeliveries, hasCounts = hasIssues, hasMenu = hasCounts, hasAssets = hasMenu } = {}) {
   const school_id = tables.school_registrations[0].id;
   const keeper = tables.staff.find((s) => s.auth_user_id)?.auth_user_id || null;
   const base = (list, i) => uuid(list, i + 1);
@@ -209,6 +210,7 @@ export function createStores(tables, access, { hasDeliveries = true, hasIssues =
   });
 
   const check = (person, ability) => { if (!access.can(person, ability)) refuse('You may not do this in Stores of this school'); };
+  const register = hasAssets ? createAssets({ school_id, keeper, whoIs, check, access }) : null;
   const named = (list, id) => tables[list].find((one) => one.id === id)?.name || null;
   const movesOf = (item, until) => tables.store_moves.filter((m) => m.item_id === item.id && m.day <= until);
   const about = (i) => ({ id: i.id, name: i.name, kind: named('store_kinds', i.kind_id), place: named('store_places', i.place_id), unit: i.unit, pack: i.pack, pack_size: i.pack_size, is_active: i.is_active });
@@ -280,6 +282,7 @@ export function createStores(tables, access, { hasDeliveries = true, hasIssues =
   });
 
   return {
+    ...register?.rpc,
     get_store_items: ({ p_day }, person) => {
       check(person, 'stores.see');
       const names = (list, key) => [...tables[list]].sort(byName).map(({ id, name }) => ({ id, name, items: tables.store_items.filter((i) => i[key] === id).length }));
@@ -315,6 +318,7 @@ export function createStores(tables, access, { hasDeliveries = true, hasIssues =
         coming: tables.purchase_orders.filter((o) => orderLinesOf(o.id).some((line) => line.to_come > 0)).map((o) => nameOf('suppliers', o.supplier_id).name),
         counts: countRows().filter((one) => ['counting', 'waiting'].includes(one.state)).map((one) => ({ id: one.id, count_no: one.count_no, kind: one.kind, place: one.place, is_handed_in: one.state === 'waiting', items: one.items, counted: one.counted })),
         write_offs: tables.store_write_offs.filter((one) => !one.approved_at && !one.voided_at).map(({ id, off_no }) => ({ id, off_no })),
+        ...(register && { assets: register.figures }),
         food: meals.filter((meal) => meal.days.includes(3)).map(({ time, name }) => ({ time, name })), // TODAY is a Wednesday
       };
     },
@@ -324,13 +328,14 @@ export function createStores(tables, access, { hasDeliveries = true, hasIssues =
     },
     get_store_write_offs: ({ p_from, p_to, p_id }, person) => {
       check(person, 'stores.see');
-      return tables.store_write_offs.filter((one) => (!p_id || one.id === p_id) && (((!p_from || one.day >= p_from) && (!p_to || one.day <= p_to)) || (!one.approved_at && !one.voided_at))).reverse().map((one) => {
+      const ofRegister = register ? [register.off(person)].filter((one) => (p_id ? one.id === p_id : (!p_from || one.day >= p_from) && (!p_to || one.day <= p_to))) : [];
+      return [...tables.store_write_offs.filter((one) => (!p_id || one.id === p_id) && (((!p_from || one.day >= p_from) && (!p_to || one.day <= p_to)) || (!one.approved_at && !one.voided_at))).reverse().map((one) => {
         const [isWaiting, isFull] = [!one.approved_at && !one.voided_at, access.can(person, 'stores.setup')];
         return {
           ...one, state: one.voided_at ? 'void' : one.approved_at ? 'done' : 'waiting', is_void: !!one.voided_at, by: whoIs(one.created_by), approved_by: whoIs(one.approved_by), approved_on: one.approved_at?.slice(0, 10) || null, may_approve: isWaiting && isFull, may_void: !one.voided_at && isFull,
-          lines: tables.store_write_off_lines.filter((line) => line.write_off_id === one.id).map((line) => { const item = nameOf('store_items', line.item_id); return { ...line, name: item.name, kind: named('store_kinds', item.kind_id) }; }),
+          lines: tables.store_write_off_lines.filter((line) => line.write_off_id === one.id).map((line) => { const item = nameOf('store_items', line.item_id); return { ...line, asset_id: null, asset_no: null, room: null, name: item.name, kind: named('store_kinds', item.kind_id) }; }),
         };
-      });
+      }), ...ofRegister];
     },
     find_store_checks: ({ p_text }, person) => {
       check(person, 'stores.see');

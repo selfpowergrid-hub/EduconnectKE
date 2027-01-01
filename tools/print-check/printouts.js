@@ -196,6 +196,11 @@ const openAny = async (ui, label) => {
   (await ui.until(() => [...ui.page().querySelectorAll('a')].find((one) => one.textContent === label), label)).click();
   await ui.settle();
 };
+// A check that goes on: its button says what is to do, and which check it is of.
+const openChecked = async (ui, no) => {
+  (await ui.until(() => [...ui.page().querySelectorAll('a')].find((one) => one.getAttribute('aria-label')?.endsWith(no)), no)).click();
+  await ui.settle();
+};
 const openLink = async (ui, label) => {
   (await ui.until(() => [...ui.page().querySelectorAll('table a')].find((one) => one.textContent === label), label)).click();
   await ui.settle();
@@ -859,8 +864,47 @@ export const SCENES = {
         await ui.refuseButton(`stores-report-${name}`, 'Print', 'did not load');
         ui.failing();
         await ui.click('Try again', ui.page());
+        if (name === 'handover') {
+          await ui.print('stores-report-handover-register', () => ui.click('Print', ui.page()));
+          [...ui.page().querySelectorAll('label')].find((one) => one.textContent.includes('Put the asset register')).querySelector('input').click();
+          await ui.settle();
+        }
         await ui.print(`stores-report-${name}`, () => ui.click('Print', ui.page()));
       }
+    },
+    async (ui) => {
+      await ui.open('Stores', 'Write off');
+      await openRow(ui, 'WOF-2026-000004');
+      await ui.print('stores-write-off-register', () => ui.click('Print', dialog()));
+      await ui.click('Close', dialog());
+
+      ui.failing('get_store_assets');
+      await ui.open('Stores', 'Asset register');
+      await ui.refuseButton('stores-register', 'Print', 'did not load');
+      ui.failing();
+      await ui.click('Try again', ui.page());
+      await ui.print('stores-register', () => ui.click('Print', ui.page()));
+      await ui.pick('Room', 'Computer room');
+      await ui.print('stores-register-room', () => ui.click('Print', ui.page()));
+
+      await ui.open('Stores', 'Yearly check');
+      for (const [title, name] of [['Check of the whole school', 'check-done'], ['Check of Dining hall', 'check-waiting'], ['Check of Staffroom', 'check-taken-back']]) {
+        ui.failing('get_store_asset_checks');
+        if (name === 'check-waiting') await openChecked(ui, 'CHK-2026-000003');
+        else await openAny(ui, title);
+        await ui.until(() => ui.page().textContent.includes('This check did not load'), 'the check that did not load');
+        ui.failing();
+        await ui.click('Try again', ui.page());
+        await ui.print(`stores-${name}`, () => ui.click('Print', ui.page()));
+        await openAny(ui, 'All checks');
+      }
+      await openChecked(ui, 'CHK-2026-000004');
+      await ui.print('stores-check-sheet', () => ui.click('Sheet to take along', ui.page()));
+
+      await ui.open('Stores', 'Stores reports');
+      await ui.pick('Report', 'Asset register');
+      await ui.pick('In the order of', 'Kinds');
+      await ui.print('stores-report-register', () => ui.click('Print', ui.page()));
     },
   ],
 

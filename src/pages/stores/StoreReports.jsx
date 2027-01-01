@@ -1,15 +1,17 @@
 import { useState } from 'react';
-import { ChartColumn, ClipboardCheck, CookingPot, KeyRound, NotebookText, PackageCheck, PackageMinus, PackageX, ShoppingCart } from 'lucide-react';
+import { Armchair, ChartColumn, ClipboardCheck, CookingPot, KeyRound, NotebookText, PackageCheck, PackageMinus, PackageX, ShoppingCart } from 'lucide-react';
 import '../../components/finance/finance.css';
 import '../../components/stores/stores.css';
 import Period from '../../components/books/Period';
 import SheetButtons from '../../components/common/SheetButtons';
 import LedgerTable from '../../components/stores/LedgerTable';
 import Report from '../../components/reports/Report';
+import { assetsInWords, compareNos, gotInWords, grouped, isHere, openAssets, placeInWords, stateInWords, toneOfState, assetSums, valueOf } from '../../lib/assets';
 import { differenceInWords, differsInWords, howInWords, isCounted, isDifferent, missingCost, moreCost, openMatters, sumsOf, toneOf, whyInWords } from '../../lib/counts';
 import { acceptedOf, costOf, priceOf, rejectedOf } from '../../lib/deliveries';
 import { count, dayAfter, dayOf, kes, longDate, money } from '../../lib/format';
 import { costsOf, gathered, givenOf, isBack, toOf } from '../../lib/issues';
+import { printRegister, registerSheet } from '../../lib/printAssets';
 import { arrivalsSheet, countSheet, foodSheet, gatheredSheet, givenSheet, handoverSheet, ledgerSheet, printArrivals, printDifferences, printFood, printGathered, printGiven, printHandover, printLedger, printStock, printToOrder, printWrittenOff, stockSheet, toOrderSheet, writtenOffSheet } from '../../lib/printStores';
 import { day as fullDay } from '../../lib/printLibrary';
 import { byDay, byMeal, foodSums, mealName, offInWords, offPeople, offRation } from '../../lib/kitchen';
@@ -17,6 +19,7 @@ import { get } from '../../lib/saving';
 import { aboutMissing, byNeed, isWaiting, isShort, isWanting, lastsInWords, missingFor, rateInWords, spanFor, spansOf, waitedInWords } from '../../lib/requests';
 import { amountInWords, inUnits, measureOf, packInWords, SOURCES, usedWords, worthInWords, worthOf } from '../../lib/stores';
 import { supabase } from '../../lib/supabase';
+import { useAssets } from '../../lib/useAssets';
 import { useCounts, useWriteOffs } from '../../lib/useCounts';
 import { useDeliveries, useStoreOrders } from '../../lib/useDeliveries';
 import { useIssues } from '../../lib/useIssues';
@@ -29,10 +32,10 @@ import { useWanted } from '../../lib/useWanted';
 import { PageLink } from '../../shell/Menus';
 import { Badge, Choice, EmptyState, Field, Notice, Section, Table, Waiting } from '../../ui';
 
-const REPORTS = { stock: { name: 'What is in store', Part: InStore, isDay: true }, order: { name: 'To order', Part: ToOrder, isNow: true }, received: { name: 'Goods received', Part: Received }, given: { name: 'Given out', Part: Given }, food: { name: 'Food', Part: Food }, counts: { name: 'Stock counts', Part: Counts }, off: { name: 'Written off', Part: WrittenOff }, ledger: { name: 'Stores ledger', Part: Ledger }, handover: { name: 'Handing over the store', Part: Handover, isNow: true } };
+const REPORTS = { stock: { name: 'What is in store', Part: InStore, isDay: true }, order: { name: 'To order', Part: ToOrder, isNow: true }, received: { name: 'Goods received', Part: Received }, given: { name: 'Given out', Part: Given }, food: { name: 'Food', Part: Food }, counts: { name: 'Stock counts', Part: Counts }, off: { name: 'Written off', Part: WrittenOff }, assets: { name: 'Asset register', Part: Register, isNow: true }, ledger: { name: 'Stores ledger', Part: Ledger }, handover: { name: 'Handing over the store', Part: Handover, isNow: true } };
 
 // Stores, Stores reports: what there is on any day, what to order, what came in, what went out, what the food
-// cost, what counts found, the ledger of every item, and the paper for handing over the store.
+// cost, what counts found, the ledger of every item, the asset register, and the paper for handing over the store.
 export default function StoreReports({ school, access }) {
   const today = dayOf();
   const year = Number(today.slice(0, 4));
@@ -424,7 +427,7 @@ function WrittenOff({ school, access, period, only, onOnly }) {
         report={{
           title: 'Written off', about: `${longDate(period.from)} to ${longDate(period.to)}. ${about}${waiting ? ` ${waiting === 1 ? 'One paper still waits' : `${waiting} papers still wait`} for a yes, and ${waiting === 1 ? 'is' : 'are'} not in it.` : ''}`, rows, total: { id: 'all', isAll: true },
           columns: [
-            { key: 'name', label: 'What', render: (row) => (row.isAll ? 'Together' : <><PageLink page={access.find('stores-write-offs')} open={{ off: row.off.id }} className="ui-link">{row.name}</PageLink><span className="ui-small">{longDate(row.off.day)}, {row.off.off_no}</span></>) },
+            { key: 'name', label: 'What', render: (row) => (row.isAll ? 'Together' : <><PageLink page={access.find('stores-write-offs')} open={{ off: row.off.id }} className="ui-link">{row.name}</PageLink><span className="ui-small">{longDate(row.off.day)}, {row.off.off_no}{row.asset_no && `, ${row.asset_no}`}</span></>) },
             { key: 'quantity', label: 'How much', render: (row) => !row.isAll && <>{givenOf(row)}<span className="ui-small ui-phone-only">{whyInWords(row.off)}</span></> },
             { key: 'why', label: 'Why', isWide: true, render: (row) => !row.isAll && <>{whyInWords(row.off)}<span className="ui-small">{row.off.note}</span></> },
             { key: 'how', label: 'What happened to it', isWide: true, render: (row) => !row.isAll && howInWords(row.off) },
@@ -440,26 +443,78 @@ function WrittenOff({ school, access, period, only, onOnly }) {
   );
 }
 
+const SHOWN = { all: { name: 'Everything', test: () => true }, broken: { name: 'Broken', test: (one) => one.broken > 0 }, missing: { name: 'Missing', test: (one) => one.missing > 0 }, due: { name: 'Not checked for a year', test: (one) => one.is_due } };
+// The asset register as it is now, room by room or kind by kind. Of one room it is the list to hang up there.
+function Register({ school, access }) {
+  const { assets, status, reload } = useAssets(school.id);
+  const { logo, isReady } = useLogo(school.id);
+  const [pick, setPick] = useState({ by: 'room', show: 'all', room: '', kind: '' });
+  if (status !== 'ready' || !isReady) return <Waiting label="Loading the report" rows={8} failed={status === 'failed'} onRetry={reload}>The report did not load.</Waiting>;
+  const here = assets.filter(isHere);
+  const rooms = [...new Set(here.map(placeInWords))].sort((a, b) => a.localeCompare(b));
+  const kinds = usedWords(here, 'kind');
+  const { show } = pick;
+  const [room, kind] = [rooms.includes(pick.room) ? pick.room : '', kinds.includes(pick.kind) ? pick.kind : ''];
+  const by = room ? 'kind' : pick.by;
+  const rows = grouped(here.filter((one) => SHOWN[show].test(one) && (!room || placeInWords(one) === room) && (!kind || one.kind === kind)), by).flatMap(([, some]) => some);
+  const sums = assetSums(rows);
+  const title = `${room ? `Inventory: ${room}` : 'Asset register'}${show === 'all' ? '' : `, ${SHOWN[show].name.toLowerCase()}`}`;
+  const about = `${kind ? `${kind}. ` : ''}${assetsInWords(rows)}.${sums.broken ? ` ${sums.broken} broken.` : ''}${sums.missing ? ` ${sums.missing} missing.` : ''}`;
+  const { headings, rows: lines } = registerSheet(rows);
+  const choose = (key, label, options) => <Field as="select" label={label} value={{ by, show, room, kind }[key]} onChange={(event) => setPick((was) => ({ ...was, [key]: event.target.value }))}>{options.map(([value, name]) => <option key={value} value={value}>{name}</option>)}</Field>;
+  return (
+    <>
+      <div className="ui-filters">
+        {!room && choose('by', 'In the order of', [['room', 'Rooms'], ['kind', 'Kinds']])}
+        {rooms.length > 1 && choose('room', 'Room', [['', 'Every room'], ...rooms.map((one) => [one, one])])}
+        {kinds.length > 1 && choose('kind', 'Kind', [['', 'Every kind'], ...kinds.map((one) => [one, one])])}
+        {choose('show', 'Show', Object.entries(SHOWN).map(([key, one]) => [key, one.name]))}
+      </div>
+      <Report
+        key={`${by} ${show} ${room} ${kind}`} school={school}
+        report={{
+          title, about, rows, total: { id: 'all', isAll: true },
+          columns: [
+            { key: 'name', label: 'What', render: (one) => (one.isAll ? 'Together' : <><PageLink page={access.find('stores-assets')} open={{ asset: one.id }} className="ui-link">{one.name}</PageLink><span className="ui-small">{[one.asset_no, by === 'room' ? placeInWords(one) : one.kind].join(', ')}</span></>) },
+            { key: 'other', label: by === 'room' ? 'Kind' : 'Room', isWide: true, render: (one) => !one.isAll && <>{by === 'room' ? one.kind : one.room || '–'}{one.holder && <span className="ui-small">{one.holder}</span>}</> },
+            { key: 'came', label: 'Came on', isWide: true, render: (one) => !one.isAll && <>{one.got_on ? longDate(one.got_on) : '–'}{gotInWords(one) && <span className="ui-small">{gotInWords(one)}</span>}</> },
+            { key: 'quantity', label: 'How many', align: 'right', render: (one) => (one.isAll ? sums.things : one.quantity) },
+            { key: 'state', label: 'Condition', render: (one) => !one.isAll && <Badge tone={toneOfState(one)}>{stateInWords(one)}</Badge> },
+            { key: 'value', label: 'Together (KES)', align: 'right', isWide: true, render: (one) => (one.isAll ? money(sums.value) : valueOf(one) === null ? '–' : money(valueOf(one))) },
+          ],
+          file: title, headings, line: (one) => lines[rows.indexOf(one)], foot: [['Together', null, null, null, null, sums.things, null, sums.broken, sums.missing, null, sums.value]],
+          onPrint: () => printRegister({ school, logo, rows, title, about, by, isRoom: !!room }),
+          none: here.length ? { icon: Armchair, title: 'There is none of it', text: 'Choose something else to show.' } : { icon: Armchair, title: 'Nothing is on the register yet', text: 'Write down what stays at the school under Asset register.' },
+        }}
+      />
+    </>
+  );
+}
+
 const LATELY = 14; // days. What was counted before that is worth counting again before the keys change hands
 // The paper for the day on which someone else takes over the store.
 function Handover({ school, access, only, onOnly }) {
   const store = useStores(school.id);
   const coming = useStoreOrders(school.id);
   const asked = useRequests(school.id);
+  const register = useAssets(school.id);
+  const [hasAssets, setHasAssets] = useState(true);
   const [figures, setFigures] = useState(null);
   const checks = useLoad(school.id, () => get(supabase.rpc('get_store_figures', { p_school_id: school.id })), setFigures);
   const { logo, isReady } = useLogo(school.id);
   const [who, setWho] = useState({ from: '', to: '', witness: '' });
-  const { status, reload } = together(store, coming, asked, checks);
+  const { status, reload } = together(store, coming, asked, checks, register);
   if (status !== 'ready' || !isReady) return <Waiting label="Loading the report" rows={8} failed={status === 'failed'} onRetry={reload}>The report did not load.</Waiting>;
   const today = dayOf();
   const all = store.items.filter((one) => one.is_counted && (one.is_active || one.quantity > 0));
   const rows = all.filter(isIn(only)).sort((a, b) => (a.place || '').localeCompare(b.place || '') || a.name.localeCompare(b.name));
   const old = rows.filter((one) => !one.counted_on || one.counted_on < dayAfter(today, -LATELY));
-  const matters = openMatters({ items: store.items, figures, orders: coming.orders, requests: asked.requests.filter(isWaiting) });
+  const matters = openMatters({ items: store.items, figures, orders: coming.orders, requests: asked.requests.filter(isWaiting), more: hasAssets ? openAssets(figures.assets) : [] });
+  const assets = hasAssets ? register.assets.filter(isHere) : [];
   const worth = worthOf(rows);
   const about = `${count(rows.length, 'item')}${partOf(only) && `: ${partOf(only)}`}. ${worthInWords(worth)}.`;
   const { headings, rows: lines } = handoverSheet(rows);
+  const ofRegister = registerSheet([...assets].sort((a, b) => compareNos(a.asset_no, b.asset_no)));
   const box = (key) => ({ value: who[key], autoComplete: 'off', maxLength: 80, onChange: (event) => setWho((was) => ({ ...was, [key]: event.target.value })) });
   return (
     <>
@@ -480,11 +535,12 @@ function Handover({ school, access, only, onOnly }) {
             { key: 'counted', label: 'Last counted', isWide: true, render: (one) => !one.isAll && (one.counted_on ? longDate(one.counted_on) : '–') },
             { key: 'value', label: 'Worth (KES)', align: 'right', render: (one) => (one.value === null ? '–' : money(one.value)) },
           ],
-          file: 'Handing over the store', headings, line: (one) => lines[rows.indexOf(one)], foot: [['Together', ...Array(headings.length - 2).fill(null), worth.value], ...(matters.length ? [[], ['What is not finished'], ...matters.map((one) => [one])] : [])],
-          onPrint: () => printHandover({ school, logo, items: rows, day: today, about, ...who, matters }),
+          file: 'Handing over the store', headings, line: (one) => lines[rows.indexOf(one)], foot: [['Together', ...Array(headings.length - 2).fill(null), worth.value], ...(assets.length ? [[], ['On the asset register'], ofRegister.headings, ...ofRegister.rows] : []), ...(matters.length ? [[], ['What is not finished'], ...matters.map((one) => [one])] : [])],
+          onPrint: () => printHandover({ school, logo, items: rows, assets, day: today, about, ...who, matters }),
           none: { icon: KeyRound, title: 'Nothing is in the store', text: 'There is nothing to hand over here.' },
         }}
       />
+      {register.assets.some(isHere) && <Choice type="checkbox" label="Put the asset register on the paper too" note={`${assetsInWords(register.assets.filter(isHere))}. For a new head, or whoever answers for all that the school has.`} checked={hasAssets} onChange={(event) => setHasAssets(event.target.checked)} />}
       <Section title="What is not finished" description={matters.length ? 'This stands on the paper too, so that whoever comes next knows it.' : undefined}>
         {matters.length ? <ul className="st-matters">{matters.map((one) => <li key={one}>{one}</li>)}</ul> : <p>No order, request, count or write-off is open.</p>}
       </Section>

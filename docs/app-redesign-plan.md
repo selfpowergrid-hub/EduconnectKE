@@ -69,7 +69,7 @@ Still to come:
 | Finance | Overview, Fee balances, Invoices, Payments, Discounts and bursaries, Pocket money, Suppliers and bills, Payroll, Banking and cash, Fee reports, Final accounts, Audit log, Fee structure, Finance settings | |
 | Settings | Departments, Roles and access, School profile, Term dates (built, not live) | Sign-in, Subscription |
 | Transport | Overview, Live map, Today's trips, Trips, Warnings, Ways to school, Bus lists, Parents, Bookings, Fuel and service, Papers, Transport reports, Fares, Buses, Routes and stops, Crew, Settings | The bus app on real buses ([plan](transport-module-plan.md)) |
-| Stores | Overview, Stock, First count, Deliveries, Give out, Orders, Stock count, Write off, Stores reports, Kitchen, Menu and ration, Settings (live) | Assets ([plan](stores-module-plan.md)) |
+| Stores | Overview, Stock, First count, Deliveries, Give out, Orders, Stock count, Write off, Stores reports, Kitchen, Menu and ration, Settings (live), Asset register, Yearly check (built, not live) | Families, optional ([plan](stores-module-plan.md)) |
 
 Each page, its address and who may open it is in `src/modules/<department>/index.js`. Student charges, Fee categories and Opening balances have addresses too. They are not in the menu; the tabs on the fee pages open them.
 
@@ -105,7 +105,7 @@ For who may do what in it:
 | 4. Home and learner page (done) | Real figures for each role. Class means worked out in the database. One page per learner | Run two migrations: see "Releasing phases 1 to 5" |
 | 5. Roles and departments (done) | A person can hold several roles. Departments switch on or off per school. The database enforces both | Run two migrations and deploy a server function: see "Releasing phases 1 to 5" |
 | 6. Restyle (done) | Academics, then People and Finance. Split `Settings.jsx` (done) and `Fees.jsx` | |
-| 7. New modules (begun) | Library ([plan](library-module-plan.md), done), Sports ([plan](sports-module-plan.md), done), Transport ([plan](transport-module-plan.md), live), Stores ([plan](stores-module-plan.md), live; assets to come) | One migration per module |
+| 7. New modules (begun) | Library ([plan](library-module-plan.md), done), Sports ([plan](sports-module-plan.md), done), Transport ([plan](transport-module-plan.md), live), Stores ([plan](stores-module-plan.md), live; assets built, not live) | One migration per module |
 
 ### Phase 1: what changed
 

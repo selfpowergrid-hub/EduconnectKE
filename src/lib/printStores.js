@@ -5,6 +5,7 @@ import { acceptedOf, costOf, deliveredOf, orderedOf, priceOf, rejectedOf } from 
 import { count, money } from './format';
 import { countName, differenceInWords, differsInWords, howInWords, isCounted, isDifferent, missingCost, moreCost, sumsOf, valueInWords, whyInWords } from './counts';
 import { byTime, costOfDay, costOfOne, DAYS, daysInWords, eatersInWords, foodSums, mealName, offInWords, offPeople, rationInWords, servedInWords, TIMES } from './kitchen';
+import { handoverTable } from './printAssets';
 import { costsOf, givenOf, isBack, toInWords, toOf, wentTo } from './issues';
 import { day as fullDay, openPaper, printed, printList, shortDay, signs } from './printLibrary';
 import { safe } from './printPeople';
@@ -323,16 +324,17 @@ export const printDifferences = ({ school, logo, title, rows, about }) => { cons
 // One paper about what is written off, for the committee and the head to sign.
 export function printWriteOff({ school, logo, off: one }) {
   const { cost, unpriced } = costsOf(one.lines);
-  const rows = one.lines.map((line, i) => `<tr><td class="num dim">${i + 1}</td><td>${safe(line.name)}<small>${safe(line.kind)}</small></td><td>${safe(givenOf(line))}${line.pack && line.quantity >= line.pack_size ? `<small>${safe(inUnits(line.quantity, line.unit))}</small>` : ''}</td>${cost ? `<td class="num">${line.cost === null ? '' : money(line.cost)}</td>` : ''}</tr>`).join('');
+  const isRegister = one.lines.some((line) => line.asset_id);
+  const rows = one.lines.map((line, i) => `<tr><td class="num dim">${i + 1}</td><td>${safe(line.name)}<small>${safe([line.asset_no, line.kind].filter(Boolean).join(', '))}</small></td><td>${safe(givenOf(line))}${line.pack && line.quantity >= line.pack_size ? `<small>${safe(inUnits(line.quantity, line.unit))}</small>` : ''}</td>${cost ? `<td class="num">${line.cost === null ? '' : money(line.cost)}</td>` : ''}</tr>`).join('');
   return openPaper({
     school, logo, title: one.off_no, foot: `Written off, ${one.off_no}`,
     corner: `Written off<br>${safe(one.off_no)}${one.is_void ? '<br><span class="void">TAKEN BACK</span>' : one.state === 'waiting' ? '<br>Not agreed yet' : ''}`,
     body: `<style>.sign + .about + .sign, .sign + .sign { margin-top: 44px; }</style>
-    ${one.is_void ? `<p class="about void">This was taken back, so its goods are in the stock. Reason: ${safe(one.void_reason)}</p>` : ''}
+    ${one.is_void ? `<p class="about void">This was taken back, so ${isRegister ? 'it is there again' : 'its goods are in the stock'}. Reason: ${safe(one.void_reason)}</p>` : ''}
     ${facts([['Why', whyInWords(one)], ['What happens to it', howInWords(one)], ['Valued at', valueInWords(one)], ['Day', fullDay(one.day)], ['What happened', one.note], ['Written by', one.by], ['Agreed by', one.approved_on && [one.approved_by, fullDay(one.approved_on)].filter(Boolean).join(', ')]])}
     <table><thead><tr><th class="num"></th><th>What</th><th>How much</th>${cost ? '<th class="num">Cost (KES)</th>' : ''}</tr></thead>
       <tbody>${rows}${cost ? `<tr class="all"><td colspan="3">Together</td><td class="num">${money(cost)}</td></tr>` : ''}</tbody></table>
-    ${cost ? `<p class="about">${one.state === 'done' ? 'The cost is what was paid for it.' : 'The cost is at the last price.'}${unpriced ? ` ${count(unpriced, 'line')} without a known price ${unpriced === 1 ? 'is' : 'are'} not in it.` : ''}</p>` : ''}
+    ${cost ? `<p class="about">${one.state === 'done' ? 'The cost is what was paid for it.' : isRegister ? 'The cost is the price on the register.' : 'The cost is at the last price.'}${unpriced ? ` ${count(unpriced, 'line')} without a known price ${unpriced === 1 ? 'is' : 'are'} not in it.` : ''}</p>` : ''}
     ${signs([one.by ? `Storekeeper: ${one.by} (sign, date)` : 'Storekeeper (name, sign, date)', one.approved_by ? `Agreed by: ${one.approved_by} (sign, date)` : 'Head of the school (name, sign, date)'])}
     <p class="about" style="margin-top:26px;break-after:avoid"><strong>Seen and decided</strong> as written above, by the disposal committee:</p>
     ${committee(one.decided_by)}
@@ -347,7 +349,7 @@ export const printWrittenOff = ({ school, logo, rows, about }) => printList({
   columns: [
     { label: 'Date', is: 'code', value: (row) => shortDay(row.off.day) },
     { label: 'Paper', is: 'code', value: (row) => row.off.off_no },
-    { label: 'What', value: (row) => row.name, under: (row) => row.kind },
+    { label: 'What', value: (row) => row.name, under: (row) => [row.asset_no, row.kind].filter(Boolean).join(', ') },
     { label: 'How much', value: givenOf },
     { label: 'Why', value: (row) => whyInWords(row.off), under: (row) => row.off.note || '' },
     { label: 'What happened to it', value: (row) => howInWords(row.off) },
@@ -359,20 +361,20 @@ export const printWrittenOff = ({ school, logo, rows, about }) => printList({
   sign: ['Storekeeper (name, sign, date)', 'Checked by (name, sign, date)'],
 });
 export const writtenOffSheet = (rows) => ({
-  name: 'Written off', headings: ['Date', 'Paper', 'What', 'Kind', 'Counted in', 'How much', 'Why', 'What happened', 'What happened to it', 'To whom', 'Valued at (KES)', 'Valued by', 'Sold for (KES)', 'Receipt', 'Decided by', 'Agreed by', 'Cost (KES)'],
-  rows: rows.map((row) => [row.off.day, row.off.off_no, row.name, row.kind, row.unit, row.quantity, whyInWords(row.off), row.off.note || '', howInWords({ ...row.off, to_whom: null, got: null, receipt_no: null }), row.off.to_whom || '', row.off.valued_at, row.off.valued_by || '', row.off.got, row.off.receipt_no || '', row.off.decided_by.join(', '), row.off.approved_by || '', row.cost]),
+  name: 'Written off', headings: ['Date', 'Paper', 'What', 'Number on the asset register', 'Kind', 'Counted in', 'How much', 'Why', 'What happened', 'What happened to it', 'To whom', 'Valued at (KES)', 'Valued by', 'Sold for (KES)', 'Receipt', 'Decided by', 'Agreed by', 'Cost (KES)'],
+  rows: rows.map((row) => [row.off.day, row.off.off_no, row.name, row.asset_no || '', row.kind, row.unit, row.quantity, whyInWords(row.off), row.off.note || '', howInWords({ ...row.off, to_whom: null, got: null, receipt_no: null }), row.off.to_whom || '', row.off.valued_at, row.off.valued_by || '', row.off.got, row.off.receipt_no || '', row.off.decided_by.join(', '), row.off.approved_by || '', row.cost]),
 });
 
 // Everything that is in the store on the day that someone else takes it over, with room to write what was found,
 // and what is not finished.
+//   assets             of useAssets(), what is on the asset register. None: it is not on the paper
 //   from, to, witness  names, or '' for room to write them.   matters: of openMatters()
-export function printHandover({ school, logo, items, day, about, from, to, witness, matters }) {
+export function printHandover({ school, logo, items, assets = [], day, about, from, to, witness, matters }) {
   const signer = (who, name) => (name ? `${who}: ${name} (sign, date)` : `${who} (name, sign, date)`);
   const { value } = worthOf(items);
   const open = matters.length ? `<h2 style="margin-top:20px;break-after:avoid">What is not finished</h2><ol style="margin:4px 0 0;padding-left:20px">${matters.map((one) => `<li style="margin:3px 0">${safe(one)}</li>`).join('')}</ol>` : '<p class="about" style="margin-top:14px">Nothing is unfinished: no order, request, count or write-off is open.</p>';
   return printList({
-    school, logo, corner: 'Stores', title: `Handing over the store, ${fullDay(day)}`, isCounted: true, isLong: items.length > 30,
-    about, columns: [
+    school, logo, corner: 'Stores', title: `Handing over the store, ${fullDay(day)}`, about, tables: [{ isCounted: true, isLong: items.length > 30, columns: [
       { label: 'Item', value: (one) => one.name, under: packInWords },
       { label: 'By the app', value: (one) => amountInWords(one, one.quantity), under: (one) => (one.pack && one.quantity >= one.pack_size ? inUnits(one.quantity, one.unit) : '') },
       { label: 'Last counted', is: 'code', value: (one) => shortDay(one.counted_on) },
@@ -382,7 +384,7 @@ export function printHandover({ school, logo, items, day, about, from, to, witne
     ],
     rows: [...new Set(items.map((one) => one.place || ''))].sort((a, b) => a.localeCompare(b))
       .flatMap((place) => { const some = items.filter((one) => (one.place || '') === place); return [{ group: place || 'Place not said', note: count(some.length, 'item') }, ...some]; }),
-    all: { sum: 'Everything together', value }, after: `${open}<p class="about" style="margin-top:22px;break-after:avoid">We counted the store together. Where nothing is written under “Found”, there was what the app says.</p>`,
+    all: { sum: 'Everything together', value } }, ...(assets.length ? [handoverTable(assets)] : [])], after: `${open}<p class="about" style="margin-top:22px;break-after:avoid">We counted the store together. Where nothing is written under “Found”, there was what the app says.</p>`,
     sign: [signer('Handed over by', from), signer('Taken over by', to), signer('Witness', witness)],
   });
 }

@@ -1,6 +1,6 @@
 # Plan: Stores (Phase 7, fourth module)
 
-**Status:** approved on 31 December 2026. Steps 1 to 6 are live since 1 January 2027, with their six database updates. Steps 7 and 8 are not built. The plan replaces the one set aside on 27 December.
+**Status:** approved on 31 December 2026. Steps 1 to 6 are live since 1 January 2027, with their six database updates. Step 7 is built and tested on a branch, and not live. Step 8 is not built. The plan replaces the one set aside on 27 December.
 **For:** the owner, who decides, and whoever builds it.
 **Belongs to:** [app-redesign-plan.md](app-redesign-plan.md). Its rules for every phase, and "How a module plugs in", hold here too.
 **Made from:** how suppliers, orders, bills, Sports kit and Transport work in the app today, and what the Ministry asks of a school (below). **Not yet from a school's own store records.** A ledger or a form in use now can change the layout of the papers (question 1).
@@ -140,7 +140,8 @@ Stores gets its own card and picture on the page with all modules, in teal. Ever
 | Buying | Orders | Ask to order, what is on order and what has arrived |
 | Checking | Stock count | Count the store, and every count that was finished |
 | | Write off | What is spoilt, lost or not needed, and who decided |
-| | Asset register | Things that stay |
+| Things that stay | Asset register | What the school has, where it is, and how it is. Add, move, change, or bring in from Excel |
+| | Yearly check | Go from room to room, and every check that was finished |
 | Reports | Stores reports | The list above |
 | Set up | Menu and ration | What is eaten on each day of the week, how much one person gets, and what it costs |
 | | Stores settings | Kinds, units, stores, places that take things, committee |
@@ -204,7 +205,7 @@ Each step is one commit, after the owner has seen it.
 | 4. Running low (done) | Term dates in Settings, days left, requests, orders made from them | Not running out |
 | 5. Counting (done) | Stock count, write-off, disposal, handover sheet | The auditor, and a new head |
 | 6. Kitchen (done) | Menu, ration, who eats, today's food, cost for each learner | The food bill |
-| 7. Assets | Register of things that stay, yearly check | The school's property |
+| 7. Assets (done) | Register of things that stay, yearly check | The school's property |
 | 8. Families, if wanted | A uniform or another item charged to a learner's fees. Maize, beans or firewood brought instead of fees | Question 8 |
 
 **How each step is checked,** as for Transport:
@@ -339,6 +340,28 @@ Each step is one commit, after the owner has seen it.
 **Checked:** 113 checks of the database rules for the kitchen, among them every role, the same sent twice, two people at the same moment, the cost shared out to the cent for random vouchers, and a whole school that is removed. The 176 of counting, 114 of requests, 135 of giving out, 123 of deliveries, 284 of stock and 43 of money that goes out again. 108 checks by clicking through it as storekeeper, head of the store, administrator, auditor and teacher, also on a phone and a tablet, and all those of the earlier steps, of Sports and of Transport. Every page was opened in every role. 146 checks of the reckoning alone. Six new printouts. The voucher in the saved printouts is now another one, because the first voucher of the sample school became food for two meals. The 176 others are the same.
 
 **To go live:** after the five updates of steps 1 to 5, also run `supabase/migrations/20270124100000_stores_kitchen.sql`, before the app is released. If one of the first five is run again later, run this one again after it.
+
+## Step 7: what is done
+
+- **Asset register:** furniture, computers, machines and the like, with number, kind, room, condition, price, the day it came, from whom, the receipt, the serial number and who answers for it. Several can be written down at once, each with its own number, or as one line with how many there are. The app gives the next number where nobody types one.
+- **From Excel:** a list of the app, or one that the school has. It shows what it makes of every row before anything is saved. A number that is known changes that thing.
+- **From a delivery:** what is not kept in the store, such as chairs, goes on the register from its goods received note with everything filled in.
+- **Moving:** to another room or another person. When only some of many go, they become a line of their own with a new number. Everything that happened to a thing stands in its window.
+- **Yearly check:** of the whole school or of one room, with a sheet to take along. "All here, as on the list" fills in a room, and only what differs is changed. Several people can work in it at once. Then it is handed in, and someone with full control finishes it. Only then does the register change: what is missing stands there as missing, until it is found or written off as lost.
+- **Writing off** works for the register as for the stock, on the same paper, with the same yes of someone with full control.
+- **Reports:** the register by room and by kind, what is broken, missing or not checked for a year, and the inventory of one room to hang up there. The paper to hand over the store has the register too, and a tick takes it away. On screen, on paper and in Excel.
+- **Overview and Home** show a check that goes on or waits to be finished, things that are missing, and a register that nobody checked for a year.
+- Also: rooms and kinds in Settings, help, search and the audit log.
+
+**Not as in the plan:**
+
+- How many there are, a known price and a known day can be changed only on the same day by whoever typed them, and after that by someone with full control. Otherwise a thing could disappear without a paper.
+- The register says what was paid. It does not work out what things lose in value each year, and posts nothing in the accounts.
+- Buses stay in Transport, and textbooks in the Library. Neither is copied to the register.
+
+**Checked:** 209 checks of the database rules for the register, among them every role, the same sent twice, two people at the same moment, things that move during a check, random use against a reckoning by hand, and a whole school that is removed. The 113 of the kitchen, 176 of counting, 114 of requests, 135 of giving out, 123 of deliveries, 284 of stock and 43 of money that goes out again. 131 checks by clicking through it as storekeeper, head of the store, administrator, auditor and teacher, also on a phone and a tablet, and all those of the earlier steps, of Sports and of Transport. Every page was opened in every role. With 4,000 lines, the register opens in about a second and a whole check is saved in eight. Nine new printouts. The sample of written-off goods has one more paper, and the 182 other printouts are the same.
+
+**To go live:** after the six updates of steps 1 to 6, also run `supabase/migrations/20270125100000_stores_assets.sql`, before the app is released. If one of the first six is run again later, run this one again after it.
 
 ## Questions
 

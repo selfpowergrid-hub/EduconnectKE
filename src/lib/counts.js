@@ -58,7 +58,8 @@ export const isTouched = (line, form) => !!form && (Object.keys(wrongInBoxes(for
 export const HOW = { destroyed: 'It is destroyed or thrown away', sold: 'It is sold', given: 'It is given away', gone: 'Nothing is left of it' };
 export const OFF = { waiting: { name: 'Waits for a yes', tone: 'warn' }, done: { name: 'Written off', tone: 'neutral' }, void: { name: 'Taken back', tone: 'bad' } };
 export const isLost = (why) => why === 'lost' || why === 'stolen'; // then there is nothing to sell or to throw away
-export const offInWords = (one) => givenInWords(one.lines);
+// A line of the asset register says its number.
+export const offInWords = (one) => givenInWords(one.lines.map((line) => (line.asset_no ? { ...line, name: `${line.name}, ${line.asset_no}:` } : line)));
 export const whyInWords = (one) => WHY[one.why];
 // 'It is sold to a farmer, for KES 1,500.00, receipt R 7'
 export const howInWords = (one) => [`${HOW[one.how]}${one.to_whom ? ` to ${one.to_whom}` : ''}`, one.got !== null && `for ${kes(one.got)}`, one.receipt_no && `receipt ${one.receipt_no}`].filter(Boolean).join(', ');
@@ -90,7 +91,9 @@ export function offRow(form) {
 
 // What is not finished on the day that someone else takes over the keys.
 //   figures of get_store_figures(), requests of get_store_requests()
-export const openMatters = ({ items, figures, orders, requests }) => [
+//   more     what is not finished elsewhere, such as in the asset register
+export const openMatters = ({ items, figures, orders, requests, more = [] }) => [
+  ...more,
   ...orders.map((one) => `Order ${one.lpo_no} of ${longDate(one.day)} with ${one.supplier} is still to come, or a part of it.`),
   ...requests.map((one) => `${one.req_no} of ${longDate(one.day)} waits for an order: ${givenInWords(one.lines.filter((line) => line.state === 'waiting'), 3)}.`),
   ...figures.counts.map((one) => `${one.count_no}, the count of ${whatOf(one)}, ${one.is_handed_in ? 'waits to be finished' : `is not finished: ${progressOf(one)}`}.`),
