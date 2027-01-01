@@ -257,6 +257,7 @@ button.ui-stat:hover, a.ui-stat:hover, button.ui-link-tile:hover { border-color:
 .ui-drawer { width: min(440px, 100vw); height: 100dvh; max-height: none; margin: 0 0 0 auto; border-radius: 0; }
 .ui-dialog-frame { display: flex; flex: 1; flex-direction: column; min-width: 0; min-height: 0; }
 .ui-dialog-head { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 20px 16px 0 24px; }
+.ui-dialog-head > .ui-icon-button { flex: none; }
 .ui-dialog-title { font-size: 22px; }
 .ui-dialog-body { position: relative; display: flex; flex: 1; flex-direction: column; gap: 18px; min-height: 0; padding: 16px 24px; overflow-y: auto; }
 .ui-dialog-body > * { flex-shrink: 0; } /* a table would lose its height in a full window */
@@ -282,10 +283,13 @@ body:has(.ui-savebar) .ui-toasts { bottom: 170px; } /* the buttons to save stay 
   .ui-find-first > :first-child { grid-column: 1 / -1; }
   .ui .ui-page-title { font-size: 24px; line-height: 30px; }
   .ui-tiles { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; }
-  .ui-form { gap: 12px 10px; }
+  /* What is short, such as a day or an amount, stands two beside each other. Words get the whole
+     line, so that they can be read while they are typed. What is left alone fills its line. */
+  .ui-form { display: flex; flex-wrap: wrap; gap: 12px 10px; }
+  .ui-form > * { flex: 1 1 100%; min-width: 0; }
+  .ui-form > .ui-field:not(.ui-field-long, .ui-form-wide, :has(textarea)) { flex-basis: calc(50% - 5px); }
+  .ui-form > .ui-field:has(input:is(:not([type]), [type='text'], [type='search'], [type='email'], [type='password']):not([inputmode='decimal'], [inputmode='numeric'])) { flex-basis: 100%; }
   .ui-form .ui-input { padding-inline: 10px; }
-  /* One that would stand alone at the end, and long words, take the line. */
-  .ui-form > .ui-field:has(textarea), .ui-form:not(:has(> .ui-form-wide)) > .ui-field:last-child:nth-child(odd), .ui-form > .ui-form-wide:first-child ~ .ui-field:last-child:nth-child(even) { grid-column: 1 / -1; }
   .ui-choices { gap: 8px; }
   .ui-choice { padding: 9px 12px; }
   .ui-stat { gap: 8px; min-height: 0; padding: 12px; }
@@ -302,6 +306,17 @@ body:has(.ui-savebar) .ui-toasts { bottom: 170px; } /* the buttons to save stay 
   .ui-dialog-wide .ui-dialog-head { padding-left: 16px; }
   .ui-dialog-wide .ui-dialog-body { padding-inline: 16px; }
   .ui-dialog-wide .ui-dialog-foot { padding: 12px 16px; border-top: 1px solid var(--ui-line); }
+  .ui-dialog-foot .ui-button-primary, .ui-savebar > .ui-button-primary { flex: 1 1 auto; }
+  .ui-dialog-foot .ui-button { min-height: 48px; }
+}
+
+/* While the keyboard of a phone is open little is left: the boxes get most of it. */
+@media (max-width: 640px) and (max-height: 430px) {
+  .ui-dialog-head { padding-top: 8px; }
+  .ui-dialog-title { font-size: 17px; }
+  .ui-dialog-body, .ui-dialog-wide .ui-dialog-body { padding-block: 8px; }
+  .ui-dialog-foot, .ui-dialog-wide .ui-dialog-foot, .ui-drawer .ui-dialog-foot { padding-block: 6px; }
+  .ui-dialog-foot .ui-button { min-height: 42px; }
 }
 
 @media (max-width: 360px) {

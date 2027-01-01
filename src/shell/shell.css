@@ -280,6 +280,12 @@ a.sh-need:hover .ui-button { background: var(--ui-hover); }
   .sh-bottom-link { font-size: 12px; }
 }
 
+/* While the keyboard of a phone is open: the bar at the bottom would take what is left. */
+@media (max-width: 640px) and (max-height: 430px) {
+  .sh-bottom { display: none; }
+  .sh-head { min-height: 50px; padding-block: 3px; }
+}
+
 /* Printing from the browser's own menu: the page, all of it, without the frame. */
 @media print {
   body { background: none; }

@@ -1,6 +1,7 @@
 import { useMemo, useState } from 'react';
 import { CalendarCheck, Check, Clock, Printer, Users, X } from 'lucide-react';
 import ClassSelect from '../components/common/ClassSelect';
+import Folded from '../components/common/Folded';
 import PrintDialog from '../components/PrintDialog';
 import { usePageEstimate } from '../components/PrintSizer';
 import { className, count, dayAfter, dayOf, longDate, nameOf, termStart } from '../lib/format';
@@ -110,24 +111,26 @@ export default function Attendance({ school, access, userEmail }) {
   return (
     <div className="ui ui-page" data-department="academics">
       <Tabs label="What to show" tabs={TABS} value={tab} onChange={(next) => choose(() => setTab(next))}>
-        <div className="ui-filters-many at-filters">
-          <ClassSelect schoolType={seesAll ? school.schoolType : null} only={codes} value={level} onChange={(event) => { const next = event.target.value; choose(() => { setLevel(next); setStream(EVERY); }); }} />
-          {(streams.length > 0 || stream !== EVERY) && (
-            <Field as="select" label="Stream" value={stream} onChange={(event) => { const next = event.target.value; choose(() => setStream(next)); }}>
-              <option value={EVERY}>All streams</option>
-              {streams.map((one) => <option key={one.id} value={one.id}>{one.name}</option>)}
-            </Field>
-          )}
-          {tab === 'register' ? (
-            <Field label="Date" type="date" max={today} value={date} onChange={(event) => { const next = event.target.value; choose(() => setDate(next)); }} />
-          ) : (
-            <>
-              <Field label="From" type="date" max={today} value={from} onChange={(event) => setFrom(event.target.value)} />
-              <Field label="To" type="date" max={today} value={to} onChange={(event) => setTo(event.target.value)} />
-              <Button onClick={() => { setFrom(termStart()); setTo(today); }}>This term</Button>
-            </>
-          )}
-        </div>
+        <Folded chosen={[name, tab === 'summary' ? `${from && longDate(from)} to ${to && longDate(to)}` : date === today ? `Today, ${longDate(date)}` : date && longDate(date)]}>
+          <div className="ui-filters-many at-filters">
+            <ClassSelect schoolType={seesAll ? school.schoolType : null} only={codes} value={level} onChange={(event) => { const next = event.target.value; choose(() => { setLevel(next); setStream(EVERY); }); }} />
+            {(streams.length > 0 || stream !== EVERY) && (
+              <Field as="select" label="Stream" value={stream} onChange={(event) => { const next = event.target.value; choose(() => setStream(next)); }}>
+                <option value={EVERY}>All streams</option>
+                {streams.map((one) => <option key={one.id} value={one.id}>{one.name}</option>)}
+              </Field>
+            )}
+            {tab === 'register' ? (
+              <Field label="Date" type="date" max={today} value={date} onChange={(event) => { const next = event.target.value; choose(() => setDate(next)); }} />
+            ) : (
+              <>
+                <Field label="From" type="date" max={today} value={from} onChange={(event) => setFrom(event.target.value)} />
+                <Field label="To" type="date" max={today} value={to} onChange={(event) => setTo(event.target.value)} />
+                <Button onClick={() => { setFrom(termStart()); setTo(today); }}>This term</Button>
+              </>
+            )}
+          </div>
+        </Folded>
         {tab === 'register' && !isDay ? <Notice tone="warn">Choose today, or a day before it.</Notice>
           : tab === 'summary' && !isRange ? <Notice tone="warn">Choose a first day, and a last day that is not before it.</Notice>
           : load.status !== 'ready' ? <Waiting label="Loading the register" rows={8} failed={load.status === 'failed'} onRetry={load.reload}>The register did not load.</Waiting>

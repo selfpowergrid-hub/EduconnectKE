@@ -25,13 +25,15 @@ export const pages = {
     what: 'Where marks are typed, for one class and subject at a time. Report cards and marksheets are made from them.',
     steps: [
       'Choose the class, stream, subject, term and year.',
-      'Type each score. Type X for a missed exam and Y for a cheating case. On a phone, press Missed or Cheating above the box.',
+      'Type each score, then press Enter or Next. Type X for a missed exam and Y for a cheating case. On a phone, press Missed or Cheating below the box.',
       'Go on to the next subject. Marks save by themselves.',
     ],
     tips: [
       'A teacher sees only the classes and subjects given to them.',
       'Without internet, marks stay on this device and are sent when the connection is back.',
-      'Hide the menu makes room for more of the class on the screen.',
+      'On a phone you type one exam at a time. Press Change to see your other lists, or to let a complete mark lead to the next learner by itself.',
+      'When your papers are not in order, find each learner by number or name at the top of the list.',
+      'On a computer, Hide the menu makes room for more of the class on the screen.',
       'Order puts the learners by number or by name, as on your own mark sheet.',
     ],
   },
@@ -93,7 +95,7 @@ export const articles = [
     keywords: 'enter marks scores exam entries entry record type save results',
     what: 'Type the scores of a class for one subject.',
     steps: ['Open Mark entry, under Academics.', 'Choose the class, stream, subject, term and year.', 'Type each score. They save by themselves.'],
-    tips: ['Type X for a missed exam and Y for a cheating case. On a phone, press Missed or Cheating above the box.', 'A teacher sees only the classes and subjects given to them.'],
+    tips: ['Type X for a missed exam and Y for a cheating case. On a phone, press Missed or Cheating below the box.', 'A teacher sees only the classes and subjects given to them.'],
   },
   {
     id: 'report-cards', page: 'reports', title: 'Print report cards',

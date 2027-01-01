@@ -18,6 +18,7 @@
 .fe-own > li > .ui-icon-button { min-height: var(--ui-press); }
 
 /* An opening balance in its row. */
+.fe-phone { display: flex; flex-direction: column; gap: 12px; }
 .fe-before { display: inline-flex; flex-direction: column; align-items: flex-end; gap: 4px; }
 .ui .fe-before .ui-input { width: 128px; min-height: var(--ui-press); padding: 0 10px; text-align: right; font-variant-numeric: tabular-nums; }
 .fe-before .ui-small { white-space: normal; }

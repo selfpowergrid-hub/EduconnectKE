@@ -1,19 +1,23 @@
 import { useEffect, useMemo, useState, useSyncExternalStore } from 'react';
 import { ChevronLeft, ChevronRight, CircleCheck, Maximize2, Minimize2, PenLine } from 'lucide-react';
 import ClassSelect from '../components/common/ClassSelect';
+import Folded from '../components/common/Folded';
 import { className, count, nameOf, subjectName, TERMS, termNow } from '../lib/format';
 import { boxOf, draftKey, dropRefused, forgetSent, getDrafts, markIn, openDrafts, placeOf, saveMarks, settleOld, subscribe, typeMark } from '../lib/markDrafts';
 import { gradeFor, gradeScaleFor, termScore } from '../lib/results';
 import { gradeCodesForSchool, GRADE_CODE_TO_NAME, GRADE_NAME_TO_CODE } from '../lib/schoolLevels';
 import { supabase } from '../lib/supabase';
+import { useIsPhone } from '../lib/useIsPhone';
 import { answer, answers, together, useLoad } from '../lib/useLoad';
 import { useWanted } from '../lib/useWanted';
-import { Button, EmptyState, Field, IconButton, Notice, Section, Tabs, useAsk, useToast, Waiting } from '../ui';
+import { Button, Choice, EmptyState, Field, IconButton, Notice, Section, Tabs, useAsk, useToast, Waiting } from '../ui';
+import MarkList from './MarkList';
 import MarkTable from './MarkTable';
 import './ExamEntries.css';
 
 const TABS = [{ id: 'class', label: 'A whole class' }, { id: 'learner', label: 'One learner' }];
 const EVERY = 'All'; // streams
+const GOES_ON = 'marks_go_on'; // on this phone: a complete mark leads to the next learner
 
 // By admission number or by name, so that the page can follow the order of a teacher's
 // own mark sheet.
@@ -40,12 +44,17 @@ export default function ExamEntries({ school, examsList, examsStatus, onReloadEx
   const [tab, setTab] = useState('class');
   const [order, setOrder] = useState('number');
   const [learnerId, setLearnerId] = useState('');
+  const isPhone = useIsPhone();
+  const [goesOn, setGoesOn] = useState(() => localStorage.getItem(GOES_ON) === 'yes');
+  // On a phone the choices are folded away, but for a teacher who has yet to say which list.
+  const [isChoosing, setIsChoosing] = useState(isTeacher && given.length > 1);
 
   // One mark list, opened from Home, the overview or Exams.
   const [wanted, opened] = useWanted('grade');
   if (wanted) {
     opened();
     setTab('class');
+    setIsChoosing(false);
     pick({ level: GRADE_NAME_TO_CODE[wanted.grade], subject: wanted.subject, stream: wanted.stream || EVERY, term: wanted.term || term });
   }
 
@@ -166,29 +175,70 @@ export default function ExamEntries({ school, examsList, examsStatus, onReloadEx
     ? subjects.map((one) => ({ key: one.id, subjectId: one.id, learnerId: learner?.id, name: subjectName(one.name) }))
     : shown.map((one) => ({ key: one.id, subjectId: subject?.id, learnerId: one.id, name: nameOf(one), number: one.adm_no }));
 
+  const streamName = streams.find((one) => one.id === stream)?.name;
+  const title = learner ? nameOf(learner) : `${className(level, streamName)}${subject ? `, ${subjectName(subject.name)}` : ''}`;
+  // What is given to this teacher, each to open with one press.
+  const lists = isPhone && isTeacher ? given.map((one) => ({
+    ...one, subject: setUp.subjects.find((mine) => mine.id === one.subject_id)?.name, streamName: setUp.streams.find((mine) => mine.id === one.stream_id)?.name,
+  })).filter((one) => one.subject) : [];
+  const phoneState = saving ? { text: 'Saving…', tone: 'ui-warn' }
+    : offline && unsaved ? { text: 'No connection. Kept on this phone', tone: 'ui-warn' }
+    : unsaved ? { text: 'Not saved yet', tone: 'ui-warn' }
+    : marksLoad.status === 'loading' ? { text: 'Loading the saved marks…', tone: 'me-quiet' }
+    : { text: 'All marks are saved', tone: 'me-good' };
+
+  const List = isPhone ? 'section' : Section; // a phone has the name of the list just above
+  const table = {
+    label: learner ? `Marks of ${title}` : `Marks in ${subjectName(subject?.name)}`, what: learner ? 'Subject' : 'Learner',
+    rows, exams, markAt, needsLook, resultOf, unknown: marksLoad.status === 'failed' ? '?' : '…',
+    onType: (row, exam, mark) => typeMark(placeFor(row.subjectId), row.learnerId, exam.id, mark, loaded),
+  };
+
   const content = (
     <>
       <div className="me-top">
-        <div className="ui-filters-many">
-          <ClassSelect schoolType={isTeacher ? null : school.schoolType} only={codes} value={level} onChange={(event) => pick({ level: event.target.value })} />
-          {streams.length > 0 && (
-            <Field as="select" label="Stream" value={stream} onChange={(event) => pick({ stream: event.target.value })}>
-              {offersAll && <option value={EVERY}>All streams</option>}
-              {streams.map((one) => <option key={one.id} value={one.id}>{one.name}</option>)}
-            </Field>
+        <Folded chosen={[title, `${term} ${year}`]} isOpen={isChoosing} setIsOpen={setIsChoosing}>
+          {lists.length > 1 && (
+            <div className="me-lists" role="group" aria-label="Your mark lists">
+              {lists.map((one) => (
+                <button
+                  key={one.id ?? `${one.level_id} ${one.subject_id} ${one.stream_id}`} type="button"
+                  aria-pressed={one.level_id === level && one.subject_id === subject?.id && (one.stream_id || EVERY) === stream}
+                  onClick={() => { pick({ level: one.level_id, subject: one.subject, stream: one.stream_id || EVERY }); setIsChoosing(false); }}
+                >
+                  <strong>{subjectName(one.subject)}</strong><span>{className(one.level_id, one.streamName)}</span>
+                </button>
+              ))}
+            </div>
           )}
-          {tab === 'class' && (
-            <Field as="select" label="Subject" value={subject?.name} onChange={(event) => pick({ subject: event.target.value })}>
-              {subjects.map((one) => <option key={one.id} value={one.name}>{subjectName(one.name)}</option>)}
+          <div className="ui-filters-many">
+            {lists.length < 2 && <ClassSelect schoolType={isTeacher ? null : school.schoolType} only={codes} value={level} onChange={(event) => pick({ level: event.target.value })} />}
+            {streams.length > 0 && (
+              <Field as="select" label="Stream" value={stream} onChange={(event) => pick({ stream: event.target.value })}>
+                {offersAll && <option value={EVERY}>All streams</option>}
+                {streams.map((one) => <option key={one.id} value={one.id}>{one.name}</option>)}
+              </Field>
+            )}
+            {tab === 'class' && lists.length < 2 && (
+              <Field as="select" label="Subject" value={subject?.name} onChange={(event) => pick({ subject: event.target.value })}>
+                {subjects.map((one) => <option key={one.id} value={one.name}>{subjectName(one.name)}</option>)}
+              </Field>
+            )}
+            <Field as="select" label="Term" value={term} onChange={(event) => pick({ term: event.target.value })}>{TERMS.map((one) => <option key={one}>{one}</option>)}</Field>
+            <Field as="select" label="Year" value={year} onChange={(event) => pick({ year: Number(event.target.value) })}>{Array.from({ length: thisYear - 2023 }, (_, i) => 2024 + i).map((one) => <option key={one}>{one}</option>)}</Field>
+            <Field as="select" label="Order" value={order} onChange={(event) => setOrder(event.target.value)}>
+              <option value="number">Number</option>
+              <option value="name">Name</option>
             </Field>
+          </div>
+          {isPhone && (
+            <Choice
+              type="checkbox" checked={goesOn} label="Go to the next one by itself" note="As soon as a mark is complete, such as 45 out of 100."
+              onChange={(event) => { setGoesOn(event.target.checked); localStorage.setItem(GOES_ON, event.target.checked ? 'yes' : 'no'); }}
+            />
           )}
-          <Field as="select" label="Term" value={term} onChange={(event) => pick({ term: event.target.value })}>{TERMS.map((one) => <option key={one}>{one}</option>)}</Field>
-          <Field as="select" label="Year" value={year} onChange={(event) => pick({ year: Number(event.target.value) })}>{Array.from({ length: thisYear - 2023 }, (_, i) => 2024 + i).map((one) => <option key={one}>{one}</option>)}</Field>
-          <Field as="select" label="Order" value={order} onChange={(event) => setOrder(event.target.value)}>
-            <option value="number">Number</option>
-            <option value="name">Name</option>
-          </Field>
-        </div>
+          {isPhone && <Button variant="primary" onClick={() => setIsChoosing(false)}>Show the list</Button>}
+        </Folded>
         {tab === 'learner' && classLoad.status === 'ready' && (
           <div className="me-learner">
             <Field as="select" label="Learner" value={learner?.id || ''} onChange={(event) => setLearnerId(event.target.value)}>
@@ -208,31 +258,29 @@ export default function ExamEntries({ school, examsList, examsStatus, onReloadEx
       ) : tab === 'learner' && !learner ? (
         <EmptyState icon={PenLine} title="Choose a learner">Then all their subjects are here on one page.</EmptyState>
       ) : (
-        <Section
-          title={learner ? `${nameOf(learner)}, ${term} ${year}` : `${className(level, streams.find((one) => one.id === stream)?.name)}, ${subjectName(subject.name)}`}
-        >
+        <List {...(isPhone ? { className: 'ui-section', 'aria-label': title } : { title: learner ? `${title}, ${term} ${year}` : title })}>
           {marksLoad.status === 'failed' && (
             <Notice tone="warn" action={<Button small onClick={marksLoad.reload}>Try again</Button>}>The saved marks did not load. You can still type, and what you type is saved. A box with ? may already have a mark.</Notice>
           )}
-          {/* One line that is always there, so the boxes do not move under someone's fingers. */}
-          <div className="me-state">
-            <span role="status" className={unsaved ? 'ui-warn' : 'me-good'}>
-              {saving ? 'Saving…'
-                : offline && unsaved ? `No connection. ${count(waiting.length, 'mark list')} kept on this device until it is back.`
-                : unsaved ? 'Not saved yet'
-                : marksLoad.status === 'loading' ? <span className="me-quiet">Loading the saved marks…</span>
-                : <><CircleCheck size={18} />All marks are saved</>}
-            </span>
-            {unsaved && <Button small disabled={saving} onClick={saveNow}>Save now</Button>}
-            <Button small icon={focusMode ? Minimize2 : Maximize2} onClick={() => setFocusMode(!focusMode)}>{focusMode ? 'Show the menu' : 'Hide the menu'}</Button>
-          </div>
-          <MarkTable
-            key={marksKey} label={learner ? `Marks of ${nameOf(learner)}` : `Marks in ${subjectName(subject.name)}`} what={learner ? 'Subject' : 'Learner'}
-            {...{ rows, exams, markAt, needsLook, resultOf }} unknown={marksLoad.status === 'failed' ? '?' : '…'}
-            onType={(row, exam, mark) => typeMark(placeFor(row.subjectId), row.learnerId, exam.id, mark, loaded)}
-          />
-          <p className="me-quiet">X is a missed exam and Y a cheating case. They do not count in the average, and Analysis lists them.</p>
-        </Section>
+          {isPhone ? <MarkList key={marksKey} {...table} isLoaded={loaded} state={phoneState} goesOn={goesOn} /> : (
+            <>
+              {/* One line that is always there, so the boxes do not move under someone's fingers. */}
+              <div className="me-state">
+                <span role="status" className={unsaved ? 'ui-warn' : 'me-good'}>
+                  {saving ? 'Saving…'
+                    : offline && unsaved ? `No connection. ${count(waiting.length, 'mark list')} kept on this device until it is back.`
+                    : unsaved ? 'Not saved yet'
+                    : marksLoad.status === 'loading' ? <span className="me-quiet">Loading the saved marks…</span>
+                    : <><CircleCheck size={18} />All marks are saved</>}
+                </span>
+                {unsaved && <Button small disabled={saving} onClick={saveNow}>Save now</Button>}
+                <Button small icon={focusMode ? Minimize2 : Maximize2} onClick={() => setFocusMode(!focusMode)}>{focusMode ? 'Show the menu' : 'Hide the menu'}</Button>
+              </div>
+              <MarkTable key={marksKey} {...table} />
+              <p className="me-quiet">X is a missed exam and Y a cheating case. They do not count in the average, and Analysis lists them.</p>
+            </>
+          )}
+        </List>
       )}
     </>
   );

@@ -116,8 +116,10 @@ export default function OpeningBalances({ school, book, list, mayEdit }) {
                   const isNew = changes.some((one) => one.learnerId === learner.id);
                   return (
                     <span className="fe-before">
-                      {mayEdit ? <input className="ui-input" inputMode="text" autoComplete="off" aria-label={`Balance of ${nameOf(learner)}`} aria-invalid={Number.isNaN(now.amount) || undefined} placeholder="0" disabled={busy} value={now.text} onChange={(event) => type(learner.id, event.target.value)} /> : <strong>{money(now.amount)}</strong>}
+                      {mayEdit ? <input className="ui-input" inputMode="decimal" autoComplete="off" aria-label={`Balance of ${nameOf(learner)}`} aria-invalid={Number.isNaN(now.amount) || undefined} placeholder="0" disabled={busy} value={now.text} onChange={(event) => type(learner.id, event.target.value)} /> : <strong>{money(now.amount)}</strong>}
                       {(note || isNew) && <span className={`ui-small${isNew ? ' ui-warn' : ''}`}>{[note, isNew && 'not saved'].filter(Boolean).join(', ')}</span>}
+                      {/* The number keys of some phones have no minus. */}
+                      {isNew && now.amount !== 0 && !Number.isNaN(now.amount) && <button type="button" className="ui-link ui-small" disabled={busy} onClick={() => type(learner.id, String(-now.amount))}>{now.amount < 0 ? 'No, they owe it' : 'No, paid ahead'}</button>}
                     </span>
                   );
                 },
