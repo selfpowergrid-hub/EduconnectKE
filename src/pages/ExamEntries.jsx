@@ -1,14 +1,17 @@
-import { useEffect, useMemo, useState, useSyncExternalStore } from 'react';
+import { useEffect, useMemo, useRef, useState, useSyncExternalStore } from 'react';
 import { ChevronLeft, ChevronRight, CircleCheck, Maximize2, Minimize2, PenLine } from 'lucide-react';
+import Clashes from '../components/common/Clashes';
 import ClassSelect from '../components/common/ClassSelect';
 import Folded from '../components/common/Folded';
-import { className, count, nameOf, subjectName, TERMS, termNow } from '../lib/format';
-import { boxOf, draftKey, dropRefused, forgetSent, getDrafts, markIn, openDrafts, placeOf, saveMarks, settleOld, subscribe, typeMark } from '../lib/markDrafts';
+import { asOf, className, count, nameOf, subjectName, TERMS, termNow } from '../lib/format';
+import { boxOf, draftKey, dropRefused, forgetSent, getDrafts, markIn, placeOf, saveMarks, settleClash, settleOld, subscribe, typeMark } from '../lib/markDrafts';
 import { gradeFor, gradeScaleFor, termScore } from '../lib/results';
 import { gradeCodesForSchool, GRADE_CODE_TO_NAME, GRADE_NAME_TO_CODE } from '../lib/schoolLevels';
 import { supabase } from '../lib/supabase';
+import { examsIn, learnersOf, marksOf, streamsOf, subjectsOf } from '../lib/teacherLists';
 import { useIsPhone } from '../lib/useIsPhone';
-import { answer, answers, together, useLoad } from '../lib/useLoad';
+import { useKept } from '../lib/useKept';
+import { answer, together } from '../lib/useLoad';
 import { useWanted } from '../lib/useWanted';
 import { Button, Choice, EmptyState, Field, IconButton, Notice, Section, Tabs, useAsk, useToast, Waiting } from '../ui';
 import MarkList from './MarkList';
@@ -33,7 +36,7 @@ export default function ExamEntries({ school, examsList, examsStatus, onReloadEx
   const given = useMemo(() => access.classes.filter((one) => one.subject_id), [access]);
   const codes = useMemo(() => gradeCodesForSchool(isTeacher ? null : school.schoolType).filter((code) => !isTeacher || given.some((one) => one.level_id === code)), [isTeacher, given, school.schoolType]);
   const schoolId = school.id;
-  const { drafts, waiting, sent, refused, saving, offline, old } = useSyncExternalStore(subscribe, getDrafts);
+  const { drafts, waiting, sent, refused, clash, saving, offline, old } = useSyncExternalStore(subscribe, getDrafts);
 
   // What was picked. If a class does not have it, such as a subject of another class,
   // the first one it does have is used.
@@ -61,20 +64,18 @@ export default function ExamEntries({ school, examsList, examsStatus, onReloadEx
   // ------------------------------------------------- the class and the subject
 
   const level = codes.includes(picked.level) ? picked.level : codes[0];
-  const exams = examsList.filter((exam) => exam.term === term && exam.level_id === level);
+  const exams = examsIn(examsList, level, term);
 
   const [setUp, setSetUp] = useState({ subjects: [], scales: [], streams: [] });
-  const setUpLoad = useLoad(schoolId, () => answers({
-    subjects: supabase.from('subjects').select('*').eq('school_id', schoolId),
-    scales: supabase.from('grading_systems').select('*').eq('school_id', schoolId),
-    streams: supabase.from('streams').select('*').eq('school_id', schoolId),
-  }), ({ subjects, scales, streams }) => setSetUp({ subjects: subjects || [], scales: scales || [], streams: streams || [] }));
+  const ofSubjects = subjectsOf(schoolId);
+  const subjectsLoad = useKept(ofSubjects.name, ofSubjects.ask, ({ subjects, scales }) => setSetUp((now) => ({ ...now, subjects: subjects || [], scales: scales || [] })));
+  const ofStreams = streamsOf(schoolId);
+  const streamsLoad = useKept(ofStreams.name, ofStreams.ask, (streams) => setSetUp((now) => ({ ...now, streams })));
 
   const [learners, setLearners] = useState([]);
-  const learnersLoad = useLoad(level ? `${schoolId} ${level}` : null, () => answer(
-    supabase.from('learner_cards').select('id, adm_no, first_name, last_name, stream_id').eq('school_id', schoolId).eq('level_id', level),
-  ), (rows) => setLearners(rows || []));
-  const classLoad = together(setUpLoad, learnersLoad);
+  const ofLearners = learnersOf(schoolId, level);
+  const learnersLoad = useKept(level ? ofLearners.name : null, ofLearners.ask, setLearners);
+  const classLoad = together(subjectsLoad, streamsLoad, learnersLoad);
 
   // The same subject name exists in several classes, so a subject always goes with its class.
   const own = isTeacher ? given.filter((one) => one.level_id === level) : null;
@@ -101,50 +102,52 @@ export default function ExamEntries({ school, examsList, examsStatus, onReloadEx
   // The saved marks of the class in one subject, or of one learner in all subjects.
   const [saved, setSaved] = useState({}); // by boxOf()
   const examIds = exams.map((exam) => exam.id);
-  const asked = tab === 'learner' ? learner && `learner ${learner.id}` : subject && `subject ${subject.id}`;
-  const marksKey = asked && examIds.length ? [asked, year, ...examIds].join(' ') : null;
-  const marksLoad = useLoad(marksKey, async () => {
-    forgetSent();
-    const marks = () => supabase.from('marks').select('*').eq('year', year);
-    if (learner) return answer(marks().eq('student_id', learner.id).in('exam_id', examIds));
-    // One question for each exam: together, the exams of a big class are too many rows for one answer.
-    const parts = await Promise.all(examIds.map((id) => answer(marks().eq('subject_id', subject.id).eq('exam_id', id))));
-    return parts.flatMap((rows) => rows || []);
-  }, (rows) => setSaved(Object.fromEntries((rows || []).map((mark) => [boxOf(mark.subject_id, mark.student_id, mark.exam_id, year), markIn(mark)]))));
+  const ofMarks = tab === 'learner' ? learner && {
+    name: ['learner', learner.id, year, ...examIds].join(' '),
+    ask: () => answer(supabase.from('marks').select('*').eq('year', year).eq('student_id', learner.id).in('exam_id', examIds)),
+  } : subject && marksOf(subject.id, year, examIds);
+  const marksKey = ofMarks && examIds.length ? ofMarks.name : null;
+  const sentBefore = useRef({});
+  const marksLoad = useKept(marksKey, () => {
+    sentBefore.current = getDrafts().sent;
+    return ofMarks.ask();
+  }, (rows, keptAt) => {
+    if (!keptAt) forgetSent(sentBefore.current);
+    setSaved(Object.fromEntries((rows || []).map((mark) => [boxOf(mark.subject_id, mark.student_id, mark.exam_id, year), markIn(mark)])));
+  });
   const loaded = marksLoad.status === 'ready';
 
   const placeFor = (subjectId) => ({ grade: GRADE_CODE_TO_NAME[level], term, subject: subjectId, year });
   const before = useMemo(() => Object.fromEntries(old.map((one) => [one.box, one.mark])), [old]);
   // The mark in a box: typed, else just saved, else from before, else loaded. undefined: not known (yet).
+  const savedAt = (box) => sent[box] ?? (loaded ? saved[box] ?? '' : undefined);
   const markAt = ({ subjectId, learnerId: id }, exam) => {
     const box = boxOf(subjectId, id, exam.id, year);
-    return drafts[draftKey(schoolId, placeFor(subjectId))]?.[id]?.[exam.id] ?? sent[box] ?? before[box] ?? (loaded ? saved[box] ?? '' : undefined);
+    return drafts[draftKey(placeFor(subjectId))]?.[id]?.[exam.id] ?? sent[box] ?? before[box] ?? savedAt(box);
   };
   const needsLook = ({ subjectId, learnerId: id }, exam) => {
     const box = boxOf(subjectId, id, exam.id, year);
-    return !!refused[box] || box in before;
+    return !!refused[box] || !!clash[box] || box in before;
   };
-
-  useEffect(() => {
-    if (examsStatus === 'ready') openDrafts(schoolId, examsList);
-  }, [examsStatus, schoolId, examsList]);
 
   // Going to another class, or leaving the page: save now instead of in a few seconds.
   useEffect(() => () => { saveMarks(); }, [marksKey]);
 
   const unsaved = waiting.length > 0;
+  const mustAsk = unsaved && !offline; // without internet they stay on this device, and that was said
   useEffect(() => {
-    if (!unsaved) return undefined;
-    const ask = (event) => { event.preventDefault(); event.returnValue = ''; };
+    if (!mustAsk) return undefined;
+    const ask = (event) => { if (navigator.onLine) { event.preventDefault(); event.returnValue = ''; } };
     window.addEventListener('beforeunload', ask);
     return () => window.removeEventListener('beforeunload', ask);
-  }, [unsaved]);
+  }, [mustAsk]);
 
   const saveNow = async () => {
     await saveMarks(true);
     const now = getDrafts();
     if (now.offline) say('The marks could not be sent. They stay on this device, and the app tries again by itself.', 'bad');
     else if (Object.keys(now.refused).length) say('Some marks could not be saved. Above the list it says which.', 'bad');
+    else if (Object.keys(now.clash).length) say('Some marks need your answer. Above the list it says which.', 'bad');
     else say('The marks are saved.');
   };
 
@@ -182,16 +185,18 @@ export default function ExamEntries({ school, examsList, examsStatus, onReloadEx
     ...one, subject: setUp.subjects.find((mine) => mine.id === one.subject_id)?.name, streamName: setUp.streams.find((mine) => mine.id === one.stream_id)?.name,
   })).filter((one) => one.subject) : [];
   const phoneState = saving ? { text: 'Saving…', tone: 'ui-warn' }
+    : Object.keys(clash).length ? { text: 'Some need your answer, above', tone: 'ui-warn' }
     : offline && unsaved ? { text: 'No connection. Kept on this phone', tone: 'ui-warn' }
     : unsaved ? { text: 'Not saved yet', tone: 'ui-warn' }
     : marksLoad.status === 'loading' ? { text: 'Loading the saved marks…', tone: 'me-quiet' }
+    : marksLoad.keptAt ? { text: `No connection. Marks as of ${asOf(marksLoad.keptAt)}`, tone: 'me-quiet' }
     : { text: 'All marks are saved', tone: 'me-good' };
 
   const List = isPhone ? 'section' : Section; // a phone has the name of the list just above
   const table = {
     label: learner ? `Marks of ${title}` : `Marks in ${subjectName(subject?.name)}`, what: learner ? 'Subject' : 'Learner',
     rows, exams, markAt, needsLook, resultOf, unknown: marksLoad.status === 'failed' ? '?' : '…',
-    onType: (row, exam, mark) => typeMark(placeFor(row.subjectId), row.learnerId, exam.id, mark, loaded),
+    onType: (row, exam, mark) => typeMark(placeFor(row.subjectId), row.learnerId, exam.id, mark, { was: savedAt(boxOf(row.subjectId, row.learnerId, exam.id, year)), isOld: !!marksLoad.keptAt }),
   };
 
   const content = (
@@ -250,7 +255,7 @@ export default function ExamEntries({ school, examsList, examsStatus, onReloadEx
         )}
       </div>
 
-      <Troubles {...{ school: setUp, refused, old, saving, saveNow }} />
+      <Troubles {...{ school: setUp, exams: examsList, refused, clash, old, saving, saveNow }} />
       {classLoad.status !== 'ready' ? (
         <Waiting label="Loading the class" rows={8} failed={classLoad.status === 'failed'} onRetry={classLoad.reload}>The class did not load.</Waiting>
       ) : missing ? (
@@ -268,9 +273,11 @@ export default function ExamEntries({ school, examsList, examsStatus, onReloadEx
               <div className="me-state">
                 <span role="status" className={unsaved ? 'ui-warn' : 'me-good'}>
                   {saving ? 'Saving…'
+                    : Object.keys(clash).length ? 'Some marks need your answer, above'
                     : offline && unsaved ? `No connection. ${count(waiting.length, 'mark list')} kept on this device until it is back.`
                     : unsaved ? 'Not saved yet'
                     : marksLoad.status === 'loading' ? <span className="me-quiet">Loading the saved marks…</span>
+                    : marksLoad.keptAt ? <span className="me-quiet">No connection. These are the marks as of {asOf(marksLoad.keptAt)}</span>
                     : <><CircleCheck size={18} />All marks are saved</>}
                 </span>
                 {unsaved && <Button small disabled={saving} onClick={saveNow}>Save now</Button>}
@@ -292,9 +299,9 @@ export default function ExamEntries({ school, examsList, examsStatus, onReloadEx
   );
 }
 
-// Marks that need a decision: those that the database refused, and those that an older
-// version of the app left on this device.
-function Troubles({ school, refused, old, saving, saveNow }) {
+// Marks that need a decision: those that the database refused, those that someone else changed
+// while they waited here, and those that an older version of the app left on this device.
+function Troubles({ school, exams, refused, clash, old, saving, saveNow }) {
   const ask = useAsk();
   const listOf = (key) => {
     const { grade, subject, term, year } = placeOf(key);
@@ -304,8 +311,14 @@ function Troubles({ school, refused, old, saving, saveNow }) {
     if (await ask({ title: `Remove ${count(marks.length, 'mark')} from this device?`, action: 'Remove', danger: true, body: 'What was typed is not saved anywhere else.' })) act();
   };
   const refusals = Object.values(refused);
+  const inWord = (mark) => ({ X: 'Missed', Y: 'Cheating', '': 'No mark' })[mark] ?? String(mark);
+  const clashes = Object.entries(clash).map(([id, one]) => ({
+    id, name: one.name, mine: inWord(one.mine), theirs: inWord(one.theirs),
+    where: `${listOf(one.key)}, ${exams.find((exam) => exam.id === one.exam)?.name || 'exam'}`,
+  }));
   return (
     <>
+      <Clashes title={`${count(clashes.length, 'mark was', 'marks were')} changed by someone else`} items={clashes} onChoose={settleClash} />
       {refusals.length > 0 && (
         <Notice tone="bad" action={<span className="ui-actions"><Button small busy={saving} onClick={saveNow}>Try again</Button><Button small disabled={saving} onClick={() => remove(refusals, dropRefused)}>Remove</Button></span>}>
           {count(refusals.length, 'mark')} could not be saved: {[...new Set(refusals.map((one) => listOf(one.key)))].join('; ')}. The learner may have changed class, or the subject may have been given to someone else.

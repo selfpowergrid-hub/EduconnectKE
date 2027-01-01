@@ -55,6 +55,12 @@ export function longDate(day, now = new Date()) {
   return date.toLocaleDateString('en-GB', { day: 'numeric', month: 'long', year });
 }
 
+// "10:20" today, and "15 July" before that. at: a time in milliseconds
+export function asOf(at) {
+  const then = new Date(at);
+  return dayOf(then) === dayOf() ? then.toLocaleTimeString('en-GB', { hour: '2-digit', minute: '2-digit' }) : longDate(dayOf(then));
+}
+
 export function ago(at, now = new Date()) {
   const then = new Date(at);
   const minutes = Math.floor((now - then) / 60000);

@@ -30,7 +30,7 @@ export const pages = {
     ],
     tips: [
       'A teacher sees only the classes and subjects given to them.',
-      'Without internet, marks stay on this device and are sent when the connection is back.',
+      'Without internet you can go on. Marks stay on this device and are sent when the connection is back. If someone else changed the same mark meanwhile, the app shows both and asks you.',
       'On a phone you type one exam at a time. Press Change to see your other lists, or to let a complete mark lead to the next learner by itself.',
       'When your papers are not in order, find each learner by number or name at the top of the list.',
       'On a computer, Hide the menu makes room for more of the class on the screen.',
@@ -40,7 +40,7 @@ export const pages = {
   attendance: {
     what: 'The daily register of a class, and a summary for any dates.',
     steps: ['Choose the class and the date.', 'Mark who is absent or late, then press Mark the rest present.', 'Press Save the register.'],
-    tips: ['Summary counts the days of each learner between two dates.', 'A register that nobody has marked prints with empty places, to fill in by hand.'],
+    tips: ['Without internet the register stays on this device, and is sent when the connection is back.', 'Summary counts the days of each learner between two dates.', 'A register that nobody has marked prints with empty places, to fill in by hand.'],
   },
   reports: {
     what: 'The report cards that parents receive at the end of a term.',
@@ -96,6 +96,22 @@ export const articles = [
     what: 'Type the scores of a class for one subject.',
     steps: ['Open Mark entry, under Academics.', 'Choose the class, stream, subject, term and year.', 'Type each score. They save by themselves.'],
     tips: ['Type X for a missed exam and Y for a cheating case. On a phone, press Missed or Cheating below the box.', 'A teacher sees only the classes and subjects given to them.'],
+  },
+  {
+    id: 'without-internet', page: 'exam-entries', title: 'Enter marks or take the register without internet',
+    keywords: 'offline no internet connection network signal data bundle home wifi not sent waiting to be sent kept device phone',
+    what: 'The app opens without internet, with your classes, your marks of this term and today’s registers.',
+    steps: [
+      'With internet, sign in once with the tick at Keep me signed in, and leave the app open for a minute.',
+      'Without internet, open it as always. Type marks, or take the register and save it.',
+      'Open the app when there is internet again. It sends everything by itself, and the line at the top goes away.',
+    ],
+    tips: [
+      'If someone else saved another mark meanwhile, the app shows both. Choose which is right.',
+      'The other pages need the internet.',
+      'What is not sent is only on this device. Do not clear the browser before it is sent.',
+      'Signing out takes your lists off this device. Do that on a phone or computer that is not yours.',
+    ],
   },
   {
     id: 'report-cards', page: 'reports', title: 'Print report cards',

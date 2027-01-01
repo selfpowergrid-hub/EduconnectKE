@@ -1,7 +1,9 @@
 import { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState, useSyncExternalStore } from 'react';
+import { noAnswer, putKept, readKept, startKeeping, stopKeeping } from '../lib/kept';
 import { supabase } from '../lib/supabase';
 import { findAccount } from '../signin/account';
-import { isLocked, rememberSchool, watchLock } from '../signin/device';
+import { isKept, isLocked, rememberSchool, watchLock } from '../signin/device';
+import { forgetPassword, keepPassword } from '../signin/passwordHere';
 
 const AuthContext = createContext(null);
 
@@ -13,6 +15,11 @@ export function useAuth() {
 
 const SAVED = supabase.auth.storageKey;
 const NO_ANSWER = { status: 'failed' };
+const SLOW = 4000; // without an answer by then, what this device kept will do
+
+// Who can work without internet: whoever has classes or marks to do, on a device where they stay
+// signed in.
+const worksOffline = (account) => account.status === 'ready' && account.abilities.includes('academics.own') && isKept();
 
 // The person whose sign-in is saved on this device.
 function savedPerson() {
@@ -25,7 +32,8 @@ function savedPerson() {
 //             whoever's sign-in is saved here. Whether that is still good comes out when their
 //             school is looked up
 //   account   what findAccount (src/signin/account.js) found, or { status: 'failed' } while
-//             there is no answer. null at first, and as long as the lock is on
+//             there is no answer. null at first, and as long as the lock is on. fromDevice:
+//             there is no answer, and this is what was found the last time (src/lib/kept.js)
 //   leaving   Sign out was pressed
 //   ended     nobody pressed Sign out in this tab, but the sign-in is over
 export function AuthProvider({ children }) {
@@ -72,35 +80,72 @@ export function AuthProvider({ children }) {
   // Look up the school of whoever is signed in, but not before the lock is open. Without an
   // answer, go on trying: when the browser says that the internet is back, and every 10
   // seconds, because it says nothing on Wi-Fi that has no internet.
-  const lookUp = (!account || account.status === 'failed') && !locked && !leaving && person ? person : null;
+  const lookUp = (!account || account.status === 'failed' || account.fromDevice) && !locked && !leaving && person ? person : null;
   useEffect(() => {
     if (!lookUp) return undefined;
     let wanted = true;
     let timer;
     const again = () => setAttempt((n) => n + 1);
     window.addEventListener('online', again);
+    startKeeping(lookUp.id);
+    const kept = readKept('account');
+    const goOn = (copy) => {
+      noAnswer();
+      if (wanted) setAccount((was) => (was?.fromDevice ? was : copy ? { ...copy.data, fromDevice: true } : NO_ANSWER));
+    };
+    // A browser that says it is offline may be wrong. So go on at once, but look up all the same.
+    let slow;
+    kept.then((copy) => {
+      if (!navigator.onLine) goOn(copy);
+      else if (copy && wanted) slow = setTimeout(goOn, SLOW, copy);
+    });
     findAccount(lookUp).then((found) => {
       if (!wanted) return;
       if (found.school?.schoolCode) rememberSchool({ code: found.school.schoolCode, name: found.school.schoolName });
       setAccount(found);
-    }, (error) => {
+    }, async (error) => {
       console.error('The school was not found out:', error);
-      if (!wanted) return;
-      setAccount(NO_ANSWER);
-      timer = setTimeout(again, 10000);
+      goOn(await kept);
+      if (wanted) timer = setTimeout(again, 10000);
     });
     return () => {
       wanted = false;
       clearTimeout(timer);
+      clearTimeout(slow);
       window.removeEventListener('online', again);
     };
   }, [lookUp, attempt]);
-  // A browser that says it is offline may be wrong. So say it at once, but look up all the same.
-  const known = account || (lookUp && !navigator.onLine ? NO_ANSWER : null);
+
+  // There is an answer again. On Wi-Fi the browser may not have noticed, so tell the pages that
+  // wait for the internet.
+  const isFromDevice = !!account?.fromDevice;
+  const wasFromDevice = useRef(false);
+  useEffect(() => {
+    if (account && !isFromDevice && wasFromDevice.current) window.dispatchEvent(new Event('online'));
+    wasFromDevice.current = isFromDevice;
+  }, [account, isFromDevice]);
+
+  // Keep what this person needs without internet, or nothing. Also after the lock was opened:
+  // the password may be a new one.
+  useEffect(() => {
+    if (person === null) {
+      stopKeeping();
+      forgetPassword();
+    }
+    if (!person || locked || !account || account.status === 'failed' || account.fromDevice) return;
+    if (worksOffline(account)) {
+      startKeeping(person.id);
+      putKept('account', account);
+      keepPassword(person.email).catch((error) => console.warn('The lock will need the internet:', error));
+    } else {
+      stopKeeping();
+      forgetPassword();
+    }
+  }, [person, locked, account]);
 
   const tryAgain = useCallback(() => {
     // "No answer" stays on the screen until there is one.
-    setAccount((was) => (was?.status === 'failed' ? was : null));
+    setAccount((was) => (was?.status === 'failed' || was?.fromDevice ? was : null));
     setAttempt((n) => n + 1);
   }, []);
 
@@ -131,8 +176,8 @@ export function AuthProvider({ children }) {
   }, []);
 
   const value = useMemo(
-    () => ({ person, account: known, locked, leaving, ended, tryAgain, refresh, signOut }),
-    [person, known, locked, leaving, ended, tryAgain, refresh, signOut],
+    () => ({ person, account, locked, leaving, ended, tryAgain, refresh, signOut }),
+    [person, account, locked, leaving, ended, tryAgain, refresh, signOut],
   );
   return <AuthContext.Provider value={value}>{children}</AuthContext.Provider>;
 }

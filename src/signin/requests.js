@@ -1,5 +1,6 @@
 import { supabase } from '../lib/supabase';
 import { keepSignedIn, knownSchool, startUse } from './device';
+import { accept, isPasswordHere } from './passwordHere';
 
 // Everything the sign-in pages ask of the server. When it does not work, each throws a
 // Problem, with a message that can be shown to the person as it is.
@@ -41,6 +42,8 @@ export const inTime = (work) => Promise.race([
   work, new Promise((_, reject) => { setTimeout(() => reject(new Problem(NO_ANSWER)), 30000); }),
 ]);
 
+const isNoAnswer = (error) => !!error && !error.code && (!error.status || error.name === 'AuthRetryableFetchError');
+
 function problem({ code, status, name }, words) {
   const text = { ...WORDS, ...words }[code]
     || (status === 429 && 'Too many tries in a short time. Wait five minutes, then try again.')
@@ -81,16 +84,33 @@ export function whoIs(text) {
 export async function signIn(who, password, keep) {
   keepSignedIn(keep);
   startUse(); // now, because the app opens as soon as the sign-in is there
-  if (who.email) check(await supabase.auth.signInWithPassword({ email: who.email, password }));
+  let person;
+  if (who.email) ({ user: person } = check(await supabase.auth.signInWithPassword({ email: who.email, password })));
   else {
     // Whose number it is, only the server may know. It signs them in and sends the result.
     const tokens = await callFunction('staff-sign-in', { action: 'sign-in', phone: who.phone, password, school_code: knownSchool()?.code });
-    check(await supabase.auth.setSession(tokens));
+    ({ user: person } = check(await supabase.auth.setSession(tokens)));
   }
+  if (person?.email) accept(person.email, password);
 }
 
+const WRONG = 'This is not the right password. Capital letters count.';
 export async function unlock(email, password) {
-  check(await supabase.auth.signInWithPassword({ email, password }), { invalid_credentials: 'This is not the right password. Capital letters count.' });
+  // Without internet, or on a line where no answer comes, this device may know the password.
+  const asked = supabase.auth.signInWithPassword({ email, password });
+  const late = new Promise((done) => { setTimeout(done, navigator.onLine ? 6000 : 500, null); });
+  let answer = await Promise.race([asked, late]);
+  if (!answer || isNoAnswer(answer.error)) {
+    const isRight = await isPasswordHere(email, password);
+    if (isRight === false) throw new Problem(WRONG, 'invalid_credentials');
+    if (isRight) {
+      startUse();
+      return;
+    }
+    answer = await asked;
+  }
+  check(answer, { invalid_credentials: WRONG });
+  accept(email, password);
   startUse();
 }
 

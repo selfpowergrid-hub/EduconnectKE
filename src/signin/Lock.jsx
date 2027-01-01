@@ -1,5 +1,6 @@
 import { useId, useLayoutEffect, useRef } from 'react';
 import { LockKeyhole } from 'lucide-react';
+import { useUnsent } from '../lib/unsent';
 import { Button, PasswordField } from '../ui';
 import { LOCK_AFTER } from './device';
 import { Brand, Trouble } from './Frame';
@@ -14,6 +15,7 @@ import './signin.css';
 export default function Lock({ email, name, isOpen, onLeave, onForgot }) {
   const box = useRef(null);
   const title = useId();
+  const { words: unsent } = useUnsent();
   const { busy, problem, submit } = useForm(({ password }) => unlock(email, password));
 
   // Not in useEffect: when the lock goes, close() has to run while the window is still on the
@@ -54,6 +56,7 @@ export default function Lock({ email, name, isOpen, onLeave, onForgot }) {
           <Button type="submit" variant="primary" busy={busy}>Unlock</Button>
         </form>
         <button type="button" className="ui-link" onClick={onLeave}>Sign in as someone else</button>
+        {unsent && <p className="si-note">Not sent yet: {unsent}. It stays on this device until you sign in here again.</p>}
         <p className="si-note">The app locks when nobody has used it for {LOCK_AFTER / 60000}&nbsp;minutes.</p>
       </div>
     </dialog>

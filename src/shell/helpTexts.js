@@ -43,7 +43,7 @@ export const articles = [
     keywords: 'lock locked unlock password again idle minutes away desk sign in signed out keep shared computer',
     what: `It locks when nobody has used it for ${LOCK_AFTER / 60000} minutes, so that nobody else can use your sign-in.`,
     steps: ['Type your password. You go on where you were, and nothing is lost.', 'Leaving your desk? Press the round button at the top right, then Lock.'],
-    tips: ['Is it someone else’s turn? They press Sign in as someone else.', 'On a computer that others use too, take out the tick at Keep me signed in when you sign in.'],
+    tips: ['Without internet your password also works, if you stay signed in on this device.', 'Is it someone else’s turn? They press Sign in as someone else.', 'On a computer that others use too, take out the tick at Keep me signed in when you sign in.'],
   },
   {
     id: 'forgot-password', title: 'Choose a new password',

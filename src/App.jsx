@@ -4,12 +4,15 @@ import PageLoader from './shell/PageLoader';
 import Shell from './shell/Shell';
 import { useAuth } from './contexts/AuthContext';
 import { supabase } from './lib/supabase';
+import { sendNow, unsentNow, useSending } from './lib/unsent';
+import { examsOf } from './lib/teacherLists';
+import { useKept } from './lib/useKept';
 import { accessFor } from './modules';
 import { PARENTS, lockNow } from './signin/device';
 import Lock from './signin/Lock';
 import SignIn from './signin/SignIn';
 import { useParent } from './signin/useParent';
-import { FeedbackProvider } from './ui';
+import { FeedbackProvider, useAsk } from './ui';
 import { Closed, NoAnswer, NotLinked, Outdated, Waiting } from './signin/Waiting';
 
 const newPassword = () => import('./signin/NewPassword');
@@ -100,31 +103,26 @@ function School({ user, account, locked, onSignOut }) {
   const [studentCount, setStudentCount] = useState(null);
   const [staffCount, setStaffCount] = useState(null);
   const [examsList, setExamsList] = useState([]);
-  const [examsStatus, setExamsStatus] = useState(seesExams ? 'loading' : 'ready'); // 'loading' | 'ready' | 'failed'
+  const exams = examsOf(school.id);
+  const examsLoad = useKept(seesExams ? exams.name : null, exams.ask, setExamsList);
+  const examsStatus = seesExams ? examsLoad.status : 'ready'; // 'loading' | 'ready' | 'failed'
+
+  // Marks and registers of theirs that are still on this device are sent, whatever page is open.
+  useSending({ isOn: seesExams, school: school.id, person: user.id, email: user.email, access, exams: examsStatus === 'ready' ? examsList : null });
+  const ask = useAsk();
+  const signOut = async () => {
+    if (unsentNow() && navigator.onLine) await sendNow();
+    const left = unsentNow();
+    if (left && !await ask({
+      title: `Sign out with ${left} not sent?`, action: 'Sign out', danger: true,
+      body: 'What is not sent stays on this device, and is sent the next time you sign in here. Until then the school does not have it.',
+    })) return;
+    onSignOut();
+  };
 
   useEffect(() => {
-    if (seesExams) fetchExams();
     if (seesPeople) fetchMetrics();
-  }, [school.id, seesPeople, seesExams]);
-
-  const fetchExams = async () => {
-    setExamsStatus('loading');
-    try {
-      const { data, error } = await supabase
-        .from('exams')
-        .select('*')
-        .eq('school_id', school.id)
-        .order('display_order', { ascending: true, nullsFirst: false })
-        .order('created_at', { ascending: true });
-      
-      if (error) throw error;
-      setExamsList(data || []);
-      setExamsStatus('ready');
-    } catch (err) {
-      console.error('Error fetching exams:', err);
-      setExamsStatus('failed');
-    }
-  };
+  }, [school.id, seesPeople]);
 
   const fetchMetrics = async () => {
     try {
@@ -160,10 +158,11 @@ function School({ user, account, locked, onSignOut }) {
       staffCount={staffCount}
       locked={locked}
       onLock={lockNow}
-      onSignOut={onSignOut}
+      onSignOut={signOut}
+      isFromDevice={!!account.fromDevice}
       pageProps={{
         schoolConfig: school, currentPlan: plan, userEmail: user.email,
-        examsList, setExamsList, examsStatus, onReloadExams: fetchExams,
+        examsList, setExamsList, examsStatus, onReloadExams: examsLoad.reload,
         studentCount, staffCount,
       }}
     />

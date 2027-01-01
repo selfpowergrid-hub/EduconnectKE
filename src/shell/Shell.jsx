@@ -11,6 +11,7 @@ import { isUnsaved, LEAVE } from '../lib/useUnsaved';
 import { addressOf, setupSteps } from '../modules';
 import { Button, Drawer, EmptyState, PageHeader, useAsk } from '../ui';
 import ModuleArt from '../ui/ModuleArt';
+import Connection from './Connection';
 import Header from './Header';
 import { helpFor } from './helpLoader';
 import Landing from './Landing';
@@ -30,7 +31,8 @@ const WEEK = 7 * 24 * 60 * 60 * 1000;
 //   access     what they can open and do: accessFor in src/modules
 //   locked     the lock covers all this, so Ctrl K must not open anything on top of it
 //   pageProps  what every page gets
-export default function Shell({ school, person, access: everything, plan, studentCount, staffCount, locked, pageProps, onLock, onSignOut }) {
+//   isFromDevice   there is no answer, and the app goes by what this device kept
+export default function Shell({ school, person, access: everything, plan, studentCount, staffCount, locked, isFromDevice, pageProps, onLock, onSignOut }) {
   const { pathname } = useLocation();
   const navigate = useNavigate();
   const page = everything.at(pathname);
@@ -170,6 +172,7 @@ export default function Shell({ school, person, access: everything, plan, studen
             {...{ access, setup, page, school, logo, person, studentCount, onLock, onSignOut }}
           />
         )}
+        {everything.can('academics.own') && <Connection {...{ isFromDevice, page, go }} />}
         <main ref={main} id="page" className="sh-main" tabIndex={-1}>
           <div className="sh-page" data-department={key || undefined}>
             {!focusMode && page && page.id !== 'home' && !page.ownTitle && (

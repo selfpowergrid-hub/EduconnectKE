@@ -4,9 +4,9 @@ import './index.css'
 import App from './App.jsx'
 import { AuthProvider } from './contexts/AuthContext.jsx'
 
-// Register the service worker so the app is installable as a desktop/mobile
-// app. Kept minimal (network-first) so deploys are never served stale.
-if ('serviceWorker' in navigator) {
+// Keeps the app on this device, so that it can be installed and opens without internet
+// (tools/offline). A build only: while it is being worked on, every change must show.
+if (import.meta.env.PROD && 'serviceWorker' in navigator) {
   window.addEventListener('load', () => {
     navigator.serviceWorker.register('/sw.js').catch(() => { /* non-fatal */ });
   });
