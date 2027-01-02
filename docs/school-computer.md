@@ -14,6 +14,7 @@ at the end of this page.
 | A cable to the router | Not Wi-Fi: the whole school depends on this line |
 | A UPS | For the computer and for the router |
 | Two USB drives of 8 GB | One for Ubuntu, one for the app |
+| Two USB drives of 32 GB or more | For the backups. One is in the computer, the other in another building |
 | Any other computer with internet | To make the two drives |
 
 ## 1. Ubuntu
@@ -58,8 +59,9 @@ at the end of this page.
        sudo ./install.sh
 
    If the first line says that there is no such device, `lsblk` shows the name of the drive.
-3. Answer its questions: the name of the school, and an email address and a password for the first
-   administrator. Then it fetches about 1 GB from the internet. On a slow line that takes an hour.
+3. Answer its questions: the name of the school, an email address and a password for the first administrator, and
+   a password for the backups. **Write the password of the backups on paper, and lock it in the safe.** Without it
+   nobody can open a backup, also not the office of the app. Then it fetches about 1 GB from the internet. On a slow line that takes an hour.
 4. If the line breaks, type `sudo ./install.sh` again. It goes on from where it was.
 
 At the end it says **All is well**, and shows the address of this computer.
@@ -86,13 +88,23 @@ programs has to come from the internet.
 4. Open **http://taaluma.local/card**, print it, write the name of the Wi-Fi on it, and hang it up in the staff room.
 5. Give the staff their sign-ins: Settings, Users and access.
 
-## 5. Try it
+## 5. The first backup
+
+1. Put one of the two USB drives for the backups into the school computer. What is on it already may stay.
+2. In the app, open **Settings, This computer**, and press **Make a backup now**. The first time takes longer, because
+   the app itself goes on the drive as well.
+3. When it says **Backed up**, the drive can stay. From now on there is a backup every night at 11.
+
+## 6. Try it
 
 1. Pull the internet line out of the router, and leave the router on. Open the app on a phone. It must work as before.
 2. Pull the plug of the computer itself, count to ten, and put it back. After some minutes the app must open
    again, without anyone touching the computer.
 
-Do both before the school starts to use it.
+3. If you have another computer that can be emptied: put the school on it from the USB drive, as described below. Then
+   you know that the backup and the password on the paper are right. Switch that computer off again afterwards.
+
+Do this before the school starts to use it.
 
 ## Looking after it
 
@@ -104,18 +116,42 @@ On the school computer itself:
 | `sudo taaluma restart` | When something does not work |
 | `sudo taaluma stop` | Before the computer is moved |
 | `sudo taaluma password` | A new password for someone, also for the administrator |
+| `sudo taaluma backup` | A backup now, as the button in the app does |
+| `sudo taaluma backup-password` | Another password for the backups. It counts for a drive after the next backup on it |
 
-**A new version** comes as a new file. Do step 2 again with it. It keeps the data, the passwords and the
-certificate, and asks nothing.
+**Every week:** look at **Settings, This computer**. Take the USB drive out, put the other one in, and keep the first in
+another building. An administrator sees a line at the top of every page when there was no backup on a USB drive for two days.
+
+**A new version** comes as a new file. Do step 2 again with it. It makes a backup first, keeps the data, the passwords
+and the certificate, and asks nothing.
+
+## If the computer breaks, or is stolen
+
+You need another computer, the newest USB drive, the password of the backups, and internet for a short while.
+
+1. Install Ubuntu on the other computer, as in step 1 above, and connect it to the router with a cable.
+2. Put in the drive, and type:
+
+       sudo mount /dev/sdb1 /mnt
+       sudo bash /mnt/taaluma-backup/put-back.sh
+
+3. Choose the newest backup, and type the password. When it says **All is well**, the school can go on.
+4. In the settings of the router, let the new computer always keep its address.
+5. Type again what came after the backup: first the receipts from the paper copies, in the order of their numbers, so
+   that each one gets the number that is on the paper.
+
+Phones and computers need nothing. The certificate and the passwords are in the backup too. Never let the old and the new
+computer run in the same school at the same time. The same steps are on the drive, in READ ME.
+
+**Something was deleted by mistake** and has to come from a backup: the same command on the school computer itself. Everything
+typed after that backup is then missing, so first ask the office of the app.
 
 ## What it does not do yet
 
-- **No backup.** The school computer is the only copy of the data until step 3 of the
-  [plan](offline-plan.md) is there. Do not put a real school on it before.
 - **Nothing goes to the online side**, and nothing comes from there: not the absences that parents report, and not the
   bus app. These are steps 4 and 5.
 - **A school that is online already** cannot be moved over yet. That is step 6.
 - Maps, WhatsApp and report cards by email need the internet, as everywhere.
 - **Not tried on a real computer and real phones yet.** It was tried on an emulated computer with Ubuntu 26.04: setting
-  it up, an update, a power cut in the middle of the work, and a start without internet. The images.tar way and the
-  locked disk with a TPM chip still have to be tried, and the steps for each kind of phone.
+  it up, an update, a power cut in the middle of the work, a start without internet, the backup, and an empty computer
+  that takes over. The locked disk with a TPM chip still has to be tried, and the steps for each kind of phone.

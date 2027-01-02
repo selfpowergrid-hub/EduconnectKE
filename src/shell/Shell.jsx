@@ -4,6 +4,7 @@ import { Compass, Eye } from 'lucide-react';
 import PlanGate from '../components/common/PlanGate';
 import { dayOf, termNow } from '../lib/format';
 import { planMeetsRequirement } from '../lib/planConfig';
+import { AT_SCHOOL } from '../lib/place';
 import { gradeCodesForSchool } from '../lib/schoolLevels';
 import { supabase } from '../lib/supabase';
 import { useLoad } from '../lib/useLoad';
@@ -12,6 +13,7 @@ import { addressOf, setupSteps } from '../modules';
 import { Button, Drawer, EmptyState, PageHeader, useAsk } from '../ui';
 import ModuleArt from '../ui/ModuleArt';
 import Connection from './Connection';
+import BackupLine from './BackupLine';
 import Header from './Header';
 import { helpFor } from './helpLoader';
 import Landing from './Landing';
@@ -173,6 +175,7 @@ export default function Shell({ school, person, access: everything, plan, studen
           />
         )}
         {everything.can('academics.own') && <Connection {...{ isFromDevice, page, go }} />}
+        {AT_SCHOOL && everything.can('settings') && page?.id !== 'school-computer' && <BackupLine go={go} />}
         <main ref={main} id="page" className="sh-main" tabIndex={-1}>
           <div className="sh-page" data-department={key || undefined}>
             {!focusMode && page && page.id !== 'home' && !page.ownTitle && (

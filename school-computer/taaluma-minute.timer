@@ -1,5 +1,5 @@
 [Unit]
-Description=LogiQ-Taaluma: look every minute whether the router gave another address
+Description=LogiQ-Taaluma: look every minute what changed
 
 [Timer]
 OnBootSec=2min

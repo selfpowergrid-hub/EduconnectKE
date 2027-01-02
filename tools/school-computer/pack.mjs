@@ -24,7 +24,7 @@ const FUNCTIONS = ['staff-sign-in', 'staff-account', 'send-report-card', 'parent
 rmSync(OUT, { recursive: true, force: true });
 mkdirSync(TO, { recursive: true });
 // Written on Windows or not, Linux wants its own line ends.
-const TEXT = /\.(sh|sql|yml|service|timer|js|html)$|[\\/](taaluma|Caddyfile)$/;
+const TEXT = /\.(sh|sql|yml|service|timer|js|html|txt|conf)$|[\\/](taaluma|Caddyfile)$/;
 for (const file of readdirSync(FROM, { recursive: true, withFileTypes: true })) {
   const path = `${file.parentPath}/${file.name}`.replaceAll('\\', '/');
   const name = path.slice(FROM.length + 1);

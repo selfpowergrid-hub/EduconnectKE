@@ -1,0 +1,10 @@
+[Unit]
+Description=LogiQ-Taaluma: a backup, on this computer and on the USB drive
+After=taaluma.service
+
+[Service]
+Type=oneshot
+ExecStart=/opt/taaluma/taaluma backup night
+TimeoutStartSec=4h
+Nice=10
+IOSchedulingClass=idle

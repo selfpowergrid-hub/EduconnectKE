@@ -9,7 +9,11 @@
 # Before it starts it looks for the file images.tar beside it. With that the programs need not be downloaded.
 # sudo ./install.sh --save-images makes that file, on a computer that has them.
 #
-# The questions can also be answered beforehand: SCHOOL, EMAIL and PASSWORD in the environment.
+# sudo ./install.sh --put-back <folder with backups> puts a school back on this computer. put-back.sh on the USB drive
+# of the backups does that.
+#
+# The questions can also be answered beforehand, in the environment: SCHOOL, EMAIL, PASSWORD and BACKUP_PASSWORD,
+# and BACKUP for the name of the one to put back.
 set -euo pipefail
 FROM=$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)
 # shellcheck source=taaluma
@@ -29,6 +33,15 @@ if [ "${1:-}" = --save-images ]; then
   exit
 fi
 
+PUT_BACK=
+WITHOUT_BACKUP=
+case ${1:-} in
+  --put-back) PUT_BACK=${2:?The folder with the backups is missing} ;;
+  --without-backup) WITHOUT_BACKUP=yes ;;
+  '') ;;
+  *) stop_with "It does not know $1." ;;
+esac
+
 step 'Is this computer good for it?'
 # Read one by one: that file has a NAME too, and ours is the address of this computer.
 system() { ( . /etc/os-release; printf %s "${!1:-}" ); }
@@ -46,12 +59,24 @@ if ! [ -s "$SETTINGS" ] && command -v ss > /dev/null; then
   taken=$(ss -Hltn 'sport = :80 or sport = :443' | head -1)
   [ -z "$taken" ] || stop_with 'Another program on this computer already shows web pages. This computer must do nothing else.'
 fi
+# Ubuntu begins with the time of London. The backups say when they were made.
+case $(timedatectl show -p Timezone --value 2>/dev/null) in UTC | Etc/UTC | '') timedatectl set-timezone Africa/Nairobi 2>/dev/null || true ;; esac
 say "Yes: $(system PRETTY_NAME), $memory GB of memory, $room GB of free space."
 [ "$memory" -ge 7 ] || say 'For a large school 8 GB of memory are better.'
 is_disk_locked || say 'NOTE: the disk of this computer is not locked. Whoever takes the computer can read the data of the school.
 It can only be locked when Ubuntu is installed: the guide says how.'
 
-if ! [ -s "$DATA/school-name" ]; then
+if [ -n "$PUT_BACK" ]; then
+  step 'The backup'
+  if [ -s "$SETTINGS" ]; then
+    say "This computer already has a school on it: $(cat "$DATA/school-name" 2>/dev/null).
+What is on it now is taken away from the app, and everything typed after the backup is missing then.
+It is kept in a folder beside it, for the office of the app."
+    [ "${SURE:-}" = yes ] || read -rp 'Type  yes  to go on: ' SURE < /dev/tty
+    [ "$SURE" = yes ] || stop_with 'Nothing was changed.'
+  fi
+  choose_backup "$PUT_BACK"
+elif ! [ -s "$DATA/school-name" ]; then
   step 'Your school'
   school=${SCHOOL:-}
   while [ -z "$school" ]; do read -rp 'The name of the school: ' school < /dev/tty; done
@@ -60,6 +85,24 @@ if ! [ -s "$DATA/school-name" ]; then
   until [[ $email =~ ^[^[:space:]@]+@[^[:space:]@]+\.[^[:space:]@]+$ ]]; do read -rp 'The email address of the administrator: ' email < /dev/tty; done
   PASSWORD=${PASSWORD:-}
   [ -n "$PASSWORD" ] || ask_password 'Choose a password for them'
+fi
+
+if [ -z "$PUT_BACK" ] && ! [ -s "$BACKUP_KEY.locked" ]; then
+  step 'The backups'
+  say 'They are locked with a password of their own. Without it nobody can open them, also not the office of the app.
+Write it on paper, and lock it in the safe.'
+  first=${PASSWORD:-}
+  PASSWORD=${BACKUP_PASSWORD:-}
+  [ -n "$PASSWORD" ] || ask_password 'Choose the password of the backups' 10
+  ( umask 077; mkdir -p "$DATA" )
+  lock_backup_key
+  PASSWORD=$first
+fi
+
+# Before anything is changed.
+if [ -z "$PUT_BACK$WITHOUT_BACKUP" ] && [ -s "$DATA/school-name" ] && [ -e "$PROGRAM/backup.sh" ]; then
+  step 'A backup first'
+  bash "$PROGRAM/taaluma" backup night || stop_with 'Without a backup nothing is changed. If it has to be, start:  sudo ./install.sh --without-backup'
 fi
 
 step 'The programs that are needed'
@@ -99,6 +142,11 @@ if [ "$FROM" != "$PROGRAM" ]; then
 fi
 ln -sf "$PROGRAM/taaluma" /usr/local/bin/taaluma
 
+if [ -n "$PUT_BACK" ]; then
+  step 'Putting the school back'
+  put_back
+  [ -z "${KEPT:-}" ] || say "What was here before is in $KEPT."
+fi
 chmod 700 "$DATA"
 mkdir -p "$DATA"/{database,photos,certificate,card,web}
 if ! [ -s "$SETTINGS" ]; then
@@ -176,17 +224,19 @@ take_address > /dev/null
 step 'The database'
 # With a newer folder: nobody types something while the tables change.
 compose stop web functions rest > /dev/null 2>&1 || true
+put_inner_key
 compose up -d --remove-orphans --wait --wait-timeout 900 db auth storage
 update_database
+finish_putting_back
 
 step 'Starting the app'
-cp "$PROGRAM"/taaluma.service "$PROGRAM"/taaluma-address.service "$PROGRAM"/taaluma-address.timer /etc/systemd/system/
+cp "$PROGRAM"/*.service "$PROGRAM"/*.timer /etc/systemd/system/
 systemctl daemon-reload
 start 900
 # The files of its pages and its doorman may be new ones, under the same names.
 compose up -d --force-recreate --wait web functions
-systemctl enable taaluma.service taaluma-address.timer > /dev/null 2>&1
-systemctl start taaluma.service taaluma-address.timer
+systemctl enable taaluma.service taaluma-minute.timer taaluma-backup.timer > /dev/null 2>&1
+systemctl start taaluma.service taaluma-minute.timer taaluma-backup.timer
 
 if ! [ -s "$DATA/school-name" ]; then
   answer=$(jq -n --arg email "$email" --arg password "$PASSWORD" --arg school "$school" \
@@ -202,12 +252,25 @@ rm -rf "$PROGRAM.old"
 
 step 'Done'
 status || true
+if [ -n "$PUT_BACK" ]; then
+  cat <<END
+
+The school is on this computer, as it was on $(date -d "$(about "$CHOSEN" made)" '+%-d %B %Y at %H:%M').
+1. In the settings of the router, let this computer always keep the address $(setting ADDRESS).
+2. Phones and computers go on as before. Those that open the app with a number type the new one, or taaluma.local.
+3. Type again what came after the backup: first the receipts, in the order of their numbers.
+4. Never let the old computer run in the same school again.
+5. Type  sudo umount /mnt  and leave the USB drive in. The backups of the coming nights go on it.
+END
+  exit
+fi
 cat <<END
 
 What comes next:
 1. On this computer or another one on the same network, open  http://$(setting ADDRESS)
    It says how to set up a phone or computer. Each one needs that once.
 2. Sign in as the administrator. The app then asks for the details of the school.
-3. Print the card for the wall:  http://$(setting ADDRESS)/card
-4. In the settings of the router, let this computer always keep the address $(setting ADDRESS).
+3. Put in the USB drive for the backups. In the app, open Settings, This computer, and press Make a backup now.
+4. Print the card for the wall:  http://$(setting ADDRESS)/card
+5. In the settings of the router, let this computer always keep the address $(setting ADDRESS).
 END

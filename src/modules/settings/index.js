@@ -1,4 +1,5 @@
-import { CalendarDays, KeyRound, LayoutGrid, ListChecks, School, SlidersHorizontal } from 'lucide-react';
+import { CalendarDays, HardDriveDownload, KeyRound, LayoutGrid, ListChecks, School, SlidersHorizontal } from 'lucide-react';
+import { AT_SCHOOL } from '../../lib/place';
 
 export default {
   key: 'settings',
@@ -56,6 +57,13 @@ export default {
           needs: 'settings',
           load: () => import('../../pages/TermDates'),
         },
+        ...(AT_SCHOOL ? [{
+          id: 'school-computer', path: '/settings/computer', label: 'This computer', icon: HardDriveDownload,
+          about: 'Whether the school is backed up, and what to do if its computer breaks.',
+          words: 'backup back up usb drive flash disk server school computer restore broken stolen version',
+          needs: 'settings',
+          load: () => import('../../pages/SchoolComputer'),
+        }] : []),
       ],
     },
   ],

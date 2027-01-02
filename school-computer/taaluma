@@ -7,6 +7,8 @@ PROGRAM=${PROGRAM:-/opt/taaluma}
 DATA=${DATA:-/var/lib/taaluma}
 SETTINGS=$DATA/settings.env
 NAME=taaluma.local
+# shellcheck source=backup.sh
+. "$(dirname "$(readlink -f "${BASH_SOURCE[0]}")")/backup.sh"
 
 say() { printf '%s\n' "$*"; }
 stop_with() { printf '\n%s\n' "$*" >&2; exit 1; }
@@ -111,12 +113,12 @@ SQL
 
 # ---- Commands ----
 
-# Asks twice for a password, without showing it. Puts it into PASSWORD.
+# Asks twice for a password, of 8 or $2 characters at least, without showing it. Puts it into PASSWORD.
 ask_password() {
   local again
   while true; do
     read -rsp "$1: " PASSWORD < /dev/tty; echo
-    if [ ${#PASSWORD} -lt 8 ] || [ "$(printf %s "$PASSWORD" | wc -c)" -gt 72 ]; then say 'It needs 8 to 72 characters.'; continue; fi
+    if [ ${#PASSWORD} -lt "${2:-8}" ] || [ "$(printf %s "$PASSWORD" | wc -c)" -gt 72 ]; then say "It needs ${2:-8} to 72 characters."; continue; fi
     read -rsp 'Type it once more: ' again < /dev/tty; echo
     [ "$PASSWORD" = "$again" ] && return
     say 'These are not the same. Try again.'
@@ -147,6 +149,7 @@ status() {
   left=$(df --output=avail -BG "$DATA" | tail -1 | tr -dc 0-9)
   printf '%-20s %s\n' 'Room on the disk' "$left GB left"
   [ "$left" -ge 10 ] || { say 'The disk is nearly full.'; good=no; }
+  backup_status
   is_disk_locked || say 'The disk of this computer is not locked: whoever takes the computer can read the data.'
   [ $good = yes ] && say 'All is well.' || { say 'Something is wrong. Try "sudo taaluma restart". If that does not help, call the office of the app.'; return 1; }
 }
@@ -162,13 +165,20 @@ main() {
     stop) compose stop ;;
     restart) compose stop; start; status ;;
     password) new_password "${2:-}" ;;
-    # Each minute, by taaluma-address.timer: the router may have given another address.
-    address) [ -z "$(take_address)" ] || compose up -d --wait web ;;
+    backup) backup "${2:-asked}" ;;
+    backup-password) ask_password 'The new password of the backups' 10; lock_backup_key; say 'Changed. It counts for a drive as soon as the next backup is on it. Write it on paper, and lock it in the safe.' ;;
+    # Two parts of "backup", each a program of its own, so that it can go on when one of them fails.
+    make-backup) make_backup ;;
+    copy-backup) copy_to_drive "$2" "$3" "$4" ;;
+    # Each minute, by taaluma-minute.timer. The router may have given another address.
+    minute) [ -z "$(take_address)" ] || compose up -d --wait web; watch ;;
     *)
       say 'sudo taaluma status      Is all well? The address, the programs and the room on the disk'
       say 'sudo taaluma restart     Starts everything again. Nobody can work for about a minute'
       say 'sudo taaluma stop        Before the computer is moved. It starts again with the computer'
       say 'sudo taaluma start       Starts it after a stop'
+      say 'sudo taaluma backup      Makes a backup on the USB drive now. Every night it is made by itself'
+      say 'sudo taaluma backup-password  Another password for the backups'
       say 'sudo taaluma password    A new password for someone who forgot theirs, also for the administrator'
       say "The card for the wall is at http://$NAME/card" ;;
   esac

@@ -18,6 +18,7 @@ services:
       - ${DATA}/database:/var/lib/postgresql/data
       - database-settings:/etc/postgresql-custom
       - ./database/passwords.sql:/docker-entrypoint-initdb.d/init-scripts/99-passwords.sql:ro
+      - ./database/who-may-connect.conf:/etc/postgresql/pg_hba.conf:ro
     environment:
       POSTGRES_HOST: /var/run/postgresql
       POSTGRES_DB: postgres
@@ -25,6 +26,8 @@ services:
       PGPASSWORD: ${DATABASE_PASSWORD}
       PGDATABASE: postgres
       JWT_EXP: 3600
+      # As in the image, and with a sum for every page: then a backup notices when the disk gives back something else.
+      POSTGRES_INITDB_ARGS: --allow-group-access --locale-provider=icu --encoding=UTF-8 --icu-locale=en_US.UTF-8 --data-checksums
     command: ["postgres", "-c", "config_file=/etc/postgresql/postgresql.conf", "-c", "log_statement=none"]
     stop_grace_period: 1m
     healthcheck:

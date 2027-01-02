@@ -1,7 +1,0 @@
-[Unit]
-Description=LogiQ-Taaluma: follow the address of this computer on the school's network
-After=taaluma.service
-
-[Service]
-Type=oneshot
-ExecStart=/opt/taaluma/taaluma address

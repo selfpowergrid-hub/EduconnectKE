@@ -1,0 +1,31 @@
+THE BACKUPS OF THE SCHOOL
+
+Everything that the school typed into Taaluma is on this drive, and the app too. It is locked with the
+password of the backups. That password is on paper, in the safe of the school.
+
+Please do not delete anything here. You may use the rest of the drive for other things.
+
+
+IF THE SCHOOL COMPUTER BROKE OR WAS STOLEN
+
+You need another computer, this drive, the password of the backups, and internet for a short while.
+
+1. Install Ubuntu Server on the other computer. Everything on that computer is deleted. Tick "Encrypt the
+   LVM group with LUKS", and write the passphrase down for the safe.
+2. Connect it to the router with a cable. Put in this drive.
+3. Type these lines. If the second one says that there is no such device, "lsblk" shows the name of the drive.
+
+       sudo mkdir -p /mnt
+       sudo mount /dev/sdb1 /mnt
+       sudo bash /mnt/taaluma-backup/put-back.sh
+
+4. Choose the newest backup, and type the password. When it says "All is well", the school can go on.
+5. Type  sudo umount /mnt  and leave the drive in: the backups of the coming nights go on it.
+6. In the settings of the router, let the new computer always keep its address.
+
+The phones and computers of the staff need nothing: they open the app as before, with the same passwords.
+
+What was typed after the backup is missing. Type it again from paper: first the receipts, in the order of
+their numbers, so that each one gets the number that is on the paper.
+
+Never use the old computer and the new one in the same school at the same time.

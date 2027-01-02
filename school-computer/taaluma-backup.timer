@@ -1,0 +1,11 @@
+[Unit]
+Description=LogiQ-Taaluma: a backup every night
+
+[Timer]
+# At night in Kenya, whatever time zone this computer was given. Was it off then: soon after it is on again.
+OnCalendar=*-*-* 23:00:00 Africa/Nairobi
+Persistent=true
+RandomizedDelaySec=5min
+
+[Install]
+WantedBy=timers.target

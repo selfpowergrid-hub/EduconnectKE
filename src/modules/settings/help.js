@@ -1,3 +1,5 @@
+import { AT_SCHOOL } from '../../lib/place';
+
 export const pages = {
   settings: {
     what: 'The details of the school, the modules that it uses, and who can open them. Only administrators have it.',
@@ -21,6 +23,11 @@ export const pages = {
     what: 'The first and the last day of each term, for this year and the next. Every module uses them: Stores to say how long things last, and Transport to know on which days buses are expected.',
     steps: ['Take the calendar of the Ministry, or that of your school.', 'Type the first and the last day of each term.', 'Press Save.'],
     tips: ['Leave a term empty when you do not know its days yet.', 'Type the dates of the next year before this one is over. Stores then sees past the holidays.'],
+  },
+  'school-computer': {
+    what: 'Whether everything that the school typed is also on a USB drive. A backup is made every night by itself.',
+    steps: ['Put a USB drive into the computer of the school.', 'Press Make a backup now.', 'Once a week, put in the other drive, and keep this one in another building.'],
+    tips: ['A backup is opened and read before it says that it is done.', 'The password of the backups is on paper in the safe. Without it nobody can open them, also not the office of the app.'],
   },
 };
 
@@ -97,4 +104,11 @@ export const articles = [
     steps: ['Press the round button at the top right. The code is there, and in School profile.', 'Or send the parents the link for parents, which has the code already. It is in School profile.'],
     tips: ['It never changes.', 'Staff do not need it.'],
   },
+  ...(AT_SCHOOL ? [{
+    id: 'backup', page: 'school-computer', title: 'Make a backup, and swap the USB drives',
+    keywords: 'backup back up usb drive flash disk save copy lost stolen broken computer restore week swap',
+    what: 'A backup is made every night. It helps only when it is on a USB drive, and the drive is not in the same building.',
+    steps: ['Open This computer, under Settings. It says when the last backup was made.', 'Take the USB drive out of the computer of the school, and put the other one in.', 'Press Make a backup now, and wait until it says Backed up.', 'Take the first drive to another building.'],
+    tips: ['If the computer breaks, the page READ ME on the drive says how another one takes its place.', 'Whoever finds a drive cannot open it without the password of the backups.'],
+  }] : []),
 ];

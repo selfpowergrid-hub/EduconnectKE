@@ -1,0 +1,7 @@
+[Unit]
+Description=LogiQ-Taaluma: the address of this computer, the USB drive, and the button for a backup
+After=taaluma.service
+
+[Service]
+Type=oneshot
+ExecStart=/opt/taaluma/taaluma minute

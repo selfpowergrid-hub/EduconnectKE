@@ -1,7 +1,7 @@
 # Working without internet
 
 A plan for a school that wants the whole app to run without internet, and to update the online
-database whenever there is a connection. Steps 1 and 2 are built, steps 3 to 6 are not built yet. The last part
+database whenever there is a connection. Steps 1 to 3 are built, steps 4 to 6 are not built yet. The last part
 says how to set up computers and phones: what can be done today, and what follows once they are built.
 Whoever sets up a school computer works with [this guide](school-computer.md).
 
@@ -128,13 +128,25 @@ Built, as follows:
 - **The fonts come with the app** now, also online. Until now they came from Google.
 - **A newer version** is put in by running the installer of the newer folder. It keeps the data and runs only the updates
   of the database that are missing.
-- **Not for a real school yet.** There is no backup before step 3.
 
 **Step 3. Backup, and a broken computer.**
 A backup every night to the USB drive, locked with a password. Putting a backup on another computer is one
 action, and it is tried out for real in this step.
 *Gives: a school that can be working again the same day.*
 This comes before the sending on purpose: until step 4 the school computer is the only copy.
+
+Built, as follows:
+- **The page This computer, in Settings,** says in one look whether the school is safe, and has the button **Make a backup
+  now**. When there was no backup on a USB drive for two days, every administrator sees a line above each page.
+- **Every backup is tried out.** The computer opens it, starts its database apart from the real one, and reads every row.
+  After it is copied, it is read back from the drive. Only then does it count.
+- **The password is written down nowhere on the computer.** Without it nobody can open a drive that is lost or stolen.
+- **The app is on the drive too,** and the programs it needs when there is room. So the new computer fetches only a few
+  small programs from the internet.
+- **A drive keeps** the backups of the last 14 days and one of each month for a year. The last three are on the computer as
+  well, for a day without a drive.
+- **Before a new version goes in,** a backup is made.
+- **The phones notice nothing.** The new computer has the same address, certificate and passwords.
 
 **Step 4. Sending to the online database.**
 Every change is written down in order and sent when there is internet. A break in the middle is no
