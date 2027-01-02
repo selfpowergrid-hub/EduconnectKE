@@ -1,0 +1,124 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Set up this device | LogiQ-Taaluma</title>
+<link rel="icon" href="/icon.png">
+<style>
+  :root { color-scheme: light; --ink: #14213a; --soft: #55617a; --line: #dfe4ec; --navy: #0b2239; --go: #0b6b4f; }
+  * { box-sizing: border-box; }
+  body { margin: 0; font: 17px/1.5 system-ui, -apple-system, "Segoe UI", Roboto, sans-serif; color: var(--ink); background: #f4f6f9; }
+  header { background: var(--navy); color: #fff; padding: 20px; }
+  header > div, main { max-width: 640px; margin: 0 auto; }
+  header > div { display: flex; gap: 14px; align-items: center; }
+  header img { width: 48px; height: 48px; border-radius: 12px; }
+  header p { margin: 0; opacity: .8; font-size: 15px; }
+  h1 { margin: 0; font-size: 21px; line-height: 1.25; }
+  main { padding: 20px; }
+  section, details { background: #fff; border: 1px solid var(--line); border-radius: 14px; padding: 18px 20px; margin: 0 0 14px; }
+  h2, summary { font-size: 18px; font-weight: 650; margin: 0; }
+  summary { cursor: pointer; }
+  ol { margin: 12px 0 0; padding-left: 24px; }
+  li { margin: 0 0 12px; }
+  li::marker { font-weight: 700; }
+  a.button { display: inline-block; margin: 8px 0 2px; padding: 12px 18px; border-radius: 10px; background: var(--navy); color: #fff; font-weight: 600; text-decoration: none; }
+  a.open { background: var(--go); }
+  a.button:focus-visible, summary:focus-visible { outline: 3px solid #4a90e2; outline-offset: 2px; }
+  .small { color: var(--soft); font-size: 15px; margin: 10px 0 0; }
+  #ready { border-color: var(--go); background: #eefaf5; }
+  #others { margin: 24px 0 10px; font-size: 16px; color: var(--soft); font-weight: 600; }
+  [hidden] { display: none !important; }
+</style>
+</head>
+<body>
+<header><div><img src="/icon.png" alt=""><div><h1 id="school">LogiQ-Taaluma</h1><p>Set up this device. It takes two minutes, once.</p></div></div></header>
+<main>
+  <section id="ready" hidden>
+    <h2>This device is ready</h2>
+    <a class="button open" data-open href="#">Open the app</a>
+    <p class="small">Tick “Keep me signed in” only on your own phone or computer.</p>
+  </section>
+
+  <div id="steps">
+    <details data-for="android" name="device">
+      <summary>Android phone or tablet</summary>
+      <ol>
+        <li>Press this button, and keep the file when the phone asks.<br><a class="button" href="/taaluma.crt">Get the certificate</a></li>
+        <li>Open the <b>Settings</b> of the phone and search for <b>CA certificate</b>. On most phones it is under Security, Encryption and credentials, Install a certificate.</li>
+        <li>Press <b>CA certificate</b>, then <b>Install anyway</b>, and choose the file <b>taaluma.crt</b>. The phone may ask for its own PIN or pattern.</li>
+        <li>Come back to this page. It says so when the phone is ready.</li>
+        <li>In the app, press the three dots at the top, then <b>Add to home screen</b>. From then on, open it from its icon.</li>
+      </ol>
+      <p class="small">Use Chrome. Later the phone may say that the network can be watched. It says that for every certificate like this. This one is good only for the school’s own computer: it cannot be used for any other page.</p>
+      <p class="small">If the phone says that this Wi-Fi has no internet, choose to <b>stay connected</b>.</p>
+    </details>
+    <details data-for="iphone" name="device">
+      <summary>iPhone or iPad</summary>
+      <ol>
+        <li>Use Safari. Press this button, then <b>Allow</b>.<br><a class="button" href="/taaluma.crt">Get the certificate</a></li>
+        <li>Open <b>Settings</b>. Near the top, press <b>Profile Downloaded</b>, then <b>Install</b>, and type the passcode of the phone.</li>
+        <li>In Settings, go to <b>General</b>, <b>About</b>, and at the very bottom <b>Certificate Trust Settings</b>. Switch on <b>Taaluma school computer</b>.</li>
+        <li>Come back to this page. It says so when the phone is ready.</li>
+        <li>In the app, press the <b>Share</b> button, then <b>Add to Home Screen</b>. Open it from its icon, and sign in there.</li>
+      </ol>
+      <p class="small">The certificate is good only for the school’s own computer: it cannot be used for any other page.</p>
+    </details>
+    <details data-for="windows" name="device">
+      <summary>Windows computer</summary>
+      <ol>
+        <li>Press this button, and open the file when it is there.<br><a class="button" href="/taaluma.crt">Get the certificate</a></li>
+        <li>Press <b>Install Certificate</b>, choose <b>Current User</b>, then <b>Next</b>.</li>
+        <li>Choose <b>Place all certificates in the following store</b>, press <b>Browse</b>, and choose <b>Trusted Root Certification Authorities</b>. Then OK, Next, Finish, and <b>Yes</b>.</li>
+        <li>Come back to this page. It says so when the computer is ready. If it does not, close the browser and open this page again.</li>
+        <li>In the app, press the icon at the right end of the address bar to install it. It then has a window and an icon of its own.</li>
+      </ol>
+      <p class="small">Use Chrome or Edge. If several people have their own sign-in to Windows, each does this once.</p>
+    </details>
+    <details data-for="mac" name="device">
+      <summary>Mac</summary>
+      <ol>
+        <li>Press this button, and open the file.<br><a class="button" href="/taaluma.crt">Get the certificate</a></li>
+        <li>Keychain Access opens. Add it to <b>login</b>.</li>
+        <li>Double-click <b>Taaluma school computer</b> in the list, open <b>Trust</b>, and choose <b>Always Trust</b>. Close the window, and type the password of the Mac.</li>
+        <li>Come back to this page. It says so when the Mac is ready.</li>
+      </ol>
+    </details>
+  </div>
+</main>
+<script src="/card/address.js"></script>
+<script>
+  // Which address this device can use: the short name, or the number where phones do not know the name.
+  const { name, address, school } = window.SCHOOL || { name: location.hostname, address: location.hostname };
+  if (school) document.getElementById('school').textContent = school;
+
+  const agent = navigator.userAgent;
+  const device = /Android/.test(agent) ? 'android'
+    : /iPhone|iPad|iPod/.test(agent) || (/Macintosh/.test(agent) && navigator.maxTouchPoints > 1) ? 'iphone'
+      : /Windows/.test(agent) ? 'windows' : /Macintosh/.test(agent) ? 'mac' : 'android';
+  const steps = document.getElementById('steps');
+  const own = steps.querySelector(`[data-for="${device}"]`);
+  own.open = true;
+  steps.prepend(own);
+  const others = document.createElement('p');
+  others.id = 'others';
+  others.textContent = 'Another device';
+  own.after(others);
+
+  const answers = (url) => fetch(`${url}/ok`, { cache: 'no-store', signal: AbortSignal.timeout(6000) }).then((a) => a.ok, () => false);
+  const ready = document.getElementById('ready');
+  async function look() {
+    for (const host of [name, address]) {
+      if (!await answers(`https://${host}`)) continue;
+      document.querySelector('[data-open]').href = `https://${host}/`;
+      ready.hidden = false;
+      steps.hidden = true;
+      return;
+    }
+    setTimeout(look, 3000);
+  }
+  look();
+  document.addEventListener('visibilitychange', () => { if (!document.hidden && ready.hidden) look(); });
+</script>
+</body>
+</html>

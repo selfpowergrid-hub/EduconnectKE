@@ -5,7 +5,6 @@ const VERSION = '__VERSION__';
 const FILES = ['__FILES__'];
 
 const CACHE = `taaluma-${VERSION}`;
-const FONTS = 'taaluma-fonts';
 const SHELL = '/index.html';
 const LONGEST = 4000; // for the newest page, before the one that is kept will do
 
@@ -33,7 +32,8 @@ self.addEventListener('install', (event) => {
 // The version before this one stays: a tab that is still open may want its files.
 self.addEventListener('activate', (event) => {
   event.waitUntil((async () => {
-    const versions = (await caches.keys()).filter((name) => name !== FONTS && name !== CACHE);
+    await caches.delete('taaluma-fonts'); // from when the fonts came from Google
+    const versions = (await caches.keys()).filter((name) => name !== CACHE);
     await Promise.all(versions.slice(0, -1).map((name) => caches.delete(name)));
     await self.clients.claim();
   })());
@@ -62,25 +62,10 @@ async function asset(event) {
   return answer;
 }
 
-// The fonts come from Google, and the page waits for them. Without internet they must not hold it up.
-async function font(event) {
-  const kept = await caches.match(event.request.url, { cacheName: FONTS, ignoreVary: true });
-  if (kept) return kept;
-  const isSheet = event.request.destination === 'style';
-  const asked = fetch(event.request.url, { mode: 'cors', credentials: 'omit' }).then(async (answer) => {
-    if (answer.ok) await (await caches.open(FONTS)).put(event.request.url, answer.clone());
-    return answer;
-  }).catch(() => null);
-  event.waitUntil(asked);
-  const answer = await (isSheet ? Promise.race([asked, late(LONGEST)]) : asked);
-  return answer || (isSheet ? new Response('', { headers: { 'content-type': 'text/css' } }) : Response.error());
-}
-
 self.addEventListener('fetch', (event) => {
   const { request } = event;
   if (request.method !== 'GET') return;
-  const { origin, hostname, pathname } = new URL(request.url);
-  if (['fonts.googleapis.com', 'fonts.gstatic.com'].includes(hostname)) event.respondWith(font(event));
+  const { origin, pathname } = new URL(request.url);
   if (origin !== self.location.origin) return; // the database among others
   // The pages about the bus app stand on their own.
   if (pathname.startsWith('/bus-app/')) return;

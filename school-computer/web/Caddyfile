@@ -1,0 +1,118 @@
+# The way in. https is the app, http only shows how to set up a phone or computer, and port 8000 is for
+# this computer itself.
+{
+	admin off
+	auto_https disable_redirects
+	skip_install_trust
+	pki {
+		ca school {
+			root {
+				cert /certificate/root.crt
+			}
+			intermediate {
+				cert /certificate/middle.crt
+				key /certificate/middle.key
+			}
+		}
+	}
+	servers :8000 {
+		# "functions" says whose request it is, so that tries are counted for each device.
+		trusted_proxies static private_ranges
+	}
+}
+
+(data) {
+	# The pages carry the same key at every school, and it opens nothing by itself. Here it becomes the key
+	# of this computer for someone who is not signed in.
+	@visitor header Authorization "Bearer sb_publishable_school_computer"
+	request_header @visitor Authorization "Bearer {$VISITOR_KEY}"
+
+	handle_path /auth/v1/* {
+		reverse_proxy auth:9999 {
+			header_up X-Forwarded-For {client_ip}
+		}
+	}
+	handle_path /rest/v1/* {
+		reverse_proxy rest:3000
+	}
+	handle_path /storage/v1/* {
+		reverse_proxy storage:5000
+	}
+	handle_path /functions/v1/* {
+		reverse_proxy functions:9000 {
+			header_up X-Forwarded-For {client_ip}
+		}
+	}
+	handle /ok {
+		header Access-Control-Allow-Origin *
+		header Cache-Control no-store
+		respond "ok"
+	}
+}
+
+https://{$NAME}, https://{$ADDRESS} {
+	tls {
+		issuer internal {
+			ca school
+			lifetime 2160h
+		}
+	}
+	encode zstd gzip
+	header {
+		X-Content-Type-Options nosniff
+		X-Frame-Options SAMEORIGIN
+		Referrer-Policy same-origin
+		-Server
+	}
+
+	# Only for this computer itself, and the list of every table. In a route, because Caddy has an order of
+	# its own otherwise, in which this comes too late.
+	route {
+		@inner path /auth/v1/admin /auth/v1/admin/* /auth/v1/signup /rest/v1 /rest/v1/
+		respond @inner 403
+
+		import data
+
+		handle /assets/* {
+			root * /pages
+			header Cache-Control "public, max-age=31536000, immutable"
+			file_server
+		}
+		# Every address without a dot is the app, as in vercel.json.
+		handle {
+			root * /pages
+			header Cache-Control "no-cache"
+			@page path_regexp ^/[^.]*$
+			rewrite @page /index.html
+			file_server
+		}
+	}
+}
+
+http:// {
+	encode gzip
+	header Cache-Control no-store
+	handle /ok {
+		header Access-Control-Allow-Origin *
+		respond "ok"
+	}
+	handle /taaluma.crt {
+		root * /card
+		header Content-Type application/x-x509-ca-cert
+		header Content-Disposition `attachment; filename="taaluma.crt"`
+		file_server
+	}
+	handle /card/* {
+		root * /
+		file_server
+	}
+	handle {
+		root * /setup
+		try_files {path} {path}.html /index.html
+		file_server
+	}
+}
+
+http://:8000 {
+	import data
+}

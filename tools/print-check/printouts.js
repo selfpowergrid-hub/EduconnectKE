@@ -468,7 +468,14 @@ export const SCENES = {
         await type('1002', '12');
         ui.failing();
         window.dispatchEvent(new Event('online'));
-        await ui.until(() => !Object.keys(localStorage).some(key => key.startsWith('marks_draft_')), 'the marks to be saved');
+        // When the saved mark of Chemistry was not on this device yet, nobody has seen it, and the app asks
+        // which of the two is right.
+        await ui.until(() => {
+          const mine = [...ui.page().querySelectorAll('.cl-two button')].find(b => words(b).startsWith('Yours'));
+          if (mine && words(mine.parentElement) !== 'Yours12Saved21') throw new Error(`it asks about ${words(mine.parentElement)}`);
+          mine?.click();
+          return !Object.keys(localStorage).some(key => key.startsWith('marks_draft_'));
+        }, 'the marks to be saved');
       }, [
         '- 1002 Mathematics CAT 1 Term 2 2026', '+ 1002 Mathematics CAT 1 Term 2 2026: 11',
         '- 1003 Mathematics CAT 1 Term 2 2026', '+ 1003 Mathematics CAT 1 Term 2 2026: missed',

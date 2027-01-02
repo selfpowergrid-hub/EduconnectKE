@@ -1,8 +1,9 @@
 # Working without internet
 
 A plan for a school that wants the whole app to run without internet, and to update the online
-database whenever there is a connection. Step 1 is ready, steps 2 to 6 are not built yet. The last part
+database whenever there is a connection. Steps 1 and 2 are built, steps 3 to 6 are not built yet. The last part
 says how to set up computers and phones: what can be done today, and what follows once they are built.
+Whoever sets up a school computer works with [this guide](school-computer.md).
 
 ## In short
 
@@ -111,6 +112,24 @@ power cut. The other devices open it by one short address. That address has the 
 phones refuse the camera, scanning and offline use without it.
 *Gives: all modules on the school's Wi-Fi, without internet.*
 
+Built, as follows:
+- **The address is taaluma.local.** Some older Android phones do not know such names, so the number of the computer,
+  such as 192.168.1.10, works as well. If the router gives it another number, it notices within a minute.
+- **The certificate is made on the school computer itself,** and never has to be renewed over the internet. In return
+  each phone and computer has to be told once to trust it. A page with the steps for Android, iPhone, Windows and Mac
+  opens at http://taaluma.local, and a card with a code to scan is printed from there for the staff room. The certificate
+  is good only for this one address and for addresses inside a school, and the key that made it is destroyed: nobody can
+  use it against those phones, not even with the computer in their hands.
+- **Everything is the same as online:** the database, its access rules and the version of each program. Left out is what
+  the app does not use.
+- **One school for each computer.** Nobody can register themselves there. The administrator gives out the sign-ins.
+- **Forgotten passwords** are not sent by email. The administrator gives a new one, and the person who looks after the
+  computer can give one to the administrator.
+- **The fonts come with the app** now, also online. Until now they came from Google.
+- **A newer version** is put in by running the installer of the newer folder. It keeps the data and runs only the updates
+  of the database that are missing.
+- **Not for a real school yet.** There is no backup before step 3.
+
 **Step 3. Backup, and a broken computer.**
 A backup every night to the USB drive, locked with a password. Putting a backup on another computer is one
 action, and it is tried out for real in this step.
@@ -142,7 +161,7 @@ which one week with the internet unplugged, and a check of every receipt and eve
 | A teacher's phone is lost | It holds only that teacher's own lists. The administrator closes the sign-in |
 | A phone clears what it kept | The app asks the phone to keep it, and warns when something has waited for more than two days. An iPhone may clear a page that was not used for seven days |
 | The school computer has an old version of the app | It fetches updates when there is internet, and puts them in at night after a backup. Until both sides have the same version, sending waits |
-| The certificate for the padlock runs out | From 10 February 2027 it lasts 64 days, and from 16 February 2028 only 45. It renews itself when there is internet, so a school needs at least a short connection every month |
+| The certificate for the padlock runs out | It does not for twenty years: the school computer makes its own, and renews the inner one by itself without internet |
 | Someone changes something online meanwhile | The online side refuses changes by staff of this school, and says why |
 
 ## What the client has to decide
@@ -189,7 +208,7 @@ minute, so that it can fetch the lists. From then on it opens without internet.
 Once, with internet, and it takes one visit.
 
 1. Put the computer in a room that can be locked. Connect it to the UPS, and with a cable to the router.
-2. Start the installer from the USB drive. Type the name of the school and the code that the office of the app gives.
+2. Start the installer from the USB drive. Type the name of the school, and the email address of the administrator.
 3. Choose the password of the administrator and the password of the backups. Write both on paper, and lock them in the safe.
 4. For a school that is online already, press **Bring our data here**, and wait until both totals are the same.
 5. Put in the first USB drive for the backups, and press **Make a backup now**.
@@ -198,7 +217,7 @@ Once, with internet, and it takes one visit.
 ### After steps 1 to 4: each computer and phone
 
 1. Connect it to the school's Wi-Fi.
-2. Open the address on the card next to the router, and sign in.
+2. Scan the code on the card, and follow the page. It says how this device learns to trust the school computer. Then sign in.
 3. Put the app on the screen as described above for a computer, an Android phone or an iPhone.
 4. Teachers: stay signed in, and leave the app open for a minute while you are on the Wi-Fi. From then on your
    lists also open at home.
@@ -212,6 +231,5 @@ Once, with internet, and it takes one visit.
 ## Sources
 
 - What the database software needs: [Supabase, self-hosting with Docker](https://supabase.com/docs/guides/self-hosting/docker)
-- Certificates for a computer that cannot be reached from outside: [Let's Encrypt, challenge types](https://letsencrypt.org/docs/challenge-types/), and how long they last: [From 90 to 45 days](https://letsencrypt.org/2025/12/02/from-90-to-45.html)
 - When browsers clear what an app keeps: [MDN, storage quotas and eviction](https://developer.mozilla.org/en-US/docs/Web/API/Storage_API/Storage_quotas_and_eviction_criteria)
 - What needs the padlock: [MDN, secure contexts](https://developer.mozilla.org/en-US/docs/Web/Security/Secure_Contexts)

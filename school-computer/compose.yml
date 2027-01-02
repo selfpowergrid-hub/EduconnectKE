@@ -1,0 +1,163 @@
+# The programs of a school computer, each in a box of its own. The versions are the ones that the makers of
+# the database software test together; compose.yml of github.com/supabase/supabase/tree/master/docker
+# says which. Only "web" can be reached from other devices.
+#
+# What is in ${...} stands in /var/lib/taaluma/settings.env, which the installer writes.
+
+name: taaluma
+
+x-always: &always
+  restart: unless-stopped
+  logging: { driver: local }
+
+services:
+  db:
+    <<: *always
+    image: supabase/postgres:17.6.1.136
+    volumes:
+      - ${DATA}/database:/var/lib/postgresql/data
+      - database-settings:/etc/postgresql-custom
+      - ./database/passwords.sql:/docker-entrypoint-initdb.d/init-scripts/99-passwords.sql:ro
+    environment:
+      POSTGRES_HOST: /var/run/postgresql
+      POSTGRES_DB: postgres
+      POSTGRES_PASSWORD: ${DATABASE_PASSWORD}
+      PGPASSWORD: ${DATABASE_PASSWORD}
+      PGDATABASE: postgres
+      JWT_EXP: 3600
+    command: ["postgres", "-c", "config_file=/etc/postgresql/postgresql.conf", "-c", "log_statement=none"]
+    stop_grace_period: 1m
+    healthcheck:
+      test: ["CMD", "pg_isready", "-U", "postgres", "-h", "localhost"]
+      interval: 30s
+      timeout: 30s
+      retries: 4
+      start_period: 15m
+      start_interval: 5s
+
+  # Who signs in, and with which password.
+  auth:
+    <<: *always
+    image: supabase/gotrue:v2.200.0
+    depends_on: { db: { condition: service_healthy } }
+    environment:
+      GOTRUE_API_HOST: 0.0.0.0
+      GOTRUE_API_PORT: 9999
+      API_EXTERNAL_URL: https://${NAME}/auth/v1
+      GOTRUE_SITE_URL: https://${NAME}
+      GOTRUE_DB_DRIVER: postgres
+      GOTRUE_DB_DATABASE_URL: postgres://supabase_auth_admin:${DATABASE_PASSWORD}@db:5432/postgres
+      GOTRUE_DB_MAX_POOL_SIZE: 10
+      GOTRUE_DB_MAX_IDLE_POOL_SIZE: 10
+      GOTRUE_DB_CONN_MAX_IDLE_TIME: 1s
+      GOTRUE_JWT_SECRET: ${SIGNING_KEY}
+      GOTRUE_JWT_EXP: 3600
+      GOTRUE_JWT_AUD: authenticated
+      GOTRUE_JWT_DEFAULT_GROUP_NAME: authenticated
+      GOTRUE_JWT_ADMIN_ROLES: service_role
+      GOTRUE_JWT_ISSUER: https://${NAME}/auth/v1
+      # Nobody makes a sign-in for themselves: the administrator does, under Roles and access.
+      GOTRUE_DISABLE_SIGNUP: "true"
+      GOTRUE_EXTERNAL_EMAIL_ENABLED: "true"
+      GOTRUE_EXTERNAL_PHONE_ENABLED: "false"
+      GOTRUE_EXTERNAL_ANONYMOUS_USERS_ENABLED: "false"
+      GOTRUE_MAILER_AUTOCONFIRM: "true"
+      GOTRUE_PASSWORD_MIN_LENGTH: 8
+      # So that one device that tries passwords does not stop the others.
+      GOTRUE_RATE_LIMIT_HEADER: X-Forwarded-For
+    healthcheck: &web-check
+      test: ["CMD", "wget", "-q", "--spider", "http://127.0.0.1:9999/health"]
+      interval: 30s
+      timeout: 30s
+      retries: 4
+      start_period: 15m
+      start_interval: 5s
+
+  # What the pages read and write.
+  rest:
+    <<: *always
+    image: postgrest/postgrest:v14.18
+    depends_on: { db: { condition: service_healthy } }
+    environment:
+      PGRST_DB_URI: postgres://authenticator:${DATABASE_PASSWORD}@db:5432/postgres
+      PGRST_DB_SCHEMAS: public
+      PGRST_DB_EXTRA_SEARCH_PATH: public, extensions
+      PGRST_DB_MAX_ROWS: 1000
+      PGRST_DB_POOL: 20
+      PGRST_DB_ANON_ROLE: anon
+      PGRST_OPENAPI_MODE: disabled
+      PGRST_JWT_SECRET: ${SIGNING_KEY}
+      PGRST_ADMIN_SERVER_PORT: 3001
+      PGRST_ADMIN_SERVER_HOST: localhost
+    healthcheck:
+      test: ["CMD", "postgrest", "--ready"]
+      interval: 30s
+      timeout: 30s
+      retries: 4
+      start_period: 15m
+      start_interval: 5s
+
+  # The photos of the learners.
+  storage:
+    <<: *always
+    image: supabase/storage-api:v1.112.8
+    depends_on: { db: { condition: service_healthy } }
+    environment:
+      ANON_KEY: ${VISITOR_KEY}
+      SERVICE_KEY: ${INNER_KEY}
+      AUTH_JWT_SECRET: ${SIGNING_KEY}
+      DATABASE_URL: postgres://supabase_storage_admin:${DATABASE_PASSWORD}@db:5432/postgres
+      STORAGE_PUBLIC_URL: https://${NAME}
+      REQUEST_ALLOW_X_FORWARDED_PATH: "true"
+      STORAGE_BACKEND: file
+      FILE_STORAGE_BACKEND_PATH: /var/lib/storage
+      GLOBAL_S3_BUCKET: photos
+      TENANT_ID: school
+      REGION: school
+      FILE_SIZE_LIMIT: 52428800
+      ENABLE_IMAGE_TRANSFORMATION: "false"
+    volumes:
+      - ${DATA}/photos:/var/lib/storage
+    healthcheck:
+      <<: *web-check
+      test: ["CMD", "wget", "-q", "--spider", "http://127.0.0.1:5000/status"]
+
+  # What only a server may do: signing in with a phone number, and making sign-ins.
+  functions:
+    <<: *always
+    image: denoland/deno:2.9.10
+    command: ["run", "--no-remote", "--no-npm", "--allow-env", "--allow-net", "/functions/server.js"]
+    environment:
+      SUPABASE_URL: http://web:8000
+      SUPABASE_ANON_KEY: ${VISITOR_KEY}
+      SUPABASE_SERVICE_ROLE_KEY: ${INNER_KEY}
+      RESEND_API_KEY: ${EMAIL_KEY:-}
+      REPORT_FROM_EMAIL: ${EMAIL_FROM:-}
+    volumes:
+      - ./functions:/functions:ro
+
+  # The pages of the app, the padlock, and the way to all of the above.
+  web:
+    <<: *always
+    image: caddy:2.11.9
+    ports:
+      - "80:80"
+      - "443:443"
+      - "127.0.0.1:8000:8000"
+    environment:
+      NAME: ${NAME}
+      ADDRESS: ${ADDRESS}
+      VISITOR_KEY: ${VISITOR_KEY}
+    volumes:
+      - ./web/Caddyfile:/etc/caddy/Caddyfile:ro
+      - ./web/setup:/setup:ro
+      - ./pages:/pages:ro
+      - ${DATA}/card:/card:ro
+      - ${DATA}/certificate:/certificate:ro
+      - ${DATA}/web:/data
+    healthcheck:
+      <<: *web-check
+      test: ["CMD", "wget", "-q", "--spider", "http://127.0.0.1:8000/ok"]
+
+volumes:
+  database-settings:

@@ -40,7 +40,7 @@ function json(body: unknown, status = 200) {
 Deno.serve(async (req) => {
   if (req.method === "OPTIONS") return new Response(null, { headers: corsHeaders });
   if (req.method !== "POST") return json({ error: "Method not allowed" }, 405);
-  if (!RESEND_API_KEY) return json({ error: "RESEND_API_KEY is not configured on the server" }, 500);
+  if (!RESEND_API_KEY) return json({ error: "Sending by email is not switched on. Print it, or download it and send it yourself." }, 500);
 
   let payload: {
     student_id?: string;

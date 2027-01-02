@@ -1,0 +1,47 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>The card for the wall | LogiQ-Taaluma</title>
+<link rel="icon" href="/icon.png">
+<style>
+  @page { size: A5 portrait; margin: 12mm; }
+  * { box-sizing: border-box; }
+  body { margin: 0; font: 16px/1.45 system-ui, -apple-system, "Segoe UI", Roboto, sans-serif; color: #14213a; background: #e9edf3; }
+  button { display: block; margin: 20px auto; padding: 12px 22px; border: 0; border-radius: 10px; background: #0b2239; color: #fff; font: inherit; font-weight: 600; }
+  article { width: 124mm; margin: 0 auto 30px; padding: 9mm; background: #fff; border: 1px solid #cbd3df; border-radius: 5mm; text-align: center; }
+  h1 { margin: 0; font-size: 22px; line-height: 1.2; }
+  h1 + p { margin: 2px 0 12px; color: #55617a; }
+  img { width: 62mm; height: 62mm; }
+  ol { margin: 10px 0 0; padding-left: 22px; text-align: left; }
+  li { margin-bottom: 9px; }
+  .line { display: inline-block; min-width: 46mm; border-bottom: 1px solid #14213a; }
+  .address { font-size: 22px; font-weight: 700; margin: 4px 0 0; }
+  .small { color: #55617a; font-size: 13px; margin: 2px 0 0; }
+  @media print { body { background: none; } button { display: none; } article { width: auto; margin: 0; padding: 0; border: 0; } }
+</style>
+</head>
+<body>
+<button type="button" onclick="print()">Print the card</button>
+<article>
+  <h1 id="school">LogiQ-Taaluma</h1>
+  <p>The app of the school works here without internet</p>
+  <img src="/card/code.svg" alt="The code to scan">
+  <p class="address" id="name"></p>
+  <p class="small">If that does not open: <span id="address"></span></p>
+  <ol>
+    <li>Connect to the school’s Wi-Fi: <span class="line">&nbsp;</span></li>
+    <li>Scan the code, or type the address. The first time, the page says how to set up your phone or computer.</li>
+    <li>Sign in. Forgot your password? Ask the school’s administrator.</li>
+  </ol>
+</article>
+<script src="/card/address.js"></script>
+<script>
+  const { name, address, school } = window.SCHOOL;
+  if (school) document.getElementById('school').textContent = school;
+  document.getElementById('name').textContent = `http://${name}`;
+  document.getElementById('address').textContent = `http://${address}`;
+</script>
+</body>
+</html>

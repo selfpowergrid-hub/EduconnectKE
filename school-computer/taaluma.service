@@ -1,0 +1,15 @@
+[Unit]
+Description=LogiQ-Taaluma, the school's app
+Requires=docker.service
+After=docker.service avahi-daemon.service
+
+[Service]
+Type=oneshot
+RemainAfterExit=yes
+ExecStart=/opt/taaluma/taaluma start
+TimeoutStartSec=15min
+Restart=on-failure
+RestartSec=30
+
+[Install]
+WantedBy=multi-user.target

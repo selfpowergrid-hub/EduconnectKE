@@ -32,7 +32,8 @@ export default function offline() {
       const entries = Object.values(bundle).filter((one) => one.isEntry);
       [...entries, ...pages].forEach((one) => add(one.fileName));
 
-      const list = [...files].sort().map((name) => `/${name}`);
+      // The letters that few names have come when they are needed.
+      const list = [...files].filter((name) => !name.includes('-latin-ext-')).sort().map((name) => `/${name}`);
       const version = createHash('sha256').update(JSON.stringify(list)).update(readFileSync(`${root}/index.html`)).update(here('./service-worker.js')).digest('hex').slice(0, 12);
       const source = here('./service-worker.js').replace('__VERSION__', version).replace("['__FILES__']", () => JSON.stringify(list, null, 2));
       this.emitFile({ type: 'asset', fileName: 'sw.js', source });

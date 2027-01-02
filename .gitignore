@@ -35,5 +35,8 @@ design-resources/
 # Supabase CLI local cache (contains pooler-url with DB credentials)
 supabase/.temp/
 
+# What npm run school-computer makes
+/school-computer/out/
+
 # The school's own reports: a real record, only on this computer
 /Library/

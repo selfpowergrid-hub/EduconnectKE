@@ -1,0 +1,177 @@
+#!/bin/bash
+# The school computer: what is done on it after it was installed. Type "sudo taaluma" to see what there is.
+# install.sh uses the same functions.
+set -euo pipefail
+
+PROGRAM=${PROGRAM:-/opt/taaluma}
+DATA=${DATA:-/var/lib/taaluma}
+SETTINGS=$DATA/settings.env
+NAME=taaluma.local
+
+say() { printf '%s\n' "$*"; }
+stop_with() { printf '\n%s\n' "$*" >&2; exit 1; }
+
+setting() { sed -n "s/^$1=//p" "$SETTINGS" 2>/dev/null | head -1; }
+# A half-written file after a power cut would lock the school out of its own data: so a new one takes its place.
+set_setting() {
+  local new
+  new=$(mktemp "$DATA/.settings.XXXXXX")
+  { grep -v "^$1=" "$SETTINGS" 2>/dev/null || true; printf '%s=%s\n' "$1" "$2"; } > "$new"
+  sync "$new"
+  mv "$new" "$SETTINGS"
+}
+
+compose() { docker compose --progress quiet --project-directory "$PROGRAM" -f "$PROGRAM/compose.yml" --env-file "$SETTINGS" "$@"; }
+
+# sql [-U person] [more for psql]: reads what to run from the input
+sql() { compose exec -T -e PGOPTIONS='-c client_min_messages=warning' db psql -X -q -v ON_ERROR_STOP=1 -h localhost -d postgres "$@"; }
+ask_database() { sql -U postgres -At -c "$1" < /dev/null; }
+
+# What the sign-in program is asked for with the key that never leaves this computer.
+auth_admin() {
+  local way=$1 path=$2
+  curl -sS --max-time 60 -X "$way" "http://127.0.0.1:8000/auth/v1/admin/$path" \
+    -H @<(printf 'Authorization: Bearer %s\n' "$(setting INNER_KEY)") -H 'Content-Type: application/json' --data-binary @-
+}
+
+# ---- The address on the school's network ----
+
+# "<device> <address>" of the network that the other devices are on.
+find_network() {
+  local found
+  found=$(ip -4 -o route show default 2>/dev/null | awk '{ for (i = 1; i < NF; i++) if ($i == "dev") { print $(i + 1); exit } }')
+  ip -4 -o addr show scope global 2>/dev/null \
+    | awk -v want="$found" '$2 ~ /^(docker|br-|veth|virbr)/ { next } { split($4, a, "/"); if (!first) first = $2 " " a[1]; if ($2 == want) { print $2, a[1]; done = 1; exit } } END { if (!done && first) print first }'
+}
+
+# Writes down the address, and gives it to everything that shows or uses it. Says "changed" if it was another one.
+take_address() {
+  local device address
+  read -r device address < <(find_network) || true
+  # Not on the network just now: go on with the last one.
+  [ -n "${address:-}" ] || return 0
+  [ "$address" = "$(setting ADDRESS)" ] && [ "$device" = "$(setting DEVICE)" ] && [ -s "$DATA/card/address.js" ] && return 0
+  set_setting ADDRESS "$address"
+  set_setting DEVICE "$device"
+  make_card
+  # The short name must lead to this network, and not to the inner ones of the programs.
+  sed -i -E -e "s/^#?host-name=.*/host-name=${NAME%.local}/" -e "s/^#?allow-interfaces=.*/allow-interfaces=$device/" -e 's/^#?use-ipv6=.*/use-ipv6=no/' /etc/avahi/avahi-daemon.conf
+  systemctl restart avahi-daemon
+  say changed
+}
+
+# What the page for setting up devices and the card for the wall show.
+make_card() {
+  local address
+  address=$(setting ADDRESS)
+  mkdir -p "$DATA/card"
+  cp "$DATA/certificate/root.crt" "$DATA/card/taaluma.crt"
+  qrencode -t SVG --svg-path -m 2 -o "$DATA/card/code.svg" "http://$address/"
+  jq -n --arg name "$NAME" --arg address "$address" --arg school "$(cat "$DATA/school-name" 2>/dev/null)" \
+    '{name: $name, address: $address, school: $school}' | sed '1s/^/window.SCHOOL = /; $s/$/;/' > "$DATA/card/address.js"
+  chmod 755 "$DATA/card"
+  chmod 644 "$DATA"/card/*
+}
+
+# ---- Starting ----
+
+start() {
+  take_address > /dev/null
+  compose up -d --remove-orphans --wait --wait-timeout "${1:-600}"
+}
+
+# ---- The updates of the database ----
+
+# Runs start.sql on an empty database, and then every update that is newer and has not run here. Each one
+# is run and written down in one go: after a power cut in the middle it is as if it had not begun.
+update_database() {
+  local file name from
+  sql -U supabase_admin <<'SQL'
+CREATE SCHEMA IF NOT EXISTS school_computer;
+REVOKE ALL ON SCHEMA school_computer FROM PUBLIC;
+CREATE TABLE IF NOT EXISTS school_computer.updates (name text PRIMARY KEY, done_at timestamptz NOT NULL DEFAULT now());
+GRANT USAGE ON SCHEMA school_computer TO postgres;
+GRANT SELECT, INSERT ON school_computer.updates TO postgres;
+SQL
+  if [ -z "$(ask_database "SELECT 1 FROM school_computer.updates WHERE name = 'start'")" ]; then
+    say '  The tables and the rules of the app'
+    { cat "$PROGRAM/database/start.sql"; printf "\nINSERT INTO school_computer.updates (name) VALUES ('start');\n"; } | sql -U postgres -1 -o /dev/null
+  fi
+  sql -U supabase_admin -1 -o /dev/null < "$PROGRAM/database/around.sql"
+  for file in "$PROGRAM"/database/updates/*.sql; do
+    [ -e "$file" ] || break
+    name=$(basename "$file" .sql)
+    [[ $name =~ ^[0-9]+_[a-z0-9_]+$ ]] || stop_with "This is no update of the database: $file"
+    [ -z "$(ask_database "SELECT 1 FROM school_computer.updates WHERE name = '$name'")" ] || continue
+    say "  $name"
+    { cat "$file"; printf "\nINSERT INTO school_computer.updates (name) VALUES ('%s');\n" "$name"; } | sql -U postgres -1 -o /dev/null
+  done
+  sql -U postgres <<< "NOTIFY pgrst, 'reload schema';"
+}
+
+# ---- Commands ----
+
+# Asks twice for a password, without showing it. Puts it into PASSWORD.
+ask_password() {
+  local again
+  while true; do
+    read -rsp "$1: " PASSWORD < /dev/tty; echo
+    if [ ${#PASSWORD} -lt 8 ] || [ "$(printf %s "$PASSWORD" | wc -c)" -gt 72 ]; then say 'It needs 8 to 72 characters.'; continue; fi
+    read -rsp 'Type it once more: ' again < /dev/tty; echo
+    [ "$PASSWORD" = "$again" ] && return
+    say 'These are not the same. Try again.'
+  done
+}
+
+new_password() {
+  local who=${1:-} id answer
+  [ -n "$who" ] || read -rp 'The email address that they sign in with: ' who < /dev/tty
+  id=$(sql -U postgres -At -v who="$who" <<< "SELECT id FROM auth.users WHERE lower(email) = lower(trim(:'who'));")
+  [ -n "$id" ] || stop_with "Nobody signs in with $who on this computer."
+  ask_password "The new password for $who"
+  answer=$(jq -n --arg password "$PASSWORD" '{password: $password}' | auth_admin PUT "users/$id")
+  [ "$(jq -r '.id // empty' <<< "$answer")" = "$id" ] || stop_with "It was not changed: $(jq -r '.msg // .message // .' <<< "$answer")"
+  say "Changed. $who can sign in with it now."
+}
+
+status() {
+  local service state good=yes left
+  say "$(cat "$DATA/school-name" 2>/dev/null)"
+  say "Address:   https://$NAME   or   https://$(setting ADDRESS)"
+  say "Version:   $(cat "$PROGRAM/version" 2>/dev/null)"
+  for service in db:'The database' auth:'Signing in' rest:'Reading and saving' storage:'The photos' functions:'Phone numbers' web:'The pages'; do
+    state=$(docker inspect -f '{{.State.Status}}{{with .State.Health}} {{.Status}}{{end}}' "$(compose ps -aq "${service%%:*}" 2>/dev/null)" 2>/dev/null || true)
+    case $state in 'running healthy' | running) state=works ;; 'running starting') state='is starting'; good=no ;; *) state='DOES NOT WORK'; good=no ;; esac
+    printf '%-20s %s\n' "${service#*:}" "$state"
+  done
+  left=$(df --output=avail -BG "$DATA" | tail -1 | tr -dc 0-9)
+  printf '%-20s %s\n' 'Room on the disk' "$left GB left"
+  [ "$left" -ge 10 ] || { say 'The disk is nearly full.'; good=no; }
+  is_disk_locked || say 'The disk of this computer is not locked: whoever takes the computer can read the data.'
+  [ $good = yes ] && say 'All is well.' || { say 'Something is wrong. Try "sudo taaluma restart". If that does not help, call the office of the app.'; return 1; }
+}
+
+is_disk_locked() { lsblk -snro TYPE "$(findmnt -no SOURCE -T "$DATA" | sed 's/\[.*//')" 2>/dev/null | grep -q crypt; }
+
+main() {
+  [ "$(id -u)" = 0 ] || stop_with 'Put "sudo" in front of it.'
+  [ -s "$SETTINGS" ] || stop_with 'The app is not installed here yet. Start install.sh.'
+  case ${1:-} in
+    status) status ;;
+    start) start ;;
+    stop) compose stop ;;
+    restart) compose stop; start; status ;;
+    password) new_password "${2:-}" ;;
+    # Each minute, by taaluma-address.timer: the router may have given another address.
+    address) [ -z "$(take_address)" ] || compose up -d --wait web ;;
+    *)
+      say 'sudo taaluma status      Is all well? The address, the programs and the room on the disk'
+      say 'sudo taaluma restart     Starts everything again. Nobody can work for about a minute'
+      say 'sudo taaluma stop        Before the computer is moved. It starts again with the computer'
+      say 'sudo taaluma start       Starts it after a stop'
+      say 'sudo taaluma password    A new password for someone who forgot theirs, also for the administrator'
+      say "The card for the wall is at http://$NAME/card" ;;
+  esac
+}
+
+[ "${BASH_SOURCE[0]}" != "$0" ] || main "$@"

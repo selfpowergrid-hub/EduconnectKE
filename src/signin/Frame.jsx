@@ -27,7 +27,7 @@ export default function Frame({ title, about, onBack, foot, children }) {
           </div>
           {children}
         </div>
-        <p className="si-foot">{foot}</p>
+        {foot && <p className="si-foot">{foot}</p>}
       </main>
       <aside className="si-side">
         <Compass />

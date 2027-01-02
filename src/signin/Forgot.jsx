@@ -1,5 +1,6 @@
 import { useState } from 'react';
 import { MailCheck } from 'lucide-react';
+import { AT_SCHOOL } from '../lib/place';
 import { Button, Field } from '../ui';
 import Frame, { Trouble } from './Frame';
 import { Problem, sendLink, SUPPORT, whoIs } from './requests';
@@ -7,7 +8,20 @@ import { useForm } from './useForm';
 
 // A forgotten password: a link goes to the person's own email address. The page never says
 // whether we know the address or number, or anyone could try out whose they are.
-export default function Forgot({ who = '', onBack }) {
+export default function Forgot(props) {
+  return AT_SCHOOL ? <AskHere {...props} /> : <ByLink {...props} />;
+}
+
+// A school computer sends no email: it may not have been on the internet for weeks.
+function AskHere({ onBack }) {
+  return (
+    <Frame title="Forgot your password?" about="The school’s administrator gives you a new one at once, under Settings, Users and access." onBack={onBack}>
+      <p className="si-note">Are you the administrator? Ask whoever looks after the school’s computer. On it they type: sudo taaluma password</p>
+    </Frame>
+  );
+}
+
+function ByLink({ who = '', onBack }) {
   const [sentFor, setSentFor] = useState('');
   const { busy, problem, submit } = useForm(async (boxes) => {
     const person = whoIs(boxes.who);

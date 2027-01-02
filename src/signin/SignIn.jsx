@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react';
 import { useLocation, useNavigate } from 'react-router';
 import { Notice, Tabs } from '../ui';
+import { AT_SCHOOL } from '../lib/place';
 import { PARENTS, knownSchool, lastTab, rememberSchool, schoolInLink } from './device';
 import Forgot from './Forgot';
 import Frame from './Frame';
@@ -47,7 +48,7 @@ export default function SignIn({ ended, onParent }) {
     <Frame
       title={school?.name ? `Sign in to ${school.name}` : 'Sign in'}
       about={school && <>School code {school.code}. <button type="button" className="ui-link" onClick={forgetSchool}>Not your school?</button></>}
-      foot={<>New to Taaluma? <button type="button" className="ui-link" onClick={() => open('register')}>Register your school</button></>}
+      foot={!AT_SCHOOL && <>New to Taaluma? <button type="button" className="ui-link" onClick={() => open('register')}>Register your school</button></>}
     >
       {ended && <Notice tone="info">You have been signed out. Sign in again to go on.</Notice>}
       <div className="si-tabs">

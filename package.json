@@ -8,7 +8,8 @@
     "build": "vite build",
     "lint": "eslint .",
     "preview": "vite preview",
-    "check:prints": "node tools/print-check/run.mjs"
+    "check:prints": "node tools/print-check/run.mjs",
+    "school-computer": "node tools/school-computer/pack.mjs"
   },
   "dependencies": {
     "@supabase/supabase-js": "^2.105.1",
