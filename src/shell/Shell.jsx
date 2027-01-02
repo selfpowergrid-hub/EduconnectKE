@@ -14,6 +14,7 @@ import { Button, Drawer, EmptyState, PageHeader, useAsk } from '../ui';
 import ModuleArt from '../ui/ModuleArt';
 import Connection from './Connection';
 import BackupLine from './BackupLine';
+import CopyLine from './CopyLine';
 import Header from './Header';
 import { helpFor } from './helpLoader';
 import Landing from './Landing';
@@ -34,7 +35,8 @@ const WEEK = 7 * 24 * 60 * 60 * 1000;
 //   locked     the lock covers all this, so Ctrl K must not open anything on top of it
 //   pageProps  what every page gets
 //   isFromDevice   there is no answer, and the app goes by what this device kept
-export default function Shell({ school, person, access: everything, plan, studentCount, staffCount, locked, isFromDevice, pageProps, onLock, onSignOut }) {
+//   copy           the school keeps its records on its own computer, and this is the online copy
+export default function Shell({ school, person, access: everything, plan, studentCount, staffCount, locked, isFromDevice, copy, pageProps, onLock, onSignOut }) {
   const { pathname } = useLocation();
   const navigate = useNavigate();
   const page = everything.at(pathname);
@@ -175,6 +177,7 @@ export default function Shell({ school, person, access: everything, plan, studen
           />
         )}
         {everything.can('academics.own') && <Connection {...{ isFromDevice, page, go }} />}
+        {copy && <CopyLine copy={copy} />}
         {AT_SCHOOL && everything.can('settings') && page?.id !== 'school-computer' && <BackupLine go={go} />}
         <main ref={main} id="page" className="sh-main" tabIndex={-1}>
           <div className="sh-page" data-department={key || undefined}>

@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { LogOut, Phone, Plus, RefreshCw, UserRoundX } from 'lucide-react';
 import { useSearchParams } from 'react-router';
-import { termNow } from '../../lib/format';
+import { dayAndTime, termNow } from '../../lib/format';
 import { busTile, firstName, isMoving } from '../../lib/parentBus';
 import { sportsTile } from '../../lib/parentSports';
 import { isMark, resultsOf, termsWith, tileOf } from '../../lib/termResults';
@@ -159,7 +159,7 @@ function Child({ one: { creds, at, found }, parent }) {
         {tab === 'sports' && <ParentSports sports={sports} school={found.school} name={child.name} />}
       </Tabs>
       <p className="pp-time ui-note">
-        From {timeOf(at)}
+        {found.figures_at ? <>The school sent these figures on {dayAndTime(found.figures_at)}</> : <>From {timeOf(at)}</>}
         <Button small variant="quiet" icon={RefreshCw} busy={busy} onClick={() => ask(found.year)}>Look again</Button>
       </p>
     </>

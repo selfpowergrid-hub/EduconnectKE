@@ -31,6 +31,8 @@
 // All of it is read with the service role, so the tables stay closed to people who are not
 // signed in.
 //
+// figures_at says from when the figures are, when the school keeps its records on its own computer.
+//
 // The results go out as marks, exams, grades and counting rules. The page makes the scores from
 // them with the same calculation as the pages of the school (src/lib/termResults.js).
 //
@@ -248,6 +250,15 @@ async function busAction({ code, phone, admNo, action, busCode }: Asked, body: a
   return { transport: data };
 }
 
+// A school may keep its records on its own computer, and send them when it has internet. Then the
+// figures are from that moment, and the page says so. null: it works online.
+async function copyTime(schoolId: string): Promise<string | null> {
+  const { data, error } = await admin.rpc("school_copy_time", { p_school: schoolId });
+  if (error?.code === "PGRST202") return null; // before the migration 20270127100000_school_copies.sql
+  if (error) throw error;
+  return data;
+}
+
 async function answer({ code, phone, admNo, year: wanted, busCode }: Asked) {
   const schoolId = await rows(admin.rpc("resolve_school_by_code", { p: code }));
   if (!schoolId) throw new Refused("no_school", 404);
@@ -264,7 +275,7 @@ async function answer({ code, phone, admNo, year: wanted, busCode }: Asked) {
   const year = wanted || workingYear;
   const byCalendar = year < today.getUTCFullYear() ? 3 : year > today.getUTCFullYear() ? 1 : Math.floor(today.getUTCMonth() / 4) + 1;
 
-  const [results, fees, sports, transport, stream, photo] = await Promise.all([
+  const [results, fees, sports, transport, stream, photo, figuresAt] = await Promise.all([
     resultsOf(schoolId, child),
     feesOf(child.id, year),
     sportsOf(schoolId, child.id),
@@ -272,6 +283,7 @@ async function answer({ code, phone, admNo, year: wanted, busCode }: Asked) {
     child.stream_id ? rows(admin.from("streams").select("name").eq("id", child.stream_id).maybeSingle()) : null,
     // The photos are private. This address works for an hour; without it the page shows initials.
     child.photo_path ? admin.storage.from("student-photos").createSignedUrl(child.photo_path, 3600) : null,
+    copyTime(schoolId),
   ]);
 
   return {
@@ -284,6 +296,7 @@ async function answer({ code, phone, admNo, year: wanted, busCode }: Asked) {
     // The term that the fees of this year are due up to by now.
     term: year === workingYear && settings?.current_term ? settings.current_term : byCalendar,
     working_year: workingYear,
+    figures_at: figuresAt,
     children: [{
       id: child.id,
       adm_no: child.adm_no,

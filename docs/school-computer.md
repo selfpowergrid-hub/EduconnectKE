@@ -106,6 +106,27 @@ programs has to come from the internet.
 
 Do this before the school starts to use it.
 
+## 7. The copy online
+
+Only for a school that has internet now and then, and wants it. Parents then see results and fees from home, and the school
+is also safe from a fire or a thief.
+
+1. On any phone or computer with internet, open the app online and register the school, if it is not there yet. Do nothing
+   else there: what is there is replaced.
+2. Open **School computer**, under Settings, and press **Make a code**.
+3. At the school, sign in as the administrator, open **This computer**, under Settings, and type the code. The school
+   computer needs internet for this. The hotspot of a phone is enough.
+4. Wait until it says **The online copy is up to date**. The first time takes some minutes.
+
+From then on it sends by itself whenever there is internet. Three things change:
+
+- **The school code is the one from online.** Parents use it to sign in.
+- **Online, everyone signs in as they do at the school,** with the same address and password. The address that
+  registered the school online no longer works, unless it has the same one at the school.
+- **Nobody can change anything online any more.** A line above each page says so.
+
+Look at **This computer** once a week. If it says that something differs, read what it is before you press the button.
+
 ## Looking after it
 
 On the school computer itself:
@@ -148,10 +169,11 @@ typed after that backup is then missing, so first ask the office of the app.
 
 ## What it does not do yet
 
-- **Nothing goes to the online side**, and nothing comes from there: not the absences that parents report, and not the
-  bus app. These are steps 4 and 5.
+- **Nothing comes back from the online side:** not the absences that parents report, and not the bus app. That is step 5.
 - **A school that is online already** cannot be moved over yet. That is step 6.
 - Maps, WhatsApp and report cards by email need the internet, as everywhere.
 - **Not tried on a real computer and real phones yet.** It was tried on an emulated computer with Ubuntu 26.04: setting
-  it up, an update, a power cut in the middle of the work, a start without internet, the backup, and an empty computer
-  that takes over. The locked disk with a TPM chip still has to be tried, and the steps for each kind of phone.
+  it up, an update, a power cut in the middle of the work, a start without internet, the backup, an empty computer
+  that takes over, and now joining the online copy, a change, a photo, and the nightly compare, with the real programs
+  of the database and the sign-ins, not only a stand-in for them. The locked disk with a TPM chip still has to be
+  tried, and the steps for each kind of phone.

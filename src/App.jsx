@@ -160,6 +160,7 @@ function School({ user, account, locked, onSignOut }) {
       onLock={lockNow}
       onSignOut={signOut}
       isFromDevice={!!account.fromDevice}
+      copy={account.copy}
       pageProps={{
         schoolConfig: school, currentPlan: plan, userEmail: user.email,
         examsList, setExamsList, examsStatus, onReloadExams: examsLoad.reload,

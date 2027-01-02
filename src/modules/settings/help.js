@@ -110,5 +110,17 @@ export const articles = [
     what: 'A backup is made every night. It helps only when it is on a USB drive, and the drive is not in the same building.',
     steps: ['Open This computer, under Settings. It says when the last backup was made.', 'Take the USB drive out of the computer of the school, and put the other one in.', 'Press Make a backup now, and wait until it says Backed up.', 'Take the first drive to another building.'],
     tips: ['If the computer breaks, the page READ ME on the drive says how another one takes its place.', 'Whoever finds a drive cannot open it without the password of the backups.'],
-  }] : []),
+  }, {
+    id: 'online-copy', page: 'school-computer', title: 'See whether the online copy is up to date',
+    keywords: 'online copy internet send sending sync synchronise update parents code connect differs difference hotspot',
+    what: 'When this computer has internet, it sends everything new to the app online. Nobody has to press anything.',
+    steps: ['Open This computer, under Settings. Below the backup it says from when the online copy is.', 'To send at once, for example over the hotspot of a phone, press Send now.', 'If something differs, look at the list first. Then press Make the online copy the same.'],
+    tips: ['Online, staff can look at everything, but change nothing. Changes are made at the school.', 'Parents see from when the figures are.'],
+  }] : [{
+    id: 'online-copy', page: 'school-copy', title: 'Work without internet, with a computer at the school',
+    keywords: 'offline without internet school computer server code connect copy online read only cannot change',
+    what: 'One computer at the school can hold the whole app, and send a copy here when it has internet.',
+    steps: ['Ask the office of the app to set up the computer.', 'Open School computer, under Settings, and press Make a code.', 'Type the code at the school, in Settings, This computer.'],
+    tips: ['From then on nobody can change anything here. Changes are made at the school.', 'The line above each page says from when the figures are.'],
+  }]),
 ];

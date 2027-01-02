@@ -129,15 +129,18 @@ services:
   functions:
     <<: *always
     image: denoland/deno:2.9.10
-    command: ["run", "--no-remote", "--no-npm", "--allow-env", "--allow-net", "/functions/server.js"]
+    command: ["run", "--no-remote", "--no-npm", "--allow-env", "--allow-net", "--allow-read=/version", "/functions/server.js"]
     environment:
       SUPABASE_URL: http://web:8000
       SUPABASE_ANON_KEY: ${VISITOR_KEY}
       SUPABASE_SERVICE_ROLE_KEY: ${INNER_KEY}
       RESEND_API_KEY: ${EMAIL_KEY:-}
       REPORT_FROM_EMAIL: ${EMAIL_FROM:-}
+      # Another online side than the one in functions/address.json, for trying out.
+      ONLINE: ${ONLINE:-}
     volumes:
       - ./functions:/functions:ro
+      - ./version:/version:ro
 
   # The pages of the app, the padlock, and the way to all of the above.
   web:

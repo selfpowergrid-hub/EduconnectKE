@@ -7,7 +7,7 @@
 import { execFileSync } from 'node:child_process';
 import { cpSync, mkdirSync, readdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
-import { build } from 'vite';
+import { build, loadEnv } from 'vite';
 
 const ROOT = fileURLToPath(new URL('../../', import.meta.url));
 const FROM = `${ROOT}school-computer`;
@@ -57,6 +57,11 @@ for (const name of FUNCTIONS) {
     },
   });
 }
+
+// Where the online copy goes to: the same place as the online app.
+const online = process.env.VITE_SUPABASE_URL || loadEnv('production', ROOT).VITE_SUPABASE_URL;
+if (!online) throw new Error('VITE_SUPABASE_URL is missing. Without it a school computer has nowhere to send its copy to.');
+writeFileSync(`${TO}/functions/address.json`, `${JSON.stringify({ online })}\n`);
 
 const git = (...words) => execFileSync('git', words, { cwd: ROOT, encoding: 'utf8' }).trim();
 const changed = git('status', '--porcelain') ? ', with changes that are not committed' : '';

@@ -1,10 +1,11 @@
 // The server functions of the app (supabase/functions) on a school computer. Online each of them runs by
 // itself. Here they are one program. tools/school-computer/pack.mjs puts them beside this file, with all
-// that they use in them, so that nothing is fetched from the internet.
+// that they use in them, so that nothing is fetched from the internet. online.js is only here: it sends the
+// online copy.
 import { AsyncLocalStorage } from 'node:async_hooks';
 
 const PORT = Number(Deno.env.get('PORT') || 9000);
-const NAMES = ['staff-sign-in', 'staff-account', 'send-report-card', 'parent-portal'];
+const NAMES = ['staff-sign-in', 'staff-account', 'send-report-card', 'parent-portal', 'online'];
 
 // Work that goes on after the answer.
 globalThis.EdgeRuntime = { waitUntil: (work) => { work.catch((error) => console.error(error)); } };

@@ -1,7 +1,7 @@
 # Working without internet
 
 A plan for a school that wants the whole app to run without internet, and to update the online
-database whenever there is a connection. Steps 1 to 3 are built, steps 4 to 6 are not built yet. The last part
+database whenever there is a connection. Steps 1 to 4 are built, steps 5 and 6 are not built yet. The last part
 says how to set up computers and phones: what can be done today, and what follows once they are built.
 Whoever sets up a school computer works with [this guide](school-computer.md).
 
@@ -155,6 +155,23 @@ the totals of the money. A difference is shown to the administrator, and never p
 Online, this school's staff can then only read.
 *Gives: the online copy that the client asked for.*
 
+Built, as follows:
+- **Joined with a code.** The school registers online, and an administrator makes a code there, under Settings, School
+  computer. Typed in on the school computer, it joins the two. The school keeps its plan and its school code. A
+  school that has learners online already has to wait for step 6.
+- **It looks every minute** whether something changed and whether there is internet. What goes is made small: in the
+  test, the first copy of 1,200 learners with 193,000 marks and 72,000 register entries was 6 MB. Photos come on top.
+- **Parents never see half of it.** What is sent together shows together, once the last part is there.
+- **The same people sign in online with the same password.** Only when somebody else online has the same email address,
+  that person cannot, and the page says who. A password chosen online with "Forgot it?" counts only online.
+- **Online nobody can change anything for this school,** and a line above every page says so, with the day and hour of
+  the figures. Parents read that day and hour as well. What parents themselves enter stays possible.
+- **The page This computer shows the online copy too:** up to date, waiting for internet, or not the same. What differs
+  stands there list by list, with the totals of the money on both sides. Only a button makes the online copy the same.
+- **After a broken computer was replaced from a backup,** the online copy can be newer than the school. Then nothing is
+  sent until an administrator has looked at what differs.
+- **Each computer has a secret key that opens only its own school.** The online side keeps just a sum of it.
+
 **Step 5. What comes back from online.**
 Absences from parents, and the trips of the bus app.
 *Gives: parents and the bus as in an online school, with a delay when there is no internet.*
@@ -172,7 +189,7 @@ which one week with the internet unplugged, and a check of every receipt and eve
 | It breaks down in the middle of a term | The last backup goes on another computer. At most one day of work is lost, or nothing since the last sending |
 | A teacher's phone is lost | It holds only that teacher's own lists. The administrator closes the sign-in |
 | A phone clears what it kept | The app asks the phone to keep it, and warns when something has waited for more than two days. An iPhone may clear a page that was not used for seven days |
-| The school computer has an old version of the app | It fetches updates when there is internet, and puts them in at night after a backup. Until both sides have the same version, sending waits |
+| The school computer has an old version of the app | It goes on sending what it knows. Only when it is newer than the online side, or a list is no longer there, sending waits, and the page says so. A newer version is put in with the folder of the installer, after a backup |
 | The certificate for the padlock runs out | It does not for twenty years: the school computer makes its own, and renews the inner one by itself without internet |
 | Someone changes something online meanwhile | The online side refuses changes by staff of this school, and says why |
 

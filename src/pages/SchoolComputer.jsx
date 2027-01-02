@@ -1,26 +1,36 @@
 import { useEffect, useState } from 'react';
 import { HardDrive, HardDriveDownload, Usb } from 'lucide-react';
 import './SchoolComputer.css';
-import { count, longDate } from '../lib/format';
+import OnlineCopy from '../components/OnlineCopy';
+import { count, dayAndTime } from '../lib/format';
 import { saveProblem } from '../lib/saving';
 import { askForBackup, askSchoolComputer, howSafe, isBusy } from '../lib/schoolComputer';
 import { useLoad } from '../lib/useLoad';
 import { Badge, Button, Notice, Section, StatTile, Table, Waiting } from '../ui';
 
-const SOON = 5000; // while a backup is being made
+const SOON = 5000; // while a backup is being made, or the online copy is on its way
 const LATER = 60000;
 
-// Settings, This computer: the backups of the school’s own computer. Only on such a computer.
+// Settings, This computer: the backups of the school’s own computer, and its online copy. Only on such a
+// computer.
 export default function SchoolComputer() {
   const [computer, setComputer] = useState(null);
   const [problem, setProblem] = useState('');
   const load = useLoad('school-computer', askSchoolComputer, setComputer);
   const busy = isBusy(computer);
+  const [asked, setAsked] = useState(0); // something about the online copy was pressed: look more often for a while
+  const sending = !!computer?.online?.round || asked > 0;
   const { reload } = load;
   useEffect(() => {
-    const timer = setInterval(reload, busy ? SOON : LATER);
+    const timer = setInterval(reload, busy || sending ? SOON : LATER);
     return () => clearInterval(timer);
-  }, [busy, reload]);
+  }, [busy, sending, reload]);
+  useEffect(() => {
+    if (!asked) return undefined;
+    const timer = setTimeout(setAsked, LATER, 0);
+    return () => clearTimeout(timer);
+  }, [asked]);
+  const pressed = async () => { setAsked((n) => n + 1); await reload(); };
 
   const start = async () => {
     setProblem('');
@@ -46,7 +56,8 @@ export default function SchoolComputer() {
         <StatTile icon={HardDrive} label="Room on its own disk" value={facts ? `${facts.room} GB` : null} note={facts && facts.room < 10 ? 'Nearly full. Tell the office of the app' : undefined} />
       </div>
       {facts?.disk_locked === false && <Notice tone="warn">The disk of this computer is not locked. Whoever takes the computer can read everything about the school. Keep it in a room that is locked.</Notice>}
-      {facts?.put_back && <Notice>The school was put on this computer from the backup of {whenOf(facts.put_back)}.</Notice>}
+      {facts?.put_back && <Notice>The school was put on this computer from the backup of {dayAndTime(facts.put_back)}.</Notice>}
+      <OnlineCopy computer={computer} onPressed={pressed} />
       <Section title="Every week" description="A backup is made every night. Two drives keep it safe from a fire or a thief.">
         <ol className="sc-steps">
           <li>Take the USB drive out of the computer. It is safe to do so whenever no backup is being made.</li>
@@ -71,7 +82,7 @@ const inIt = (about) => {
   return about ? `${count(of('learners'), 'learner')}, ${count(of('payments'), 'payment')}` : '–';
 };
 const COLUMNS = [
-  { key: 'at', label: 'When', render: (row) => <span className="ui-nowrap">{whenOf(row.ended_at || row.started_at || row.asked_at)}</span> },
+  { key: 'at', label: 'When', render: (row) => <span className="ui-nowrap">{dayAndTime(row.ended_at || row.started_at || row.asked_at)}</span> },
   {
     key: 'where', label: 'Where it is',
     render: (row) => (
@@ -84,7 +95,3 @@ const COLUMNS = [
   { key: 'about', label: 'What is in it', isWide: true, render: (row) => inIt(row.about) },
   { key: 'megabytes', label: 'Size', align: 'right', isWide: true, render: (row) => (row.megabytes ? `${row.megabytes.toLocaleString('en-KE')} MB` : '–') },
 ];
-const whenOf = (at) => {
-  const date = new Date(at);
-  return `${longDate(at)}, ${date.toLocaleTimeString('en-GB', { hour: '2-digit', minute: '2-digit' })}`;
-};

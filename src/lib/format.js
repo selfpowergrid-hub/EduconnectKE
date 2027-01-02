@@ -55,6 +55,9 @@ export function longDate(day, now = new Date()) {
   return date.toLocaleDateString('en-GB', { day: 'numeric', month: 'long', year });
 }
 
+// "15 July, 14:05"
+export const dayAndTime = (at) => `${longDate(at)}, ${new Date(at).toLocaleTimeString('en-GB', { hour: '2-digit', minute: '2-digit' })}`;
+
 // "10:20" today, and "15 July" before that. at: a time in milliseconds
 export function asOf(at) {
   const then = new Date(at);
